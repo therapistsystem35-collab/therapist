@@ -1,4 +1,4 @@
-import { Bell, Palette } from 'lucide-react';
+import { BellIcon, PaletteIcon } from '@/components/common/icons';
 import { useId } from 'react';
 import { t } from '@/lib/i18n/t';
 import { PatientLocaleToggle } from '@/shells/patient/PatientLocaleToggle';
@@ -19,7 +19,7 @@ export function RemindersCard({ enabled, disabled, onToggle }: { enabled: boolea
       onClick={() => onToggle(!enabled)}
     >
       <span className="pt-setting-icon pt-setting-mint">
-        <Bell />
+        <BellIcon />
       </span>
       <span>
         <strong id={titleId}>{t('patient.profile_page.appointment_reminders')}</strong>
@@ -36,7 +36,7 @@ export function AppearanceCard() {
       <PatientLocaleToggle inProfile />
       <label className="pt-setting pt-setting-choice">
         <span className="pt-setting-icon">
-          <Palette />
+          <PaletteIcon />
         </span>
         <strong>{t('patient.profile_page.appearance')}</strong>
         <ProfileThemeSelect />

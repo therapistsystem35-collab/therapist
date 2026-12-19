@@ -200,7 +200,7 @@ describe('patient BookAppointmentPage', () => {
     expect(hasText(page.root,'Step 3 of 3')).toBe(true);
     expect(byRole(page.root,'heading','Review booking')).not.toBeNull();
     expect(page.root.querySelector('header [role=progressbar]')?.getAttribute('aria-valuenow')).toBe('3');
-    const details=page.root.querySelector('.pt-book-review dl');
+    const details=[...page.root.querySelectorAll('dl')].find((list)=>list.textContent?.startsWith('Patient'));
     expect(details?.textContent).toContain('PatientRana');
     expect(details?.textContent).toContain('TherapistDr. Maya Saab');
     expect(details?.textContent).toContain('LocationHamra Clinic');

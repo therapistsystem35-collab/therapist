@@ -1,8 +1,6 @@
-import { Link } from 'react-router-dom';
 import { useState, useSyncExternalStore } from 'react';
 import {
   BanknoteIcon,
-  ChevronRightIcon,
   RefreshCwIcon,
   CircleCheckIcon,
   ClipboardListIcon,
@@ -33,6 +31,7 @@ import { PageHeader } from '@/components/common/layout/PageHeader';
 import { StatGrid, type StatTone } from '@/components/common/StatCard';
 import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
 import { StatusBadge } from '@/components/common/admin/StatusBadge';
+import { AttentionList, AttentionRow, DashboardColumnStack, DashboardColumns, QuickActionGrid } from '@/components/common/admin/AdminDashboardPieces';
 import { Text } from '@/components/common/Text';
 import { ActivityFeed } from '@/components/common/ActivityFeed';
 import { Inline, OrderedSection } from '@/components/common/layout/layout';
@@ -132,13 +131,13 @@ export function AdminDashboard() {
       {header}
 
       <Metrics data={data} loading={loading} online={online} connected={connected} onViewOnline={() => setSheetOpen(true)} />
-      <div className="contents xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] xl:items-start xl:gap-4">
+      <DashboardColumns>
         <AttentionBlock stats={data?.attention_stats} loading={loading} />
-        <div className="contents xl:grid xl:gap-4">
+        <DashboardColumnStack>
           <QuickActions />
           <RecentActivity items={data?.recent_activity} loading={loading} />
-        </div>
-      </div>
+        </DashboardColumnStack>
+      </DashboardColumns>
 
       <Drawer open={sheetOpen} title={t('admin.dashboard.online_accounts')} subtitle={t('admin.dashboard.admins_and_therapists_connected_now')} onClose={() => setSheetOpen(false)}>
         <DataTable
@@ -343,32 +342,25 @@ function AttentionBlock({ stats, loading }: { stats: Attention | undefined; load
   return (
     <OrderedSection phoneOrder={1} stack labelledBy="ops-dash-insights-heading">
       <Card title={<span id="ops-dash-insights-heading">{t('admin.dashboard.needs_attention')}</span>}>
-        <div className="-my-3 divide-y">
+        <AttentionList>
           {cards.sort((a, b) => Number(!!stats?.[b.key]) - Number(!!stats?.[a.key])).map(card => {
             const count = stats?.[card.key] ?? 0;
-            const raised = count > 0;
-            const content = (
-              <>
-                <span aria-hidden="true" className={`hidden size-9 shrink-0 items-center justify-center rounded-lg sm:flex ${!raised ? 'bg-muted text-muted-foreground' : card.tone === 'danger' ? 'bg-destructive/10 text-destructive' : 'bg-warning/10 text-warning'}`}>
-                  <Icon icon={card.icon} size="md" />
-                </span>
-                <span className="grid min-w-0 flex-1 gap-1">
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
-                    {card.title}{raised && <StatusBadge status={card.status} />}
-                    <strong className="ms-auto text-lg font-bold tabular-nums">{loading ? '…' : formatCount(count)}</strong>
-                  </span>
-                  <span className="text-label text-muted-foreground"><bdi>{card.hint}</bdi></span>
-                </span>
-                {raised && <span className="text-muted-foreground group-hover:text-primary rtl:rotate-180"><Icon icon={ChevronRightIcon} /></span>}
-              </>
+            return (
+              <AttentionRow
+                key={card.key}
+                title={card.title}
+                hint={card.hint}
+                badge={<StatusBadge status={card.status} />}
+                count={loading ? '…' : formatCount(count)}
+                raised={count > 0}
+                tone={card.tone}
+                icon={card.icon}
+                to={`/admin-dashboard/${attentionPages[card.key]}`}
+                busy={loading}
+              />
             );
-            const row = 'group -mx-4 flex items-center gap-3 px-4 py-3';
-            return raised ? (
-              <Link key={card.key} className={row + ' hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary'}
-                to={`/admin-dashboard/${attentionPages[card.key]}`}>{content}</Link>
-            ) : <div key={card.key} className={row} aria-busy={loading}>{content}</div>;
           })}
-        </div>
+        </AttentionList>
       </Card>
     </OrderedSection>
   );
@@ -412,13 +404,13 @@ function QuickActions() {
   return (
     <OrderedSection phoneOrder={1} stack labelledBy="ops-dash-quick-heading">
       <h2 id="ops-dash-quick-heading" className="sr-only">{t('admin.dashboard.quick_actions')}</h2>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
+      <QuickActionGrid>
         {links.map((link) => (
           <ButtonLink key={link.to} to={link.to} variant="secondary" size="sm" icon={<Icon icon={link.icon} />}>
             {link.label}
           </ButtonLink>
         ))}
-      </div>
+      </QuickActionGrid>
     </OrderedSection>
   );
 }

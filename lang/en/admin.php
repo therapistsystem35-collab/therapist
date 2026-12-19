@@ -2897,6 +2897,7 @@ RULES
         'invoice_copied' => 'Invoice number copied',
         'quick_preview' => 'Quick preview',
         'quick_search' => 'Search',
+        'quick_search_shortcut' => 'Ctrl K',
         'search_records' => 'Search pages and records…',
         'none' => 'None',
         'empty_value' => '—',

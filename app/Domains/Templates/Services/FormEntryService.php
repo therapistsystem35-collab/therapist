@@ -186,7 +186,8 @@ class FormEntryService
 
         $answered = $this->answeredFieldIdsOnEntry($entry);
 
-        return $this->answerableFields($entry)->every(static fn (TemplateField $field): bool => isset($answered[(int) $field->id]));
+        // The extra fields visibleAnswerableFields() adds over answerableFields() are already answered, so the result is the same.
+        return $this->visibleAnswerableFields($entry)->every(static fn (TemplateField $field): bool => isset($answered[(int) $field->id]));
     }
 
     public function fieldIsReadOnlyOnEntry(FormEntry $entry, TemplateField $field): bool

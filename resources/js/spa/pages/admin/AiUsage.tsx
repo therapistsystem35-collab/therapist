@@ -21,6 +21,7 @@ import { useAiUsage, type AiUsageRequestRow } from '../../lib/api/admin/aiUsage'
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { cssVar, withHexAlpha } from '../../lib/theme/cssVar';
 import { t } from '@/lib/i18n/t';
+import { AdminGrid } from '@/components/common/admin/AdminLayout';
 
 const count = (value: number) => Number(value).toLocaleString('en-US');
 
@@ -270,7 +271,7 @@ export function AiUsagePage() {
                 {noCharts ? (
                   <EmptyState size="compact" title={t('admin.ai_usage.no_tokens_in_this_period')} description={t('admin.ai_usage.try_a_wider_date_range_or_clear_the')} icon={ChartColumnIcon} />
                 ) : (
-                  <div className="grid gap-3 xl:grid-cols-3">
+                  <AdminGrid columns={3}>
                     <ChartCard title={t('admin.ai_usage.tokens_over_time')}>
                       {query.isPending ? <ChartPlaceholder /> : tokenChart ? <ChartJs id="aiu-daily-tokens" config={tokenChart} role="img" aria-label={t('admin.ai_usage.line_chart_of_input_and_output_tokens')} /> : (
                         <EmptyState size="compact" title={t('admin.ai_usage.no_tokens_in_this_period')} description={t('admin.ai_usage.try_a_wider_date_range_or_clear_the')} icon={ChartColumnIcon} />
@@ -286,7 +287,7 @@ export function AiUsagePage() {
                         <EmptyState size="compact" title={t('admin.ai_usage.no_requests_in_this_period')} description={t('admin.ai_usage.try_a_wider_date_range_or_clear_the')} icon={ChartColumnIcon} />
                       )}
                     </ChartCard>
-                  </div>
+                  </AdminGrid>
                 )}
               </section>
 

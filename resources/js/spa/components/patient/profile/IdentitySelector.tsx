@@ -1,4 +1,4 @@
-import { ChevronsUpDown, UserRound } from 'lucide-react';
+import { ChevronsUpDownIcon, UserRoundIcon } from '@/components/common/icons';
 import type { PatientProfile } from '@/lib/api/patient/profile';
 import { t } from '@/lib/i18n/t';
 import { GuardianBanner } from './GuardianBanner';
@@ -17,7 +17,7 @@ export function IdentitySelector({ profile, onSelect }: { profile: PatientProfil
   return (
     <div className="pt-person pt-profile-person" data-pt="identity-selector">
       <span className="pt-profile-initials" aria-hidden="true">
-        {initials || <UserRound />}
+        {initials || <UserRoundIcon />}
       </span>
       <span>
         <strong>
@@ -32,7 +32,7 @@ export function IdentitySelector({ profile, onSelect }: { profile: PatientProfil
       {profile.identities.length > 1 && (
         <>
           <span className="pt-profile-switch">
-            {t('patient.settings.switch')} <ChevronsUpDown size={17} aria-hidden="true" />
+            {t('patient.settings.switch')} <ChevronsUpDownIcon size={17} aria-hidden="true" />
           </span>
           <select aria-label={t('patient.mobile.people')} value={active?.patientId ?? ''} onChange={(e) => onSelect(e.target.value)}>
             {!active && (

@@ -213,11 +213,11 @@ export function SurveyForm({ schema, data, errors, readOnly = false, readAnswers
       {unit && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-semibold text-foreground">
-            {t('physio.patients_case_detail_page.' + (unit === '°' ? 'progress_rom' : 'progress_strength'))}
+            {t(unit === '°' ? 'physio.patients_case_detail_page.progress_rom' : 'physio.patients_case_detail_page.progress_strength')}
           </span>
           {sharedScale && (
             <span className="rounded-md bg-primary-soft px-2 py-1 text-xs font-medium text-primary-ink">
-              {t('physio.patients_case_detail_page.' + (unit === '°' ? 'rom_scale' : 'strength_scale'), { min, max })}
+              {t(unit === '°' ? 'physio.patients_case_detail_page.rom_scale' : 'physio.patients_case_detail_page.strength_scale', { min, max })}
             </span>
           )}
         </div>

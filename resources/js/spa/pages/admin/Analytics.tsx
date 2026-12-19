@@ -56,6 +56,7 @@ import { aiChart, funnelChart, growthChart, histogramChart, mrrChart, segmentsCh
 import { Combobox } from '@/components/common/Combobox';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t } from '@/lib/i18n/t';
+import { AdminGrid, AdminMetricHelp, AdminMetricLabel } from '@/components/common/admin/AdminLayout';
 
 const presets = (): Array<[string, string]> => [
   ['7_days', t('admin.analytics.preset_7_days')],
@@ -386,18 +387,17 @@ function MetricTip({ name, label, fallback }: { name: string; label: string; fal
 
   return help ? (
     <InfoTip appearance="card" side="top" label={t('admin.analytics.about_metric', { label })}>
-      <span className="block font-semibold">{label}</span>
-      <span className="mt-1 block">{help}</span>
+      <AdminMetricHelp label={label} help={help} />
     </InfoTip>
   ) : null;
 }
 
 function MetricLabel({ name, label, fallback }: { name: string; label: string; fallback?: string | null }) {
   return (
-    <span className="inline-flex max-w-full items-center gap-1 align-middle">
+    <AdminMetricLabel>
       <bdi>{label}</bdi>
       <MetricTip name={name} label={label} fallback={fallback} />
-    </span>
+    </AdminMetricLabel>
   );
 }
 
@@ -444,7 +444,7 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
               );
             })}
           </StatGrid>
-          <div className="grid gap-3 xl:grid-cols-2">
+          <AdminGrid columns={2}>
             <div className="flex flex-col gap-4">
               <PanelChart title={t('admin.analytics.mrr_movements')} actions={<MetricTip name="mrr_movements" label={t('admin.analytics.mrr_movements')} />} description={t('admin.analytics.what_changed_recurring_revenue_in_each')} ready empty={data.movements.empty} emptyTitle={t('admin.analytics.no_mrr_movement')} emptyText={t('admin.analytics.no_paid_subscription_started_changed_or_ended_in')} icon={ArrowUpDownIcon}>
                 <AnalyticsChart build={mrrChart} data={data} label={t('admin.analytics.mrr_movements_and_mrr_over_time')} height="xl" />
@@ -477,8 +477,8 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
                 </Stack>
               </div>
             </Card>
-          </div>
-          <div className="grid gap-3 xl:grid-cols-2">
+          </AdminGrid>
+          <AdminGrid columns={2}>
             <PanelChart title={t('admin.analytics.plan_mix')} description={t('admin.analytics.paying_therapists_and_mrr_by_plan_and')} ready empty={data.plan_mix.rows.length === 0} emptyTitle={t('admin.analytics.no_paying_therapists')} emptyText={t('admin.analytics.nobody_is_on_a_paid_plan_right_now')} icon={LayersIcon}>
               <DataTable
                 appearance="admin"
@@ -495,7 +495,7 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
                 <AdminStatCard label={<MetricLabel name="trial_conversion" label={t('admin.analytics.trial_to_paid')} />} value={data.trial.rate === null ? '—' : `${formatCount(data.trial.rate, 1)}%`} helper={data.trial.started > 0 ? `${data.trial.converted} of ${data.trial.started} trials started in this period${data.trial.median_days !== null ? ` · median ${people(data.trial.median_days, 'day', 'days')} to pay` : ''}` : t('admin.analytics.no_trial_started_in_this_period')} />
               </StatGrid>
             </PanelChart>
-          </div>
+          </AdminGrid>
           <PanelChart title={t('admin.analytics.paid_cohorts')} description={t('admin.analytics.therapists_grouped_by_the_month_of_their')} ready empty={data.cohorts.rows.length === 0} emptyTitle={t('admin.analytics.no_paid_cohorts')} emptyText={t('admin.analytics.no_therapist_made_a_first_payment_in_the')} icon={TableIcon}>
             <DataTable
               appearance="admin"
@@ -515,7 +515,7 @@ const GrowthSection = memo(function GrowthSection({ data, selected, onSlice, onS
   return (
     <section className="flex flex-col gap-4" aria-labelledby="aa-growth-title">
       <SectionHeading id="aa-growth-title" title={t('admin.analytics.growth_subscriptions')} description={t('admin.analytics.how_the_therapist_and_patient_base_is')} />
-      <div className="grid gap-3 xl:grid-cols-2">
+      <AdminGrid columns={2}>
         <div className="flex flex-col gap-4">
           <PanelChart title={t('admin.analytics.platform_growth')} description={t('admin.analytics.cumulative_therapists_and_patients_lines_and')} ready={data != null} empty={data?.growth?.empty} emptyTitle={t('admin.analytics.no_growth_data')} emptyText={t('admin.analytics.nothing_was_recorded_in_this_period')} icon={ChartColumnIcon}>
             {data?.growth ? <AnalyticsChart build={growthChart} data={data.growth} label={t('admin.analytics.platform_growth_cumulative_therapists')} height="xl" /> : null}
@@ -548,7 +548,7 @@ const GrowthSection = memo(function GrowthSection({ data, selected, onSlice, onS
             </div>
           )}
         </PanelChart>
-      </div>
+      </AdminGrid>
     </section>
   );
 });
@@ -557,7 +557,7 @@ const EngagementSection = memo(function EngagementSection({ data, distributions 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="aa-engagement-title">
       <SectionHeading id="aa-engagement-title" title={t('admin.analytics.activation_engagement')} description={t('admin.analytics.whether_new_therapists_get_started_how_often')} />
-      <div className="grid gap-3 xl:grid-cols-2">
+      <AdminGrid columns={2}>
         <PanelChart title={t('admin.analytics.therapist_funnel')} description={t('admin.analytics.leads_and_therapists_created_in_this_period')} ready={data != null} empty={data?.funnel?.empty} emptyTitle={t('admin.analytics.no_funnel_data')} emptyText={t('admin.analytics.no_leads_or_sign_ups_were_created_in')} icon={FunnelIcon}>
           {data?.funnel ? <AnalyticsChart build={funnelChart} data={data.funnel} label={t('admin.analytics.funnel_from_leads_to_paying_therapists')} /> : null}
           {data?.funnel?.note ? <Text tone="muted" size="caption">{data.funnel.note}</Text> : null}
@@ -586,15 +586,15 @@ const EngagementSection = memo(function EngagementSection({ data, distributions 
             </div>
           )}
         </PanelChart>
-      </div>
-      <div className="grid gap-3 xl:grid-cols-2">
+      </AdminGrid>
+      <AdminGrid columns={2}>
         <PanelChart title={t('admin.analytics.patients_per_therapist')} description={t('admin.analytics.subscribed_therapists_grouped_by_how_many')} ready={distributions != null} empty={distributions?.patients?.total === 0} emptyTitle={t('admin.analytics.no_subscribed_therapists')} emptyText={t('admin.analytics.no_subscribed_therapist_matches_these_filters')} icon={UsersIcon}>
           {distributions?.patients ? <AnalyticsChart build={histogramChart} data={distributions.patients} label={t('admin.analytics.histogram_of_patients_per_therapist')} /> : null}
         </PanelChart>
         <PanelChart title={t('admin.analytics.sessions_per_therapist')} description={t('admin.analytics.subscribed_therapists_grouped_by_completed')} ready={distributions != null} empty={distributions?.sessions?.total === 0} emptyTitle={t('admin.analytics.no_subscribed_therapists')} emptyText={t('admin.analytics.no_subscribed_therapist_matches_these_filters')} icon={CalendarDaysIcon}>
           {distributions?.sessions ? <AnalyticsChart build={histogramChart} data={distributions.sessions} label={t('admin.analytics.histogram_of_sessions_per_therapist')} /> : null}
         </PanelChart>
-      </div>
+      </AdminGrid>
     </section>
   );
 });
@@ -603,7 +603,7 @@ const ActivitySection = memo(function ActivitySection({ usage }: { usage: Payloa
   return (
     <section className="flex flex-col gap-4" aria-labelledby="aa-activity-title">
       <SectionHeading id="aa-activity-title" title={t('admin.analytics.activity_heading')} description={t('admin.analytics.therapist_activity_by_weekday_and_hour_in')} />
-      <div className="grid gap-3 xl:grid-cols-2">
+      <AdminGrid columns={2}>
         {usage?.empty ? (
           <div className="flex flex-col gap-4">
             <PanelChart title={usage.title ?? t('admin.analytics.when_therapists_use_thera_link')} description={t('admin.analytics.therapist_activity_by_weekday_and_hour_in')} ready empty emptyTitle={t('admin.analytics.no_activity_recorded_in_this_period')} emptyText={t('admin.analytics.activity_is_recorded_from_the_first_visit_after')} icon={ClockIcon} />
@@ -625,7 +625,7 @@ const ActivitySection = memo(function ActivitySection({ usage }: { usage: Payloa
             </div>
           </>
         )}
-      </div>
+      </AdminGrid>
       {usage && !usage.empty ? <Text tone="muted" size="caption">{usage.summary}{usage.tracking_started_on ? t('admin.analytics.tracking_started_on_tracking_started_on', { tracking_started_on: usage.tracking_started_on }) : ''}</Text> : null}
     </section>
   );
@@ -635,7 +635,7 @@ const SessionsSection = memo(function SessionsSection({ sessions, heat }: { sess
   return (
     <section className="flex flex-col gap-4" aria-labelledby="aa-sessions-title">
       <SectionHeading id="aa-sessions-title" title={t('admin.analytics.sessions')} description={t('admin.analytics.appointments_run_through_theralink_and_when')} />
-      <div className="grid gap-3 xl:grid-cols-2">
+      <AdminGrid columns={2}>
         <PanelChart title={t('admin.analytics.sessions')} description={t('admin.analytics.appointments_by_date_confirmed_by_the')} ready={sessions != null} empty={sessions?.series?.empty} emptyTitle={t('admin.analytics.no_sessions')} emptyText={t('admin.analytics.no_appointments_fall_in_this_period')} icon={CalendarDaysIcon}>
           {sessions?.series ? <AnalyticsChart build={sessionsChart} data={sessions.series} label={t('admin.analytics.sessions_per_bucket_stacked_by_outcome')} /> : null}
         </PanelChart>
@@ -647,7 +647,7 @@ const SessionsSection = memo(function SessionsSection({ sessions, heat }: { sess
             </>
           )}
         </PanelChart>
-      </div>
+      </AdminGrid>
     </section>
   );
 });
@@ -658,7 +658,7 @@ const ChannelsSection = memo(function ChannelsSection({ data }: { data: Payload.
   return (
     <section className="flex flex-col gap-4" aria-labelledby="aa-channels-title">
       <SectionHeading id="aa-channels-title" title={t('admin.analytics.messaging_ai')} description={t('admin.analytics.whatsapp_messages_and_ai_requests_which_are')} />
-      <div className="grid gap-3 xl:grid-cols-2">
+      <AdminGrid columns={2}>
         <PanelChart title={t('admin.analytics.whatsapp_messages')} description={t('admin.analytics.messages_handed_to_whatsapp_delivered_and')} ready={data != null} empty={data?.whatsapp?.empty} emptyTitle={t('admin.analytics.no_messages')} emptyText={t('admin.analytics.no_whats_app_message_was_sent_in_this')} icon={MessagesSquareIcon} actions={<Switcher label={t('admin.analytics.template_group')} value={group} options={whatsappOptions()} onChange={setGroup} />}>
           {data && (
             <>
@@ -673,7 +673,7 @@ const ChannelsSection = memo(function ChannelsSection({ data }: { data: Payload.
         <PanelChart title={t('admin.analytics.ai_usage')} description={t('admin.analytics.case_brief_requests_per_bucket_bars_failed')} ready={data != null} empty={data?.ai?.empty} emptyTitle={t('admin.analytics.no_ai_requests')} emptyText={t('admin.analytics.no_ai_request_was_made_in_this_period')} icon={CpuIcon}>
           {data?.ai ? <AnalyticsChart build={aiChart} data={data.ai} label={t('admin.analytics.ai_requests_and_tokens_over_time')} /> : null}
         </PanelChart>
-      </div>
+      </AdminGrid>
     </section>
   );
 });

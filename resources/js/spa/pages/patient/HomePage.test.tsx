@@ -137,7 +137,7 @@ describe('patient HomePage', () => {
 
   it('goes to booking only when the patient can book', async () => {
     const page = await loaded({},false);
-    expect(page.root.querySelector('[data-pt=therapist-card]')).toBeNull();
+    expect(page.root.querySelector('[data-pt*="therapist"]')).toBeNull();
     expect(byRole(page.root,'link',/Your care team/)?.getAttribute('href')).toBe('/patient-dashboard/care');
     await press(byRole(page.root, 'link', 'Book an appointment'));
     expect(page.location().pathname).toBe('/patient-dashboard/online-booking');

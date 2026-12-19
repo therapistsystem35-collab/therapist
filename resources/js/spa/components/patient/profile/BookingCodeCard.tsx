@@ -1,6 +1,6 @@
+import { TicketIcon } from '@/components/common/icons';
 import { useEffect, useId, useState } from 'react';
 import { BookingCodeValue } from '@/components/common/BookingCodeValue';
-import { Ticket } from 'lucide-react';
 import { t } from '@/lib/i18n/t';
 import type { PatientProfile } from '@/lib/api/patient/profile';
 
@@ -26,7 +26,7 @@ export function BookingCodeCard({ code, support }: { code: string; support: Pati
         onClick={() => setRevealed(!revealed)}
       >
         <span className="pt-setting-icon">
-          <Ticket aria-hidden="true" />
+          <TicketIcon aria-hidden="true" />
         </span>
         <strong id={titleId}>{t('patient.profile_page.booking_code_title')}</strong>
         <span className="pt-setting-value">{t(revealed ? 'patient.mobile.hide' : 'patient.mobile.reveal')}</span>

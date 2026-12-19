@@ -101,7 +101,12 @@ final class PhysioCaseDetailController
     {
         $record = $this->records->case($patient, $case);
 
-        return (new CaseProgressResource($progress->build($record, $this->sessions->listForCase((int) $record->id))))->response();
+        $sessions = $this->sessions->listForCase((int) $record->id);
+
+        return (new CaseProgressResource([
+            'pain' => $this->painProgression->buildChartPayload($sessions),
+            ...$progress->build($record, $sessions),
+        ]))->response();
     }
 
     public function updateInfo(Request $request, string $patient, string $case): JsonResponse

@@ -55,10 +55,16 @@ function FlagSelect({
   const needle = query.trim().toLowerCase();
   const filtered = useMemo(() => (needle ? options.filter((option) => optionMatchesQuery(option, needle)) : options), [options, needle]);
 
+  // Closing the list clears its search (adjusted during render, not in an effect).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open) setQuery('');
+  }
+
   // Opening the list moves focus to its search box.
   useEffect(() => {
     if (open) search.current?.focus();
-    else setQuery('');
   }, [open]);
 
   useEffect(() => {

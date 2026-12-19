@@ -17,7 +17,7 @@ import { paymentDifference, changedRows, COMPARE_ROWS, matchExercises, olderFirs
 import { TemplateFillModal } from '../session/TemplateFillModal';
 import { visitTone, Difference, ExerciseComparison, Measurements, type MeasurementPair } from './ComparisonDetails';
 
-const text = (key: string, replace?: Record<string, string | number>) => t('physio.patients_case_detail_page.' + key, replace);
+const text = (key: string, replace?: Record<string, string | number>) => t(`physio.patients_case_detail_page.${key}`, replace);
 const control = cn(caseAction, 'cursor-pointer border border-border bg-card hover:bg-muted');
 const card = 'rounded-lg border border-border bg-card p-4';
 type Pair = [string, string];
@@ -103,6 +103,7 @@ export function CaseCompare({ closed, patientId, caseId, caseTitle, patientName,
   const duplicate = pair[0] === pair[1];
   const title = (row: CaseSessionCard) =>
     row.case_ordinal === null ? panelText('session_heading_plain') : text('session_title', { number: row.case_ordinal });
+  const viewFormLabel = (name: string, row: CaseSessionCard) => [text('view'), name, title(row)].join(' · ');
   const measures = progress.data
     ? [progress.data.rom, progress.data.strength]
         .map((series) => pairedMeasurements(series, a.case_ordinal, b.case_ordinal))
@@ -390,7 +391,7 @@ export function CaseCompare({ closed, patientId, caseId, caseTitle, patientName,
                               size="record" faceClassName={caseAction}
                               variant="outlined"
                               icon={<Icon icon={EyeIcon} />}
-                              aria-label={[text('view'), form.name, title(session)].join(' · ')}
+                              aria-label={viewFormLabel(form.name, session)}
                               onClick={() =>
                                 setView({
                                   sessionId: session.id,

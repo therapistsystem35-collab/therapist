@@ -49,6 +49,7 @@ import { DatePicker } from '@/components/common/DatePicker';
 import { t } from '@/lib/i18n/t';
 import { Ltr } from '@/components/common/Ltr';
 import { formatDate } from '@/lib/admin/format';
+import { AdminDividedRow } from '@/components/common/admin/AdminLayout';
 
 /** The portal states as admin statuses: one colour, icon and label each (lib/admin/statusTone.ts). */
 const PORTAL_STATUS: Record<AdminPatientPortal['badge'], 'active' | 'awaiting_first_login' | 'pending_activation' | 'not_activated'> = {
@@ -199,7 +200,7 @@ export function PatientDetailPage() {
                     ) : (
                       <Stack gap="4">
                         {row.therapists.map((therapist, index) => (
-                          <div key={`${therapist.id ?? 'none'}-${index}`} className="grid gap-1 border-t border-border pt-3 first:border-0 first:pt-0">
+                          <AdminDividedRow key={`${therapist.id ?? 'none'}-${index}`}>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               {therapist.name !== '' ? <Text weight="medium">{t('admin.patient_detail.dr_name', { name: therapist.name })}</Text> : <Text tone="muted">—</Text>}
                               {therapist.id ? <span><ButtonAnchor variant="secondary" size="sm" href={`/admin-dashboard/therapist-details?therapist_id=${encodeURIComponent(therapist.id)}`} target="_blank" rel="noopener noreferrer">{t('admin.patient_detail.view_therapist')}</ButtonAnchor></span> : null}
@@ -207,7 +208,7 @@ export function PatientDetailPage() {
                             <Text tone="muted">{[therapist.type ?? '—', therapist.plan].filter((part) => part !== null && part !== '').join(' · ')}</Text>
                             <Text tone="muted">{t('admin.patient_detail.file_no')}{therapist.file_no}</Text>
                             <Text tone="muted">{t('admin.patient_detail.first_visit')}{dayLabel(therapist.first_visit)}</Text>
-                          </div>
+                          </AdminDividedRow>
                         ))}
                       </Stack>
                     )}

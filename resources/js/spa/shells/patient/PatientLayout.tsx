@@ -1,5 +1,5 @@
+import { BellIcon, ChevronLeftIcon } from '@/components/common/icons';
 import { PersonProvider, usePerson } from '@/components/patient/PersonPicker';
-import { Bell, ChevronLeft } from 'lucide-react';
 import { PatientNotificationCount } from './PatientNotificationCount';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
@@ -108,7 +108,7 @@ export function PatientLayout({ shell }: { shell: ShellData }) {
                 className="pt-bell"
                 aria-current={onNotifications ? 'page' : undefined}
               >
-                <Bell aria-hidden="true" size={21} />
+                <BellIcon aria-hidden="true" size={21} />
                 <span className="sr-only">{t('patient.shell.nav_notifications')}</span>
                 <PatientNotificationCount initial={shell.badges.notifications} />
               </Link>
@@ -146,15 +146,16 @@ function PatientContent({ inbox }: { inbox: boolean }) {
   const key = (tab ? destination : location.key) + '/' + (selected?.key ?? '');
 
   useLayoutEffect(() => {
+    const saved = positions.current;
     const main = document.getElementById('patient-content');
     if (previous.current !== location.key && !location.hash) {
       main?.focus({ preventScroll: true });
-      const offset = tab || action === 'POP' ? (positions.current.get(key) ?? 0) : 0;
+      const offset = tab || action === 'POP' ? (saved.get(key) ?? 0) : 0;
       if (window.scrollY !== offset) window.scrollTo(0, offset);
     }
     previous.current = location.key;
     return () => {
-      positions.current.set(key, window.scrollY);
+      saved.set(key, window.scrollY);
     };
   }, [location.key, location.hash, key, tab, action]);
 
@@ -163,12 +164,12 @@ function PatientContent({ inbox }: { inbox: boolean }) {
       {inbox &&
         (location.state?.returnToPanel ? (
           <button type="button" className="pt-back" onClick={() => void navigate(-1)}>
-            <ChevronLeft className="rtl:rotate-180" aria-hidden="true" />
+            <ChevronLeftIcon className="rtl:rotate-180" aria-hidden="true" />
             {t('patient.mobile.back')}
           </button>
         ) : (
           <Link className="pt-back" to="/patient-dashboard">
-            <ChevronLeft className="rtl:rotate-180" aria-hidden="true" />
+            <ChevronLeftIcon className="rtl:rotate-180" aria-hidden="true" />
             {t('patient.shell.nav_home')}
           </Link>
         ))}

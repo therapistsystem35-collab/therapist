@@ -1,10 +1,10 @@
+import { ChevronDownIcon } from '@/components/common/icons';
 import { useEffect, useState } from 'react';
 import { useSavePatientTheme, type PatientThemePreference } from '@/lib/api/shared/shell';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { PATIENT_PHONE_QUERY, patientVisualTheme } from '@/lib/theme/patientTheme';
 import { visualTheme, writeDataTheme } from '@/shells/shared/ThemeSelector';
 import { t } from '@/lib/i18n/t';
-import { ChevronDown } from 'lucide-react';
 
 type Visual = 'colored' | 'white' | 'dark';
 
@@ -64,7 +64,7 @@ export function ProfileThemeSelect() {
 
   return (
     <span className="pt-setting-value">
-      {label(current)} <ChevronDown aria-hidden="true" size={17} />
+      {label(current)} <ChevronDownIcon aria-hidden="true" size={17} />
       <select
         aria-label={t('patient.profile_page.appearance')}
         disabled={save.isPending}

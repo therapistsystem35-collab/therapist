@@ -7,7 +7,6 @@ namespace App\Domains\Templates\Services;
 use App\Core\Support\DisplayDate;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Sessions\Services\PainProgressionService;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
@@ -18,17 +17,13 @@ use App\Domains\Templates\Support\TemplateAnswerValidator;
 use Illuminate\Support\Collection;
 
 /**
- * The Progress tab of the physio case page: the pain series (as on Overview) and every filled, active ROM Assessment and
+ * The Progress tab of the physio case page: every filled, active ROM Assessment and
  * Muscle Strength Assessment form of the case, case level and session level, oldest first, with values as numbers. A
  * blank or non-numeric cell is null (never 0), so the chart draws a gap. Row and column labels follow the request's
  * locale. Read-only.
  */
 final class CaseProgressService
 {
-    public function __construct(
-        private readonly PainProgressionService $pain,
-    ) {}
-
     /**
      * @param  Collection<int, WorkoutSession>  $sessions  the case's sessions with `case_ordinal` (SessionService::listForCase)
      * @return array<string, mixed>
@@ -39,7 +34,6 @@ final class CaseProgressService
         $sessionIds = WorkoutSession::query()->where('injury_id', (int) $case->id)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
 
         return [
-            'pain' => $this->pain->buildChartPayload($sessions),
             'rom' => $this->series(PhysicalExamSystemTemplates::ROM_NAME, PhysicalExamSystemTemplates::ROM_FIELD_KEY, (int) $case->id, $sessionIds, $ordinals),
             'strength' => $this->series(PhysicalExamSystemTemplates::STRENGTH_NAME, PhysicalExamSystemTemplates::STRENGTH_FIELD_KEY, (int) $case->id, $sessionIds, $ordinals),
         ];

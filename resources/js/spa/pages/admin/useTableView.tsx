@@ -4,6 +4,7 @@ import { Icon, SlidersHorizontalIcon } from '@/components/common/icons';
 import { Button } from '@/components/common/Button';
 import { Popover } from '@/components/common/Popover';
 import { t } from '@/lib/i18n/t';
+import { TableViewMenu } from '@/components/common/admin/TableViewMenu';
 
 type View = { hidden: string[]; comfortable: boolean };
 const initial: View = { hidden: [], comfortable: false };
@@ -45,29 +46,20 @@ export function useTableView<Row>(name: string, columns: DataTableColumn<Row>[],
             {title}{hidden.size > 0 ? ' · ' + hidden.size : ''}
           </Button>
         }>
-          <div className="grid max-h-[60svh] gap-2 overflow-y-auto p-1">
-            <label className="flex min-h-9 cursor-pointer items-center gap-2 font-medium">
-              <input className="size-4 accent-primary" type="checkbox" checked={view.comfortable}
-                onChange={event => update({ ...view, comfortable: event.target.checked })} />
-              {t('admin.ui.roomy_rows')}
-            </label>
-            {optional.length > 0 && (
-              <fieldset className="border-t pt-2">
-                <legend className="text-xs font-semibold text-muted-foreground">{t('admin.ui.show_columns')}</legend>
-                {optional.map(column => (
-                  <label key={column.key} className="flex min-h-9 cursor-pointer items-center gap-2">
-                    <input type="checkbox" className="size-4 accent-primary" checked={!hidden.has(column.key)}
-                      onChange={event => update({ ...view, hidden: event.target.checked
-                        ? view.hidden.filter(id => id !== column.key) : [...view.hidden, column.key] })} />
-                    {column.header}
-                  </label>
-                ))}
-              </fieldset>
-            )}
-            <Button type="button" variant="secondary" disabled={!hidden.size && !view.comfortable} onClick={() => update(initial)}>
-              {t('admin.ui.reset_view')}
-            </Button>
-          </div>
+          <TableViewMenu
+            roomyLabel={t('admin.ui.roomy_rows')}
+            comfortable={view.comfortable}
+            onComfortable={(comfortable) => update({ ...view, comfortable })}
+            columnsLabel={t('admin.ui.show_columns')}
+            columns={optional.map((column) => ({ key: column.key, header: column.header }))}
+            isShown={(key) => !hidden.has(key)}
+            onToggle={(key, shown) => update({ ...view, hidden: shown ? view.hidden.filter(id => id !== key) : [...view.hidden, key] })}
+            reset={
+              <Button type="button" variant="secondary" disabled={!hidden.size && !view.comfortable} onClick={() => update(initial)}>
+                {t('admin.ui.reset_view')}
+              </Button>
+            }
+          />
         </Popover>
       </span>
     ),

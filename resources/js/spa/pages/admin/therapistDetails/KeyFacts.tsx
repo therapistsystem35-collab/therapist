@@ -1,11 +1,12 @@
 import { BanknoteIcon, CalendarIcon, DatabaseIcon, Icon, UsersIcon } from '@/components/common/icons';
 import { Badge } from '@/components/common/Badge';
 import { Meter } from '@/components/common/Meter';
-import { PeopleFact, PeopleSummary } from '../PeopleSummary';
+import { PeopleFact, PeopleSummary } from '@/components/common/admin/PeopleSummary';
 import type { TherapistDetail } from '../../../lib/api/admin/therapists';
 import { formatCount } from '@/lib/admin/format';
 import { t } from '@/lib/i18n/t';
 import { dayOf, endsBadgeLabel, endsTone, isBlank, subTone } from './shared';
+import { AdminMutedValue } from '@/components/common/admin/AdminLayout';
 
 const statTone = (status: string) => (status === 'full' ? 'danger' : status === 'warning' ? 'warning' : 'success');
 
@@ -27,14 +28,14 @@ export function KeyFacts({ therapist }: { therapist: TherapistDetail }) {
           tone="primary"
           icon={<Icon icon={BanknoteIcon} />}
           label={t('admin.therapist_details.current_plan')}
-          value={hasPlan ? therapist.subscription_plan : <span className="text-sm font-medium text-muted-foreground">{t('admin.therapist_details.no_plan')}</span>}
+          value={hasPlan ? therapist.subscription_plan : <AdminMutedValue>{t('admin.therapist_details.no_plan')}</AdminMutedValue>}
           hint={hasStatus ? <Badge tone={subTone(therapist.subscription_status)}>{therapist.subscription_status}</Badge> : undefined}
         />
         <PeopleFact
           tone={ends === 'none' ? 'neutral' : endsTone(ends)}
           icon={<Icon icon={CalendarIcon} />}
           label={t('admin.therapist_details.subscription_ends')}
-          value={ends === 'none' ? <span className="text-sm font-medium text-muted-foreground">{t('admin.therapist_details.no_active_subscription')}</span> : dayOf(therapist.renewal_date)}
+          value={ends === 'none' ? <AdminMutedValue>{t('admin.therapist_details.no_active_subscription')}</AdminMutedValue> : dayOf(therapist.renewal_date)}
           hint={showEndsBadge ? <Badge tone={endsTone(ends)}>{endsLabel}</Badge> : undefined}
         />
         <PeopleFact

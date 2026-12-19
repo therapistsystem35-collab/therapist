@@ -96,7 +96,7 @@ export function PanelPageSearch({ shell, physio = false, sidebar: SidebarSearch,
 
   return (
     <div className={`min-w-0 [&>button]:w-full [&>button]:justify-start ${sidebar ? 'w-full px-2 pt-2 [&>button]:justify-center [&>button]:px-2 [&>button]:text-xs' : physio ? PHYSIO_WRAP : 'md:w-72 lg:w-80'}`}>
-      <Button variant="secondary" iconOnly={collapsed} icon={<SearchIcon aria-hidden="true" />} aria-keyshortcuts="Control+K Meta+K" onClick={() => setOpen(true)}>{sidebar ? t('admin.ui.quick_search') : t('portal.shells_shared_panel_page_search.search_pages')}{sidebar && !collapsed ? <kbd aria-hidden="true" className="ms-auto shrink-0 rounded border border-border px-1 text-xs text-muted-foreground">Ctrl K</kbd> : null}</Button>
+      <Button variant="secondary" iconOnly={collapsed} icon={<SearchIcon aria-hidden="true" />} aria-keyshortcuts="Control+K Meta+K" onClick={() => setOpen(true)}>{sidebar ? t('admin.ui.quick_search') : t('portal.shells_shared_panel_page_search.search_pages')}{sidebar && !collapsed ? <kbd aria-hidden="true" className="ms-auto shrink-0 rounded border border-border px-1 text-xs text-muted-foreground">{t('admin.ui.quick_search_shortcut')}</kbd> : null}</Button>
       {SidebarSearch ? (
         open && (
           <Suspense fallback={null}>

@@ -2898,6 +2898,7 @@ RULES
         'invoice_copied' => 'تم نسخ رقم الفاتورة',
         'quick_preview' => 'معاينة سريعة',
         'quick_search' => 'بحث',
+        'quick_search_shortcut' => 'Ctrl K',
         'search_records' => 'البحث في الصفحات والسجلات…',
         'none' => 'None',
         'empty_value' => '—',

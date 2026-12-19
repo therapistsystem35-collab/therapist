@@ -88,8 +88,14 @@ const open = (answer: unknown = statement([income, expense])) =>
     },
   });
 
+// The page opens on Accounting; the transaction list lives on the Sessions tab.
+async function showSessions(root: HTMLElement) {
+  await press(await waitFor(() => byRole(root, 'radio', 'Sessions'), 'the Sessions tab'));
+}
+
 async function loaded(answer?: unknown) {
   const page = await open(answer);
+  await showSessions(page.root);
   await waitFor(() => hasText(page.root, 'Clinic rent'), 'the transactions');
   return page;
 }
@@ -123,6 +129,7 @@ describe('IncomeStatementPage', () => {
 
   it('explains an empty period with the receipt empty state', async () => {
     const page = await open(statement([]));
+    await showSessions(page.root);
 
     await waitFor(() => hasText(page.root, 'No transactions in this period.'), 'the empty state');
     expect(hasText(page.root, 'Add a transaction from the Manage tab or change the period filter.')).toBe(true);
@@ -382,26 +389,25 @@ describe('IncomeStatementPage', () => {
 
   it('remembers the selected tab for a day and restores it on the next visit', async () => {
     const first = await loaded();
-    await press(byRole(first.root, 'radio', 'Accounting'));
-    await waitFor(() => hasText(first.root, 'Quick Entry'));
     first.unmount();
 
     const again = await open();
-    await waitFor(() => hasText(again.root, 'Quick Entry'), 'the restored accounting tab');
-    expect(byRole(again.root, 'radio', 'Accounting')?.getAttribute('aria-checked')).toBe('true');
+    await waitFor(() => hasText(again.root, 'Clinic rent'), 'the restored sessions tab');
+    expect(byRole(again.root, 'radio', 'Sessions')?.getAttribute('aria-checked')).toBe('true');
+    expect(hasText(again.root, 'Quick Entry')).toBe(false);
   });
 
-  it('starts on sessions again after the session prefs are cleared (logout)', async () => {
-    writeSessionPref('income-statement.view', 'analytics');
+  it('starts on Accounting again after the session prefs are cleared (logout)', async () => {
+    writeSessionPref('income-statement.view.v2', 'sessions');
     clearSessionUiPrefs();
 
-    const page = await loaded();
-    expect(byRole(page.root, 'radio', 'Sessions')?.getAttribute('aria-checked')).toBe('true');
-    expect(hasText(page.root, 'Quick Entry')).toBe(false);
+    const page = await open();
+    await waitFor(() => hasText(page.root, 'Quick Entry'), 'the accounting tab');
+    expect(byRole(page.root, 'radio', 'Accounting')?.getAttribute('aria-checked')).toBe('true');
   });
 
   it('maps a stale analytics tab value to Accounting', async () => {
-    writeSessionPref('income-statement.view', 'analytics');
+    writeSessionPref('income-statement.view.v2', 'analytics');
 
     // Accounting shows Quick Entry and the analytics, not the transaction rows, so `loaded()` would wait for rows that are not there.
     const page = await open();
@@ -425,6 +431,7 @@ describe('IncomeStatementPage', () => {
 
     page.api.on(LIST, statement([expense]));
     await press(byRole(page.root, 'button', 'Try again'));
+    await showSessions(page.root);
     await waitFor(() => hasText(page.root, 'Clinic rent'));
   });
 });

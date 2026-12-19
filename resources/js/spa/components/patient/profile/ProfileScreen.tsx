@@ -1,4 +1,4 @@
-import { LogOut } from 'lucide-react';
+import { LogOutIcon } from '@/components/common/icons';
 import { useShell } from '@/lib/shell/useShell';
 import { LogoutForm } from '@/shells/shared/LogoutForm';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
@@ -24,9 +24,14 @@ export function ProfileScreen() {
   const { profile, form, profileQuery } = data;
 
   const errorKeys = Object.keys(data.errors).join(',');
+  // New errors open the identity section (adjusted during render, not in an effect).
+  const [seenErrorKeys, setSeenErrorKeys] = useState('');
+  if (seenErrorKeys !== errorKeys) {
+    setSeenErrorKeys(errorKeys);
+    if (errorKeys) setIdentityOpen(true);
+  }
   useEffect(() => {
     if (!errorKeys) return;
-    setIdentityOpen(true);
     const timer = window.setTimeout(() => document.querySelector<HTMLElement>('#patient-identity [aria-invalid=true]')?.focus(), 0);
     return () => window.clearTimeout(timer);
   }, [errorKeys]);
@@ -104,7 +109,7 @@ export function ProfileScreen() {
             {logout && (
               <LogoutForm action={logout}>
                 <button type="submit" className="pt-profile-logout">
-                  <LogOut size={20} aria-hidden="true" />
+                  <LogOutIcon size={20} aria-hidden="true" />
                   {t('patient.shell.sign_out')}
                 </button>
               </LogoutForm>

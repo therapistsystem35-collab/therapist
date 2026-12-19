@@ -4,6 +4,7 @@
 @import './app.css';
 
 /* The site, mail and print templates build their own sheets (site.css, print.css). */
+@source not '../components/common/DirectionProvider.tsx';
 @source not '../components/common/InfoValueLine.tsx';
 @source not '../../site';
 @source not '../../mail';
@@ -203,6 +204,7 @@
 @source not '../components/ui/collapsible.tsx';
 @source not '../components/ui/command.tsx';
 @source not '../components/ui/dialog.tsx';
+@source not '../components/ui/direction.tsx';
 @source not '../components/ui/dropdown-menu.tsx';
 @source not '../components/ui/field.tsx';
 @source not '../components/ui/input-group.tsx';

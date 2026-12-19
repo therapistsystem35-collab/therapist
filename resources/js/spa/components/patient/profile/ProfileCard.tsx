@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from '@/components/common/icons';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { profileFieldErrorClass, profileLabelClass, profileSubmitClass } from './profileClasses';
@@ -40,7 +40,7 @@ export function ProfileCard({
           <strong>{title}</strong>
           {subtitle && <small>{subtitle}</small>}
         </span>
-        <ChevronDown className="pt-setting-chevron" size={20} aria-hidden="true" />
+        <ChevronDownIcon className="pt-setting-chevron" size={20} aria-hidden="true" />
       </button>
       <div id={bodyId} hidden={!open}>
         {children}

@@ -15,8 +15,8 @@ use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Users\Enums\Gender;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
-use Illuminate\Database\Eloquent\Collection;
 use App\Http\Resources\Patient\PortalKey;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 

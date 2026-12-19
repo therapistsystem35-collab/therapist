@@ -37,7 +37,7 @@ export function SessionHeading({
   const compare = useContext(SessionCompareContext);
   const paid = session.payment.count > 0;
   const title = session.case_ordinal === null ? panelText('session_heading_plain') : panelText('session_heading', { number: session.case_ordinal });
-  const label = (key: string) => t('physio.patients_case_detail_page.' + key);
+  const label = (key: string) => t(`physio.patients_case_detail_page.${key}`);
   const canCompare = compare && session.case_ordinal !== null && session.case_ordinal > 1;
   const date = formatServerDay(session.date_label, locale, session.date);
   function fact(name: string, value: ReactNode) {

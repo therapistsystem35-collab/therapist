@@ -35,6 +35,7 @@ import { useSaveAdminTheme } from '../../lib/api/shared/shell';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { PANEL_THEMES, useTheme, type PanelTheme } from '../../lib/theme/useTheme';
 import { t } from '@/lib/i18n/t';
+import { AdminStickyColumn } from '@/components/common/admin/AdminLayout';
 
 type GeneralForm = GeneralSettings;
 type NotificationsForm = NotificationSettings;
@@ -201,7 +202,7 @@ export function SystemSettingsPage() {
         <PageSkeleton variant="form" />
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-[13rem_minmax(0,1fr)]">
-          <div className="min-w-0 md:sticky md:top-3">
+          <AdminStickyColumn>
             <div className="md:hidden">
               <Select aria-label={t('admin.system_settings.settings_sections')} value={section} onChange={(event) => openSection(event.target.value)}>
                 {SECTIONS.map((item) => <option key={item.id} value={item.id}>{item.label()}</option>)}
@@ -215,7 +216,7 @@ export function SystemSettingsPage() {
                 items={SECTIONS.map((item) => ({ id: item.id, label: item.label(), icon: <Icon icon={item.icon} size="md" /> }))}
               />
             </div>
-          </div>
+          </AdminStickyColumn>
           <div className="flex min-w-0 w-full flex-col gap-3">
             {section === 'general' ? (
               <>

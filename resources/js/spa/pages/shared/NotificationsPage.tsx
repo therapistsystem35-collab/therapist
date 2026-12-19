@@ -569,7 +569,8 @@ function NotificationRow({
   const subjectIcon = exportRow ? <Icon icon={row.exportReady ? DownloadIcon : TriangleAlertIcon} size="sm" /> : undefined;
   const label = c(row.unread ? 'unread_notification' : 'read_notification', { title: row.title });
   const note = viewing ? c('currently_viewing') : undefined;
-  const checkbox = <Checkbox size="md" aria-label={spaConfig().panel === 'patient' ? c('select_notification')+' · '+row.title : c('select_notification')} checked={picked} onClick={(event) => event.stopPropagation()} onCheckedChange={onToggle} />;
+  const selectLabel = spaConfig().panel === 'patient' ? c('select_notification') + ' · ' + row.title : c('select_notification');
+  const checkbox = <Checkbox size="md" aria-label={selectLabel} checked={picked} onClick={(event) => event.stopPropagation()} onCheckedChange={onToggle} />;
 
   if (admin) {
     return (

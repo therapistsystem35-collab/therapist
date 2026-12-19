@@ -22,7 +22,7 @@ export function UnsavedChanges({ dirty, allowNavigation }: { dirty: boolean; all
   return (
     <ConfirmModal
       open
-      dialogId="discard-admin-edits"
+      dialogId="discard-unsaved-edits"
       title={t('admin.ui.discard_heading')}
       body={t('admin.ui.discard_help')}
       cancelLabel={t('admin.ui.keep_editing')}

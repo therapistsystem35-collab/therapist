@@ -290,6 +290,6 @@ it('shows the admin the account booking code once, top level, never per therapis
         ->assertJsonMissingPath('data.therapists.0.booking_code');
     expect($response->json('data.booking_code'))->toHaveKeys(['value', 'can_regenerate']);
 
-$therapist = User::query()->findOrFail($patient->therapist_id);
+    $therapist = User::query()->findOrFail($patient->therapist_id);
     $this->actingAs($therapist)->getJson('/api/admin/patients/'.rawurlencode($id))->assertForbidden();
 });

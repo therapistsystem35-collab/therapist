@@ -33,7 +33,7 @@ return [
         ],
         'resources/js/spa/components/common/canvas/calendar/appointments-calendar.css' => [
             'styling_rules' => 18,
-            'hex' => 8,
+            'hex' => 0,
             'apply' => 0,
         ],
         'resources/js/spa/components/common/canvas/calendar/fullcalendar.classic.css' => [
@@ -42,8 +42,8 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/components/common/canvas/calendar/fullcalendar.shadcn.css' => [
-            'styling_rules' => 11,
-            'hex' => 7,
+            'styling_rules' => 10,
+            'hex' => 5,
             'apply' => 0,
         ],
         'resources/js/spa/components/common/canvas/survey/survey-font.css' => [

@@ -2,8 +2,9 @@ import { useTableView } from './useTableView';
 import { PatientPreview } from './PersonPreview';
 import { useListState } from '@/lib/admin/listState';
 import { GuardianConfirm } from '@/components/common/GuardianConfirm';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Text } from '@/components/common/Text';
+import { AdminLabelledFilter, AdminMoreLink } from '@/components/common/admin/AdminLayout';
 import { useNavigate } from 'react-router-dom';
 import { ArchiveIcon, CircleCheckIcon, CircleXIcon, ClipboardListIcon, EyeIcon, Icon, PlusIcon, SquarePenIcon, UnlinkIcon, UsersIcon } from '@/components/common/icons';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -31,7 +32,7 @@ import { FormSection } from '@/components/common/FormSection';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
-import { PeopleSummary, PeopleFact } from './PeopleSummary';
+import { PeopleSummary, PeopleFact } from '@/components/common/admin/PeopleSummary';
 import {
   GUARDIAN_RELATIONSHIPS,
   useAdminPatientDeletion,
@@ -155,16 +156,6 @@ const accountStatus = (row: Row) => (row.is_active ? 'active' : 'disabled');
 
 const detailUrl = (row: Row) => `/admin-dashboard/patient-detail?patient=${encodeURIComponent(row.id ?? '')}`;
 
-/** A filter control under its visible label. */
-function LabelledFilter({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 md:flex-[1.5_1_14rem]">
-      <Text as="span" size="label" weight="medium" tone="muted">{label}</Text>
-      {children}
-    </div>
-  );
-}
-
 export function PatientsPage() {
   usePageMeta({ title: t('admin.patients.patients'), breadcrumbs: [{ url: null, label: t('admin.patients.patients') }] });
   const navigate = useNavigate();
@@ -244,7 +235,7 @@ export function PatientsPage() {
           <span className="flex flex-wrap items-baseline gap-x-2">
             {row.therapist?.type ? <Text as="span" size="label" tone="muted">{row.therapist.type}</Text> : null}
             {row.relationship_count > 1 && row.id ? (
-              <PanelLink className="text-label font-medium text-primary-ink hover:underline" to={`${detailUrl(row)}#linked-clinicians`}>+{row.relationship_count - 1}{t('admin.patients.more')}</PanelLink>
+              <AdminMoreLink to={`${detailUrl(row)}#linked-clinicians`}>+{row.relationship_count - 1}{t('admin.patients.more')}</AdminMoreLink>
             ) : null}
           </span>
         </span>
@@ -322,9 +313,9 @@ export function PatientsPage() {
         activeCount={activeCount}
         filters={
           <>
-            <LabelledFilter label={t('admin.patients.therapist')}>
+            <AdminLabelledFilter label={t('admin.patients.therapist')}>
               <SearchInput value={therapistText} placeholder={t('admin.patients.therapist_name_phone_or_email')} label={t('admin.patients.therapist')} onChange={setTherapistText} />
-            </LabelledFilter>
+            </AdminLabelledFilter>
             <FilterSelect
               grow
               label={t('admin.patients.case_status')}

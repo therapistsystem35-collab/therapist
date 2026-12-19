@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\PublicSite;
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Booking\Actions\CreateBookingRequestAction;
 use App\Domains\Booking\Actions\SubmitBookingDetailsAction;
 use App\Domains\Booking\Actions\VerifyBookingOtpAction;
@@ -38,7 +39,6 @@ use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Services\BookingVisitCounter;
 use App\Domains\Booking\Services\BookingVisitorIdentity;
 use App\Domains\Booking\Services\ReturningPatientMatcher;
-use App\Core\Support\EncryptedId;
 use App\Domains\Booking\Support\BookingPatientName;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Booking\Support\BookingTherapistName;

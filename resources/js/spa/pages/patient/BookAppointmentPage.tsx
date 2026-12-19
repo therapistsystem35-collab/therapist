@@ -1,5 +1,5 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Direction } from 'radix-ui';
+import { DirectionProvider } from '@/components/common/DirectionProvider';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import {
   ArrowRightIcon,
@@ -53,9 +53,9 @@ function selection<T extends { key?: string; id: string }>(items: T[] = [], choi
 export function OnlineBookingPage() {
   const { dir } = useLocale();
   return (
-    <Direction.Provider dir={dir}>
+    <DirectionProvider dir={dir}>
       <BookAppointmentPage mode="create" />
-    </Direction.Provider>
+    </DirectionProvider>
   );
 }
 

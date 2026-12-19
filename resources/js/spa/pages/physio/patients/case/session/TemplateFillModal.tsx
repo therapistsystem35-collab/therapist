@@ -42,9 +42,11 @@ export function TemplateFillModal({ patientId, caseId, sessionId, closed, target
     }
   };
 
+  const modalTitle = editing ? [panelText('edit'), data.name].join(' · ') : data?.name ?? panelText('template_details');
+
   return (
     <FormModal
-      title={editing ? [panelText('edit'), data.name].join(' · ') : data?.name ?? panelText('template_details')}
+      title={modalTitle}
       subtitle={visitLabel ? [visitLabel, subtitle].filter(Boolean).join(' · ') : subtitle}
       dialogId="fill-template"
       size="lg"

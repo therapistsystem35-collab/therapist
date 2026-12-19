@@ -1,4 +1,4 @@
-import { Globe } from 'lucide-react';
+import { GlobeIcon } from '@/components/common/icons';
 import { useSaveLocale } from '@/lib/api/shared/locale';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import type { Locale } from '@/lib/i18n/translator';
@@ -28,7 +28,7 @@ export function PatientLocaleToggle({ inProfile = false }: { inProfile?: boolean
       {inProfile ? (
         <>
           <span className="pt-setting-icon pt-setting-mint">
-            <Globe aria-hidden="true" />
+            <GlobeIcon aria-hidden="true" />
           </span>
           <strong>{t('patient.settings.language')}</strong>
         </>

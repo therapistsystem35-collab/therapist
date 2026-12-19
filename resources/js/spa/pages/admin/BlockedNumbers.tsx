@@ -20,6 +20,7 @@ import { useBlockedNumbers, useBlockNumber, useUnblockNumber, type BlockedNumber
 import { useFormModal } from '@/lib/hooks/useFormModal';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { usePageMeta } from '@/lib/shell/pageMeta';
+import { AdminWrapLines } from '@/components/common/admin/AdminLayout';
 
 /**
  * Admin "Blocked numbers" (/admin-dashboard/blocked-numbers): the only place a number is blocked from online
@@ -81,11 +82,11 @@ export function BlockedNumbersPage() {
         ]}
         mobile={(row) => (
           <ListRow title={<Ltr>{row.number}</Ltr>} actions={actions(row)} meta={
-            <span className="grid gap-1 [overflow-wrap:anywhere]">
+            <AdminWrapLines>
               <strong>{row.therapist ?? t('admin.blocked_numbers.all_therapists')}</strong>
               <span>{row.reason || '—'}</span>
               <span>{row.blocked_by} · <Ltr>{row.blocked_at}</Ltr></span>
-            </span>
+            </AdminWrapLines>
           } />
         )}
         empty={needle ? <EmptyState icon={BanIcon} title={t('kit.no_results')} /> : <EmptyState title={t('admin.blocked_numbers.empty')} description={t('admin.blocked_numbers.empty_hint')} icon={BanIcon} />}

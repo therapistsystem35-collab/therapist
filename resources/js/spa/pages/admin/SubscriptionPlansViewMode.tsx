@@ -13,6 +13,7 @@ import { useSubscriptionPlanPreview } from '@/lib/api/admin/subscriptionPlans';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
 import { formatCount } from './analyticsFormat';
+import { AdminGrid } from '@/components/common/admin/AdminLayout';
 
 export function SubscriptionPlansViewModePage() {
   usePageMeta({
@@ -46,7 +47,7 @@ export function SubscriptionPlansViewModePage() {
               {plans.length === 0 ? (
         <EmptyState icon={LayersIcon} title={t('admin.subscription_plans_view_mode.no_active_plans_to_preview')} description={t('admin.subscription_plans_view_mode.activate_a_subscription_plan_in_management')} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-live="polite">
+        <AdminGrid columns="stepped" live="polite">
           {plans.map((plan) => {
             const period = plan.periods[String(months)];
             const periodLabel = periodName(period?.months ?? months);
@@ -89,7 +90,7 @@ export function SubscriptionPlansViewModePage() {
               />
             );
           })}
-        </div>
+        </AdminGrid>
       )}
             </>
           );

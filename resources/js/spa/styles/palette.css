@@ -14,6 +14,9 @@
     /* The colored sidebar's gradient. */
     --brand-rail: #2080be;
     --brand-rail-accent: #4eae92;
+    /* The colored theme's gradient ends (its swatch in the theme picker). */
+    --brand-hero-sky: #2281bf;
+    --brand-hero-mint: #47ad95;
     /*
      * Clinical blue's tint and outline steps, from the Filament patient record pages: the soft fill
      * (--tl-panel-accent-soft-solid), the lighter hover tint, and the view button's outline and hover outline.

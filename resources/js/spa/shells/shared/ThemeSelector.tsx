@@ -32,9 +32,9 @@ const PATIENT_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
 ];
 
 const SWATCH: Record<PanelTheme, string> = {
-  colored: 'bg-linear-to-br from-[#2281bf] to-[#47ad95] ring-1 ring-black/5',
+  colored: 'bg-linear-to-br from-(--brand-hero-sky) to-(--brand-hero-mint) ring-1 ring-black/5',
   white: 'border border-border bg-background',
-  dark: 'bg-[#0f172a] ring-1 ring-white/10',
+  dark: 'bg-(--dark-page) ring-1 ring-white/10',
 };
 
 type PatientManager = {

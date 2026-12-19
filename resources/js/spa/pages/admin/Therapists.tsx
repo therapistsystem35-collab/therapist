@@ -19,7 +19,7 @@ import { FilterBar } from '@/components/common/FilterBar';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
-import { PeopleSummary, PeopleFact } from './PeopleSummary';
+import { PeopleSummary, PeopleFact } from '@/components/common/admin/PeopleSummary';
 import { NoneText, StatusBadge } from '@/components/common/admin/StatusBadge';
 import { Tooltip } from '@/components/common/Tooltip';
 import { useDeleteTherapist, useSetTherapistActive, useTherapists, type TherapistFilters, type TherapistRow } from '../../lib/api/admin/therapists';

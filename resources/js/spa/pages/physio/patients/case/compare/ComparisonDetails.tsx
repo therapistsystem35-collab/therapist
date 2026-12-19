@@ -25,11 +25,11 @@ export const visitTone = [
 
 const visit = (i: number, number: number | null) => (
   <span className={cn('me-1 text-xs font-semibold', visitTone[i].label)}>
-    {t('physio.patients_case_detail_page.' + (i ? 'visit_later' : 'visit_earlier'))} <bdi dir="ltr">#{number ?? '—'}</bdi>
+    {t(i ? 'physio.patients_case_detail_page.visit_later' : 'physio.patients_case_detail_page.visit_earlier')} <bdi dir="ltr">#{number ?? '—'}</bdi>
   </span>
 );
 
-const text = (key: string) => t('physio.patients_case_detail_page.compare_' + key);
+const text = (key: string) => t(`physio.patients_case_detail_page.compare_${key}`);
 
 export function Difference({ from, to, unit = '' }: { from: number | null; to: number | null; unit?: string }) {
   const change = delta(from, to);

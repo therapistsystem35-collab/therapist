@@ -61,6 +61,8 @@ return [
     // The physio calendar feed lays pending booking requests over the appointments (moved out of app/Core/Spa).
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Presentation/AppointmentCalendarFeed.php',
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentCalendarQueryService|Booking/Presentation/AppointmentCalendarFeed.php',
+    // The booking page status reads the practice clock to say "today" / "tomorrow" for the next free slot.
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Presentation/BookingPageStatusData.php',
     // Tenant guard: exports run the same patient → case → session ownership check as the case screens.
     'Exercises|App\\Domains\\Injuries\\Services\\PhysioCaseSessionGuard|Exercises/Actions/ExportExerciseProgramAction.php',
     'Exports|App\\Domains\\Injuries\\Services\\PhysioCaseSessionGuard|Exports/Actions/GeneratePhysioExportAction.php',
