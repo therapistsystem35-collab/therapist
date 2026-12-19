@@ -74,4 +74,16 @@ final class AdminSystemSettingsRules
             'theme' => ['required', 'string', Rule::in(PortalTheme::PANEL_THEMES)],
         ];
     }
+
+    /**
+     * The manual database backup: the signed-in admin's own password, typed again.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function databaseBackup(): array
+    {
+        return [
+            'password' => ['required', 'string', 'current_password'],
+        ];
+    }
 }

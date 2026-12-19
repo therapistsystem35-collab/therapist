@@ -26,6 +26,9 @@ final class AppointmentCalendarFeed
 {
     public const string WALL_FORMAT = 'Y-m-d\\TH:i:s';
 
+    /** The longest range one feed request may cover, in days. */
+    public const int MAX_RANGE_DAYS = 62;
+
     public function __construct(
         private readonly AppointmentCalendarQueryService $calendar,
         private readonly BookingRequestSheetService $requests,
@@ -48,6 +51,9 @@ final class AppointmentCalendarFeed
     ): array {
         $start = Carbon::parse($rangeStart)->format('Y-m-d');
         $endInclusive = Carbon::parse($rangeEnd)->subSecond()->format('Y-m-d');
+        // The widest view (month, six weeks) asks for 42 days. A hand-made range of decades would load the whole history.
+        $furthest = Carbon::parse($start)->addDays(self::MAX_RANGE_DAYS - 1)->format('Y-m-d');
+        $endInclusive = min($endInclusive, $furthest);
 
         if (Carbon::parse($start)->gt(Carbon::parse($endInclusive))) {
             return [];

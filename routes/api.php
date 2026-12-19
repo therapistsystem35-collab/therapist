@@ -273,7 +273,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::put('/settings/activation-limits', [AdminSystemSettingsController::class, 'updateActivationLimits'])->name('settings.activation-limits');
             Route::put('/settings/theme', [AdminSystemSettingsController::class, 'updateTheme'])->name('settings.theme');
             Route::put('/settings/password', [AdminSystemSettingsController::class, 'updatePassword'])->name('settings.password');
-            Route::post('/settings/database-backup', [AdminSystemSettingsController::class, 'downloadDatabaseBackup'])->name('settings.database-backup');
+            Route::post('/settings/database-backup', [AdminSystemSettingsController::class, 'downloadDatabaseBackup'])->middleware('throttle:5,15,database-backup')->name('settings.database-backup');
             Route::get('/seeds', [AdminSeedsController::class, 'index'])->name('seeds.index');
             Route::post('/seeds', [AdminSeedsController::class, 'store'])->name('seeds.store');
             Route::get('/blog-categories', [AdminBlogCategoryController::class, 'index'])->name('blog-categories.index');

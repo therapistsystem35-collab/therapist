@@ -104,13 +104,13 @@ export function useChangeAdminPassword() {
 }
 
 /**
- * Generates the encrypted dump and hands it to the browser as a file. A failure answers JSON inside the
- * blob; its message becomes the toast body.
+ * Generates the encrypted dump and hands it to the browser as a file. The admin's own password goes with
+ * it (a wrong one is a 422). A failure answers JSON inside the blob; its message becomes the toast body.
  */
 export function useDownloadDatabaseBackup() {
   return useMutation({
-    mutationFn: async () => {
-      const response = await api.post<Blob>(`${SETTINGS}/database-backup`, {}, { responseType: 'blob' });
+    mutationFn: async (password: string) => {
+      const response = await api.post<Blob>(`${SETTINGS}/database-backup`, { password }, { responseType: 'blob' });
       const header = response.headers['content-disposition'] as string | undefined;
       const match = header?.match(/filename="?([^"]+)"?/);
       const url = URL.createObjectURL(response.data);

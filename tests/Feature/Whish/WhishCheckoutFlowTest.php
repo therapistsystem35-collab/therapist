@@ -221,3 +221,48 @@ it('adds a paid Whish period to the end date for the same plan and restarts for 
     'same plan' => [true, '2026-08-08 12:00:00'],
     'different plan' => [false, '2026-08-03 12:00:00'],
 ]);
+
+it('keeps only the newest entries of an intent event log', function (): void {
+    $intent = WhishPaymentIntent::query()->create([
+        'external_id' => 'tl_log_cap_1',
+        'purpose' => WhishPaymentPurpose::AdminTest,
+        'amount' => 1.0,
+        'currency' => 'USD',
+        'status' => WhishPaymentIntentStatus::Pending,
+        'event_log' => [],
+    ]);
+
+    foreach (range(1, WhishPaymentIntent::EVENT_LOG_MAX + 5) as $n) {
+        $intent->appendEvent('test.event', ['n' => $n]);
+    }
+
+    $log = $intent->fresh()->event_log;
+    expect($log)->toHaveCount(WhishPaymentIntent::EVENT_LOG_MAX)
+        ->and($log[0]['payload']['n'])->toBe(6)
+        ->and(end($log)['payload']['n'])->toBe(WhishPaymentIntent::EVENT_LOG_MAX + 5);
+});
+
+it('asks Whish about one payment at most six times a minute from public callbacks', function (): void {
+    WhishPaymentIntent::query()->create([
+        'external_id' => 'tl_cb_limit_1',
+        'purpose' => WhishPaymentPurpose::AdminTest,
+        'amount' => 1.0,
+        'currency' => 'USD',
+        'status' => WhishPaymentIntentStatus::Pending,
+        'event_log' => [],
+    ]);
+
+    Http::fake([
+        'https://whish.test/itel-service/api/payment/collect/status' => Http::response([
+            'status' => true,
+            'code' => null,
+            'data' => ['collectStatus' => 'pending'],
+        ], 200),
+    ]);
+
+    foreach (range(1, 8) as $ignored) {
+        $this->get('/whish/callback/success?externalId=tl_cb_limit_1')->assertOk();
+    }
+
+    Http::assertSentCount(6);
+});

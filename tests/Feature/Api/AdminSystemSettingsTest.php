@@ -208,3 +208,44 @@ it('refuses an unknown admin theme and keeps the admin theme to admins', functio
         ->putJson('/api/admin/settings/theme', ['theme' => 'dark'])
         ->assertForbidden();
 });
+
+it('asks for the admin password before any database backup runs', function (): void {
+    $admin = User::factory()->admin()->create(['password' => Hash::make('right-secret')]);
+    $dump = Mockery::mock(\App\Core\Backup\Services\DatabaseDumpService::class);
+    $dump->shouldNotReceive('createEncryptedDump');
+    app()->instance(\App\Core\Backup\Services\DatabaseDumpService::class, $dump);
+
+    $this->actingAs($admin)->postJson('/api/admin/settings/database-backup')
+        ->assertUnprocessable()->assertJsonValidationErrors('password');
+    $this->actingAs($admin)->postJson('/api/admin/settings/database-backup', ['password' => 'wrong-secret'])
+        ->assertUnprocessable()->assertJsonValidationErrors('password');
+});
+
+it('runs one database backup at a time', function (): void {
+    $admin = User::factory()->admin()->create(['password' => Hash::make('right-secret')]);
+    $dump = Mockery::mock(\App\Core\Backup\Services\DatabaseDumpService::class);
+    $dump->shouldNotReceive('createEncryptedDump');
+    app()->instance(\App\Core\Backup\Services\DatabaseDumpService::class, $dump);
+
+    $held = \Illuminate\Support\Facades\Cache::lock('database-backup:manual', 60);
+    expect($held->get())->toBeTrue();
+
+    $this->actingAs($admin)->postJson('/api/admin/settings/database-backup', ['password' => 'right-secret'])
+        ->assertStatus(409);
+
+    $held->release();
+});
+
+it('releases the backup lock once the dump is made', function (): void {
+    $admin = User::factory()->admin()->create(['password' => Hash::make('right-secret')]);
+    $path = tempnam(sys_get_temp_dir(), 'backup-test');
+    file_put_contents($path, 'encrypted');
+    $dump = Mockery::mock(\App\Core\Backup\Services\DatabaseDumpService::class);
+    $dump->shouldReceive('createEncryptedDump')->once()->andReturn($path);
+    app()->instance(\App\Core\Backup\Services\DatabaseDumpService::class, $dump);
+
+    $this->actingAs($admin)->post('/api/admin/settings/database-backup', ['password' => 'right-secret'])
+        ->assertOk();
+
+    expect(\Illuminate\Support\Facades\Cache::lock('database-backup:manual', 1)->get())->toBeTrue();
+});

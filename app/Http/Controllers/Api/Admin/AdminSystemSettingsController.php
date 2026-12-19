@@ -27,6 +27,7 @@ use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -40,6 +41,9 @@ use Throwable;
  */
 final class AdminSystemSettingsController
 {
+    /** Longest a manual dump may hold the lock, if its worker dies before releasing it. */
+    private const int BACKUP_LOCK_SECONDS = 900;
+
     public function show(AdminSettingService $settings): JsonResponse
     {
         $row = $settings->getOrCreate();
@@ -123,9 +127,18 @@ final class AdminSystemSettingsController
         return MutationResultResource::updated();
     }
 
-    public function downloadDatabaseBackup(GenerateManualDatabaseBackupAction $action): StreamedResponse
+    /**
+     * A full copy of every patient record: the admin types their password again (a stolen session alone
+     * is not enough), and one dump runs at a time (each holds a PHP worker and a pg_dump for its length).
+     * The route throttle bounds password guessing.
+     */
+    public function downloadDatabaseBackup(Request $request, GenerateManualDatabaseBackupAction $action): StreamedResponse
     {
         Gate::authorize('downloadDatabaseBackup');
+        $request->validate(AdminSystemSettingsRules::databaseBackup());
+
+        $lock = Cache::lock('database-backup:manual', self::BACKUP_LOCK_SECONDS);
+        abort_unless($lock->get(), 409, 'Another database backup is being prepared. Try again in a few minutes.');
 
         try {
             return $action->execute((int) Auth::id());
@@ -142,6 +155,9 @@ final class AdminSystemSettingsController
             ]);
 
             abort(500, 'Something went wrong while generating the backup. Please try again.');
+        } finally {
+            // The dump is on disk by now; streaming it to the browser needs no lock.
+            $lock->release();
         }
     }
 

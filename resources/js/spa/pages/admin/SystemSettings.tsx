@@ -117,6 +117,7 @@ export function SystemSettingsPage() {
   const [pending, setPending] = useState<SaveTarget | null>(null);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
+  const [backupPassword, setBackupPassword] = useState('');
 
   useEffect(() => {
     if (!settings.data || loaded.current) {
@@ -340,15 +341,18 @@ export function SystemSettingsPage() {
         dialogId="ops-settings-backup-confirm"
         open={backupOpen}
         locked={backup.isPending}
-        onClose={() => { if (!backup.isPending) setBackupOpen(false); }}
-        onConfirm={() => backup.mutate(undefined, { onSettled: () => setBackupOpen(false) })}
+        onClose={() => { if (!backup.isPending) { setBackupOpen(false); setBackupPassword(''); } }}
+        onConfirm={() => backup.mutate(backupPassword, { onSettled: () => { setBackupOpen(false); setBackupPassword(''); } })}
         confirmLabel={t('admin.system_settings.download_backup')}
         busy={backup.isPending}
         busyLabel={t('admin.system_settings.preparing')}
-        confirmDisabled={backup.isPending}
+        confirmDisabled={backup.isPending || backupPassword === ''}
       >
         <Text>{t('admin.system_settings.generate_an_encrypted_database_backup_and')}</Text>
         <Text>{t('admin.system_settings.the_file_is_not_stored_on_the_server_or')}</Text>
+        <Field id="ops-backup-password" label={t('admin.system_settings.password')} required>
+          <PasswordInput id="ops-backup-password" required autoComplete="current-password" value={backupPassword} onChange={(event) => setBackupPassword(event.target.value)} />
+        </Field>
       </ConfirmModal>
     </Page>
   );

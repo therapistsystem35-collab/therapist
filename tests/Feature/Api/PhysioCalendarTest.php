@@ -338,3 +338,43 @@ it('hides booking requests when booking is off', function (): void {
 
     $this->actingAs(calendarTherapist())->getJson('/api/physio/booking-requests')->assertNotFound();
 });
+
+it('refuses a calendar range that is not made of dates', function (): void {
+    $therapist = calendarTherapist();
+
+    $this->actingAs($therapist)->getJson('/api/physio/calendar?'.http_build_query(['start' => 'abc', 'end' => '2026-11-05T00:00:00']))
+        ->assertUnprocessable()->assertJsonValidationErrors('start');
+    $this->actingAs($therapist)->getJson('/api/physio/calendar?'.http_build_query(['start' => '2026-11-05T00:00:00', 'end' => '2026-11-04T00:00:00']))
+        ->assertUnprocessable()->assertJsonValidationErrors('end');
+});
+
+it('serves at most two months of appointments for one calendar request', function (): void {
+    $therapist = calendarTherapist();
+    $patient = makePatient((int) $therapist->id);
+
+    foreach (['2026-01-10', '2026-03-03', '2026-03-05'] as $date) {
+        AppointmentSchedule::factory()->create([
+            'therapist_id' => $therapist->id,
+            'patient_id' => $patient->id,
+            'guest_patient_name' => null,
+            'injury_id' => null,
+            'date' => $date,
+            'time' => '10:00:00',
+            'timezone' => 'Asia/Beirut',
+            'duration' => 45,
+            'type' => 'followup',
+            'location_type' => 'private',
+            'therapist_location_id' => null,
+            'status' => 'scheduled',
+        ]);
+    }
+
+    // 2026-01-01 + 62 days ends on 2026-03-04: the 3 March visit is in, the 5 March one is not.
+    $events = $this->actingAs($therapist)
+        ->getJson('/api/physio/calendar?'.http_build_query(['start' => '2026-01-01T00:00:00', 'end' => '2030-01-01T00:00:00']))
+        ->assertOk()
+        ->json('data.events');
+
+    expect(collect($events)->pluck('start')->map(fn (string $start): string => substr($start, 0, 10))->sort()->values()->all())
+        ->toBe(['2026-01-10', '2026-03-03']);
+});

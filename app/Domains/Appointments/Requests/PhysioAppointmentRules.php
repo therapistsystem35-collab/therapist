@@ -22,8 +22,9 @@ final class PhysioAppointmentRules
     public static function feed(): array
     {
         return [
-            'start' => ['required', 'string'],
-            'end' => ['required', 'string'],
+            // Real dates only: junk once reached Carbon::parse() as a 500. The span is clamped in AppointmentCalendarFeed.
+            'start' => ['required', 'string', 'date'],
+            'end' => ['required', 'string', 'date', 'after:start'],
             'status' => ['nullable', 'in:all,scheduled,completed,cancelled,missed'],
             'location' => ['nullable', 'in:all,clinic,private'],
             'source' => ['nullable', 'in:all,online'],

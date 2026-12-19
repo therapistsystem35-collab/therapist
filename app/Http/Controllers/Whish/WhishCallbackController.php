@@ -12,13 +12,27 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
 final class WhishCallbackController extends Controller
 {
+    /**
+     * Status checks one payment's callbacks may start per minute. The callbacks carry no signature, so
+     * each one asks Whish again; anyone holding an externalId could otherwise drive those calls. Whish
+     * itself calls once or twice, and the scheduled re-check catches anything skipped here.
+     */
+    private const int CHECKS_PER_PAYMENT_PER_MINUTE = 6;
+
     public function success(Request $request, WhishCheckoutService $checkout): Response
     {
         $externalId = trim((string) $request->query('externalId', ''));
+
+        if (! $this->allowCheck($externalId)) {
+            Log::info('whish.callback.success_throttled', ['external_id' => $externalId]);
+
+            return response('OK', 200);
+        }
 
         try {
             $checkout->handleSuccessCallback($externalId);
@@ -35,6 +49,12 @@ final class WhishCallbackController extends Controller
     public function failure(Request $request, WhishCheckoutService $checkout): Response
     {
         $externalId = trim((string) $request->query('externalId', ''));
+
+        if (! $this->allowCheck($externalId)) {
+            Log::info('whish.callback.failure_throttled', ['external_id' => $externalId]);
+
+            return response('OK', 200);
+        }
 
         try {
             $checkout->handleFailureCallback($externalId);
@@ -96,5 +116,22 @@ final class WhishCallbackController extends Controller
                 'type' => 'error',
                 'external_id' => $externalId,
             ]);
+    }
+
+    private function allowCheck(string $externalId): bool
+    {
+        if ($externalId === '') {
+            return true;
+        }
+
+        $key = 'whish-callback:'.hash('sha256', $externalId);
+
+        if (RateLimiter::tooManyAttempts($key, self::CHECKS_PER_PAYMENT_PER_MINUTE)) {
+            return false;
+        }
+
+        RateLimiter::hit($key, 60);
+
+        return true;
     }
 }

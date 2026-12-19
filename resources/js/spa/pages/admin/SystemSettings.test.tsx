@@ -219,7 +219,7 @@ describe('admin system settings: password and backup', () => {
     expect(byRole(passwordSection(page), 'button', 'Show password')).not.toBeNull();
   });
 
-  it('downloads a backup only after a confirmation', async () => {
+  it('downloads a backup only after a confirmation with the admin password', async () => {
     const page = await open({ 'POST /admin/settings/database-backup': new Blob(['x']) }, 'data');
 
     await press(byRole(page.root, 'button', 'Download database backup'));
@@ -232,8 +232,11 @@ describe('admin system settings: password and backup', () => {
 
     await press(byRole(page.root, 'button', 'Download database backup'));
     const again = await waitFor(() => byRole(page.root, 'alertdialog', 'Download database backup?'));
+    expect(byRole(again, 'button', 'Download backup')?.hasAttribute('disabled')).toBe(true);
+    await typeInto(byLabel(again, /^Password/), 'backup-pass');
     await press(byRole(again, 'button', 'Download backup'));
     await waitFor(() => page.api.last('POST /admin/settings/database-backup'));
+    expect(bodyOf(page.api.last('POST /admin/settings/database-backup'))).toEqual({ password: 'backup-pass' });
   });
 });
 
