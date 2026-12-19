@@ -17,7 +17,7 @@ import { Input } from '@/components/common/Input';
 import { Button } from '@/components/common/Button';
 import { Field } from '@/components/common/Field';
 import { Fieldset } from '@/components/common/Fieldset';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { DateClickInfo, EventClickInfo, EventDropInfo, EventResizeDoneInfo, EventSourceFuncInfo, EventInput } from '@fullcalendar/react';
 import { Building2Icon, CalendarDaysIcon, ClockIcon, MapPinIcon, TriangleAlertIcon, GlobeIcon, HouseIcon, Icon, InboxIcon } from '@/components/common/icons';
@@ -323,6 +323,57 @@ export function AppointmentsPage(): ReactNode {
     setFilter({ status: 'all', location: 'all', source: 'all', patient: '', guest: '' });
   };
 
+  /*
+   * The page keeps its form, search and reason fields in state, so it re-renders on every keystroke. The calendar is
+   * built once per change of its own inputs: its handlers reach the current openBooking/onMove through a ref, so they
+   * keep one identity and FullCalendar is not handed new options (and a new `now`) while someone types.
+   */
+  const latest = useRef({ openBooking, onMove });
+  useLayoutEffect(() => {
+    latest.current = { openBooking, onMove };
+  });
+  const onlineLabel = t('physio.appointments_page.online_booked');
+  const initialDate = params.get('date') ?? undefined;
+  const calendar = useMemo(() => (
+    <Calendar
+      ref={calendarRef}
+      fill={!belowLg}
+      editable={!readOnly}
+      eventStartEditable={!readOnly}
+      eventDurationEditable={!readOnly}
+      onlineLabel={onlineLabel}
+      initialView={VIEWS[view]}
+      initialDate={initialDate}
+      now={meta?.now}
+      datesSet={(arg) => {
+        const next = {
+          view: (arg.view.type === 'dayGridMonth' ? 'month' : arg.view.type === 'timeGridWeek' ? 'week' : 'day') as CalendarView,
+          start: arg.view.currentStart,
+          end: new Date(arg.view.currentEnd.getTime() - 86_400_000),
+        };
+        queueMicrotask(() => setPeriod(next));
+      }}
+      loading={(busy) => queueMicrotask(() => setLoadingRange(busy))}
+      events={loadEvents}
+      eventClick={(info: EventClickInfo) => {
+        if (info.event.extendedProps.pending_request) {
+          setSheetOpen(true);
+          return;
+        }
+        const payload = info.event.extendedProps.detail as CalendarAppointmentDetail | undefined;
+        if (payload) setDetail(payload);
+      }}
+      dateClick={(info: DateClickInfo) => latest.current.openBooking(wall(info.date).date)}
+      eventDrop={(info) => latest.current.onMove(info, null)}
+      eventResize={(info) => {
+        const start = info.event.start;
+        const end = info.event.end;
+        const duration = start && end ? Math.max(1, Math.round((end.getTime() - start.getTime()) / 60000)) : null;
+        latest.current.onMove(info, duration);
+      }}
+    />
+  ), [belowLg, readOnly, onlineLabel, view, initialDate, meta?.now, loadEvents]);
+
   return (
     <Page fill>
       <AppointmentsHeader stats={meta?.stats ?? null} />
@@ -461,43 +512,7 @@ export function AppointmentsPage(): ReactNode {
         ) : null}
 
         <CalendarFrameGrid id="appointments-calendar" hidden={calendarHidden} fill frameRef={frameRef}>
-          <Calendar
-            ref={calendarRef}
-            fill={!belowLg}
-            editable={!readOnly}
-            eventStartEditable={!readOnly}
-            eventDurationEditable={!readOnly}
-            onlineLabel={t('physio.appointments_page.online_booked')}
-            initialView={VIEWS[view]}
-            initialDate={params.get('date') ?? undefined}
-            now={meta?.now}
-              datesSet={(arg) => {
-                const next = {
-                  view: (arg.view.type === 'dayGridMonth' ? 'month' : arg.view.type === 'timeGridWeek' ? 'week' : 'day') as CalendarView,
-                  start: arg.view.currentStart,
-                  end: new Date(arg.view.currentEnd.getTime() - 86_400_000),
-                };
-                queueMicrotask(() => setPeriod(next));
-              }}
-              loading={(busy) => queueMicrotask(() => setLoadingRange(busy))}
-              events={loadEvents}
-            eventClick={(info: EventClickInfo) => {
-              if (info.event.extendedProps.pending_request) {
-                setSheetOpen(true);
-                return;
-              }
-              const payload = info.event.extendedProps.detail as CalendarAppointmentDetail | undefined;
-              if (payload) setDetail(payload);
-            }}
-            dateClick={(info: DateClickInfo) => openBooking(wall(info.date).date)}
-            eventDrop={(info) => onMove(info, null)}
-            eventResize={(info) => {
-              const start = info.event.start;
-              const end = info.event.end;
-              const duration = start && end ? Math.max(1, Math.round((end.getTime() - start.getTime()) / 60000)) : null;
-              onMove(info, duration);
-            }}
-          />
+          {calendar}
         </CalendarFrameGrid>
       </CalendarFrame>
 

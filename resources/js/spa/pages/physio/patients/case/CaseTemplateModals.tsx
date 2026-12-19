@@ -1,9 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { Combobox } from '@/components/common/Combobox';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Field } from '@/components/common/Field';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
-import { SurveyForm } from '@/components/common/canvas/survey/SurveyForm';
 import { ModalBodyPad } from '@/components/common/casepage/ModalBodyPad';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
@@ -21,6 +20,9 @@ import {
 } from '../../../../lib/api/physio/cases';
 import type { FormModalState } from '../../../../lib/hooks/useFormModal';
 import { useFieldsDirty } from './useFieldsDirty';
+
+// SurveyJS (~360 KB gzipped) loads when a template entry opens, not with the case page that imports these modals.
+const SurveyForm = lazy(() => import('@/components/common/canvas/survey/SurveyForm').then((m) => ({ default: m.SurveyForm })));
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
 
@@ -175,15 +177,17 @@ export function TemplateEntryModal({
                 {Object.values(save.fieldErrors)[0] ?? t('physio.patients_case_detail_page.save_error')}
               </p>
             )}
-            <SurveyForm
-              readAnswers={reader}
-              key={loaded.id}
-              schema={loaded.schema}
-              data={loaded.answers}
-              errors={errors}
-              readOnly={!canEdit}
-              onChange={canEdit ? setAnswers : undefined}
-            />
+            <Suspense fallback={<PageSkeleton variant="form" />}>
+              <SurveyForm
+                readAnswers={reader}
+                key={loaded.id}
+                schema={loaded.schema}
+                data={loaded.answers}
+                errors={errors}
+                readOnly={!canEdit}
+                onChange={canEdit ? setAnswers : undefined}
+              />
+            </Suspense>
           </>
         ) : entry.isError ? (
           <ErrorState size="compact" onRetry={() => void entry.refetch()} retrying={entry.isFetching} />

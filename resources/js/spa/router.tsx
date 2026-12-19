@@ -44,6 +44,16 @@ async function prefetchCasePage(load: () => Promise<typeof import('./lib/api/phy
   void queryClient.prefetchQuery({ ...caseDocumentsQuery(patientId, caseId), meta: { quiet: true } });
 }
 
+/**
+ * Starts the physio home's read while its chunk downloads, the same way as prefetchCasePage. Only when the document
+ * was opened on the home page: that first load is the waterfall (entry → shell → page chunk → data) this removes.
+ */
+async function prefetchPhysioDashboard(load: () => Promise<typeof import('./lib/api/physio/dashboard')>) {
+  if (window.location.pathname.replace(/\/+$/, '') !== '/physio-dashboard') return;
+  const { physioDashboardQuery } = await load();
+  void appQueryClient().prefetchQuery({ ...physioDashboardQuery(), meta: { quiet: true } });
+}
+
 /** First load of a lazy page inside a shell: the shell paints, the content area waits. */
 function PageFallback() {
   return <SectionOverlay show variant="spinner" />;
@@ -158,7 +168,13 @@ const routes: RouteObject[] = [
           HydrateFallback: PageFallback,
           errorElement: <RouteErrorPage />,
           children: [
-            { index: true, lazy: page(() => import('./pages/physio/DashboardPage'), 'PhysioDashboardPage') },
+            {
+              index: true,
+              lazy: () => {
+                void prefetchPhysioDashboard(() => import('./lib/api/physio/dashboard')).catch(() => undefined);
+                return page(() => import('./pages/physio/DashboardPage'), 'PhysioDashboardPage')();
+              },
+            },
             { path: 'income-statement', lazy: page(() => import('./pages/physio/IncomeStatementPage'), 'IncomeStatementPage') },
             { path: 'analysis', lazy: page(() => import('./pages/physio/AnalysisPage'), 'PhysioAnalysisPage') },
             { path: 'reminders', lazy: page(() => import('./pages/physio/RemindersPage'), 'RemindersPage') },

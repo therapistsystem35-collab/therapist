@@ -11,26 +11,33 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type Breadcrumb = { url: string | null; label: string };
 export type PageMeta = { title?: string; breadcrumbs?: Breadcrumb[]; header?: 'panel' };
 
-type PageMetaContextValue = { meta: PageMeta; setMeta: (meta: PageMeta) => void };
+type SetPageMeta = (meta: PageMeta) => void;
 
-const PageMetaContext = createContext<PageMetaContextValue | null>(null);
+// Two contexts: pages only write (the setter never changes), so setting a title re-renders the readers (the shell
+// header and breadcrumb), not the page that set it.
+const PageMetaContext = createContext<PageMeta | null>(null);
+const SetPageMetaContext = createContext<SetPageMeta | null>(null);
 
 export function PageMetaProvider({ children }: { children: ReactNode }) {
   const [meta, setMeta] = useState<PageMeta>({});
-  return <PageMetaContext.Provider value={{ meta, setMeta }}>{children}</PageMetaContext.Provider>;
+  return (
+    <SetPageMetaContext.Provider value={setMeta}>
+      <PageMetaContext.Provider value={meta}>{children}</PageMetaContext.Provider>
+    </SetPageMetaContext.Provider>
+  );
 }
 
 export function useCurrentPageMeta(): PageMeta {
-  return useContext(PageMetaContext)?.meta ?? {};
+  return useContext(PageMetaContext) ?? {};
 }
 
 export function usePageMeta(meta: PageMeta): void {
-  const ctx = useContext(PageMetaContext);
+  const setMeta = useContext(SetPageMetaContext);
   const key = JSON.stringify(meta);
 
   useEffect(() => {
-    ctx?.setMeta(JSON.parse(key) as PageMeta);
-    return () => ctx?.setMeta({});
+    setMeta?.(JSON.parse(key) as PageMeta);
+    return () => setMeta?.({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 }

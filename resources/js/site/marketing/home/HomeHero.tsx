@@ -28,8 +28,9 @@ function LogoLoader() {
     <div className="tl-logo-loader tl-logo-loader--lg tl-logo-loader--overlay" role="status">
       <span className="tl-logo-loader__sr-only">{t('marketing.hero.loading')}</span>
       <div className="tl-logo-loader__frame" aria-hidden="true">
-        <img className="tl-logo-loader__img tl-logo-loader__img--base" src="/loadingspinner.png" alt="" width={3509} height={2481} decoding="async" />
-        <img className="tl-logo-loader__img tl-logo-loader__img--reveal" src="/loadingspinner.png" alt="" width={3509} height={2481} decoding="async" />
+        {/* 264 px WebP (4 KB): 3x the loader's 5.5rem width. The 3509 px PNG (98 KB) competed with the hero photo. */}
+        <img className="tl-logo-loader__img tl-logo-loader__img--base" src="/loadingspinner.webp" alt="" width={264} height={187} decoding="async" />
+        <img className="tl-logo-loader__img tl-logo-loader__img--reveal" src="/loadingspinner.webp" alt="" width={264} height={187} decoding="async" />
       </div>
     </div>
   );

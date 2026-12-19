@@ -52,9 +52,16 @@ export type PhysioDashboard = {
   recent_patients: { has_more: boolean; rows: DashboardRecentPatient[] };
 };
 
+/**
+ * Shared with the router's first-load prefetch (router.tsx), so the page finds the read in flight. The short staleTime
+ * keeps a prefetch that finished before the page mounted from being fetched a second time on mount.
+ */
+export const physioDashboardQuery = () => ({
+  queryKey: queryKeys.physio.dashboard,
+  queryFn: async () => (await api.get<{ data: PhysioDashboard }>('/physio/dashboard')).data.data,
+  staleTime: 10_000,
+});
+
 export function usePhysioDashboard() {
-  return useQuery({
-    queryKey: queryKeys.physio.dashboard,
-    queryFn: async () => (await api.get<{ data: PhysioDashboard }>('/physio/dashboard')).data.data,
-  });
+  return useQuery(physioDashboardQuery());
 }

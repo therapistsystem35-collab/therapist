@@ -89,6 +89,12 @@ export default defineConfig(({ isSsrBuild }) => ({
                     // visit). Two chunks keep it at a handful of parallel requests. The small Radix primitives the login and
                     // booking forms use (slot, label, separator and the helpers under them) stay out.
                     manualChunks(id) {
+                        // React gets its own chunk: without it Rollup put react and the JSX runtime in `overlays` (the first
+                        // manual chunk that uses them), so login and booking downloaded every Radix overlay just for React.
+                        if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+                        // The same capture pulled the small Radix primitives below into `overlays`, and `main` imports Slot,
+                        // so every page downloaded the overlays chunk. They get a chunk of their own.
+                        if (/\/node_modules\/@radix-ui\/react-(?:slot|label|separator|primitive|compose-refs|context|id|use-[\w-]+|direction|visually-hidden)\//.test(id)) return 'radix-base';
                         if (id.includes('/node_modules/lucide-react/')) return 'icons';
                         if (/\/node_modules\/(@radix-ui\/react-(?!(?:slot|label|separator|primitive|compose-refs|context|id|use-[\w-]+|direction|visually-hidden)\/)|@floating-ui\/|react-remove-scroll|react-style-singleton|use-callback-ref|use-sidecar|aria-hidden|get-nonce|cmdk\/)/.test(id)) return 'overlays';
                         return undefined;

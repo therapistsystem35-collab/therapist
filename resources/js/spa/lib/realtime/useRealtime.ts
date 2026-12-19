@@ -5,7 +5,10 @@ import { queryKeys } from '../api/queryKeys';
 import { fetchExportDownloadUrl, INBOX_UPDATED_WINDOW_EVENT } from '../api/shared/notifications';
 import { clientToast } from '../toast/toast';
 import type { Panel } from '../spaConfig';
-import { getEcho, listenInbox, type InboxUpdatedPayload } from './echo';
+import type { getEcho, InboxUpdatedPayload } from './echo';
+
+/** Echo and pusher-js (~26 KB gzipped) load after the shell renders, not with it: nothing here is needed for first paint. */
+const loadEcho = () => import('./echo');
 
 /**
  * Shell-level realtime, on every panel page:
@@ -84,60 +87,74 @@ declare global {
   }
 }
 
+/** Joins the `online` presence channel; the dashboard "Live" card reads what it publishes. Returns the leave function. */
+function joinPresence(echo: NonNullable<ReturnType<typeof getEcho>>): () => void {
+  const publish = (detail: PresenceDetail) => {
+    window.__theralinkPresenceOnline = detail;
+    window.dispatchEvent(new CustomEvent('theralink:presence-online', { detail }));
+  };
+  const empty: PresenceDetail = { total: 0, therapists: 0, patients: 0, admins: 0, therapistIds: [], adminIds: [] };
+
+  let leavePresence = () => {};
+  try {
+    // Rebuild from the members hash (keyed by user id) so several tabs of one user count once.
+    // Pusher stores user_info ({ role }) as the hash value — see routes/channels.php.
+    const channel = echo.join('online') as unknown as {
+      subscription?: { members?: { members?: Record<string, { role?: string } | undefined> } };
+      here: (cb: () => void) => typeof channel;
+      joining: (cb: () => void) => typeof channel;
+      leaving: (cb: () => void) => typeof channel;
+      error: (cb: () => void) => typeof channel;
+    };
+    const sync = () => {
+      const hash = channel.subscription?.members?.members ?? {};
+      const detail: PresenceDetail = { ...empty, therapistIds: [], adminIds: [] };
+      Object.entries(hash).forEach(([userId, info]) => {
+        const id = Number(userId);
+        if (!Number.isFinite(id) || id <= 0) return;
+        const role = info?.role != null ? String(info.role) : '';
+        if (role === 'therapist') {
+          detail.therapists += 1;
+          detail.therapistIds.push(id);
+        } else if (role === 'patient') {
+          detail.patients += 1;
+        } else if (role === 'admin') {
+          detail.admins += 1;
+          detail.adminIds.push(id);
+        }
+      });
+      detail.total = detail.therapists + detail.patients + detail.admins;
+      publish(detail);
+    };
+    channel.here(sync).joining(sync).leaving(sync).error(() => publish(empty));
+    leavePresence = () => echo.leave('online');
+  } catch {
+    publish(empty);
+  }
+
+  return leavePresence;
+}
+
 export function useShellRealtime(panel: Panel, inboxChannel: string | undefined): void {
   const queryClient = useQueryClient();
 
   // Presence is independent of the inbox channel. The dashboard "Live" card reads window.__theralinkPresenceOnline; it must not wait on me.inbox_channel.
   useEffect(() => {
-    const echo = getEcho();
-    if (!echo) {
-      return;
-    }
-
-    const publish = (detail: PresenceDetail) => {
-      window.__theralinkPresenceOnline = detail;
-      window.dispatchEvent(new CustomEvent('theralink:presence-online', { detail }));
-    };
-    const empty: PresenceDetail = { total: 0, therapists: 0, patients: 0, admins: 0, therapistIds: [], adminIds: [] };
-
+    let cancelled = false;
     let leavePresence = () => {};
-    try {
-      // Rebuild from the members hash (keyed by user id) so several tabs of one user count once.
-      // Pusher stores user_info ({ role }) as the hash value — see routes/channels.php.
-      const channel = echo.join('online') as unknown as {
-        subscription?: { members?: { members?: Record<string, { role?: string } | undefined> } };
-        here: (cb: () => void) => typeof channel;
-        joining: (cb: () => void) => typeof channel;
-        leaving: (cb: () => void) => typeof channel;
-        error: (cb: () => void) => typeof channel;
-      };
-      const sync = () => {
-        const hash = channel.subscription?.members?.members ?? {};
-        const detail: PresenceDetail = { ...empty, therapistIds: [], adminIds: [] };
-        Object.entries(hash).forEach(([userId, info]) => {
-          const id = Number(userId);
-          if (!Number.isFinite(id) || id <= 0) return;
-          const role = info?.role != null ? String(info.role) : '';
-          if (role === 'therapist') {
-            detail.therapists += 1;
-            detail.therapistIds.push(id);
-          } else if (role === 'patient') {
-            detail.patients += 1;
-          } else if (role === 'admin') {
-            detail.admins += 1;
-            detail.adminIds.push(id);
-          }
-        });
-        detail.total = detail.therapists + detail.patients + detail.admins;
-        publish(detail);
-      };
-      channel.here(sync).joining(sync).leaving(sync).error(() => publish(empty));
-      leavePresence = () => echo.leave('online');
-    } catch {
-      publish(empty);
-    }
 
-    return () => leavePresence();
+    void loadEcho().then(({ getEcho }) => {
+      const echo = getEcho();
+      if (cancelled || !echo) {
+        return;
+      }
+      leavePresence = joinPresence(echo);
+    }).catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+      leavePresence();
+    };
   }, []);
 
   useEffect(() => {
@@ -145,7 +162,7 @@ export function useShellRealtime(panel: Panel, inboxChannel: string | undefined)
       return;
     }
 
-    const stopInbox = listenInbox(inboxChannel, (raw: InboxUpdatedPayload) => {
+    const onInbox = (raw: InboxUpdatedPayload) => {
       const { unread, card } = normalize(raw);
 
       if (card && (card.title || card.body || card.id)) {
@@ -169,7 +186,15 @@ export function useShellRealtime(panel: Panel, inboxChannel: string | undefined)
       }
 
       window.dispatchEvent(new CustomEvent(INBOX_UPDATED_WINDOW_EVENT, { detail: raw ?? {} }));
-    });
+    };
+
+    let cancelled = false;
+    let stopInbox = () => {};
+    void loadEcho().then(({ listenInbox }) => {
+      if (!cancelled) {
+        stopInbox = listenInbox(inboxChannel, onInbox);
+      }
+    }).catch(() => undefined);
 
     // Same window event the Notifications page listens to for export downloads.
     const onDownload = (event: Event) => {
@@ -179,6 +204,7 @@ export function useShellRealtime(panel: Panel, inboxChannel: string | undefined)
     window.addEventListener('download-notification-export', onDownload);
 
     return () => {
+      cancelled = true;
       stopInbox();
       window.removeEventListener('download-notification-export', onDownload);
     };
