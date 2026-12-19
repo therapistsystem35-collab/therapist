@@ -14,7 +14,7 @@ final class PatientSleepPatternRules
     public static function rules(): array
     {
         return [
-            'sleepPatternForm' => ['nullable', 'string', 'max:'.self::SLEEP_PATTERN_MAX_LENGTH],
+            'sleep_pattern' => ['nullable', 'string', 'max:'.self::SLEEP_PATTERN_MAX_LENGTH],
         ];
     }
 
@@ -24,7 +24,7 @@ final class PatientSleepPatternRules
     public static function messages(): array
     {
         return [
-            'sleepPatternForm.max' => 'Sleep pattern may not exceed '.self::SLEEP_PATTERN_MAX_LENGTH.' characters.',
+            'sleep_pattern.max' => 'Sleep pattern may not exceed '.self::SLEEP_PATTERN_MAX_LENGTH.' characters.',
         ];
     }
 }

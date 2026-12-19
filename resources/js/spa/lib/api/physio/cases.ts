@@ -15,7 +15,7 @@ import type { Created, Deleted, NamedOption, Updated } from '../types';
  * PhysioCaseBriefHistoryController, PhysioCaseDocumentsController, PhysioCaseSuggestionsController).
  * Resources in app/Http/Resources/Physio/Cases. A write refreshes only the case detail (and what it touches), never the whole area.
  *
- * Request field names are the 422 keys (`caseEdit_*`, `sessionForm_*`, `paymentForm.amount`, …).
+ * Request field names are the 422 keys (`caseEdit_*`, `sessionForm_*`, `amount`, …).
  * A write on a closed case fails on `case`.
  */
 
@@ -141,43 +141,43 @@ export type CaseDocuments = { patient_id: string; patient_name: string; case_id:
 
 /** The case info modal. */
 export type CaseInfoFields = {
-  caseEdit_diagnose: string;
-  caseEdit_injury_type: string;
-  caseEdit_cause: string;
-  caseEdit_status: string;
-  caseEdit_severity: string;
-  caseEdit_body_area: string;
-  caseEdit_notes: string | null;
-  caseEdit_discharge_summary: string | null;
+  diagnose: string;
+  injury_type: string;
+  cause: string;
+  status: string;
+  severity: string;
+  body_area: string;
+  notes: string | null;
+  discharge_summary: string | null;
 };
 
 export type CaseReferralFields = {
-  caseReferralEdit_reffered_by: string;
-  caseReferralEdit_referred_date: string;
-  caseReferralEdit_note: string;
-  caseReferralEdit_pmh: string;
-  caseReferralEdit_family_history: string;
-  caseReferralEdit_general_health_status: string;
-  caseReferralEdit_referral_medication: string;
-  caseReferralEdit_diagnosis: string;
+  reffered_by: string;
+  referred_date: string;
+  note: string;
+  pmh: string;
+  family_history: string;
+  general_health_status: string;
+  referral_medication: string;
+  diagnosis: string;
 };
 
 export type CaseActivitiesFields = {
-  caseActivitiesEdit_activities_personal: string;
-  caseActivitiesEdit_activities_work: string;
-  caseActivitiesEdit_activities_leisure: string;
-  caseActivitiesEdit_activities_devices: string;
+  activities_personal: string;
+  activities_work: string;
+  activities_leisure: string;
+  activities_devices: string;
 };
 
 /** The add session modal; the hook sends duration and pain as numbers. */
 export type CaseSessionFields = {
-  sessionForm_date: string;
-  sessionForm_duration: string;
-  sessionForm_progression: string;
-  sessionForm_pain_before: string;
-  sessionForm_pain_after: string;
-  sessionForm_notes: string;
-  sessionForm_feedback: string;
+  date: string;
+  duration: string;
+  progression: string;
+  pain_before: string;
+  pain_after: string;
+  notes: string;
+  feedback: string;
 };
 
 /** GET /cases/{case}/templates/{entry}: one assigned template with its SurveyJS schema and saved answers. */
@@ -310,7 +310,7 @@ export function useCaseDocuments(patientId: string, caseId: string) {
 export function useUpdateCaseInfo(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (fields: CaseInfoFields) =>
-      (await api.put<Updated>(`${caseUrl(patientId, caseId)}/info`, { ...fields, caseEdit_severity: fields.caseEdit_severity || null })).data,
+      (await api.put<Updated>(`${caseUrl(patientId, caseId)}/info`, { ...fields, severity: fields.severity || null })).data,
     invalidates: detailArea(patientId, caseId),
     success: t('physio.case_toasts.info_updated'),
     failure: saveFailed,
@@ -320,7 +320,7 @@ export function useUpdateCaseInfo(patientId: string, caseId: string) {
 
 export function useUpdateCaseNotes(patientId: string, caseId: string) {
   return useApiMutation({
-    mutationFn: async (fields: { caseFieldEdit_notes: string }) => (await api.put<Updated>(`${caseUrl(patientId, caseId)}/notes`, fields)).data,
+    mutationFn: async (fields: { notes: string }) => (await api.put<Updated>(`${caseUrl(patientId, caseId)}/notes`, fields)).data,
     invalidates: detailArea(patientId, caseId),
     success: t('physio.case_toasts.notes_updated'),
     failure: saveFailed,
@@ -350,7 +350,7 @@ export function useUpdateCaseActivities(patientId: string, caseId: string) {
 
 export function useUpdateCaseDischarge(patientId: string, caseId: string) {
   return useApiMutation({
-    mutationFn: async (fields: { caseFieldEdit_discharge_summary: string }) => (await api.put<Updated>(`${caseUrl(patientId, caseId)}/discharge`, fields)).data,
+    mutationFn: async (fields: { discharge_summary: string }) => (await api.put<Updated>(`${caseUrl(patientId, caseId)}/discharge`, fields)).data,
     invalidates: detailArea(patientId, caseId),
     success: t('physio.case_toasts.discharge_updated'),
     failure: saveFailed,
@@ -360,7 +360,7 @@ export function useUpdateCaseDischarge(patientId: string, caseId: string) {
 
 export function useCloseCase(patientId: string, caseId: string) {
   return useApiMutation({
-    mutationFn: async (fields: { closeCaseForm_end_date: string }) => (await api.post<Updated>(`${caseUrl(patientId, caseId)}/close`, fields)).data,
+    mutationFn: async (fields: { end_date: string }) => (await api.post<Updated>(`${caseUrl(patientId, caseId)}/close`, fields)).data,
     invalidates: [...detailArea(patientId, caseId), queryKeys.physio.caseDocuments(patientId, caseId)],
     success: t('physio.case_toasts.case_closed'),
     failure: saveFailed,
@@ -476,13 +476,13 @@ export function useAddCaseSession(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (fields: CaseSessionFields) => {
       const created = (await api.post<Created>(`${caseUrl(patientId, caseId)}/sessions`, {
-        sessionForm_date: fields.sessionForm_date,
-        sessionForm_duration: fields.sessionForm_duration === '' ? null : Number(fields.sessionForm_duration),
-        sessionForm_pain_before: fields.sessionForm_pain_before === '' ? null : Number(fields.sessionForm_pain_before),
-        sessionForm_pain_after: fields.sessionForm_pain_after === '' ? null : Number(fields.sessionForm_pain_after),
-        sessionForm_progression: fields.sessionForm_progression,
-        sessionForm_notes: fields.sessionForm_notes,
-        sessionForm_feedback: fields.sessionForm_feedback,
+        date: fields.date,
+        duration: fields.duration === '' ? null : Number(fields.duration),
+        pain_before: fields.pain_before === '' ? null : Number(fields.pain_before),
+        pain_after: fields.pain_after === '' ? null : Number(fields.pain_after),
+        progression: fields.progression,
+        notes: fields.notes,
+        feedback: fields.feedback,
       })).data;
       // A session with an earlier date renumbers the others.
       clearCaseSessions(queryClient, patientId, caseId);
@@ -502,7 +502,7 @@ export function useUploadCaseDocument(patientId: string, caseId: string) {
 
   return useApiMutation({
     mutationFn: async ({ file, category }: { file: File | null; category: string }) => {
-      const body = toFormData({ caseUploadFile: file, caseUploadCategory: category });
+      const body = toFormData({ file: file, category: category });
       const list = (await api.post<{ data: CaseDocuments }>(`${caseUrl(patientId, caseId)}/documents`, body)).data.data;
       queryClient.setQueryData(queryKeys.physio.caseDocuments(patientId, caseId), list);
       return list;

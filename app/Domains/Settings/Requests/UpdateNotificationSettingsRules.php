@@ -12,8 +12,8 @@ final class UpdateNotificationSettingsRules
     public static function rules(): array
     {
         return [
-            'formNotifications.payment_reminder' => ['required', 'boolean'],
-            'formNotifications.expiry_reminders' => ['required', 'boolean'],
+            'payment_reminder' => ['required', 'boolean'],
+            'expiry_reminders' => ['required', 'boolean'],
         ];
     }
 
@@ -23,8 +23,8 @@ final class UpdateNotificationSettingsRules
     public static function attributes(): array
     {
         return [
-            'formNotifications.payment_reminder' => 'payment reminders',
-            'formNotifications.expiry_reminders' => 'expiry reminders',
+            'payment_reminder' => 'payment reminders',
+            'expiry_reminders' => 'expiry reminders',
         ];
     }
 }

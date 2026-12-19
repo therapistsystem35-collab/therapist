@@ -66,10 +66,10 @@ export function SessionNotesSection({ patientId, caseId, session, closed }: { pa
                 placeholder={panelText('notes_placeholder')}
                 value={notesDraft}
                 disabled={save.isPending}
-                invalid={Boolean(save.fieldErrors.sessionNotesDraft)}
+                invalid={Boolean(save.fieldErrors.notes)}
                 onChange={(event) => setNotesDraft(event.target.value)}
               />
-              <FormFieldError field={NOTES_ID} error={save.fieldErrors.sessionNotesDraft} />
+              <FormFieldError field={NOTES_ID} error={save.fieldErrors.notes} />
             </SessionTextBlock>
             <SessionTextBlock label={panelText('fact_feedback')}>
               <TreatmentEditor
@@ -79,10 +79,10 @@ export function SessionNotesSection({ patientId, caseId, session, closed }: { pa
                 placeholder={panelText('feedback_placeholder')}
                 value={feedbackDraft}
                 disabled={save.isPending}
-                invalid={Boolean(save.fieldErrors.sessionFeedbackDraft)}
+                invalid={Boolean(save.fieldErrors.feedback)}
                 onChange={(event) => setFeedbackDraft(event.target.value)}
               />
-              <FormFieldError field={FEEDBACK_ID} error={save.fieldErrors.sessionFeedbackDraft} />
+              <FormFieldError field={FEEDBACK_ID} error={save.fieldErrors.feedback} />
             </SessionTextBlock>
           </SessionTextColumns>
           <TreatmentEditorFooter>

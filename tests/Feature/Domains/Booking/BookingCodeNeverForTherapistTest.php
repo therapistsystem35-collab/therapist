@@ -96,7 +96,7 @@ it('never answers the code on any physio GET endpoint, the booking request sheet
         ->and($swept['api/physio/patients'] ?? null)->toBe(200)
         ->and(count(array_filter($swept, fn (int $status): bool => $status === 200)))->toBeGreaterThan(20);
 
-    foreach (['/api/physio/patients/search' => ['addForm_firstName' => 'Ahmad', 'addForm_lastName' => 'Nasser', 'addForm_phone' => '+96171123456']] as $url => $body) {
+    foreach (['/api/physio/patients/search' => ['first_name' => 'Ahmad', 'last_name' => 'Nasser', 'phone' => '+96171123456']] as $url => $body) {
         assertNoBookingCode((string) $this->postJson($url, $body)->getContent(), $patient, $url);
     }
 });
@@ -119,7 +119,7 @@ it('never shows the code to a second therapist who links the same phone, and the
         expect($content)->not->toContain($code)->not->toContain('booking_code_hash')->not->toContain('booking_code_encrypted');
     }
 
-    assertNoBookingCode((string) $this->postJson('/api/physio/patients/search', ['addForm_firstName' => 'Ahmad', 'addForm_lastName' => 'Nasser', 'addForm_phone' => '+96171123456'])->getContent(), $patient, 'search as second therapist');
+    assertNoBookingCode((string) $this->postJson('/api/physio/patients/search', ['first_name' => 'Ahmad', 'last_name' => 'Nasser', 'phone' => '+96171123456'])->getContent(), $patient, 'search as second therapist');
 });
 
 it('never puts the code in the patient record or the case report PDF', function (): void {

@@ -157,13 +157,13 @@ it('drops Rule::unique on email when StorePhysioPatientRules::rules is called fo
     User::factory()->create(['email' => 'taken@example.com']);
 
     $form = [
-        'addForm_firstName' => 'Linker',
-        'addForm_middleName' => null,
-        'addForm_lastName' => 'Tester',
-        'addForm_dob' => '1990-01-01',
-        'addForm_gender' => 'female',
-        'addForm_phone' => '+96181000003',
-        'addForm_email' => 'taken@example.com',
+        'first_name' => 'Linker',
+        'middle_name' => null,
+        'last_name' => 'Tester',
+        'date_of_birth' => '1990-01-01',
+        'gender' => 'female',
+        'phone' => '+96181000003',
+        'email' => 'taken@example.com',
     ];
 
     $newUserRules = StorePhysioPatientRules::rules(linkingExistingUser: false);
@@ -173,20 +173,20 @@ it('drops Rule::unique on email when StorePhysioPatientRules::rules is called fo
     $linkUserValidator = Validator::make($form, $linkUserRules, StorePhysioPatientRules::messages());
 
     expect($newUserValidator->fails())->toBeTrue()
-        ->and($newUserValidator->errors()->has('addForm_email'))->toBeTrue();
+        ->and($newUserValidator->errors()->has('email'))->toBeTrue();
 
     expect($linkUserValidator->fails())->toBeFalse();
 });
 
 it('still enforces format and required rules on the linking flow', function (): void {
     $form = [
-        'addForm_firstName' => '',
-        'addForm_middleName' => null,
-        'addForm_lastName' => 'Tester',
-        'addForm_dob' => '1990-01-01',
-        'addForm_gender' => 'female',
-        'addForm_phone' => 'not-a-phone',
-        'addForm_email' => null,
+        'first_name' => '',
+        'middle_name' => null,
+        'last_name' => 'Tester',
+        'date_of_birth' => '1990-01-01',
+        'gender' => 'female',
+        'phone' => 'not-a-phone',
+        'email' => null,
     ];
 
     $validator = Validator::make(
@@ -196,6 +196,6 @@ it('still enforces format and required rules on the linking flow', function (): 
     );
 
     expect($validator->fails())->toBeTrue()
-        ->and($validator->errors()->has('addForm_firstName'))->toBeTrue()
-        ->and($validator->errors()->has('addForm_phone'))->toBeTrue();
+        ->and($validator->errors()->has('first_name'))->toBeTrue()
+        ->and($validator->errors()->has('phone'))->toBeTrue();
 });

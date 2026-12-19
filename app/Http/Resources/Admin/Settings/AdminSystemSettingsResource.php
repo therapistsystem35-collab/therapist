@@ -30,10 +30,10 @@ final class AdminSystemSettingsResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'formGeneral' => self::general($this->row),
-            'formNotifications' => (new AdminNotificationSettingsResource($this->row))->resolve($request),
-            'formActivationLimits' => self::activationLimits($this->row),
-            'formProfile' => self::profile($this->admin),
+            'general' => self::general($this->row),
+            'notifications' => (new AdminNotificationSettingsResource($this->row))->resolve($request),
+            'activation_limits' => self::activationLimits($this->row),
+            'profile' => self::profile($this->admin),
             'phone_countries' => PhoneCountryHelper::options(),
         ];
     }

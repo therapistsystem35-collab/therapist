@@ -19,7 +19,7 @@ const text = (key: string): string => t(`physio.patients_case_detail_page.${key}
 export function NewSessionModal({ form }: { form: FormModalState<CaseSessionFields, never> }) {
   const dirty = useFieldsDirty(form.open, form.fields);
   const { fields, errors, set } = form;
-  const score = (key: 'sessionForm_pain_before' | 'sessionForm_pain_after', id: string, label: string) => (
+  const score = (key: 'pain_before' | 'pain_after', id: string, label: string) => (
     <ModalFieldCell>
       <PainScore
         id={id}
@@ -50,25 +50,25 @@ export function NewSessionModal({ form }: { form: FormModalState<CaseSessionFiel
         <ModalSection label={text('session_details_heading')} labelId="log-session-section">
           <div className="grid min-w-0 gap-3 min-[375px]:grid-cols-[1.25fr_1fr] md:grid-cols-[1.15fr_1fr_1.35fr] max-md:[&>div:last-child]:col-span-full">
             <ModalFieldCell>
-              <Field id="log-session-date" label={text('session_date')} required error={errors.sessionForm_date}>
-                <DatePicker required iconPosition="end" value={fields.sessionForm_date} onChange={(value) => set({ sessionForm_date: value })} />
+              <Field id="log-session-date" label={text('session_date')} required error={errors.date}>
+                <DatePicker required iconPosition="end" value={fields.date} onChange={(value) => set({ date: value })} />
               </Field>
             </ModalFieldCell>
             <div className="min-w-0">
-              <Field id="log-session-duration" label={text('duration_minutes')} error={errors.sessionForm_duration}>
+              <Field id="log-session-duration" label={text('duration_minutes')} error={errors.duration}>
                 <Input
                   type="number"
                   min={1}
                   max={480}
                   placeholder={text('duration_placeholder')}
-                  value={fields.sessionForm_duration}
-                  onChange={(event) => set({ sessionForm_duration: event.target.value })}
+                  value={fields.duration}
+                  onChange={(event) => set({ duration: event.target.value })}
                 />
               </Field>
             </div>
             <div className="min-w-0">
-              <Field id="log-session-progression" label={text('progression_evaluation')} error={errors.sessionForm_progression}>
-                <Select value={fields.sessionForm_progression} onChange={(event) => set({ sessionForm_progression: event.target.value })}>
+              <Field id="log-session-progression" label={text('progression_evaluation')} error={errors.progression}>
+                <Select value={fields.progression} onChange={(event) => set({ progression: event.target.value })}>
                   <option value="">{text('select_progression')}</option>
                   {PROGRESSIONS.map(([value, key]) => (
                     <option key={value} value={value}>
@@ -82,31 +82,31 @@ export function NewSessionModal({ form }: { form: FormModalState<CaseSessionFiel
         </ModalSection>
         <ModalSection label={t('physio.patients_case_detail_page.score_heading')} labelId="pain-section">
           <div className="grid min-w-0 gap-3">
-            {score('sessionForm_pain_before', 'log-session-pain-before', text('pain_level_before'))}
-            {score('sessionForm_pain_after', 'log-session-pain-after', text('pain_level_after'))}
+            {score('pain_before', 'log-session-pain-before', text('pain_level_before'))}
+            {score('pain_after', 'log-session-pain-after', text('pain_level_after'))}
           </div>
         </ModalSection>
         <ModalSection label={t('physio.patients_case_detail_page.notes_heading')} labelId="notes-section">
           <div className="grid min-w-0 gap-3 sm:grid-cols-2 [&_textarea]:[field-sizing:content]! [&_textarea]:max-h-56 [&_textarea]:min-h-20!">
             <ModalFieldCell>
-              <Field id="log-session-notes" label={text('notes')} error={errors.sessionForm_notes}>
+              <Field id="log-session-notes" label={text('notes')} error={errors.notes}>
                 <Textarea
                   rows={2}
                   maxLength={5000}
                   placeholder={text('session_notes_placeholder')}
-                  value={fields.sessionForm_notes}
-                  onChange={(event) => set({ sessionForm_notes: event.target.value })}
+                  value={fields.notes}
+                  onChange={(event) => set({ notes: event.target.value })}
                 />
               </Field>
             </ModalFieldCell>
             <ModalFieldCell>
-              <Field id="log-session-feedback" label={text('feedback')} error={errors.sessionForm_feedback}>
+              <Field id="log-session-feedback" label={text('feedback')} error={errors.feedback}>
                 <Textarea
                   rows={2}
                   maxLength={5000}
                   placeholder={text('session_feedback_placeholder')}
-                  value={fields.sessionForm_feedback}
-                  onChange={(event) => set({ sessionForm_feedback: event.target.value })}
+                  value={fields.feedback}
+                  onChange={(event) => set({ feedback: event.target.value })}
                 />
               </Field>
             </ModalFieldCell>

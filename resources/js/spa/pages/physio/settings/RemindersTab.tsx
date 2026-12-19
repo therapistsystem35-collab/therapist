@@ -25,7 +25,7 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
   const [confirmSave, setConfirmSave] = useState(false);
   const save = useSaveReminders();
   const submit = () => save.mutate(
-    { formReminderMode: mode, formReminderTime: mode === 'fixed_time' ? time : null, formReminderDisplayName: name },
+    { reminder_mode: mode, reminder_time: mode === 'fixed_time' ? time : null, reminder_display_name: name },
     { onSettled: () => setConfirmSave(false) },
   );
   const applyMode = () => {
@@ -57,7 +57,7 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
               label={<span className="text-sm font-semibold">{t('physio.settings_reminders_tab.daily_send_time')}</span>}
               required
               hint={t('physio.settings_reminders_tab.time_zone_hint', { zone: reminders.timezone_label })}
-              error={save.fieldErrors.formReminderTime || save.fieldErrors.formReminderMode || null}
+              error={save.fieldErrors.reminder_time || save.fieldErrors.reminder_mode || null}
             >
               <Input id="reminder-time" type="time" dir="ltr" required value={time} onChange={(event) => setTime(event.target.value)} />
             </KitField>
@@ -67,7 +67,7 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
               <Label htmlFor="reminder-display-name"><span className="text-sm leading-normal font-semibold text-foreground">{t('physio.settings_reminders_tab.name_on_the_message')}</span></Label>
               <InfoTip label={t('physio.settings_reminders_tab.name_tip_label')} appearance="card">{t('physio.settings_reminders_tab.name_tip')}</InfoTip>
             </Cluster>
-            <KitField id="reminder-display-name" error={save.fieldErrors.formReminderDisplayName || null}>
+            <KitField id="reminder-display-name" error={save.fieldErrors.reminder_display_name || null}>
               <Input id="reminder-display-name" maxLength={255} placeholder={therapistName} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
             </KitField>
           </Stack>

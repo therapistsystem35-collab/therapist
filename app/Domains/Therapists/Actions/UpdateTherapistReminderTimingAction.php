@@ -34,7 +34,7 @@ final class UpdateTherapistReminderTimingAction
 
         if ($data->reminderMode === ReminderMode::FixedTime && $normalizedTime === null) {
             throw ValidationException::withMessages([
-                'formReminderTime' => 'A reminder time is required when using a fixed daily time.',
+                'reminder_time' => 'A reminder time is required when using a fixed daily time.',
             ]);
         }
 

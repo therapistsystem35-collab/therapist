@@ -114,7 +114,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
   const errors = update.fieldErrors;
 
   const numberField = (key: 'sets' | 'reps' | 'weight' | 'duration_seconds', label: string, placeholder: string, min: number, max: number, step?: string) => (
-    <RecordTableField error={errors[`exerciseForm_${key}`]}>
+    <RecordTableField error={errors[key]}>
       <Input
         type="number"
         min={min}
@@ -123,7 +123,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
         aria-label={label}
         placeholder={placeholder}
         value={editing?.dose[key] ?? ''}
-        invalid={Boolean(errors[`exerciseForm_${key}`])}
+        invalid={Boolean(errors[key])}
         onChange={(event) => setDose({ [key]: event.target.value })}
       />
     </RecordTableField>
@@ -134,7 +134,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
   const weightField = () => numberField('weight', panelText('col_weight'), panelText('unit_kg'), 0, 1000, '0.5');
   const durationField = () => numberField('duration_seconds', panelText('col_duration'), panelText('unit_sec'), 1, 86400);
   const notesField = () => (
-    <RecordTableField error={errors.exerciseForm_notes}>
+    <RecordTableField error={errors.notes}>
       <Input aria-label={panelText('col_notes')} maxLength={1000} placeholder={panelText('ph_row_notes')} value={editing?.dose.notes ?? ''} onChange={(event) => setDose({ notes: event.target.value })} />
     </RecordTableField>
   );
@@ -163,13 +163,13 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                   <RecordTableRow key={`${row.id}-edit`} state="edit">
                     <RecordTableCell label={panelText('col_number')} tone="muted" nowrap>{number}</RecordTableCell>
                     <RecordTableCell label={panelText('col_exercise')}>
-                      <RecordTableField error={errors.exerciseForm_exercise_id}>
+                      <RecordTableField error={errors.exercise_id}>
                         <ExercisePicker
                           id={`session-dose-edit-${row.id}`}
                           filters={false}
                           value={editing.exerciseId === '' ? row.id : editing.exerciseId}
                           valueLabel={editing.exerciseName}
-                          invalid={Boolean(errors.exerciseForm_exercise_id)}
+                          invalid={Boolean(errors.exercise_id)}
                           onChange={(exercise) => setEditing({ ...editing, exerciseId: exercise.id, exerciseName: exercise.name })}
                         />
                       </RecordTableField>
@@ -190,17 +190,17 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                     <RecordTableCell label={panelText('how_often')} span={COLUMNS - 1}>
                       <InlineFields>
                         <InlineField label={panelText('field_times_per_day')}>
-                          <RecordTableField error={errors.exerciseForm_times_per_day}>
+                          <RecordTableField error={errors.times_per_day}>
                             <Input type="number" min={1} max={10} aria-label={panelText('field_times_per_day')} placeholder={panelText('ph_times_a_day')} value={editing.dose.times_per_day} onChange={(event) => setDose({ times_per_day: event.target.value })} />
                           </RecordTableField>
                         </InlineField>
                         <InlineField label={panelText('field_days_per_week')}>
-                          <RecordTableField error={errors.exerciseForm_days_per_week}>
+                          <RecordTableField error={errors.days_per_week}>
                             <Input type="number" min={1} max={7} aria-label={panelText('field_days_per_week')} placeholder={panelText('ph_days_a_week')} value={editing.dose.days_per_week} onChange={(event) => setDose({ days_per_week: event.target.value })} />
                           </RecordTableField>
                         </InlineField>
                         <InlineField label={panelText('field_side')}>
-                          <RecordTableField error={errors.exerciseForm_side}>
+                          <RecordTableField error={errors.side}>
                             <Select aria-label={panelText('field_side')} value={editing.dose.side} onChange={(event) => setDose({ side: event.target.value })}>
                               <option value="">{panelText('side_not_set_row')}</option>
                               {EXERCISE_SIDES.map((side) => <option key={side} value={side}>{panelText(SIDE_KEYS[side])}</option>)}

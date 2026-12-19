@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Admin system settings: the general toggles, the activation-link limits and the admin's portal theme. Field names keep the
- * page's form prefixes (`formGeneral.*`, `formActivationLimits.*`). Notifications use UpdateNotificationSettingsRules.
+ * page's forms. Notifications use UpdateNotificationSettingsRules.
  */
 final class AdminSystemSettingsRules
 {
@@ -19,11 +19,11 @@ final class AdminSystemSettingsRules
     public static function general(): array
     {
         return [
-            'formGeneral.maintenance_mode' => ['boolean'],
-            'formGeneral.plans_purchase_enabled' => ['boolean'],
-            'formGeneral.waiting_list_enabled' => ['boolean'],
-            'formGeneral.whatsapp_reminders_enabled' => ['boolean'],
-            'formGeneral.login_turnstile_enabled' => ['boolean'],
+            'maintenance_mode' => ['boolean'],
+            'plans_purchase_enabled' => ['boolean'],
+            'waiting_list_enabled' => ['boolean'],
+            'whatsapp_reminders_enabled' => ['boolean'],
+            'login_turnstile_enabled' => ['boolean'],
         ];
     }
 
@@ -33,11 +33,11 @@ final class AdminSystemSettingsRules
     public static function generalAttributes(): array
     {
         return [
-            'formGeneral.maintenance_mode' => 'maintenance mode',
-            'formGeneral.plans_purchase_enabled' => 'plans purchasing',
-            'formGeneral.waiting_list_enabled' => 'waiting list homepage visibility',
-            'formGeneral.whatsapp_reminders_enabled' => 'whatsapp reminders and activation messages',
-            'formGeneral.login_turnstile_enabled' => 'login turnstile check',
+            'maintenance_mode' => 'maintenance mode',
+            'plans_purchase_enabled' => 'plans purchasing',
+            'waiting_list_enabled' => 'waiting list homepage visibility',
+            'whatsapp_reminders_enabled' => 'whatsapp reminders and activation messages',
+            'login_turnstile_enabled' => 'login turnstile check',
         ];
     }
 
@@ -47,8 +47,8 @@ final class AdminSystemSettingsRules
     public static function activationLimits(): array
     {
         return [
-            'formActivationLimits.activation_sends_per_therapist_per_hour' => ['required', 'integer', 'min:1'],
-            'formActivationLimits.activation_sends_per_patient_per_15min' => ['required', 'integer', 'min:1'],
+            'activation_sends_per_therapist_per_hour' => ['required', 'integer', 'min:1'],
+            'activation_sends_per_patient_per_15min' => ['required', 'integer', 'min:1'],
         ];
     }
 
@@ -58,8 +58,8 @@ final class AdminSystemSettingsRules
     public static function activationLimitsAttributes(): array
     {
         return [
-            'formActivationLimits.activation_sends_per_therapist_per_hour' => 'activation sends per therapist per hour',
-            'formActivationLimits.activation_sends_per_patient_per_15min' => 'activation sends per patient per 15 minutes',
+            'activation_sends_per_therapist_per_hour' => 'activation sends per therapist per hour',
+            'activation_sends_per_patient_per_15min' => 'activation sends per patient per 15 minutes',
         ];
     }
 

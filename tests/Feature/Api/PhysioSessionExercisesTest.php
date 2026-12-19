@@ -66,15 +66,15 @@ it('updates a session exercise with the full dose', function (): void {
     $this->actingAs($owner);
 
     $this->putJson(exerciseRowUrl($url, $logged), [
-        'exerciseForm_sets' => 4,
-        'exerciseForm_reps' => 12,
-        'exerciseForm_weight' => 7.5,
-        'exerciseForm_duration_seconds' => 30,
-        'exerciseForm_times_per_day' => 3,
-        'exerciseForm_days_per_week' => 6,
-        'exerciseForm_side' => 'each_side',
-        'exerciseForm_equipment' => 'Dumbbell',
-        'exerciseForm_notes' => 'Controlled tempo',
+        'sets' => 4,
+        'reps' => 12,
+        'weight' => 7.5,
+        'duration_seconds' => 30,
+        'times_per_day' => 3,
+        'days_per_week' => 6,
+        'side' => 'each_side',
+        'equipment' => 'Dumbbell',
+        'notes' => 'Controlled tempo',
         'session_id' => 999999,
     ])->assertOk()->assertJsonPath('data.updated', true);
 
@@ -102,12 +102,12 @@ it('can switch the exercise on update and refuses a duplicate', function (): voi
     $other = SessionExercise::factory()->create(['session_id' => $session->id, 'exercise_id' => $ownedExerciseId()]);
     $this->actingAs($owner);
 
-    $this->putJson(exerciseRowUrl($url, $logged), ['exerciseForm_exercise_id' => EncryptedId::encode((int) $other->exercise_id)])
+    $this->putJson(exerciseRowUrl($url, $logged), ['exercise_id' => EncryptedId::encode((int) $other->exercise_id)])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['exerciseForm_exercise_id']);
+        ->assertJsonValidationErrors(['exercise_id']);
 
     $free = $ownedExerciseId();
-    $this->putJson(exerciseRowUrl($url, $logged), ['exerciseForm_exercise_id' => EncryptedId::encode($free)])->assertOk();
+    $this->putJson(exerciseRowUrl($url, $logged), ['exercise_id' => EncryptedId::encode($free)])->assertOk();
     expect($logged->fresh()->exercise_id)->toBe($free);
 });
 
@@ -115,19 +115,19 @@ it('validates the dose on update', function (): void {
     [$owner, , , $url, $logged] = exerciseFixture();
 
     $this->actingAs($owner)->putJson(exerciseRowUrl($url, $logged), [
-        'exerciseForm_sets' => 21,
-        'exerciseForm_reps' => 0,
-        'exerciseForm_weight' => 1001,
-        'exerciseForm_duration_seconds' => 86401,
-        'exerciseForm_times_per_day' => 11,
-        'exerciseForm_days_per_week' => 8,
-        'exerciseForm_side' => 'upside',
-        'exerciseForm_equipment' => str_repeat('a', 256),
-        'exerciseForm_notes' => str_repeat('a', 1001),
+        'sets' => 21,
+        'reps' => 0,
+        'weight' => 1001,
+        'duration_seconds' => 86401,
+        'times_per_day' => 11,
+        'days_per_week' => 8,
+        'side' => 'upside',
+        'equipment' => str_repeat('a', 256),
+        'notes' => str_repeat('a', 1001),
     ])->assertUnprocessable()->assertJsonValidationErrors([
-        'exerciseForm_sets', 'exerciseForm_reps', 'exerciseForm_weight', 'exerciseForm_duration_seconds',
-        'exerciseForm_times_per_day', 'exerciseForm_days_per_week', 'exerciseForm_side',
-        'exerciseForm_equipment', 'exerciseForm_notes',
+        'sets', 'reps', 'weight', 'duration_seconds',
+        'times_per_day', 'days_per_week', 'side',
+        'equipment', 'notes',
     ]);
 });
 
@@ -147,11 +147,11 @@ it('refuses another therapist and an exercise of another session', function (): 
     $foreign = SessionExercise::factory()->create(['session_id' => $otherSession->id]);
 
     $this->actingAs(exerciseTherapist());
-    $this->putJson(exerciseRowUrl($url, $logged), ['exerciseForm_sets' => 9])->assertForbidden();
+    $this->putJson(exerciseRowUrl($url, $logged), ['sets' => 9])->assertForbidden();
     $this->deleteJson(exerciseRowUrl($url, $logged))->assertForbidden();
 
     $this->actingAs($owner);
-    $this->putJson(exerciseRowUrl($url, $foreign), ['exerciseForm_sets' => 9])->assertNotFound();
+    $this->putJson(exerciseRowUrl($url, $foreign), ['sets' => 9])->assertNotFound();
     $this->deleteJson(exerciseRowUrl($url, $foreign))->assertNotFound();
     $this->deleteJson($url.'/exercises/not-an-id')->assertNotFound();
 
@@ -164,7 +164,7 @@ it('refuses exercise writes on a closed case', function (): void {
     $case->forceFill(['status' => 'closed', 'end_date' => now()->toDateString()])->save();
     $this->actingAs($owner);
 
-    $this->putJson(exerciseRowUrl($url, $logged), ['exerciseForm_sets' => 9])
+    $this->putJson(exerciseRowUrl($url, $logged), ['sets' => 9])
         ->assertUnprocessable()->assertJsonValidationErrors(['case']);
     $this->deleteJson(exerciseRowUrl($url, $logged))
         ->assertUnprocessable()->assertJsonValidationErrors(['case']);
@@ -180,17 +180,17 @@ it('only accepts exercises the therapist may assign', function (): void {
     $default = Exercise::factory()->create(['is_default' => true, 'user_id' => null, 'is_active' => true]);
     $own = Exercise::factory()->create(['is_default' => false, 'user_id' => $owner->id, 'is_active' => true]);
     $this->actingAs($owner);
-    $payload = static fn (Exercise $exercise): array => ['exerciseForm_exercise_id' => EncryptedId::encode((int) $exercise->id), 'exerciseForm_sets' => 3];
+    $payload = static fn (Exercise $exercise): array => ['exercise_id' => EncryptedId::encode((int) $exercise->id), 'sets' => 3];
 
     foreach ([$foreign, $inactive] as $bad) {
-        $this->postJson($url.'/exercises', $payload($bad))->assertUnprocessable()->assertJsonValidationErrors(['exerciseForm_exercise_id']);
+        $this->postJson($url.'/exercises', $payload($bad))->assertUnprocessable()->assertJsonValidationErrors(['exercise_id']);
     }
-    $this->postJson($url.'/exercises', ['exerciseForm_exercise_id' => (string) $foreign->id, 'exerciseForm_sets' => 3])
-        ->assertUnprocessable()->assertJsonValidationErrors(['exerciseForm_exercise_id']);
+    $this->postJson($url.'/exercises', ['exercise_id' => (string) $foreign->id, 'sets' => 3])
+        ->assertUnprocessable()->assertJsonValidationErrors(['exercise_id']);
 
     $logged = SessionExercise::factory()->create(['session_id' => WorkoutSession::query()->latest('id')->value('id')]);
     foreach ([$foreign, $inactive] as $bad) {
-        $this->putJson(exerciseRowUrl($url, $logged), $payload($bad))->assertUnprocessable()->assertJsonValidationErrors(['exerciseForm_exercise_id']);
+        $this->putJson(exerciseRowUrl($url, $logged), $payload($bad))->assertUnprocessable()->assertJsonValidationErrors(['exercise_id']);
     }
 
     $this->postJson($url.'/exercises', $payload($default))->assertCreated();

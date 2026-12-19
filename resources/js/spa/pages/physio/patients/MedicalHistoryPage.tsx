@@ -125,9 +125,8 @@ type RecordColumn<Row> = {
   tone?: 'default' | 'faint';
   input?: {
     kind: 'text' | 'date' | 'textarea';
-    /** Request field names for create / update; the 422 errors come back under the same names. */
-    store: string;
-    edit: string;
+    /** Request field name for create and update; the 422 errors come back under the same name. */
+    field: string;
     value: (row: Row) => string | null;
     required?: boolean;
     max?: number;
@@ -175,8 +174,7 @@ function namedSpec(kind: 'chronic' | 'allergy', locale: Locale): RecordSpec<Hist
         show: (row) => row.name,
         input: {
           kind: 'text',
-          store: chronic ? 'form_chronic_disease' : 'form_allergies',
-          edit: chronic ? 'editForm_chronic_disease' : 'editForm_allergies',
+          field: chronic ? 'chronic_disease' : 'allergies',
           value: (row) => row.name,
           required: true,
           max: NAME_MAX,
@@ -189,7 +187,7 @@ function namedSpec(kind: 'chronic' | 'allergy', locale: Locale): RecordSpec<Hist
         key: 'since',
         header: tr('since'),
         show: (row) => formatDayMonthYear(row.since, locale) ?? '—',
-        input: { kind: 'date', store: `form_${kind}_since`, edit: `editForm_${kind}_since`, value: (row) => row.since, pastOnly: true },
+        input: { kind: 'date', field: `${kind}_since`, value: (row) => row.since, pastOnly: true },
       },
       {
         key: 'notes',
@@ -197,8 +195,7 @@ function namedSpec(kind: 'chronic' | 'allergy', locale: Locale): RecordSpec<Hist
         show: (row) => <RecordNotes text={row.notes} />,
         input: {
           kind: 'textarea',
-          store: `form_${kind}_notes`,
-          edit: `editForm_${kind}_notes`,
+          field: `${kind}_notes`,
           value: (row) => row.notes,
           max: NOTES_MAX,
           counter: true,
@@ -211,11 +208,11 @@ function namedSpec(kind: 'chronic' | 'allergy', locale: Locale): RecordSpec<Hist
 }
 
 function rehabSpec(): RecordSpec<HistoryRehab> {
-  const plain = (key: string, header: string, store: string, edit: string, value: (row: HistoryRehab) => string | null, max: number): RecordColumn<HistoryRehab> => ({
+  const plain = (key: string, header: string, field: string, value: (row: HistoryRehab) => string | null, max: number): RecordColumn<HistoryRehab> => ({
     key,
     header,
     show: (row) => dash(value(row)),
-    input: { kind: 'text', store, edit, value, max, addPlaceholder: header, editPlaceholder: header },
+    input: { kind: 'text', field, value, max, addPlaceholder: header, editPlaceholder: header },
   });
 
   return {
@@ -234,8 +231,7 @@ function rehabSpec(): RecordSpec<HistoryRehab> {
         show: (row) => row.condition,
         input: {
           kind: 'text',
-          store: 'form_condition',
-          edit: 'editForm_condition',
+          field: 'condition',
           value: (row) => row.condition,
           required: true,
           max: SHORT_MAX,
@@ -244,14 +240,14 @@ function rehabSpec(): RecordSpec<HistoryRehab> {
           editPlaceholder: hp('condition_required_placeholder'),
         },
       },
-      plain('treatment', tr('treatment_type'), 'form_treatment_type', 'editForm_treatment_type', (row) => row.treatment_type, SHORT_MAX),
-      plain('duration', tr('duration'), 'form_duration', 'editForm_duration', (row) => row.duration, DURATION_MAX),
-      plain('clinic', tr('clinic_facility'), 'form_clinic', 'editForm_clinic', (row) => row.clinic, SHORT_MAX),
+      plain('treatment', tr('treatment_type'), 'treatment_type', (row) => row.treatment_type, SHORT_MAX),
+      plain('duration', tr('duration'), 'duration', (row) => row.duration, DURATION_MAX),
+      plain('clinic', tr('clinic_facility'), 'clinic', (row) => row.clinic, SHORT_MAX),
       {
         key: 'notes',
         header: tr('notes'),
         show: (row) => <RecordNotes text={row.notes} />,
-        input: { kind: 'textarea', store: 'form_rehab_notes', edit: 'editForm_rehab_notes', value: (row) => row.notes, max: NOTES_MAX, counter: true, addPlaceholder: tr('notes'), editPlaceholder: tr('notes') },
+        input: { kind: 'textarea', field: 'rehab_notes', value: (row) => row.notes, max: NOTES_MAX, counter: true, addPlaceholder: tr('notes'), editPlaceholder: tr('notes') },
       },
     ],
   };
@@ -274,8 +270,7 @@ function surgicalSpec(locale: Locale): RecordSpec<HistorySurgery> {
         show: (row) => row.name,
         input: {
           kind: 'text',
-          store: 'form_surgery_name',
-          edit: 'editForm_surgery_name',
+          field: 'surgery_name',
           value: (row) => row.name,
           required: true,
           max: SHORT_MAX,
@@ -288,25 +283,25 @@ function surgicalSpec(locale: Locale): RecordSpec<HistorySurgery> {
         key: 'date',
         header: tr('date'),
         show: (row) => formatDayMonthYear(row.date, locale) ?? '—',
-        input: { kind: 'date', store: 'form_surgery_date', edit: 'editForm_surgery_date', value: (row) => row.date, pastOnly: true },
+        input: { kind: 'date', field: 'surgery_date', value: (row) => row.date, pastOnly: true },
       },
       {
         key: 'hospital',
         header: tr('hospital'),
         show: (row) => dash(row.hospital),
-        input: { kind: 'text', store: 'form_hospital', edit: 'editForm_hospital', value: (row) => row.hospital, max: SHORT_MAX, addPlaceholder: tr('hospital'), editPlaceholder: tr('hospital') },
+        input: { kind: 'text', field: 'hospital', value: (row) => row.hospital, max: SHORT_MAX, addPlaceholder: tr('hospital'), editPlaceholder: tr('hospital') },
       },
       {
         key: 'surgeon',
         header: tr('surgeon'),
         show: (row) => dash(row.surgeon),
-        input: { kind: 'text', store: 'form_surgeon', edit: 'editForm_surgeon', value: (row) => row.surgeon, max: SHORT_MAX, addPlaceholder: tr('surgeon'), editPlaceholder: tr('surgeon') },
+        input: { kind: 'text', field: 'surgeon', value: (row) => row.surgeon, max: SHORT_MAX, addPlaceholder: tr('surgeon'), editPlaceholder: tr('surgeon') },
       },
       {
         key: 'notes',
         header: tr('notes'),
         show: (row) => <RecordNotes text={row.notes} />,
-        input: { kind: 'textarea', store: 'form_surgical_notes', edit: 'editForm_surgical_notes', value: (row) => row.notes, max: NOTES_MAX, counter: true, addPlaceholder: tr('notes'), editPlaceholder: tr('notes') },
+        input: { kind: 'textarea', field: 'surgical_notes', value: (row) => row.notes, max: NOTES_MAX, counter: true, addPlaceholder: tr('notes'), editPlaceholder: tr('notes') },
       },
     ],
   };
@@ -330,8 +325,7 @@ function medicationSpec(locale: Locale): RecordSpec<HistoryMedication> {
         show: (row) => row.name,
         input: {
           kind: 'text',
-          store: 'medForm_name',
-          edit: 'medEditForm_name',
+          field: 'name',
           value: (row) => row.name,
           required: true,
           addPlaceholder: hp('medication_name_required_placeholder'),
@@ -342,26 +336,26 @@ function medicationSpec(locale: Locale): RecordSpec<HistoryMedication> {
         key: 'start',
         header: hp('start_date'),
         show: (row) => formatDay(row.start_date, locale) ?? '—',
-        input: { kind: 'date', store: 'medForm_start_date', edit: 'medEditForm_start_date', value: (row) => row.start_date },
+        input: { kind: 'date', field: 'start_date', value: (row) => row.start_date },
       },
       {
         key: 'end',
         header: hp('end_date'),
         show: (row) => formatDay(row.end_date, locale) ?? '—',
-        input: { kind: 'date', store: 'medForm_end_date', edit: 'medEditForm_end_date', value: (row) => row.end_date },
+        input: { kind: 'date', field: 'end_date', value: (row) => row.end_date },
       },
       {
         key: 'dose',
         header: hp('dose_freq'),
         show: (row) => `${dash(row.dosage)}${row.frequency ? ` · ${row.frequency}` : ''}`,
-        input: { kind: 'text', store: 'medForm_dosage', edit: 'medEditForm_dosage', value: (row) => row.dosage, addPlaceholder: hp('dose_placeholder'), editPlaceholder: hp('dose_placeholder') },
+        input: { kind: 'text', field: 'dosage', value: (row) => row.dosage, addPlaceholder: hp('dose_placeholder'), editPlaceholder: hp('dose_placeholder') },
       },
       {
         key: 'comments',
         header: hp('comments'),
         tone: 'faint',
         show: () => '—',
-        input: { kind: 'text', store: 'medForm_frequency', edit: 'medEditForm_frequency', value: (row) => row.frequency, addPlaceholder: hp('comments_placeholder'), editPlaceholder: hp('comments_placeholder') },
+        input: { kind: 'text', field: 'frequency', value: (row) => row.frequency, addPlaceholder: hp('comments_placeholder'), editPlaceholder: hp('comments_placeholder') },
       },
     ],
   };
@@ -546,7 +540,7 @@ function RecordSection<Row extends { id: string }>({
       {
         section: spec.path,
         id: editing,
-        fields: Object.fromEntries(inputs.map((column) => [editing === null ? column.input!.store : column.input!.edit, fields[column.key] ?? ''])),
+        fields: Object.fromEntries(inputs.map((column) => [column.input!.field, fields[column.key] ?? ''])),
       },
       {
         onSuccess: () => {
@@ -570,7 +564,7 @@ function RecordSection<Row extends { id: string }>({
       const input = column.input!;
       const id = `history-${spec.path}-${state}-${column.key}`;
       const value = fields[column.key] ?? '';
-      const error = save.fieldErrors[state === 'add' ? input.store : input.edit];
+      const error = save.fieldErrors[input.field];
       const set = (next: string) => setFields((current) => ({ ...current, [column.key]: next }));
       const placeholder = state === 'add' ? input.addPlaceholder : input.editPlaceholder;
       const control = { id, 'aria-label': column.header, 'aria-required': input.required ? true : undefined, invalid: Boolean(error) } as const;

@@ -180,7 +180,7 @@ it('edits an open case, refuses a closed one on `case`, and another therapist', 
     $open = Injury::factory()->forPatient($patient)->create(['title' => 'Left knee', 'status' => 'active']);
     $closed = Injury::factory()->forPatient($patient)->create(['title' => 'Old', 'status' => 'closed']);
     $caseUrl = static fn (Injury $case): string => $url.'/cases/'.rawurlencode(EncryptedId::encode((int) $case->id));
-    $form = ['caseForm' => ['title' => 'Right knee', 'body_area' => 'Knee', 'injury_date' => now()->toDateString(), 'status' => 'active']];
+    $form = ['title' => 'Right knee', 'body_area' => 'Knee', 'injury_date' => now()->toDateString(), 'status' => 'active'];
 
     $this->actingAs(profileOutsider())->putJson($caseUrl($open), $form)->assertForbidden();
 
@@ -188,9 +188,9 @@ it('edits an open case, refuses a closed one on `case`, and another therapist', 
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['case']);
 
-    $this->putJson($caseUrl($open), ['caseForm' => ['title' => '']])
+    $this->putJson($caseUrl($open), ['title' => ''])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['caseForm.title']);
+        ->assertJsonValidationErrors(['title']);
 
     $this->putJson($caseUrl($open), $form)
         ->assertOk()
@@ -203,7 +203,7 @@ it('creates a case answering its id under data', function (): void {
     [$owner, , $url] = profileSetUp();
 
     $id = $this->actingAs($owner)->postJson($url.'/cases', [
-        'caseForm' => ['title' => 'Ankle', 'body_area' => 'Ankle', 'injury_date' => now()->toDateString()],
+        'title' => 'Ankle', 'body_area' => 'Ankle', 'injury_date' => now()->toDateString(),
     ])->assertCreated()
         ->assertJsonStructure(['data' => ['id']])
         ->json('data.id');

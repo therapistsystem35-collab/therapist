@@ -19,7 +19,7 @@ final class TherapistReminderSettingsRules
     public static function displayNameRules(): array
     {
         return [
-            'formReminderDisplayName' => ['nullable', 'string', 'max:'.self::DISPLAY_NAME_MAX_LENGTH],
+            'reminder_display_name' => ['nullable', 'string', 'max:'.self::DISPLAY_NAME_MAX_LENGTH],
         ];
     }
 
@@ -29,7 +29,7 @@ final class TherapistReminderSettingsRules
     public static function timingRules(): array
     {
         return [
-            'formReminderMode' => [
+            'reminder_mode' => [
                 'required',
                 'string',
                 Rule::in(array_map(
@@ -37,8 +37,8 @@ final class TherapistReminderSettingsRules
                     ReminderMode::cases(),
                 )),
             ],
-            'formReminderTime' => [
-                'required_if:formReminderMode,'.ReminderMode::FixedTime->value,
+            'reminder_time' => [
+                'required_if:reminder_mode,'.ReminderMode::FixedTime->value,
                 'nullable',
                 'string',
                 'regex:'.self::TIME_REGEX,
@@ -63,8 +63,8 @@ final class TherapistReminderSettingsRules
     public static function messages(): array
     {
         return [
-            'formReminderTime.required_if' => 'A reminder time is required when using a fixed daily time.',
-            'formReminderTime.regex' => 'Use a valid 24-hour time (HH:MM).',
+            'reminder_time.required_if' => 'A reminder time is required when using a fixed daily time.',
+            'reminder_time.regex' => 'Use a valid 24-hour time (HH:MM).',
         ];
     }
 }

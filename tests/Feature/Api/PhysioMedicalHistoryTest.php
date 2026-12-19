@@ -31,11 +31,11 @@ it('adds and lists a chronic condition for the owning therapist', function (): v
     $this->actingAs($owner)
         ->postJson('/api/physio/patients/'.$token.'/medical-history/chronic', [])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['form_chronic_disease']);
+        ->assertJsonValidationErrors(['chronic_disease']);
 
     $created = $this->postJson('/api/physio/patients/'.$token.'/medical-history/chronic', [
-        'form_chronic_disease' => 'Asthma',
-        'form_chronic_notes' => 'Childhood',
+        'chronic_disease' => 'Asthma',
+        'chronic_notes' => 'Childhood',
     ])->assertCreated()->json('data.id');
 
     $listed = $this->getJson('/api/physio/patients/'.$token.'/medical-history')
@@ -56,14 +56,14 @@ it('adds and lists a chronic condition for the owning therapist', function (): v
     );
 
     $this->putJson('/api/physio/patients/'.$token.'/medical-history/chronic/'.$listed, [
-        'editForm_chronic_disease' => 'Asthma updated',
+        'chronic_disease' => 'Asthma updated',
     ])->assertOk()->assertJsonPath('data.updated', true);
 
     $this->getJson('/api/physio/patients/'.$token.'/medical-history')->assertJsonPath('data.chronic.0.name', 'Asthma updated');
 
     $this->putJson('/api/physio/patients/'.$token.'/medical-history/chronic/'.$listed, [])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['editForm_chronic_disease']);
+        ->assertJsonValidationErrors(['chronic_disease']);
 
     $this->deleteJson('/api/physio/patients/'.$token.'/medical-history/chronic/'.$listed)
         ->assertOk()
@@ -81,7 +81,7 @@ it('refuses medical history writes to another therapist', function (): void {
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $other->id]);
 
     $this->actingAs($other)
-        ->postJson('/api/physio/patients/'.$token.'/medical-history/chronic', ['form_chronic_disease' => 'Asthma'])
+        ->postJson('/api/physio/patients/'.$token.'/medical-history/chronic', ['chronic_disease' => 'Asthma'])
         ->assertForbidden();
 
     expect(MedicalHistory::query()->where('user_id', $patient->user_id)->count())->toBe(0);

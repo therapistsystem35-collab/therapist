@@ -25,12 +25,11 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Models\SurgicalHistory;
+use App\Domains\Patients\Requests\MedicalHistoryRecordRules;
 use App\Domains\Patients\Requests\MedicationHistoryRecordRules;
 use App\Domains\Patients\Requests\PatientDocumentRecordRules;
 use App\Domains\Patients\Requests\RehabilitationRecordRules;
-use App\Domains\Patients\Requests\StoreMedicalHistoryRecordRules;
 use App\Domains\Patients\Requests\SurgicalHistoryRecordRules;
-use App\Domains\Patients\Requests\UpdateMedicalHistoryRecordRules;
 use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\Services\MedicationService;
 use App\Domains\Patients\Services\PatientDocumentService;
@@ -89,19 +88,19 @@ final class PhysioMedicalHistoryController
     public function storeChronic(Request $request, string $patient): JsonResponse
     {
         $record = $this->patient($patient, true);
-        $this->blanks($request, ['form_chronic_since', 'form_chronic_notes']);
+        $this->blanks($request, ['chronic_since', 'chronic_notes']);
         $data = $request->validate(
-            StoreMedicalHistoryRecordRules::chronicRules(),
-            StoreMedicalHistoryRecordRules::messages(),
+            MedicalHistoryRecordRules::chronicRules(),
+            MedicalHistoryRecordRules::messages(),
         );
 
         $created = $this->createHistory(new CreateMedicalHistoryData(
             patientUserId: (int) $record->user_id,
-            chronicDisease: trim((string) $data['form_chronic_disease']),
+            chronicDisease: trim((string) $data['chronic_disease']),
             allergies: null,
-            since: BlankToNull::string($data['form_chronic_since'] ?? null),
-            notes: BlankToNull::string($data['form_chronic_notes'] ?? null),
-        ), 'form_chronic_disease');
+            since: BlankToNull::string($data['chronic_since'] ?? null),
+            notes: BlankToNull::string($data['chronic_notes'] ?? null),
+        ), 'chronic_disease');
 
         return MutationResultResource::created((int) $created->id);
     }
@@ -110,18 +109,18 @@ final class PhysioMedicalHistoryController
     {
         $record = $this->patient($patient, true);
         $row = $this->ownedHistory($record, $entry, true);
-        $this->blanks($request, ['editForm_chronic_since', 'editForm_chronic_notes']);
+        $this->blanks($request, ['chronic_since', 'chronic_notes']);
         $data = $request->validate(
-            UpdateMedicalHistoryRecordRules::chronicRules(),
-            UpdateMedicalHistoryRecordRules::messages(),
+            MedicalHistoryRecordRules::chronicRules(),
+            MedicalHistoryRecordRules::messages(),
         );
 
         $this->saveHistory($row, new UpdateMedicalHistoryData(
-            chronicDisease: trim((string) $data['editForm_chronic_disease']),
+            chronicDisease: trim((string) $data['chronic_disease']),
             allergies: null,
-            since: BlankToNull::string($data['editForm_chronic_since'] ?? null),
-            notes: BlankToNull::string($data['editForm_chronic_notes'] ?? null),
-        ), 'editForm_chronic_disease');
+            since: BlankToNull::string($data['chronic_since'] ?? null),
+            notes: BlankToNull::string($data['chronic_notes'] ?? null),
+        ), 'chronic_disease');
 
         return MutationResultResource::updated();
     }
@@ -137,19 +136,19 @@ final class PhysioMedicalHistoryController
     public function storeAllergy(Request $request, string $patient): JsonResponse
     {
         $record = $this->patient($patient, true);
-        $this->blanks($request, ['form_allergy_since', 'form_allergy_notes']);
+        $this->blanks($request, ['allergy_since', 'allergy_notes']);
         $data = $request->validate(
-            StoreMedicalHistoryRecordRules::allergyRules(),
-            StoreMedicalHistoryRecordRules::messages(),
+            MedicalHistoryRecordRules::allergyRules(),
+            MedicalHistoryRecordRules::messages(),
         );
 
         $created = $this->createHistory(new CreateMedicalHistoryData(
             patientUserId: (int) $record->user_id,
             chronicDisease: null,
-            allergies: trim((string) $data['form_allergies']),
-            since: BlankToNull::string($data['form_allergy_since'] ?? null),
-            notes: BlankToNull::string($data['form_allergy_notes'] ?? null),
-        ), 'form_allergies');
+            allergies: trim((string) $data['allergies']),
+            since: BlankToNull::string($data['allergy_since'] ?? null),
+            notes: BlankToNull::string($data['allergy_notes'] ?? null),
+        ), 'allergies');
 
         return MutationResultResource::created((int) $created->id);
     }
@@ -158,18 +157,18 @@ final class PhysioMedicalHistoryController
     {
         $record = $this->patient($patient, true);
         $row = $this->ownedHistory($record, $entry, false);
-        $this->blanks($request, ['editForm_allergy_since', 'editForm_allergy_notes']);
+        $this->blanks($request, ['allergy_since', 'allergy_notes']);
         $data = $request->validate(
-            UpdateMedicalHistoryRecordRules::allergyRules(),
-            UpdateMedicalHistoryRecordRules::messages(),
+            MedicalHistoryRecordRules::allergyRules(),
+            MedicalHistoryRecordRules::messages(),
         );
 
         $this->saveHistory($row, new UpdateMedicalHistoryData(
             chronicDisease: null,
-            allergies: trim((string) $data['editForm_allergies']),
-            since: BlankToNull::string($data['editForm_allergy_since'] ?? null),
-            notes: BlankToNull::string($data['editForm_allergy_notes'] ?? null),
-        ), 'editForm_allergies');
+            allergies: trim((string) $data['allergies']),
+            since: BlankToNull::string($data['allergy_since'] ?? null),
+            notes: BlankToNull::string($data['allergy_notes'] ?? null),
+        ), 'allergies');
 
         return MutationResultResource::updated();
     }
@@ -185,23 +184,23 @@ final class PhysioMedicalHistoryController
     public function storeRehab(Request $request, string $patient): JsonResponse
     {
         $record = $this->patient($patient, true);
-        $this->blanks($request, ['form_treatment_type', 'form_duration', 'form_clinic', 'form_rehab_notes']);
+        $this->blanks($request, ['treatment_type', 'duration', 'clinic', 'rehab_notes']);
         $data = $request->validate(
-            RehabilitationRecordRules::storeRules(),
+            RehabilitationRecordRules::rules(),
             RehabilitationRecordRules::messages(),
         );
 
         try {
             $created = $this->rehab->create(new CreateRehabilitationData(
                 patientUserId: (int) $record->user_id,
-                condition: trim((string) $data['form_condition']),
-                treatmentType: BlankToNull::string($data['form_treatment_type'] ?? null),
-                duration: BlankToNull::string($data['form_duration'] ?? null),
-                clinic: BlankToNull::string($data['form_clinic'] ?? null),
-                notes: BlankToNull::string($data['form_rehab_notes'] ?? null),
+                condition: trim((string) $data['condition']),
+                treatmentType: BlankToNull::string($data['treatment_type'] ?? null),
+                duration: BlankToNull::string($data['duration'] ?? null),
+                clinic: BlankToNull::string($data['clinic'] ?? null),
+                notes: BlankToNull::string($data['rehab_notes'] ?? null),
             ));
         } catch (ClinicalHistoryRequiredFieldException $exception) {
-            throw ValidationException::withMessages(['form_condition' => $exception->getMessage()]);
+            throw ValidationException::withMessages(['condition' => $exception->getMessage()]);
         }
 
         return MutationResultResource::created((int) $created->id);
@@ -214,22 +213,22 @@ final class PhysioMedicalHistoryController
         if (! $row instanceof PreviousRehabilation) {
             abort(404);
         }
-        $this->blanks($request, ['editForm_treatment_type', 'editForm_duration', 'editForm_clinic', 'editForm_rehab_notes']);
+        $this->blanks($request, ['treatment_type', 'duration', 'clinic', 'rehab_notes']);
         $data = $request->validate(
-            RehabilitationRecordRules::updateRules(),
+            RehabilitationRecordRules::rules(),
             RehabilitationRecordRules::messages(),
         );
 
         try {
             $this->rehab->update($row, new UpdateRehabilitationData(
-                condition: trim((string) $data['editForm_condition']),
-                treatmentType: BlankToNull::string($data['editForm_treatment_type'] ?? null),
-                duration: BlankToNull::string($data['editForm_duration'] ?? null),
-                clinic: BlankToNull::string($data['editForm_clinic'] ?? null),
-                notes: BlankToNull::string($data['editForm_rehab_notes'] ?? null),
+                condition: trim((string) $data['condition']),
+                treatmentType: BlankToNull::string($data['treatment_type'] ?? null),
+                duration: BlankToNull::string($data['duration'] ?? null),
+                clinic: BlankToNull::string($data['clinic'] ?? null),
+                notes: BlankToNull::string($data['rehab_notes'] ?? null),
             ));
         } catch (ClinicalHistoryRequiredFieldException $exception) {
-            throw ValidationException::withMessages(['editForm_condition' => $exception->getMessage()]);
+            throw ValidationException::withMessages(['condition' => $exception->getMessage()]);
         }
 
         return MutationResultResource::updated();
@@ -248,23 +247,23 @@ final class PhysioMedicalHistoryController
     public function storeSurgical(Request $request, string $patient): JsonResponse
     {
         $record = $this->patient($patient, true);
-        $this->blanks($request, ['form_surgery_date', 'form_hospital', 'form_surgeon', 'form_surgical_notes']);
+        $this->blanks($request, ['surgery_date', 'hospital', 'surgeon', 'surgical_notes']);
         $data = $request->validate(
-            SurgicalHistoryRecordRules::storeRules(),
+            SurgicalHistoryRecordRules::rules(),
             SurgicalHistoryRecordRules::messages(),
         );
 
         try {
             $created = $this->surgical->create(new CreateSurgicalHistoryData(
                 patientUserId: (int) $record->user_id,
-                surgeryName: trim((string) $data['form_surgery_name']),
-                surgeryDate: BlankToNull::string($data['form_surgery_date'] ?? null),
-                hospital: BlankToNull::string($data['form_hospital'] ?? null),
-                surgeon: BlankToNull::string($data['form_surgeon'] ?? null),
-                notes: BlankToNull::string($data['form_surgical_notes'] ?? null),
+                surgeryName: trim((string) $data['surgery_name']),
+                surgeryDate: BlankToNull::string($data['surgery_date'] ?? null),
+                hospital: BlankToNull::string($data['hospital'] ?? null),
+                surgeon: BlankToNull::string($data['surgeon'] ?? null),
+                notes: BlankToNull::string($data['surgical_notes'] ?? null),
             ));
         } catch (ClinicalHistoryRequiredFieldException $exception) {
-            throw ValidationException::withMessages(['form_surgery_name' => $exception->getMessage()]);
+            throw ValidationException::withMessages(['surgery_name' => $exception->getMessage()]);
         }
 
         return MutationResultResource::created((int) $created->id);
@@ -277,22 +276,22 @@ final class PhysioMedicalHistoryController
         if (! $row instanceof SurgicalHistory) {
             abort(404);
         }
-        $this->blanks($request, ['editForm_surgery_date', 'editForm_hospital', 'editForm_surgeon', 'editForm_surgical_notes']);
+        $this->blanks($request, ['surgery_date', 'hospital', 'surgeon', 'surgical_notes']);
         $data = $request->validate(
-            SurgicalHistoryRecordRules::updateRules(),
+            SurgicalHistoryRecordRules::rules(),
             SurgicalHistoryRecordRules::messages(),
         );
 
         try {
             $this->surgical->update($row, new UpdateSurgicalHistoryData(
-                surgeryName: trim((string) $data['editForm_surgery_name']),
-                surgeryDate: BlankToNull::string($data['editForm_surgery_date'] ?? null),
-                hospital: BlankToNull::string($data['editForm_hospital'] ?? null),
-                surgeon: BlankToNull::string($data['editForm_surgeon'] ?? null),
-                notes: BlankToNull::string($data['editForm_surgical_notes'] ?? null),
+                surgeryName: trim((string) $data['surgery_name']),
+                surgeryDate: BlankToNull::string($data['surgery_date'] ?? null),
+                hospital: BlankToNull::string($data['hospital'] ?? null),
+                surgeon: BlankToNull::string($data['surgeon'] ?? null),
+                notes: BlankToNull::string($data['surgical_notes'] ?? null),
             ));
         } catch (ClinicalHistoryRequiredFieldException $exception) {
-            throw ValidationException::withMessages(['editForm_surgery_name' => $exception->getMessage()]);
+            throw ValidationException::withMessages(['surgery_name' => $exception->getMessage()]);
         }
 
         return MutationResultResource::updated();
@@ -311,23 +310,23 @@ final class PhysioMedicalHistoryController
     public function storeMedication(Request $request, string $patient): JsonResponse
     {
         $record = $this->patient($patient, true);
-        $this->blanks($request, ['medForm_dosage', 'medForm_frequency', 'medForm_start_date', 'medForm_end_date']);
+        $this->blanks($request, ['dosage', 'frequency', 'start_date', 'end_date']);
         $data = $request->validate(
-            MedicationHistoryRecordRules::storeRules($request->input('medForm_start_date')),
+            MedicationHistoryRecordRules::rules($request->input('start_date')),
             MedicationHistoryRecordRules::messages(),
         );
 
         try {
             $created = $this->medications->create(new CreateMedicationData(
                 patientUserId: (int) $record->user_id,
-                medicationName: trim((string) $data['medForm_name']),
-                dosage: BlankToNull::string($data['medForm_dosage'] ?? null),
-                frequency: BlankToNull::string($data['medForm_frequency'] ?? null),
-                startDate: BlankToNull::string($data['medForm_start_date'] ?? null),
-                endDate: BlankToNull::string($data['medForm_end_date'] ?? null),
+                medicationName: trim((string) $data['name']),
+                dosage: BlankToNull::string($data['dosage'] ?? null),
+                frequency: BlankToNull::string($data['frequency'] ?? null),
+                startDate: BlankToNull::string($data['start_date'] ?? null),
+                endDate: BlankToNull::string($data['end_date'] ?? null),
             ));
         } catch (MedicationEndDateBeforeStartDateException $exception) {
-            throw ValidationException::withMessages(['medForm_end_date' => $exception->getMessage()]);
+            throw ValidationException::withMessages(['end_date' => $exception->getMessage()]);
         }
 
         return MutationResultResource::created((int) $created->id);
@@ -340,22 +339,22 @@ final class PhysioMedicalHistoryController
         if (! $row instanceof MedicationHistory) {
             abort(404);
         }
-        $this->blanks($request, ['medEditForm_dosage', 'medEditForm_frequency', 'medEditForm_start_date', 'medEditForm_end_date']);
+        $this->blanks($request, ['dosage', 'frequency', 'start_date', 'end_date']);
         $data = $request->validate(
-            MedicationHistoryRecordRules::updateRules($request->input('medEditForm_start_date')),
+            MedicationHistoryRecordRules::rules($request->input('start_date')),
             MedicationHistoryRecordRules::messages(),
         );
 
         try {
             $this->medications->update($row, new UpdateMedicationData(
-                medicationName: trim((string) $data['medEditForm_name']),
-                dosage: BlankToNull::string($data['medEditForm_dosage'] ?? null),
-                frequency: BlankToNull::string($data['medEditForm_frequency'] ?? null),
-                startDate: BlankToNull::string($data['medEditForm_start_date'] ?? null),
-                endDate: BlankToNull::string($data['medEditForm_end_date'] ?? null),
+                medicationName: trim((string) $data['name']),
+                dosage: BlankToNull::string($data['dosage'] ?? null),
+                frequency: BlankToNull::string($data['frequency'] ?? null),
+                startDate: BlankToNull::string($data['start_date'] ?? null),
+                endDate: BlankToNull::string($data['end_date'] ?? null),
             ));
         } catch (MedicationEndDateBeforeStartDateException $exception) {
-            throw ValidationException::withMessages(['medEditForm_end_date' => $exception->getMessage()]);
+            throw ValidationException::withMessages(['end_date' => $exception->getMessage()]);
         }
 
         return MutationResultResource::updated();

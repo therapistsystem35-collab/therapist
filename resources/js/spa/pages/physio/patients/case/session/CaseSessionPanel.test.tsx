@@ -224,7 +224,7 @@ describe('CaseSessionPanel', () => {
 
       await press(byRole(page.root, 'button', 'Save notes'));
       await waitFor(() => page.api.last(`PUT ${BASE}/notes`), 'the save');
-      expect(bodyOf(page.api.last(`PUT ${BASE}/notes`))).toEqual({ sessionNotesDraft: 'New note', sessionFeedbackDraft: 'Felt better' });
+      expect(bodyOf(page.api.last(`PUT ${BASE}/notes`))).toEqual({ notes: 'New note', feedback: 'Felt better' });
       await waitForGone(() => byRole(page.root, 'button', 'Save notes'));
     });
 
@@ -252,7 +252,7 @@ describe('CaseSessionPanel', () => {
 
       await press(byRole(page.root, 'button', 'Save treatment'));
       await waitFor(() => page.api.last(`PUT ${BASE}/treatment`), 'the save');
-      expect(bodyOf(page.api.last(`PUT ${BASE}/treatment`))).toEqual({ sessionTreatmentDraft: 'Ultrasound' });
+      expect(bodyOf(page.api.last(`PUT ${BASE}/treatment`))).toEqual({ treatment: 'Ultrasound' });
       await waitForGone(() => byRole(page.root, 'button', 'Save treatment'));
       expect(dirty(page.root)).toBe('clean');
     });
@@ -316,13 +316,13 @@ describe('CaseSessionPanel', () => {
 
     await waitFor(() => page.api.last(`PUT ${BASE}`), 'the save');
     expect(bodyOf(page.api.last(`PUT ${BASE}`))).toMatchObject({
-      sessionEdit_date: '2026-11-05',
-      sessionEdit_duration: 60,
-      sessionEdit_progression: 'Improving',
-      sessionEdit_pain_before: 6,
-      sessionEdit_pain_after: 3,
-      sessionEdit_notes: 'New notes',
-      sessionEdit_feedback: 'Felt better',
+      date: '2026-11-05',
+      duration: 60,
+      progression: 'Improving',
+      pain_before: 6,
+      pain_after: 3,
+      notes: 'New notes',
+      feedback: 'Felt better',
     });
     await waitFor(() => (given.onChanged as ReturnType<typeof vi.fn>).mock.calls.length > 0, 'onChanged');
     await waitForGone(() => byRole(page.root, 'dialog', 'Edit session'));
@@ -346,11 +346,11 @@ describe('CaseSessionPanel', () => {
     await press(byRole(dialog, 'button', 'Save payment'));
 
     await waitFor(() => page.api.last(`POST ${BASE}/payment`), 'the save');
-    expect(bodyOf(page.api.last(`POST ${BASE}/payment`))).toEqual({ paymentForm: { amount: '25.5', transactionDate: '2026-11-05' } });
+    expect(bodyOf(page.api.last(`POST ${BASE}/payment`))).toEqual({ amount: '25.5', transaction_date: '2026-11-05' });
   });
 
   it('shows the server error under the amount and keeps the modal open', async () => {
-    const { page } = await open({}, { [`POST ${BASE}/payment`]: invalid({ 'paymentForm.amount': ['Amount must be greater than zero.'] }) });
+    const { page } = await open({}, { [`POST ${BASE}/payment`]: invalid({ 'amount': ['Amount must be greater than zero.'] }) });
 
     await press(byRole(page.root, 'button', 'Add payment'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Add payment'), 'the modal');

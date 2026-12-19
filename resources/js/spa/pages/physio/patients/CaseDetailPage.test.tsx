@@ -666,7 +666,7 @@ describe('physio case: Overview', () => {
     await typeInto(byLabel(notes, 'Notes'), 'Red flags: none');
     await press(byRole(notes, 'button', 'Save notes'));
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/notes'));
-    expect(page.api.last('PUT /physio/patients/:id/cases/:case/notes')?.data).toEqual({ caseFieldEdit_notes: 'Red flags: none' });
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/notes')?.data).toEqual({ notes: 'Red flags: none' });
   });
 
   it('offers no banner Edit on a closed case, and keeps discharge alerts tinted in place with no banner', async () => {
@@ -1063,20 +1063,20 @@ describe('physio case: Add session', () => {
     await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/sessions'));
     expect(page.api.last('POST /physio/patients/:id/cases/:case/sessions')?.url).toBe(`${BASE}/sessions`);
     expect(page.api.last('POST /physio/patients/:id/cases/:case/sessions')?.data).toEqual({
-      sessionForm_date: today,
-      sessionForm_duration: 50,
-      sessionForm_progression: 'Improving',
-      sessionForm_pain_before: 7,
-      sessionForm_pain_after: 3,
-      sessionForm_notes: 'Good range',
-      sessionForm_feedback: 'Felt easier',
+      date: today,
+      duration: 50,
+      progression: 'Improving',
+      pain_before: 7,
+      pain_after: 3,
+      notes: 'Good range',
+      feedback: 'Felt easier',
     });
     await waitFor(() => param(page, 'session_id') === 's9' || null, 'session_id in the URL');
     expect(param(page, 'tab')).toBe('sessions');
   });
 
   it('opens from the empty Sessions tab too, and keeps the modal open with the server messages on a 422', async () => {
-    const page = await open({ sessions: [] }, `${URL}&tab=sessions`, { 'POST /physio/patients/:id/cases/:case/sessions': invalid({ sessionForm_date: ['The date is required.'] }) });
+    const page = await open({ sessions: [] }, `${URL}&tab=sessions`, { 'POST /physio/patients/:id/cases/:case/sessions': invalid({ date: ['The date is required.'] }) });
 
     await press(byRole(panelOf(page), 'button', 'Add session'));
     const dialog = await dialogTitled(page, 'Add session');
@@ -1084,8 +1084,8 @@ describe('physio case: Add session', () => {
 
     await waitFor(() => hasText(dialog, 'The date is required.'));
     expect(page.api.last('POST /physio/patients/:id/cases/:case/sessions')?.data).toMatchObject({
-      sessionForm_pain_before: null,
-      sessionForm_pain_after: null,
+      pain_before: null,
+      pain_after: null,
     });
     expect(byRole(page.root, 'dialog', 'Add session')).not.toBeNull();
   });
@@ -1404,14 +1404,14 @@ describe('physio case: Background', () => {
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/referral'));
     expect(page.api.last('PUT /physio/patients/:id/cases/:case/referral')?.url).toBe(`${BASE}/referral`);
     expect(page.api.last('PUT /physio/patients/:id/cases/:case/referral')?.data).toEqual({
-      caseReferralEdit_reffered_by: 'Dr. Salem',
-      caseReferralEdit_referred_date: '2026-04-20',
-      caseReferralEdit_note: 'Knee gave way',
-      caseReferralEdit_pmh: '',
-      caseReferralEdit_family_history: '',
-      caseReferralEdit_general_health_status: '',
-      caseReferralEdit_referral_medication: '',
-      caseReferralEdit_diagnosis: 'Suspected ACL tear',
+      reffered_by: 'Dr. Salem',
+      referred_date: '2026-04-20',
+      note: 'Knee gave way',
+      pmh: '',
+      family_history: '',
+      general_health_status: '',
+      referral_medication: '',
+      diagnosis: 'Suspected ACL tear',
     });
   });
 
@@ -1426,10 +1426,10 @@ describe('physio case: Background', () => {
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/activities'));
     expect(page.api.last('PUT /physio/patients/:id/cases/:case/activities')?.url).toBe(`${BASE}/activities`);
     expect(page.api.last('PUT /physio/patients/:id/cases/:case/activities')?.data).toEqual({
-      caseActivitiesEdit_activities_personal: 'Climbs stairs slowly',
-      caseActivitiesEdit_activities_work: 'Desk job',
-      caseActivitiesEdit_activities_leisure: '',
-      caseActivitiesEdit_activities_devices: '',
+      activities_personal: 'Climbs stairs slowly',
+      activities_work: 'Desk job',
+      activities_leisure: '',
+      activities_devices: '',
     });
   });
 });
@@ -1472,14 +1472,14 @@ describe('physio case: case writes', () => {
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/info'));
     expect(page.api.last('PUT /physio/patients/:id/cases/:case/info')?.url).toBe(`${BASE}/info`);
     expect(page.api.last('PUT /physio/patients/:id/cases/:case/info')?.data).toEqual({
-      caseEdit_diagnose: 'Grade 3 sprain',
-      caseEdit_injury_type: 'Sprain',
-      caseEdit_cause: 'Football',
-      caseEdit_status: 'on_hold',
-      caseEdit_severity: null,
-      caseEdit_body_area: 'Knee',
-      caseEdit_notes: 'Warm up first.',
-      caseEdit_discharge_summary: '',
+      diagnose: 'Grade 3 sprain',
+      injury_type: 'Sprain',
+      cause: 'Football',
+      status: 'on_hold',
+      severity: null,
+      body_area: 'Knee',
+      notes: 'Warm up first.',
+      discharge_summary: '',
     });
   });
 
@@ -1495,7 +1495,7 @@ describe('physio case: case writes', () => {
     await press(byRole(notes, 'button', 'Save notes'));
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/notes'));
     expect(page.api.last('PUT /physio/patients/:id/cases/:case/notes')?.url).toBe(`${BASE}/notes`);
-    expect(page.api.last('PUT /physio/patients/:id/cases/:case/notes')?.data).toEqual({ caseFieldEdit_notes: 'Warm up for ten minutes.' });
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/notes')?.data).toEqual({ notes: 'Warm up for ten minutes.' });
 
     await waitFor(() => !byRole(page.root, 'dialog', 'Edit Notes'), 'the notes dialog to close');
     await press(byRole(page.root, 'button', 'Edit discharge summary'));
@@ -1504,7 +1504,7 @@ describe('physio case: case writes', () => {
     await press(byRole(discharge, 'button', 'Save summary'));
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/discharge'));
     expect(page.api.last('PUT /physio/patients/:id/cases/:case/discharge')?.url).toBe(`${BASE}/discharge`);
-    expect(page.api.last('PUT /physio/patients/:id/cases/:case/discharge')?.data).toEqual({ caseFieldEdit_discharge_summary: 'Back to work.' });
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/discharge')?.data).toEqual({ discharge_summary: 'Back to work.' });
   });
 
   it('writes the discharge summary from the menu when none exists yet', async () => {
@@ -1516,7 +1516,7 @@ describe('physio case: case writes', () => {
     await typeInto(byLabel(discharge, 'Discharge summary'), 'Back to sport.');
     await press(byRole(discharge, 'button', 'Save summary'));
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/discharge'));
-    expect(page.api.last('PUT /physio/patients/:id/cases/:case/discharge')?.data).toEqual({ caseFieldEdit_discharge_summary: 'Back to sport.' });
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/discharge')?.data).toEqual({ discharge_summary: 'Back to sport.' });
   });
 
   it('closes the case with the Filament copy and an end date that defaults to today', async () => {
@@ -1532,8 +1532,8 @@ describe('physio case: case writes', () => {
     await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/close'));
     expect(page.api.last('POST /physio/patients/:id/cases/:case/close')?.url).toBe(`${BASE}/close`);
     const sent = page.api.last('POST /physio/patients/:id/cases/:case/close')?.data as Record<string, string>;
-    expect(Object.keys(sent)).toEqual(['closeCaseForm_end_date']);
-    expect(sent.closeCaseForm_end_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(Object.keys(sent)).toEqual(['end_date']);
+    expect(sent.end_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it('offers "Write discharge summary first" in the close form when the summary is empty, which opens the discharge form', async () => {
@@ -1598,8 +1598,8 @@ describe('physio case: upload document', () => {
     await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/documents'));
     expect(page.api.last('POST /physio/patients/:id/cases/:case/documents')?.url).toBe(`${BASE}/documents`);
     const body = page.api.last('POST /physio/patients/:id/cases/:case/documents')?.data as FormData;
-    expect(body.get('caseUploadFile')).toBe(file);
-    expect(body.get('caseUploadCategory')).toBe('Referral letter');
+    expect(body.get('file')).toBe(file);
+    expect(body.get('category')).toBe('Referral letter');
 
     await waitForGone(() => byRole(page.root, 'dialog', 'Upload document'));
     expect(byRole(page.root, 'alertdialog', 'Document uploaded')).toBeNull();
@@ -1607,7 +1607,7 @@ describe('physio case: upload document', () => {
   });
 
   it('keeps the modal open with the 422 under the file, then closes after success', async () => {
-    const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/documents': invalid({ caseUploadFile: ['The file may not be greater than 20 MB.'] }) });
+    const page = await open({}, URL, { 'POST /physio/patients/:id/cases/:case/documents': invalid({ file: ['The file may not be greater than 20 MB.'] }) });
 
     await press(byRole(await more(page), 'menuitem', 'Upload document'));
     const dialog = await dialogTitled(page, 'Upload document');

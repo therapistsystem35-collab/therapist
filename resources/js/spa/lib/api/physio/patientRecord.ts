@@ -18,8 +18,7 @@ import type { Created, Deleted, NationalityOption, Updated } from '../types';
  * app/Http/Resources/Physio/PatientRecord. Every write refreshes everything about the patient
  * (`queryKeys.physio.patientRoot`), patientProfile.ts included.
  *
- * Field names are the 422 keys: `profileForm.*` and `form_blood_type` for subjective info, the
- * `form_*` / `editForm_*` / `medForm_*` / `medEditForm_*` names for history records.
+ * Field names are the 422 keys.
  */
 
 export type ProfileForm = Record<string, string | number | null>;
@@ -36,8 +35,8 @@ export type SubjectiveInfo = {
   total_cases: number;
   next_appointment: { date: string | null; time: string | null } | null;
   links: { profile: string; appointments: string };
-  profileForm: ProfileForm;
-  form_blood_type: string;
+  form: ProfileForm;
+  blood_type: string;
   editable: string[];
   /** PatientIdentityLockReason: none | locked | shared */
   lock_reason: 'none' | 'locked' | 'shared';
@@ -94,8 +93,8 @@ export function useSubjectiveInfo(patientId: string) {
 export function useSaveSubjectiveInfo(patientId: string) {
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    mutationFn: async ({ tab, ...body }: { tab: SubjectiveTab; profileForm: ProfileForm; form_blood_type: string; confirm_handoff: boolean }) =>
-      (await api.put<{ data: SubjectiveSaveResult }>(`${physioPatientUrl(patientId)}/subjective/${tab}`, body)).data.data,
+    mutationFn: async ({ tab, form, ...rest }: { tab: SubjectiveTab; form: ProfileForm; blood_type: string; confirm_handoff: boolean }) =>
+      (await api.put<{ data: SubjectiveSaveResult }>(`${physioPatientUrl(patientId)}/subjective/${tab}`, { ...form, ...rest })).data.data,
     onSuccess: (result) => {
       if (!result.saved) return;
       toast({ title: t('physio.patient_record_toasts.subjective_saved'), status: 'success' });
@@ -129,7 +128,7 @@ export function useMedicalHistory(patientId: string) {
   });
 }
 
-/** Adds a record (`id` null, `form_*` names) or edits one (`editForm_*` / `medEditForm_*` names). */
+/** Adds a record (`id` null) or edits one; both send the same field names. */
 export function useSaveHistoryRecord(patientId: string) {
   return useApiMutation({
     mutationFn: async ({ section, id, fields }: { section: HistorySection; id: string | null; fields: Record<string, string> }) =>

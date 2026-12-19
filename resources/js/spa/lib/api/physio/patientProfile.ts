@@ -77,7 +77,7 @@ export type ProfileFileGroup = { key: string; title: string; open: boolean; file
 
 export type BookingStrikes = { available: boolean; strikes: number };
 
-/** The new and edit case modals; the 422 keys are `caseForm.<field>`. */
+/** The new and edit case modals; each 422 key is the field name. */
 export type CaseFields = {
   title: string;
   body_area: string;
@@ -133,8 +133,8 @@ export function useProfileFileUrl(patientId: string) {
 
 export function useCreateCase(patientId: string) {
   return useApiMutation({
-    mutationFn: async (caseForm: NewCaseFields) =>
-      (await api.post<Created>(`${physioPatientUrl(patientId)}/cases`, { caseForm })).data,
+    mutationFn: async (fields: NewCaseFields) =>
+      (await api.post<Created>(`${physioPatientUrl(patientId)}/cases`, fields)).data,
     invalidates: refreshPatient(patientId),
     success: t('physio.patients_patient_profile_page.case_created'),
     failure: t('physio.patients_patient_profile_page.could_not_save_the_case'),
@@ -144,8 +144,8 @@ export function useCreateCase(patientId: string) {
 
 export function useUpdateCase(patientId: string) {
   return useApiMutation({
-    mutationFn: async ({ id, ...caseForm }: CaseFields & { id: string }) =>
-      (await api.put<Updated>(apiUrl(physioPatientUrl(patientId), 'cases', id), { caseForm })).data,
+    mutationFn: async ({ id, ...fields }: CaseFields & { id: string }) =>
+      (await api.put<Updated>(apiUrl(physioPatientUrl(patientId), 'cases', id), fields)).data,
     invalidates: refreshPatient(patientId),
     success: t('physio.patients_patient_profile_page.case_updated'),
     failure: t('physio.patients_patient_profile_page.could_not_save_the_case'),

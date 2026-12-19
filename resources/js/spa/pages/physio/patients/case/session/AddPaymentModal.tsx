@@ -64,12 +64,12 @@ export function AddPaymentModal({
         <ModalSection label={panelText('section_payment_details')} labelId="session-payment-section">
           <ModalFieldGrid>
             <ModalFieldCell>
-              <Field id="session-payment-amount" label={panelText('amount_label', { symbol: SYMBOLS[currency ?? 'USD'] ?? currency ?? '$' })} required error={errors['paymentForm.amount']}>
+              <Field id="session-payment-amount" label={panelText('amount_label', { symbol: SYMBOLS[currency ?? 'USD'] ?? currency ?? '$' })} required error={errors['amount']}>
                 <Input type="number" step="0.01" min="0.01" required placeholder={panelText('amount_placeholder')} value={fields.amount} onChange={(event) => set({ amount: event.target.value })} />
               </Field>
             </ModalFieldCell>
             <ModalFieldCell>
-              <Field id="session-payment-date" label={panelText('field_date')} required error={errors['paymentForm.transactionDate']}>
+              <Field id="session-payment-date" label={panelText('field_date')} required error={errors['transaction_date']}>
                 <DatePicker required iconPosition="end" value={fields.transactionDate} onChange={(transactionDate) => set({ transactionDate })} />
               </Field>
             </ModalFieldCell>

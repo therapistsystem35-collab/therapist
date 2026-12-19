@@ -159,13 +159,13 @@ it('saves the sleep pattern, validates it and refuses another therapist', functi
     [$owner, $patient] = parityCase();
     $url = '/api/physio/patients/'.parityEncoded((int) $patient->id).'/sleep-pattern';
 
-    $this->actingAs(parityOutsider())->putJson($url, ['sleepPatternForm' => 'x'])->assertForbidden();
+    $this->actingAs(parityOutsider())->putJson($url, ['sleep_pattern' => 'x'])->assertForbidden();
 
-    $this->actingAs($owner)->putJson($url, ['sleepPatternForm' => str_repeat('a', 5001)])
+    $this->actingAs($owner)->putJson($url, ['sleep_pattern' => str_repeat('a', 5001)])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['sleepPatternForm']);
+        ->assertJsonValidationErrors(['sleep_pattern']);
 
-    $this->putJson($url, ['sleepPatternForm' => 'Wakes twice a night'])
+    $this->putJson($url, ['sleep_pattern' => 'Wakes twice a night'])
         ->assertOk()
         ->assertJsonPath('data.sleep_pattern', 'Wakes twice a night');
 

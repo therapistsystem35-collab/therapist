@@ -11,7 +11,7 @@ import type { Updated } from '../types';
 /**
  * Admin system settings: /api/admin/settings/* (AdminSystemSettingsController; Resources in app/Http/Resources/Admin/Settings).
  * Each save answers the stored values of its form and refreshes the area. 422 keys keep the form prefixes
- * (`formGeneral.*`, `formProfile.*`, …).
+ * (the field names).
  */
 
 export type GeneralSettings = {
@@ -29,10 +29,10 @@ export type ActivationLimits = { activation_sends_per_therapist_per_hour: number
 export type AdminProfile = { email: string; phone: string };
 
 export type SystemSettings = {
-  formGeneral: GeneralSettings;
-  formNotifications: NotificationSettings;
-  formActivationLimits: ActivationLimits;
-  formProfile: AdminProfile;
+  general: GeneralSettings;
+  notifications: NotificationSettings;
+  activation_limits: ActivationLimits;
+  profile: AdminProfile;
   phone_countries: PhoneCountryOption[];
 };
 
@@ -49,7 +49,7 @@ export function useSystemSettings() {
 export function useSaveGeneralSettings() {
   return useApiMutation({
     mutationFn: async (fields: GeneralSettings) =>
-      (await api.put<{ data: GeneralSettings }>(`${SETTINGS}/general`, { formGeneral: fields })).data.data,
+      (await api.put<{ data: GeneralSettings }>(`${SETTINGS}/general`, fields)).data.data,
     // The shell carries the maintenance banner.
     invalidates: [...refreshArea, queryKeys.shell('admin')],
     success: t('admin.system_settings.general_settings_saved'),
@@ -61,7 +61,7 @@ export function useSaveGeneralSettings() {
 export function useSaveNotificationSettings() {
   return useApiMutation({
     mutationFn: async (fields: NotificationSettings) =>
-      (await api.put<{ data: NotificationSettings }>(`${SETTINGS}/notifications`, { formNotifications: fields })).data.data,
+      (await api.put<{ data: NotificationSettings }>(`${SETTINGS}/notifications`, fields)).data.data,
     invalidates: refreshArea,
     success: t('admin.system_settings.notification_settings_saved'),
     failure: t('admin.system_settings.save_failed'),
@@ -72,7 +72,7 @@ export function useSaveNotificationSettings() {
 export function useSaveAdminProfile() {
   return useApiMutation({
     mutationFn: async (fields: AdminProfile) =>
-      (await api.put<{ data: AdminProfile }>(`${SETTINGS}/profile`, { formProfile: fields })).data.data,
+      (await api.put<{ data: AdminProfile }>(`${SETTINGS}/profile`, fields)).data.data,
     invalidates: refreshArea,
     success: t('admin.system_settings.profile_saved'),
     failure: t('admin.system_settings.save_failed'),
@@ -83,7 +83,7 @@ export function useSaveAdminProfile() {
 export function useSaveActivationLimits() {
   return useApiMutation({
     mutationFn: async (fields: ActivationLimits) =>
-      (await api.put<{ data: ActivationLimits }>(`${SETTINGS}/activation-limits`, { formActivationLimits: fields })).data.data,
+      (await api.put<{ data: ActivationLimits }>(`${SETTINGS}/activation-limits`, fields)).data.data,
     invalidates: refreshArea,
     success: t('admin.system_settings.activation_limits_saved'),
     failure: t('admin.system_settings.save_failed'),
@@ -95,7 +95,7 @@ export function useSaveActivationLimits() {
 export function useChangeAdminPassword() {
   return useApiMutation({
     mutationFn: async (fields: { password: string; confirm_password: string }) =>
-      (await api.put<Updated>(`${SETTINGS}/password`, { formPassword: fields })).data,
+      (await api.put<Updated>(`${SETTINGS}/password`, fields)).data,
     invalidates: refreshArea,
     success: () => ({ title: t('admin.system_settings.password_changed'), body: t('admin.system_settings.use_your_new_password_the_next_time_you_sign_in'), status: 'success' }),
     failure: t('admin.system_settings.could_not_change_the_password'),

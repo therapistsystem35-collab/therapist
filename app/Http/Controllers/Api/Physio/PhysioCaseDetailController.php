@@ -107,16 +107,16 @@ final class PhysioCaseDetailController
     public function updateInfo(Request $request, string $patient, string $case): JsonResponse
     {
         $record = $this->records->openCase($patient, $case);
-        $validated = $request->validate(UpdateCaseRules::detailEditRules('caseEdit'));
+        $validated = $request->validate(UpdateCaseRules::detailEditRules());
         $this->injuries->updateCase($record, CaseUpdateDataBuilder::fromInjury($record, [
-            'diagnose' => $validated['caseEdit_diagnose'] ?? null,
-            'injuryType' => $validated['caseEdit_injury_type'] ?? null,
-            'bodyArea' => $validated['caseEdit_body_area'],
-            'severity' => filled($validated['caseEdit_severity'] ?? null) ? $validated['caseEdit_severity'] : null,
-            'cause' => $validated['caseEdit_cause'] ?? null,
-            'notes' => $validated['caseEdit_notes'] ?? null,
-            'status' => $validated['caseEdit_status'],
-            'dischargeSummary' => $validated['caseEdit_discharge_summary'] ?? null,
+            'diagnose' => $validated['diagnose'] ?? null,
+            'injuryType' => $validated['injury_type'] ?? null,
+            'bodyArea' => $validated['body_area'],
+            'severity' => filled($validated['severity'] ?? null) ? $validated['severity'] : null,
+            'cause' => $validated['cause'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+            'status' => $validated['status'],
+            'dischargeSummary' => $validated['discharge_summary'] ?? null,
         ]));
 
         return MutationResultResource::updated();
@@ -127,7 +127,7 @@ final class PhysioCaseDetailController
         $record = $this->records->openCase($patient, $case);
         $validated = $request->validate(UpdateCaseRules::detailNotesRules(), UpdateCaseRules::detailNotesMessages());
         $this->injuries->updateCase($record, CaseUpdateDataBuilder::fromInjury($record, [
-            'notes' => BlankToNull::string($validated['caseFieldEdit_notes'] ?? null),
+            'notes' => BlankToNull::string($validated['notes'] ?? null),
         ]));
 
         return MutationResultResource::updated();
@@ -139,18 +139,18 @@ final class PhysioCaseDetailController
         Gate::authorize('update', $record);
         $validated = $request->validate(UpdateCaseRules::detailReferralRules());
         $this->activities->execute($record, new UpdateCaseReferralBackgroundData(
-            referredByDr: BlankToNull::string($validated['caseReferralEdit_reffered_by'] ?? null),
-            dateOfReferral: BlankToNull::string($validated['caseReferralEdit_referred_date'] ?? null),
-            chiefComplaint: BlankToNull::string($validated['caseReferralEdit_note'] ?? null),
-            pastMedicalHistory: BlankToNull::string($validated['caseReferralEdit_pmh'] ?? null),
-            generalHealthStatus: BlankToNull::string($validated['caseReferralEdit_general_health_status'] ?? null),
+            referredByDr: BlankToNull::string($validated['reffered_by'] ?? null),
+            dateOfReferral: BlankToNull::string($validated['referred_date'] ?? null),
+            chiefComplaint: BlankToNull::string($validated['note'] ?? null),
+            pastMedicalHistory: BlankToNull::string($validated['pmh'] ?? null),
+            generalHealthStatus: BlankToNull::string($validated['general_health_status'] ?? null),
             activitiesPersonal: $record->activities_personal,
             activitiesWork: $record->activities_work,
             activitiesLeisure: $record->activities_leisure,
             activitiesDevices: $record->activities_devices,
-            referralDiagnosis: BlankToNull::string($validated['caseReferralEdit_diagnosis'] ?? null),
-            familyHistory: BlankToNull::string($validated['caseReferralEdit_family_history'] ?? null),
-            referralMedication: BlankToNull::string($validated['caseReferralEdit_referral_medication'] ?? null),
+            referralDiagnosis: BlankToNull::string($validated['diagnosis'] ?? null),
+            familyHistory: BlankToNull::string($validated['family_history'] ?? null),
+            referralMedication: BlankToNull::string($validated['referral_medication'] ?? null),
         ), auth()->id() !== null ? (int) auth()->id() : null);
 
         return MutationResultResource::updated();
@@ -169,10 +169,10 @@ final class PhysioCaseDetailController
             chiefComplaint: $record->chief_complaint,
             pastMedicalHistory: $record->past_medical_history,
             generalHealthStatus: $record->general_health_status,
-            activitiesPersonal: $validated['caseActivitiesEdit_activities_personal'] ?? null,
-            activitiesWork: $validated['caseActivitiesEdit_activities_work'] ?? null,
-            activitiesLeisure: $validated['caseActivitiesEdit_activities_leisure'] ?? null,
-            activitiesDevices: $validated['caseActivitiesEdit_activities_devices'] ?? null,
+            activitiesPersonal: $validated['activities_personal'] ?? null,
+            activitiesWork: $validated['activities_work'] ?? null,
+            activitiesLeisure: $validated['activities_leisure'] ?? null,
+            activitiesDevices: $validated['activities_devices'] ?? null,
             referralDiagnosis: $record->referral_diagnosis,
             familyHistory: $record->family_history,
             referralMedication: $record->referral_medication,
@@ -186,7 +186,7 @@ final class PhysioCaseDetailController
         $record = $this->records->openCase($patient, $case);
         $validated = $request->validate(UpdateCaseRules::detailDischargeRules(), UpdateCaseRules::detailDischargeMessages());
         $this->injuries->updateCase($record, CaseUpdateDataBuilder::fromInjury($record, [
-            'dischargeSummary' => BlankToNull::string($validated['caseFieldEdit_discharge_summary'] ?? null),
+            'dischargeSummary' => BlankToNull::string($validated['discharge_summary'] ?? null),
         ]));
 
         return MutationResultResource::updated();
@@ -197,7 +197,7 @@ final class PhysioCaseDetailController
         $record = $this->records->openCase($patient, $case);
         Gate::authorize('close', $record);
         $validated = $request->validate(UpdateCaseRules::closeRules($record), UpdateCaseRules::closeMessages());
-        $closeCase->execute($record, $validated['closeCaseForm_end_date']);
+        $closeCase->execute($record, $validated['end_date']);
 
         return MutationResultResource::updated();
     }

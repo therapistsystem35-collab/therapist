@@ -55,7 +55,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Physio patient profile (F8): header, cases, reminders, activation, unlink, and global files.
- * Case fields stay caseForm.* so a 422 matches the React modals. A write to a closed case is a 422 on `case`.
+ * Case fields are sent flat, so a 422 key is the field name. A write to a closed case is a 422 on `case`.
  */
 final class PhysioPatientProfileController
 {
@@ -173,8 +173,7 @@ final class PhysioPatientProfileController
         $record = $this->records->patient($patient, 'update');
         Gate::authorize('create', Injury::class);
         $this->normalizeCaseForm($request, creating: true);
-        $request->validate(StoreCaseRules::rules());
-        $form = (array) $request->input('caseForm', []);
+        $form = $request->validate(StoreCaseRules::rules());
 
         $case = $this->createCase->execute(new CreateCaseData(
             patientUserId: (int) $record->user_id,
@@ -197,8 +196,7 @@ final class PhysioPatientProfileController
     {
         $injury = $this->records->openCase($patient, $case);
         $this->normalizeCaseForm($request, creating: false);
-        $request->validate(UpdateCaseRules::rules());
-        $form = (array) $request->input('caseForm', []);
+        $form = $request->validate(UpdateCaseRules::rules());
         $status = (string) ($form['status'] ?? 'active');
 
         $this->injuries->updateCase($injury, new UpdateCaseData(
@@ -359,7 +357,7 @@ final class PhysioPatientProfileController
 
     private function normalizeCaseForm(Request $request, bool $creating): void
     {
-        $form = BlankToNull::keys((array) $request->input('caseForm', []), ['severity']);
+        $form = BlankToNull::keys($request->only(['severity', 'status', 'end_date']), ['severity']);
         if ($creating) {
             if (! isset($form['status']) || $form['status'] === null || $form['status'] === '') {
                 $form['status'] = 'active';
@@ -373,6 +371,6 @@ final class PhysioPatientProfileController
                 $form['end_date'] = now()->format('Y-m-d');
             }
         }
-        $request->merge(['caseForm' => $form]);
+        $request->merge($form);
     }
 }

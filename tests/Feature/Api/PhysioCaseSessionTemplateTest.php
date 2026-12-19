@@ -62,7 +62,7 @@ it('shows the case, saves notes, and adds a session', function (): void {
             'usage' => ['used', 'limit', 'remaining', 'percent', 'enabled'],
         ]]);
 
-    $this->putJson($url.'/notes', ['caseFieldEdit_notes' => 'Swelling after the match'])
+    $this->putJson($url.'/notes', ['notes' => 'Swelling after the match'])
         ->assertOk()
         ->assertJsonPath('data.updated', true);
 
@@ -70,25 +70,25 @@ it('shows the case, saves notes, and adds a session', function (): void {
 
     $this->postJson($url.'/sessions', [])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['sessionForm_date']);
+        ->assertJsonValidationErrors(['date']);
 
     $created = $this->postJson($url.'/sessions', [
-        'sessionForm_date' => now()->toDateString(),
-        'sessionForm_duration' => 45,
-        'sessionForm_pain_before' => 6,
-        'sessionForm_pain_after' => 3,
+        'date' => now()->toDateString(),
+        'duration' => 45,
+        'pain_before' => 6,
+        'pain_after' => 3,
     ])->assertCreated()
         ->assertJsonStructure(['data' => ['id']]);
 
     $sessionId = (string) $created->json('data.id');
     $this->putJson($url.'/sessions/'.rawurlencode($sessionId).'/treatment', [
-        'sessionTreatmentDraft' => 'Soft tissue work',
+        'treatment' => 'Soft tissue work',
     ])->assertOk()
         ->assertJsonPath('data.updated', true);
 
     $this->putJson($url.'/sessions/'.rawurlencode($sessionId).'/notes', [
-        'sessionNotesDraft' => 'Warm up first',
-        'sessionFeedbackDraft' => 'Felt better',
+        'notes' => 'Warm up first',
+        'feedback' => 'Felt better',
     ])->assertOk()
         ->assertJsonPath('data.updated', true);
 
@@ -126,24 +126,24 @@ it('keeps the 422 field names of the case and session modals', function (): void
     $sessionUrl = $url.'/sessions/'.rawurlencode(EncryptedId::encode((int) $session->id));
     $this->actingAs($owner);
 
-    $this->putJson($url.'/info', [])->assertUnprocessable()->assertJsonValidationErrors(['caseEdit_status', 'caseEdit_body_area']);
-    $this->putJson($url.'/notes', ['caseFieldEdit_notes' => str_repeat('a', 5001)])->assertUnprocessable()->assertJsonValidationErrors(['caseFieldEdit_notes']);
-    $this->putJson($url.'/discharge', ['caseFieldEdit_discharge_summary' => str_repeat('a', 5001)])->assertUnprocessable()->assertJsonValidationErrors(['caseFieldEdit_discharge_summary']);
-    $this->postJson($url.'/close', [])->assertUnprocessable()->assertJsonValidationErrors(['closeCaseForm_end_date']);
-    $this->postJson($url.'/close', ['closeCaseForm_end_date' => now()->subDays(20)->toDateString()])
+    $this->putJson($url.'/info', [])->assertUnprocessable()->assertJsonValidationErrors(['status', 'body_area']);
+    $this->putJson($url.'/notes', ['notes' => str_repeat('a', 5001)])->assertUnprocessable()->assertJsonValidationErrors(['notes']);
+    $this->putJson($url.'/discharge', ['discharge_summary' => str_repeat('a', 5001)])->assertUnprocessable()->assertJsonValidationErrors(['discharge_summary']);
+    $this->postJson($url.'/close', [])->assertUnprocessable()->assertJsonValidationErrors(['end_date']);
+    $this->postJson($url.'/close', ['end_date' => now()->subDays(20)->toDateString()])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['closeCaseForm_end_date' => 'End date cannot be before the case start date.']);
+        ->assertJsonValidationErrors(['end_date' => 'End date cannot be before the case start date.']);
     $this->putJson($url.'/pain-map', [])->assertUnprocessable()->assertJsonValidationErrors(['points']);
     $this->postJson($url.'/templates', [])->assertUnprocessable()->assertJsonValidationErrors(['template_id']);
     $this->deleteJson($url, ['confirm' => 'delete'])->assertUnprocessable()->assertJsonValidationErrors(['confirm']);
     $this->deleteJson($sessionUrl, [])->assertUnprocessable()->assertJsonValidationErrors(['confirm']);
-    $this->postJson($sessionUrl.'/exercises', [])->assertUnprocessable()->assertJsonValidationErrors(['exerciseForm_exercise_id']);
-    $this->postJson($sessionUrl.'/payment', ['paymentForm' => ['amount' => '0']])
+    $this->postJson($sessionUrl.'/exercises', [])->assertUnprocessable()->assertJsonValidationErrors(['exercise_id']);
+    $this->postJson($sessionUrl.'/payment', ['amount' => '0'])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['paymentForm.amount', 'paymentForm.transactionDate']);
+        ->assertJsonValidationErrors(['amount', 'transaction_date']);
 
-    $this->postJson($url.'/close', ['closeCaseForm_end_date' => now()->toDateString()])->assertOk()->assertJsonPath('data.updated', true);
-    $this->putJson($url.'/notes', ['caseFieldEdit_notes' => 'x'])->assertUnprocessable()->assertJsonValidationErrors(['case']);
+    $this->postJson($url.'/close', ['end_date' => now()->toDateString()])->assertOk()->assertJsonPath('data.updated', true);
+    $this->putJson($url.'/notes', ['notes' => 'x'])->assertUnprocessable()->assertJsonValidationErrors(['case']);
     $this->postJson($url.'/reopen')->assertOk()->assertJsonPath('data.updated', true);
     expect($case->fresh()->status)->toBe('active');
 });
@@ -183,12 +183,12 @@ it('refuses every case and session write to another therapist', function (): voi
 
     $this->getJson($url.'/brief')->assertForbidden();
     $this->getJson($sessionUrl)->assertForbidden();
-    $this->putJson($url.'/notes', ['caseFieldEdit_notes' => 'x'])->assertForbidden();
-    $this->postJson($url.'/close', ['closeCaseForm_end_date' => now()->toDateString()])->assertForbidden();
+    $this->putJson($url.'/notes', ['notes' => 'x'])->assertForbidden();
+    $this->postJson($url.'/close', ['end_date' => now()->toDateString()])->assertForbidden();
     $this->deleteJson($url, ['confirm' => 'DELETE'])->assertForbidden();
-    $this->postJson($url.'/sessions', ['sessionForm_date' => now()->toDateString()])->assertForbidden();
-    $this->putJson($sessionUrl.'/treatment', ['sessionTreatmentDraft' => 'x'])->assertForbidden();
-    $this->putJson($sessionUrl.'/notes', ['sessionNotesDraft' => 'x', 'sessionFeedbackDraft' => 'y'])->assertForbidden();
+    $this->postJson($url.'/sessions', ['date' => now()->toDateString()])->assertForbidden();
+    $this->putJson($sessionUrl.'/treatment', ['treatment' => 'x'])->assertForbidden();
+    $this->putJson($sessionUrl.'/notes', ['notes' => 'x', 'feedback' => 'y'])->assertForbidden();
 
     expect($case->fresh())->not->toBeNull()
         ->and($session->fresh())->not->toBeNull();

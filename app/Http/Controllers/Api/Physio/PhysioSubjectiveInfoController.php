@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
 
 /**
  * Physio subjective info (F10). Uses the domain profile actions.
- * Field names stay profileForm.* so a 422 matches the form. A save answers with the refreshed
+ * Fields are sent flat, so a 422 key is the field name. A save answers with the refreshed
  * page plus `saved`, or with the guardian handoff copy when that needs a confirmation first.
  */
 final class PhysioSubjectiveInfoController
@@ -68,7 +68,7 @@ final class PhysioSubjectiveInfoController
             UpdatePhysioPatientProfileRules::messages(),
         );
 
-        $form = (array) $request->input('profileForm', []);
+        $form = $request->all();
         $attributes = PatientProfileSectionAttributes::onlyAllowed([
             'emergency_contact_name' => $form['emergency_contact_name'] ?? null,
             'emergency_contact_relation' => $form['emergency_contact_relation'] ?? null,
@@ -95,7 +95,7 @@ final class PhysioSubjectiveInfoController
             identity: $this->identityData(
                 $user,
                 $form,
-                $request->exists('form_blood_type') ? (string) $request->input('form_blood_type', '') : null,
+                $request->exists('blood_type') ? (string) $request->input('blood_type', '') : null,
             ),
             overviewProfileAttributes: $attributes,
         ));
@@ -125,7 +125,7 @@ final class PhysioSubjectiveInfoController
             UpdatePhysioPatientProfileRules::messages(),
         );
 
-        $form = (array) $request->input('profileForm', []);
+        $form = $request->all();
 
         $this->profileDetails->executeAttributes($record, PatientProfileSectionAttributes::onlyAllowed([
             'profession' => $form['profession'] ?? null,
@@ -168,10 +168,7 @@ final class PhysioSubjectiveInfoController
      */
     private function blankToNull(Request $request, array $keys): void
     {
-        $request->merge([
-            ...BlankToNull::keys($request->only('form_blood_type'), ['form_blood_type']),
-            'profileForm' => BlankToNull::keys((array) $request->input('profileForm', []), $keys),
-        ]);
+        $request->merge(BlankToNull::keys($request->only([...$keys, 'blood_type']), [...$keys, 'blood_type']));
     }
 
     /**
@@ -179,7 +176,7 @@ final class PhysioSubjectiveInfoController
      */
     private function normalizePhones(Request $request, array $keys): void
     {
-        $form = (array) $request->input('profileForm', []);
+        $form = $request->all();
         $normalizer = app(PhoneE164Normalizer::class);
 
         foreach ($keys as $key) {
@@ -191,7 +188,7 @@ final class PhysioSubjectiveInfoController
             $form[$key] = $normalizer->format($value) ?? $value;
         }
 
-        $request->merge(['profileForm' => $form]);
+        $request->merge($form);
     }
 
     /**

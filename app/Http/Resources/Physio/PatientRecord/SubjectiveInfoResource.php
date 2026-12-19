@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 
 /**
- * Physio subjective info (F10): the header facts, the `profileForm` the two tabs edit, the identity
+ * Physio subjective info (F10): the header facts, the `form` the two tabs edit, the identity
  * fields this therapist may change, and the phone / nationality pickers. A save answers with it too,
  * plus `saved` (and `warning` when the portal activation message was rate limited).
  *
@@ -72,7 +72,7 @@ final class SubjectiveInfoResource extends JsonResource
                 'profile' => '/physio-dashboard/patients/profile?patient_id='.rawurlencode($encrypted).'#section-cases',
                 'appointments' => '/physio-dashboard/patients/appointments?patient_id='.rawurlencode($encrypted),
             ],
-            'profileForm' => [
+            'form' => [
                 'first_name' => (string) ($user?->first_name ?? ''),
                 'middle_name' => (string) ($user?->middle_name ?? ''),
                 'last_name' => (string) ($user?->last_name ?? ''),
@@ -99,7 +99,7 @@ final class SubjectiveInfoResource extends JsonResource
                 'work_phone' => (string) ($patient->work_phone ?? ''),
                 'clinical_note' => (string) ($patient->clinical_note ?? ''),
             ],
-            'form_blood_type' => (string) ($user?->blood_type ?? ''),
+            'blood_type' => (string) ($user?->blood_type ?? ''),
             'phone_countries' => PhoneCountryHelper::options(),
             'nationalities' => NationalityHelper::options(),
             'editable' => $this->editable,

@@ -94,27 +94,25 @@ describe('Batch 3 - therapist domain guards', function (): void {
             ->toThrow(InvalidTherapistDataException::class);
     });
 
-    it('rejects invalid therapist type in Livewire edit rules', function (): void {
+    it('rejects invalid therapist type in the edit rules', function (): void {
         $validator = Validator::make(
             [
-                'editData' => [
-                    'first_name' => 'Type',
-                    'middle_name' => '',
-                    'last_name' => 'Check',
-                    'email' => 'type-check@example.test',
-                    'phone' => '+96170004444',
-                    'date_of_birth' => '1990-01-01',
-                    'type' => 'Nutritionist',
-                    'license_nb' => '',
-                    'clinic_address' => '',
-                ],
+                'first_name' => 'Type',
+                'middle_name' => '',
+                'last_name' => 'Check',
+                'email' => 'type-check@example.test',
+                'phone' => '+96170004444',
+                'date_of_birth' => '1990-01-01',
+                'type' => 'Nutritionist',
+                'license_nb' => '',
+                'clinic_address' => '',
             ],
             TherapistValidationRules::editRules(),
-            TherapistValidationRules::editMessages(),
+            TherapistValidationRules::messages(),
         );
 
         expect($validator->fails())->toBeTrue()
-            ->and($validator->errors()->has('editData.type'))->toBeTrue();
+            ->and($validator->errors()->has('type'))->toBeTrue();
     });
 });
 

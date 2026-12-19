@@ -28,7 +28,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Physio case documents (F12). Uses the domain upload and delete actions.
- * Field names stay caseUploadFile / caseUploadCategory so a 422 matches the upload form.
+ * Field names stay file / category so a 422 matches the upload form.
  * Upload and delete answer with the refreshed document list, which the page shows as it is.
  */
 final class PhysioCaseDocumentsController
@@ -51,20 +51,20 @@ final class PhysioCaseDocumentsController
         $record = $this->records->openCase($patient, $case);
         abort_unless(auth()->user()?->can('create', FileUsage::class) ?? false, 403);
 
-        $request->merge(BlankToNull::keys($request->only('caseUploadCategory'), ['caseUploadCategory']));
+        $request->merge(BlankToNull::keys($request->only('category'), ['category']));
 
         $request->validate(UpdateCaseRules::documentUploadRules(), UpdateCaseRules::documentUploadMessages());
 
-        $file = $request->file('caseUploadFile');
+        $file = $request->file('file');
         if (! $file instanceof UploadedFile) {
-            throw ValidationException::withMessages(['caseUploadFile' => 'Choose one file to upload.']);
+            throw ValidationException::withMessages(['file' => 'Choose one file to upload.']);
         }
 
         $this->upload->execute(new UploadInjuryDocumentFileData(
             injuryId: (int) $record->id,
             uploadedBy: (int) auth()->id(),
             file: $file,
-            category: $request->input('caseUploadCategory'),
+            category: $request->input('category'),
         ));
 
         $record->unsetRelation('documents');

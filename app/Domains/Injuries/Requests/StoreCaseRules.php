@@ -17,15 +17,15 @@ final class StoreCaseRules
     public static function rules(): array
     {
         return [
-            'caseForm.title' => ['required', 'string', 'max:255'],
-            'caseForm.body_area' => ['required', 'string', 'max:100', Rule::in(CaseBodyAreas::values())],
-            'caseForm.injury_type' => ['nullable', 'string', 'max:255'],
-            'caseForm.severity' => ['nullable', Rule::in(CaseSeverity::values())],
-            'caseForm.cause' => ['nullable', 'string', 'max:255'],
-            'caseForm.injury_date' => ['required', 'date', 'before_or_equal:today'],
-            'caseForm.diagnose' => ['nullable', 'string', 'max:5000'],
-            'caseForm.notes' => ['nullable', 'string', 'max:5000'],
-            'caseForm.status' => ['required', 'string', Rule::in(CaseStatus::openValues())],
+            'title' => ['required', 'string', 'max:255'],
+            'body_area' => ['required', 'string', 'max:100', Rule::in(CaseBodyAreas::values())],
+            'injury_type' => ['nullable', 'string', 'max:255'],
+            'severity' => ['nullable', Rule::in(CaseSeverity::values())],
+            'cause' => ['nullable', 'string', 'max:255'],
+            'injury_date' => ['required', 'date', 'before_or_equal:today'],
+            'diagnose' => ['nullable', 'string', 'max:5000'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'status' => ['required', 'string', Rule::in(CaseStatus::openValues())],
         ];
     }
 }

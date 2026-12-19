@@ -133,21 +133,4 @@ final class SubscriptionPlanFormMapper
 
         return $data;
     }
-
-    /**
-     * @return array<string, array<int, mixed>>
-     */
-    public static function durationDaysRulesFor(string $prefix): array
-    {
-        $c = self::planFieldConstraints();
-
-        return [
-            $prefix.'.duration_days' => [
-                'nullable',
-                'integer',
-                'min:'.$c['duration_days_min'],
-                'max:'.$c['duration_days_max'],
-            ],
-        ];
-    }
 }

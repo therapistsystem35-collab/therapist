@@ -26,51 +26,43 @@ use Illuminate\Support\Facades\Validator;
 describe('Batch 2 — Case validation', function (): void {
     it('rejects a future injury date in StoreCaseRules', function (): void {
         $validator = Validator::make([
-            'caseForm' => [
-                'title' => 'Future case',
-                'body_area' => 'Knee',
-                'injury_date' => now()->addDay()->format('Y-m-d'),
-            ],
+            'title' => 'Future case',
+            'body_area' => 'Knee',
+            'injury_date' => now()->addDay()->format('Y-m-d'),
         ], StoreCaseRules::rules());
 
         expect($validator->fails())->toBeTrue()
-            ->and($validator->errors()->has('caseForm.injury_date'))->toBeTrue();
+            ->and($validator->errors()->has('injury_date'))->toBeTrue();
     });
 
     it('rejects end_date before injury_date in UpdateCaseRules', function (): void {
         $validator = Validator::make([
-            'caseForm' => [
-                'title' => 'Case',
-                'body_area' => 'Knee',
-                'injury_date' => '2026-06-01',
-                'status' => 'closed',
-                'end_date' => '2026-05-01',
-            ],
+            'title' => 'Case',
+            'body_area' => 'Knee',
+            'injury_date' => '2026-06-01',
+            'status' => 'closed',
+            'end_date' => '2026-05-01',
         ], UpdateCaseRules::rules());
 
         expect($validator->fails())->toBeTrue()
-            ->and($validator->errors()->has('caseForm.end_date'))->toBeTrue();
+            ->and($validator->errors()->has('end_date'))->toBeTrue();
     });
 
     it('requires end_date when status is closed and prohibits it otherwise', function (): void {
         $closedMissingEnd = Validator::make([
-            'caseForm' => [
-                'title' => 'Case',
-                'body_area' => 'Knee',
-                'injury_date' => '2026-06-01',
-                'status' => 'closed',
-                'end_date' => null,
-            ],
+            'title' => 'Case',
+            'body_area' => 'Knee',
+            'injury_date' => '2026-06-01',
+            'status' => 'closed',
+            'end_date' => null,
         ], UpdateCaseRules::rules());
 
         $activeWithEnd = Validator::make([
-            'caseForm' => [
-                'title' => 'Case',
-                'body_area' => 'Knee',
-                'injury_date' => '2026-06-01',
-                'status' => 'active',
-                'end_date' => '2026-06-10',
-            ],
+            'title' => 'Case',
+            'body_area' => 'Knee',
+            'injury_date' => '2026-06-01',
+            'status' => 'active',
+            'end_date' => '2026-06-10',
         ], UpdateCaseRules::rules());
 
         expect($closedMissingEnd->fails())->toBeTrue()

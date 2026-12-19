@@ -14,21 +14,21 @@ use Illuminate\Validation\Rule;
 final class UpdateCaseRules
 {
     /**
-     * List / create-edit modal (`caseForm.*` wire paths).
+     * List / create-edit modal.
      *
      * @return array<string, mixed>
      */
     public static function rules(): array
     {
         return array_merge(StoreCaseRules::rules(), [
-            'caseForm.discharge_summary' => ['nullable', 'string', 'max:5000'],
-            'caseForm.status' => ['required', 'string', Rule::in(CaseStatus::values())],
-            'caseForm.end_date' => [
+            'discharge_summary' => ['nullable', 'string', 'max:5000'],
+            'status' => ['required', 'string', Rule::in(CaseStatus::values())],
+            'end_date' => [
                 'nullable',
                 'date',
-                'after_or_equal:caseForm.injury_date',
-                'required_if:caseForm.status,closed',
-                'prohibited_unless:caseForm.status,closed',
+                'after_or_equal:injury_date',
+                'required_if:status,closed',
+                'prohibited_unless:status,closed',
             ],
         ]);
     }
@@ -55,17 +55,17 @@ final class UpdateCaseRules
      *
      * @return array<string, list<string>>
      */
-    public static function detailReferralRules(string $prefix = 'caseReferralEdit'): array
+    public static function detailReferralRules(): array
     {
         return [
-            "{$prefix}_reffered_by" => ['nullable', 'string', 'max:255'],
-            "{$prefix}_referred_date" => ['nullable', 'date', 'before_or_equal:today'],
-            "{$prefix}_note" => ['nullable', 'string', 'max:5000'],
-            "{$prefix}_pmh" => ['nullable', 'string', 'max:5000'],
-            "{$prefix}_family_history" => ['nullable', 'string', 'max:5000'],
-            "{$prefix}_general_health_status" => ['nullable', 'string', 'max:5000'],
-            "{$prefix}_referral_medication" => ['nullable', 'string', 'max:5000'],
-            "{$prefix}_diagnosis" => ['nullable', 'string', 'max:5000'],
+            'reffered_by' => ['nullable', 'string', 'max:255'],
+            'referred_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'note' => ['nullable', 'string', 'max:5000'],
+            'pmh' => ['nullable', 'string', 'max:5000'],
+            'family_history' => ['nullable', 'string', 'max:5000'],
+            'general_health_status' => ['nullable', 'string', 'max:5000'],
+            'referral_medication' => ['nullable', 'string', 'max:5000'],
+            'diagnosis' => ['nullable', 'string', 'max:5000'],
         ];
     }
 
@@ -76,7 +76,7 @@ final class UpdateCaseRules
      */
     public static function detailNotesRules(): array
     {
-        return ['caseFieldEdit_notes' => self::notesRule()];
+        return ['notes' => self::notesRule()];
     }
 
     /**
@@ -84,7 +84,7 @@ final class UpdateCaseRules
      */
     public static function detailNotesMessages(): array
     {
-        return ['caseFieldEdit_notes.max' => 'Notes cannot exceed 5,000 characters.'];
+        return ['notes.max' => 'Notes cannot exceed 5,000 characters.'];
     }
 
     /**
@@ -94,7 +94,7 @@ final class UpdateCaseRules
      */
     public static function detailDischargeRules(): array
     {
-        return ['caseFieldEdit_discharge_summary' => self::dischargeSummaryRule()];
+        return ['discharge_summary' => self::dischargeSummaryRule()];
     }
 
     /**
@@ -102,7 +102,7 @@ final class UpdateCaseRules
      */
     public static function detailDischargeMessages(): array
     {
-        return ['caseFieldEdit_discharge_summary.max' => 'Discharge summary cannot exceed 5,000 characters.'];
+        return ['discharge_summary.max' => 'Discharge summary cannot exceed 5,000 characters.'];
     }
 
     /**
@@ -117,7 +117,7 @@ final class UpdateCaseRules
             $rules[] = 'after_or_equal:'.$case->injury_date->format('Y-m-d');
         }
 
-        return ['closeCaseForm_end_date' => $rules];
+        return ['end_date' => $rules];
     }
 
     /**
@@ -126,8 +126,8 @@ final class UpdateCaseRules
     public static function closeMessages(): array
     {
         return [
-            'closeCaseForm_end_date.required' => 'End date is required when closing a case.',
-            'closeCaseForm_end_date.after_or_equal' => 'End date cannot be before the case start date.',
+            'end_date.required' => 'End date is required when closing a case.',
+            'end_date.after_or_equal' => 'End date cannot be before the case start date.',
         ];
     }
 
@@ -154,8 +154,8 @@ final class UpdateCaseRules
     public static function documentUploadRules(): array
     {
         return [
-            'caseUploadFile' => DocumentUploadRules::file(),
-            'caseUploadCategory' => DocumentUploadRules::category(),
+            'file' => DocumentUploadRules::file(),
+            'category' => DocumentUploadRules::category(),
         ];
     }
 
@@ -165,8 +165,8 @@ final class UpdateCaseRules
     public static function documentUploadMessages(): array
     {
         return [
-            ...DocumentUploadRules::fileMessages('caseUploadFile'),
-            ...DocumentUploadRules::categoryMessages('caseUploadCategory'),
+            ...DocumentUploadRules::fileMessages('file'),
+            ...DocumentUploadRules::categoryMessages('category'),
         ];
     }
 
@@ -175,17 +175,17 @@ final class UpdateCaseRules
      *
      * @return array<string, mixed>
      */
-    public static function detailEditRules(string $prefix = 'caseEdit'): array
+    public static function detailEditRules(): array
     {
         return [
-            "{$prefix}_diagnose" => ['nullable', 'string', 'max:5000'],
-            "{$prefix}_injury_type" => ['nullable', 'string', 'max:255'],
-            "{$prefix}_cause" => ['nullable', 'string', 'max:255'],
-            "{$prefix}_notes" => ['nullable', 'string', 'max:5000'],
-            "{$prefix}_discharge_summary" => ['nullable', 'string', 'max:5000'],
-            "{$prefix}_status" => ['required', 'string', Rule::in(CaseStatus::openValues())],
-            "{$prefix}_severity" => ['nullable', 'string', Rule::in(CaseSeverity::values())],
-            "{$prefix}_body_area" => ['required', 'string', 'max:100', Rule::in(CaseBodyAreas::values())],
+            'diagnose' => ['nullable', 'string', 'max:5000'],
+            'injury_type' => ['nullable', 'string', 'max:255'],
+            'cause' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'discharge_summary' => ['nullable', 'string', 'max:5000'],
+            'status' => ['required', 'string', Rule::in(CaseStatus::openValues())],
+            'severity' => ['nullable', 'string', Rule::in(CaseSeverity::values())],
+            'body_area' => ['required', 'string', 'max:100', Rule::in(CaseBodyAreas::values())],
         ];
     }
 }

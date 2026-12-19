@@ -9,44 +9,20 @@ use App\Core\AgenticAi\Models\CaseAgentBriefLimit;
 final class UpdateCaseAgentBriefLimitRules
 {
     /**
+     * The admin API field `request_limit`; it may not drop below the requests already used.
+     *
      * @return array<string, list<string>>
      */
     public static function rules(int $minLimit): array
     {
-        $floor = max(1, $minLimit);
-
         return [
-            'editData.requestLimit' => [
+            'request_limit' => [
                 'required',
                 'integer',
-                'min:'.$floor,
+                'min:'.max(1, $minLimit),
                 'max:'.CaseAgentBriefLimit::MAX_LIMIT,
             ],
         ];
-    }
-
-    /**
-     * The admin API field: flat `request_limit`.
-     *
-     * @return array<string, list<string>>
-     */
-    public static function api(int $minLimit): array
-    {
-        return ['request_limit' => self::rules($minLimit)['editData.requestLimit']];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function apiMessages(int $minLimit): array
-    {
-        $messages = [];
-
-        foreach (self::messages($minLimit) as $key => $message) {
-            $messages[str_replace('editData.requestLimit', 'request_limit', $key)] = $message;
-        }
-
-        return $messages;
     }
 
     /**
@@ -57,12 +33,12 @@ final class UpdateCaseAgentBriefLimitRules
         $floor = max(1, $minLimit);
 
         return [
-            'editData.requestLimit.required' => 'Enter a request limit.',
-            'editData.requestLimit.integer' => 'Limit must be a whole number.',
-            'editData.requestLimit.min' => $floor > 1
+            'request_limit.required' => 'Enter a request limit.',
+            'request_limit.integer' => 'Limit must be a whole number.',
+            'request_limit.min' => $floor > 1
                 ? 'Limit cannot be below the '.$floor.' requests already used.'
                 : 'Limit must be at least 1.',
-            'editData.requestLimit.max' => 'Limit must not exceed '.CaseAgentBriefLimit::MAX_LIMIT.'.',
+            'request_limit.max' => 'Limit must not exceed '.CaseAgentBriefLimit::MAX_LIMIT.'.',
         ];
     }
 }

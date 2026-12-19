@@ -55,10 +55,10 @@ export function SessionTreatmentSection({ patientId, caseId, session, closed }: 
             placeholder={panelText('treatment_placeholder')}
             value={draft}
             disabled={save.isPending}
-            invalid={Boolean(save.fieldErrors.sessionTreatmentDraft)}
+            invalid={Boolean(save.fieldErrors.treatment)}
             onChange={(event) => setDraft(event.target.value)}
           />
-          <FormFieldError field={FIELD_ID} error={save.fieldErrors.sessionTreatmentDraft} />
+          <FormFieldError field={FIELD_ID} error={save.fieldErrors.treatment} />
           <TreatmentEditorFooter>
             <Button variant="ghost" size="record" faceClassName={caseAction} disabled={save.isPending} onClick={cancel}>{panelText('cancel')}</Button>
             <Button writes variant="primary" size="record" faceClassName={caseAction} busy={save.isPending} busyLabel={panelText('saving')} onClick={submit}>{panelText('save_treatment')}</Button>

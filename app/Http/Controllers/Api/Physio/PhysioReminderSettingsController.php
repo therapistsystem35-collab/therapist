@@ -30,13 +30,13 @@ final class PhysioReminderSettingsController
         Gate::authorize('update', $profile);
 
         $data = $request->validate(TherapistReminderSettingsRules::settingsRules());
-        $mode = ReminderMode::from((string) $data['formReminderMode']);
+        $mode = ReminderMode::from((string) $data['reminder_mode']);
 
         $action->execute(new UpdateTherapistReminderSettingsData(
             therapistUserId: (int) $user->id,
-            reminderDisplayName: (string) ($data['formReminderDisplayName'] ?? ''),
+            reminderDisplayName: (string) ($data['reminder_display_name'] ?? ''),
             reminderMode: $mode,
-            reminderTime: $mode === ReminderMode::FixedTime ? (string) ($data['formReminderTime'] ?? '') : null,
+            reminderTime: $mode === ReminderMode::FixedTime ? (string) ($data['reminder_time'] ?? '') : null,
         ));
 
         return MutationResultResource::of(['saved' => true]);

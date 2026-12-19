@@ -49,20 +49,20 @@ import { Ltr } from '@/components/common/Ltr';
 import { Popover } from '@/components/common/Popover';
 
 const blankForm = (): AddPatientFields => ({
-  addForm_phone: '',
-  addForm_email: '',
-  addForm_firstName: '',
-  addForm_middleName: '',
-  addForm_lastName: '',
-  addForm_dob: '',
-  addForm_gender: '',
-  addForm_isClinicPatient: true,
-  addForm_isPrivatePatient: false,
-  addForm_hasGuardian: false,
-  addForm_guardianFirstName: '',
-  addForm_guardianLastName: '',
-  addForm_guardianPhone: '',
-  addForm_guardianRelationship: '',
+  phone: '',
+  email: '',
+  first_name: '',
+  middle_name: '',
+  last_name: '',
+  date_of_birth: '',
+  gender: '',
+  is_clinic_patient: true,
+  is_private_patient: false,
+  has_guardian: false,
+  guardian_first_name: '',
+  guardian_last_name: '',
+  guardian_phone: '',
+  guardian_relationship: '',
 });
 
 /** Plain filter options; the "Case:" style prefix is the select's `valuePrefix`. */
@@ -134,7 +134,7 @@ export function PhysioPatientsPage() {
   const errors = { ...search.fieldErrors, ...link.fieldErrors, ...modal.errors };
 
   // A create refused over the phone (already registered) sends the dialog back to the lookup, as the old page did.
-  const createPhoneError = modal.errors.addForm_phone;
+  const createPhoneError = modal.errors.phone;
   const [seenPhoneError, setSeenPhoneError] = useState<string | undefined>(undefined);
   if (createPhoneError !== seenPhoneError) {
     setSeenPhoneError(createPhoneError);
@@ -540,76 +540,76 @@ export function PhysioPatientsPage() {
         <fieldset disabled={busy}>
           <Stack gap="4">
             {errors.patient ? <Alert tone="danger">{errors.patient}</Alert> : null}
-            {errors.addForm_phone ? <Alert tone="danger">{errors.addForm_phone}</Alert> : null}
+            {errors.phone ? <Alert tone="danger">{errors.phone}</Alert> : null}
             <Grid>
-              <Field id="ap-phone" label={t('physio.patients.phone')} error={errors.addForm_phone} required={!form.addForm_hasGuardian}>
+              <Field id="ap-phone" label={t('physio.patients.phone')} error={errors.phone} required={!form.has_guardian}>
                 <PhoneCountryInput
                   id="ap-phone"
                   ltr
                   options={list.data?.phone_countries ?? []}
-                  value={form.addForm_phone}
+                  value={form.phone}
                   placeholder="81 234 567"
-                  errorKey="addForm_phone"
-                  error={errors.addForm_phone}
-                  onChange={(phone) => setForm({ ...form, addForm_phone: phone })}
+                  errorKey="phone"
+                  error={errors.phone}
+                  onChange={(phone) => setForm({ ...form, phone: phone })}
                 />
               </Field>
-              <Field id="ap-email" label={t('physio.patients.email')} error={errors.addForm_email}>
+              <Field id="ap-email" label={t('physio.patients.email')} error={errors.email}>
                 <Input
                   placeholder={t('physio.patients.email_placeholder')}
                   id="ap-email"
                   dir="ltr"
-                  value={form.addForm_email}
-                  onChange={(event) => setForm({ ...form, addForm_email: event.target.value })}
+                  value={form.email}
+                  onChange={(event) => setForm({ ...form, email: event.target.value })}
                 />
               </Field>
-              <Field id="ap-first" label={t('physio.patients.first_name')} error={errors.addForm_firstName} required>
+              <Field id="ap-first" label={t('physio.patients.first_name')} error={errors.first_name} required>
                 <Input
                   id="ap-first"
                   placeholder={t('physio.patients.first_name_placeholder')}
-                  value={form.addForm_firstName}
-                  onChange={(event) => setForm({ ...form, addForm_firstName: event.target.value })}
+                  value={form.first_name}
+                  onChange={(event) => setForm({ ...form, first_name: event.target.value })}
                 />
               </Field>
-              <Field id="ap-last" label={t('physio.patients.last_name')} error={errors.addForm_lastName} required>
+              <Field id="ap-last" label={t('physio.patients.last_name')} error={errors.last_name} required>
                 <Input
                   id="ap-last"
                   placeholder={t('physio.patients.last_name_placeholder')}
-                  value={form.addForm_lastName}
-                  onChange={(event) => setForm({ ...form, addForm_lastName: event.target.value })}
+                  value={form.last_name}
+                  onChange={(event) => setForm({ ...form, last_name: event.target.value })}
                 />
               </Field>
               <Field id="ap-middle" label={t('physio.patients.middle_name')}>
                 <Input
                   id="ap-middle"
                   placeholder={t('physio.patients.middle_name_placeholder')}
-                  value={form.addForm_middleName}
-                  onChange={(event) => setForm({ ...form, addForm_middleName: event.target.value })}
+                  value={form.middle_name}
+                  onChange={(event) => setForm({ ...form, middle_name: event.target.value })}
                 />
               </Field>
-              <Field id="ap-dob" label={t('physio.patients.date_of_birth')}>
-                <DatePicker id="ap-dob" captionLayout="dropdown" value={form.addForm_dob} onChange={(value) => setForm({ ...form, addForm_dob: value })} />
+              <Field id="ap-date_of_birth" label={t('physio.patients.date_of_birth')}>
+                <DatePicker id="ap-date_of_birth" captionLayout="dropdown" value={form.date_of_birth} onChange={(value) => setForm({ ...form, date_of_birth: value })} />
               </Field>
               <Field id="ap-gender" label={t('physio.patients.gender')}>
                 <Select
                   id="ap-gender"
-                  value={form.addForm_gender}
-                  onChange={(event) => setForm({ ...form, addForm_gender: event.target.value })}
+                  value={form.gender}
+                  onChange={(event) => setForm({ ...form, gender: event.target.value })}
                 >
                   <option value="">{t('physio.patients.select')}</option>
                   <option value="male">{t('physio.patients.male')}</option>
                   <option value="female">{t('physio.patients.female')}</option>
                 </Select>
               </Field>
-              <Field id="ap-practice" label={t('physio.patients.practice_setting')} hint={t('physio.patients.practice_setting_hint')} error={errors.addForm_isClinicPatient}>
+              <Field id="ap-practice" label={t('physio.patients.practice_setting')} hint={t('physio.patients.practice_setting_hint')} error={errors.is_clinic_patient}>
                 <div className="flex flex-wrap items-center gap-2">
                   <ToggleChip
-                    pressed={form.addForm_isClinicPatient}
-                    onPressedChange={(pressed) => setForm({ ...form, addForm_isClinicPatient: pressed })}
+                    pressed={form.is_clinic_patient}
+                    onPressedChange={(pressed) => setForm({ ...form, is_clinic_patient: pressed })}
                   >{t('physio.patients.clinic')}</ToggleChip>
                   <ToggleChip
-                    pressed={form.addForm_isPrivatePatient}
-                    onPressedChange={(pressed) => setForm({ ...form, addForm_isPrivatePatient: pressed })}
+                    pressed={form.is_private_patient}
+                    onPressedChange={(pressed) => setForm({ ...form, is_private_patient: pressed })}
                   >{t('physio.patients.private')}</ToggleChip>
                 </div>
               </Field>
@@ -619,45 +619,45 @@ export function PhysioPatientsPage() {
             <Switch
               id="ap-has-guardian"
               label={t('physio.patients.patient_has_guardian')}
-              checked={form.addForm_hasGuardian}
-              onChange={(checked) => setForm({ ...form, addForm_hasGuardian: checked })}
+              checked={form.has_guardian}
+              onChange={(checked) => setForm({ ...form, has_guardian: checked })}
             />
 
-            {form.addForm_hasGuardian ? (
+            {form.has_guardian ? (
               <FormSection title={t('physio.patients.guardian')} columns={2}>
-                <Field id="ap-g-first" label={t('physio.patients.guardian_first_name')} error={errors.addForm_guardianFirstName} required>
+                <Field id="ap-g-first" label={t('physio.patients.guardian_first_name')} error={errors.guardian_first_name} required>
                   <Input
                     id="ap-g-first"
                     placeholder={t('physio.patients.guardian_first_name_placeholder')}
-                    value={form.addForm_guardianFirstName}
-                    onChange={(event) => setForm({ ...form, addForm_guardianFirstName: event.target.value })}
+                    value={form.guardian_first_name}
+                    onChange={(event) => setForm({ ...form, guardian_first_name: event.target.value })}
                   />
                 </Field>
-                <Field id="ap-g-last" label={t('physio.patients.guardian_last_name')} error={errors.addForm_guardianLastName} required>
+                <Field id="ap-g-last" label={t('physio.patients.guardian_last_name')} error={errors.guardian_last_name} required>
                   <Input
                     id="ap-g-last"
                     placeholder={t('physio.patients.guardian_last_name_placeholder')}
-                    value={form.addForm_guardianLastName}
-                    onChange={(event) => setForm({ ...form, addForm_guardianLastName: event.target.value })}
+                    value={form.guardian_last_name}
+                    onChange={(event) => setForm({ ...form, guardian_last_name: event.target.value })}
                   />
                 </Field>
-                <Field id="ap-g-phone" label={t('physio.patients.guardian_phone')} error={errors.addForm_guardianPhone} required>
+                <Field id="ap-g-phone" label={t('physio.patients.guardian_phone')} error={errors.guardian_phone} required>
                   <PhoneCountryInput
                     id="ap-g-phone"
                     ltr
                     options={list.data?.phone_countries ?? []}
-                    value={form.addForm_guardianPhone}
+                    value={form.guardian_phone}
                     blurSync
-                    errorKey="addForm_guardianPhone"
-                    error={errors.addForm_guardianPhone}
-                    onChange={(phone) => setForm({ ...form, addForm_guardianPhone: phone })}
+                    errorKey="guardian_phone"
+                    error={errors.guardian_phone}
+                    onChange={(phone) => setForm({ ...form, guardian_phone: phone })}
                   />
                 </Field>
-                <Field id="ap-g-rel" label={t('physio.patients.relationship')} error={errors.addForm_guardianRelationship} required>
+                <Field id="ap-g-rel" label={t('physio.patients.relationship')} error={errors.guardian_relationship} required>
                   <Select
                     id="ap-g-rel"
-                    value={form.addForm_guardianRelationship}
-                    onChange={(event) => setForm({ ...form, addForm_guardianRelationship: event.target.value })}
+                    value={form.guardian_relationship}
+                    onChange={(event) => setForm({ ...form, guardian_relationship: event.target.value })}
                   >
                     <option value="">{t('physio.patients.select')}</option>
                     {RELATIONSHIPS.map(([value, key]) => (
@@ -665,8 +665,8 @@ export function PhysioPatientsPage() {
                     ))}
                   </Select>
                 </Field>
-                {errors.addForm_guardianConfirmed || form.addForm_guardianConfirmed ? (
-                  <GuardianConfirm error={errors.addForm_guardianConfirmed} checked={form.addForm_guardianConfirmed === true} label={t('physio.guardians.confirm')} onChange={(confirmed) => setForm({ ...form, addForm_guardianConfirmed: confirmed })} />
+                {errors.guardian_confirmed || form.guardian_confirmed ? (
+                  <GuardianConfirm error={errors.guardian_confirmed} checked={form.guardian_confirmed === true} label={t('physio.guardians.confirm')} onChange={(confirmed) => setForm({ ...form, guardian_confirmed: confirmed })} />
                 ) : null}
               </FormSection>
             ) : null}

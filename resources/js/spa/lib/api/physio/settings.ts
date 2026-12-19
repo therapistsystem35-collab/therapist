@@ -148,7 +148,7 @@ export type LocationFields = { name: string; address: string; phone: string; map
 export type LocationPin = { latitude: string; longitude: string };
 
 /** The reminders form; the field names are the 422 keys. */
-export type ReminderFields = { formReminderMode: string; formReminderTime: string | null; formReminderDisplayName: string };
+export type ReminderFields = { reminder_mode: string; reminder_time: string | null; reminder_display_name: string };
 
 const SETTINGS = '/physio/settings';
 const BOOKING = `${SETTINGS}/booking`;

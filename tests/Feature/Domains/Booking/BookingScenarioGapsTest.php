@@ -508,16 +508,16 @@ it('F15 the therapist add-patient form asks first, then links once confirmed', f
     [$therapist] = gapSetUp();
     $parent = guardianOnOtherName('+96178123123');
     $payload = [
-        'addForm_firstName' => 'Kiddo', 'addForm_lastName' => 'Haddad', 'addForm_dob' => now()->subYears(8)->toDateString(),
-        'addForm_isClinicPatient' => true, 'addForm_hasGuardian' => true, 'addForm_guardianFirstName' => 'Typed', 'addForm_guardianLastName' => 'Other',
-        'addForm_guardianPhone' => '+96178123123', 'addForm_guardianRelationship' => 'mother',
+        'first_name' => 'Kiddo', 'last_name' => 'Haddad', 'date_of_birth' => now()->subYears(8)->toDateString(),
+        'is_clinic_patient' => true, 'has_guardian' => true, 'guardian_first_name' => 'Typed', 'guardian_last_name' => 'Other',
+        'guardian_phone' => '+96178123123', 'guardian_relationship' => 'mother',
     ];
 
     $this->actingAs($therapist)->postJson('/api/physio/patients', $payload)
-        ->assertUnprocessable()->assertJsonValidationErrors(['addForm_guardianConfirmed']);
+        ->assertUnprocessable()->assertJsonValidationErrors(['guardian_confirmed']);
     expect(guardianLinkOf('Kiddo'))->toBeNull();
 
-    $this->postJson('/api/physio/patients', [...$payload, 'addForm_guardianConfirmed' => true])->assertCreated();
+    $this->postJson('/api/physio/patients', [...$payload, 'guardian_confirmed' => true])->assertCreated();
     expect(guardianLinkOf('Kiddo'))->toBe($parent->id);
 });
 

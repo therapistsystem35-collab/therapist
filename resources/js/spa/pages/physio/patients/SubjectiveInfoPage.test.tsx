@@ -55,8 +55,8 @@ function info(extra: Partial<SubjectiveInfo> = {}): SubjectiveInfo {
     total_cases: 3,
     next_appointment: { date: 'Nov 9', time: '10:00' },
     links: { profile: '/physio-dashboard/patients/profile?patient_id=p1', appointments: '/physio-dashboard/patients/appointments?patient_id=p1' },
-    profileForm: { first_name: 'Rana', last_name: 'Haddad', middle_name: '', email: 'rana@example.test', phone: '+96170123456', address: '', profession: '', clinical_note: '' },
-    form_blood_type: 'O+',
+    form: { first_name: 'Rana', last_name: 'Haddad', middle_name: '', email: 'rana@example.test', phone: '+96170123456', address: '', profession: '', clinical_note: '' },
+    blood_type: 'O+',
     editable: ['middle_name', 'email', 'blood_type'],
     phone_countries: [{ iso: 'LB', name: 'Lebanon', dial: '961', flag: '' }],
     nationalities: [],
@@ -115,7 +115,7 @@ describe('SubjectiveInfoPage', () => {
 
   it('sums up the patient in the information card: identity, contact, additional details, cases and next visit', async () => {
     const page = await loaded({
-      [`GET ${SUBJECTIVE}`]: { data: info({ profileForm: { ...info().profileForm, address: 'Beirut', emergency_contact_name: 'Nadia', emergency_contact_relation: 'Mother', family_tel: '+96171000111' } }) },
+      [`GET ${SUBJECTIVE}`]: { data: info({ form: { ...info().form, address: 'Beirut', emergency_contact_name: 'Nadia', emergency_contact_relation: 'Mother', family_tel: '+96171000111' } }) },
     });
     const card = byRole(page.root, 'button', 'Patient information, Active patient')?.closest('section') as HTMLElement;
 
@@ -205,9 +205,9 @@ describe('SubjectiveInfoPage', () => {
     await submit(form(page.root));
 
     await waitFor(() => hasText(page.root, 'No unsaved changes'));
-    const body = bodyOf<{ profileForm: Record<string, unknown>; form_blood_type: string; confirm_handoff: boolean }>(page.api.last(`PUT ${SUBJECTIVE}/overview`));
-    expect(body.profileForm).toMatchObject({ first_name: 'Rana', email: 'rana.h@example.test' });
-    expect(body.form_blood_type).toBe('A+');
+    const body = bodyOf<Record<string, unknown>>(page.api.last(`PUT ${SUBJECTIVE}/overview`));
+    expect(body).toMatchObject({ first_name: 'Rana', email: 'rana.h@example.test' });
+    expect(body.blood_type).toBe('A+');
     expect(body.confirm_handoff).toBe(false);
   });
 
@@ -224,7 +224,7 @@ describe('SubjectiveInfoPage', () => {
   });
 
   it('shows a 422 until that field is changed', async () => {
-    const page = await loaded({ [`PUT ${SUBJECTIVE}/overview`]: invalid({ 'profileForm.email': ['The email has already been taken.'] }) });
+    const page = await loaded({ [`PUT ${SUBJECTIVE}/overview`]: invalid({ email: ['The email has already been taken.'] }) });
 
     await typeInto(byLabel(page.root, 'Email'), 'taken@example.test');
     await submit(form(page.root));
@@ -271,7 +271,7 @@ describe('SubjectiveInfoPage', () => {
     await submit(form(page.root));
 
     await waitFor(() => page.api.calls(`PUT ${SUBJECTIVE}/clinical`).length === 1);
-    expect(bodyOf<{ profileForm: Record<string, unknown> }>(page.api.last(`PUT ${SUBJECTIVE}/clinical`)).profileForm).toMatchObject({ profession: 'Engineer', clinical_note: 'Prefers morning sessions.' });
+    expect(bodyOf<Record<string, unknown>>(page.api.last(`PUT ${SUBJECTIVE}/clinical`))).toMatchObject({ profession: 'Engineer', clinical_note: 'Prefers morning sessions.' });
   });
 
   /*
@@ -290,8 +290,9 @@ describe('SubjectiveInfoPage', () => {
       expect(request.method).toBe('PUT');
       expect(request.url).toBe(`${SUBJECTIVE}/overview`);
       expect(request.data).toEqual({
-        profileForm: { ...info().profileForm, email: 'rana.h@example.test' },
-        form_blood_type: 'O+',
+        ...info().form,
+        email: 'rana.h@example.test',
+        blood_type: 'O+',
         confirm_handoff: false,
       });
     });
@@ -308,8 +309,9 @@ describe('SubjectiveInfoPage', () => {
       expect(request.method).toBe('PUT');
       expect(request.url).toBe(`${SUBJECTIVE}/clinical`);
       expect(request.data).toEqual({
-        profileForm: { ...info().profileForm, profession: 'Engineer' },
-        form_blood_type: 'O+',
+        ...info().form,
+        profession: 'Engineer',
+        blood_type: 'O+',
         confirm_handoff: false,
       });
       expect(page.api.calls(`PUT ${SUBJECTIVE}/overview`)).toHaveLength(0);

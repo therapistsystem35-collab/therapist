@@ -51,20 +51,20 @@ function list(rows: Row[], extra: Record<string, unknown> = {}, data: Record<str
 /** The whole add-patient form as the page posts it: the blank form plus what the test typed. */
 function form(overrides: Record<string, unknown> = {}) {
   return {
-    addForm_phone: '',
-    addForm_email: '',
-    addForm_firstName: '',
-    addForm_middleName: '',
-    addForm_lastName: '',
-    addForm_dob: '',
-    addForm_gender: '',
-    addForm_isClinicPatient: true,
-    addForm_isPrivatePatient: false,
-    addForm_hasGuardian: false,
-    addForm_guardianFirstName: '',
-    addForm_guardianLastName: '',
-    addForm_guardianPhone: '',
-    addForm_guardianRelationship: '',
+    phone: '',
+    email: '',
+    first_name: '',
+    middle_name: '',
+    last_name: '',
+    date_of_birth: '',
+    gender: '',
+    is_clinic_patient: true,
+    is_private_patient: false,
+    has_guardian: false,
+    guardian_first_name: '',
+    guardian_last_name: '',
+    guardian_phone: '',
+    guardian_relationship: '',
     ...overrides,
   };
 }
@@ -525,7 +525,7 @@ describe('physio patients: add patient', () => {
     await press(byRole(dialog, 'button', /Find patient/));
     await waitFor(() => byRole(dialog, 'button', 'Create new patient'));
 
-    const expected = form({ addForm_firstName: 'Noor', addForm_lastName: 'Saab' });
+    const expected = form({ first_name: 'Noor', last_name: 'Saab' });
     expect(page.api.last('POST /physio/patients/search')?.data).toEqual(expected);
 
     await press(byRole(dialog, 'button', 'Create new patient'));
@@ -551,13 +551,13 @@ describe('physio patients: add patient', () => {
     await waitFor(() => page.location().pathname === '/physio-dashboard/patients/profile');
     expect(page.location().search).toBe('?patient_id=linked1');
     expect(page.api.calls('POST /physio/patients/link')).toHaveLength(1);
-    expect(page.api.last('POST /physio/patients/link')?.data).toEqual({ ...form({ addForm_firstName: 'Noor' }), encrypted_user_id: 'U9' });
+    expect(page.api.last('POST /physio/patients/link')?.data).toEqual({ ...form({ first_name: 'Noor' }), encrypted_user_id: 'U9' });
     expect(page.api.calls('POST /physio/patients')).toHaveLength(0);
   });
 
   it('keeps the modal open and shows the server message on a 422', async () => {
     const { page, dialog } = await open();
-    page.api.on('POST /physio/patients/search', invalid({ addForm_phone: ['The phone is required.'] }));
+    page.api.on('POST /physio/patients/search', invalid({ phone: ['The phone is required.'] }));
 
     await press(byRole(dialog, 'button', /Find patient/));
 
@@ -566,10 +566,10 @@ describe('physio patients: add patient', () => {
   });
 
   const fieldErrors = {
-    addForm_firstName: ['The first name is required.'],
-    addForm_lastName: ['The last name is required.'],
-    addForm_email: ['The email must be a valid email address.'],
-    addForm_isClinicPatient: ['Choose clinic or private.'],
+    first_name: ['The first name is required.'],
+    last_name: ['The last name is required.'],
+    email: ['The email must be a valid email address.'],
+    is_clinic_patient: ['Choose clinic or private.'],
   };
 
   it.each(['search', 'create'] as const)('shows each field error from a 422 on %s and keeps the modal open', async (step) => {
@@ -614,8 +614,8 @@ describe('physio patients: add patient', () => {
     await press(await waitFor(() => byRole(dialog, 'button', 'Create new patient')));
     await waitFor(() => page.api.calls('POST /physio/patients').length > 0, 'the create request');
 
-    expect(page.api.last('POST /physio/patients/search')?.data).toMatchObject({ addForm_isClinicPatient: false, addForm_isPrivatePatient: false });
-    expect(page.api.last('POST /physio/patients')?.data).toMatchObject({ addForm_isClinicPatient: false, addForm_isPrivatePatient: false });
+    expect(page.api.last('POST /physio/patients/search')?.data).toMatchObject({ is_clinic_patient: false, is_private_patient: false });
+    expect(page.api.last('POST /physio/patients')?.data).toMatchObject({ is_clinic_patient: false, is_private_patient: false });
   });
 
   it('goes back to Find patient from the results with "Search again"', async () => {
@@ -658,7 +658,7 @@ describe('physio patients: add patient', () => {
     await typeInto(byLabel(dialog, /^Last name/), 'Haddad');
     await press(byRole(dialog, 'button', /Find patient/));
     await waitFor(() => page.api.calls('POST /physio/patients/search').length === 2, 'the second search');
-    expect(page.api.last('POST /physio/patients/search')?.data).toMatchObject({ addForm_firstName: 'Ali', addForm_lastName: 'Haddad' });
+    expect(page.api.last('POST /physio/patients/search')?.data).toMatchObject({ first_name: 'Ali', last_name: 'Haddad' });
   });
 
   it('shows the guardian fields only when the guardian switch is on', async () => {
@@ -675,7 +675,7 @@ describe('physio patients: add patient', () => {
 
   it('lays the fields out as phone, email, first and last name, middle name, date of birth, gender and practice setting', async () => {
     const { dialog } = await open();
-    const ids = ['ap-phone', 'ap-email', 'ap-first', 'ap-last', 'ap-middle', 'ap-dob', 'ap-gender', 'ap-practice'];
+    const ids = ['ap-phone', 'ap-email', 'ap-first', 'ap-last', 'ap-middle', 'ap-date_of_birth', 'ap-gender', 'ap-practice'];
     const inOrder = Array.from(dialog.querySelectorAll('label[for]'))
       .map((label) => label.getAttribute('for') ?? '')
       .filter((id) => ids.includes(id));
@@ -690,7 +690,7 @@ describe('physio patients: add patient', () => {
 
     expect(hasText(dialog, '(optional)')).toBe(false);
     expect(hasText(dialog, '* Required')).toBe(true);
-    for (const id of ['ap-email', 'ap-middle', 'ap-dob', 'ap-gender']) {
+    for (const id of ['ap-email', 'ap-middle', 'ap-date_of_birth', 'ap-gender']) {
       expect(rawLabelOf(dialog, id)).not.toContain('*');
     }
     for (const id of ['ap-phone', 'ap-first', 'ap-last']) {
@@ -730,13 +730,13 @@ describe('physio patients: add patient', () => {
     await waitFor(() => page.location().pathname === '/physio-dashboard/patients/profile');
     expect(page.api.calls('POST /physio/patients/search')).toHaveLength(0);
     expect(page.api.calls('POST /physio/patients')).toHaveLength(1);
-    expect(page.api.last('POST /physio/patients')?.data).toEqual(form({ addForm_firstName: 'Noor', addForm_lastName: 'Saab' }));
+    expect(page.api.last('POST /physio/patients')?.data).toEqual(form({ first_name: 'Noor', last_name: 'Saab' }));
     expect(page.location().search).toBe('?patient_id=new2');
   });
 
   it('goes back to the lookup and keeps the phone message when a create is refused over the phone', async () => {
     const { page, dialog } = await open();
-    page.api.on('POST /physio/patients', invalid({ addForm_phone: ['This phone number is already registered.'] }));
+    page.api.on('POST /physio/patients', invalid({ phone: ['This phone number is already registered.'] }));
 
     await press(byRole(dialog, 'button', 'Create patient'));
 
@@ -846,7 +846,7 @@ describe('physio patients: add patient', () => {
 
     await press(byRole(dialog, 'button', /Find patient/));
     await waitFor(() => page.api.calls('POST /physio/patients/search').length > 0, 'the search request');
-    expect(page.api.last('POST /physio/patients/search')?.data).toEqual(form({ addForm_dob: '1990-05-15' }));
+    expect(page.api.last('POST /physio/patients/search')?.data).toEqual(form({ date_of_birth: '1990-05-15' }));
   });
 
   it('explains the practice setting, and posts true for both when Private is switched on too', async () => {
@@ -860,7 +860,7 @@ describe('physio patients: add patient', () => {
 
     await press(byRole(dialog, 'button', /Find patient/));
     await waitFor(() => page.api.calls('POST /physio/patients/search').length > 0, 'the search request');
-    expect(page.api.last('POST /physio/patients/search')?.data).toMatchObject({ addForm_isClinicPatient: true, addForm_isPrivatePatient: true });
+    expect(page.api.last('POST /physio/patients/search')?.data).toMatchObject({ is_clinic_patient: true, is_private_patient: true });
   });
 });
 

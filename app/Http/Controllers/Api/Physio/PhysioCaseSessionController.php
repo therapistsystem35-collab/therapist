@@ -38,7 +38,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Session panel on the physio case page (F19). The /patients/session URL redirects here.
- * Field names stay sessionForm_*, sessionEdit_*, exerciseForm_*, and paymentForm.*.
+ * Fields are sent flat, so a 422 key is the field name.
  * Writes answer `{data: {id}}` (new session) or `{data: {updated: true}}`; the page refetches.
  */
 final class PhysioCaseSessionController
@@ -81,22 +81,22 @@ final class PhysioCaseSessionController
     {
         $record = $this->records->openCase($patient, $case, 'Cannot add sessions to a closed case.');
         Gate::authorize('create', WorkoutSession::class);
-        $this->zeroDurationToNull($request, 'sessionForm_duration');
+        $this->zeroDurationToNull($request, 'duration');
         $validated = $request->validate(
             SessionFormRules::caseSessionStoreRules($record),
-            SessionFormRules::sharedSessionFieldMessages('sessionForm'),
+            SessionFormRules::sharedSessionFieldMessages(),
         );
 
         $session = $this->sessions->createForCase(new CreateSessionData(
             injuryId: (int) $record->id,
             therapistId: (int) auth()->id(),
-            sessionDate: (string) $validated['sessionForm_date'],
-            durationMinutes: BlankToNull::int($validated['sessionForm_duration'] ?? null),
-            painLevelBefore: BlankToNull::int($validated['sessionForm_pain_before'] ?? null),
-            painLevelAfter: BlankToNull::int($validated['sessionForm_pain_after'] ?? null),
-            progressionEvaluation: BlankToNull::string($validated['sessionForm_progression'] ?? null),
-            notes: BlankToNull::string($validated['sessionForm_notes'] ?? null),
-            feedback: BlankToNull::string($validated['sessionForm_feedback'] ?? null),
+            sessionDate: (string) $validated['date'],
+            durationMinutes: BlankToNull::int($validated['duration'] ?? null),
+            painLevelBefore: BlankToNull::int($validated['pain_before'] ?? null),
+            painLevelAfter: BlankToNull::int($validated['pain_after'] ?? null),
+            progressionEvaluation: BlankToNull::string($validated['progression'] ?? null),
+            notes: BlankToNull::string($validated['notes'] ?? null),
+            feedback: BlankToNull::string($validated['feedback'] ?? null),
         ));
 
         return MutationResultResource::created((int) $session->id);
@@ -106,21 +106,21 @@ final class PhysioCaseSessionController
     {
         $record = $this->records->openCase($patient, $case);
         $row = $this->records->session($record, $session, 'update');
-        $this->zeroDurationToNull($request, 'sessionEdit_duration');
+        $this->zeroDurationToNull($request, 'duration');
         $validated = $request->validate(
-            SessionFormRules::caseSessionUpdateRules($record, BlankToNull::string($request->input('sessionEdit_progression'))),
-            SessionFormRules::sharedSessionFieldMessages('sessionEdit'),
+            SessionFormRules::caseSessionUpdateRules($record, BlankToNull::string($request->input('progression'))),
+            SessionFormRules::sharedSessionFieldMessages(),
         );
 
         $this->sessions->updateSession($row, new UpdateSessionData(
-            sessionDate: (string) $validated['sessionEdit_date'],
-            durationMinutes: BlankToNull::int($validated['sessionEdit_duration'] ?? null),
-            painLevelBefore: BlankToNull::int($validated['sessionEdit_pain_before'] ?? null),
-            painLevelAfter: BlankToNull::int($validated['sessionEdit_pain_after'] ?? null),
-            progressionEvaluation: BlankToNull::string($validated['sessionEdit_progression'] ?? null),
-            notes: BlankToNull::string($validated['sessionEdit_notes'] ?? null),
-            feedback: BlankToNull::string($validated['sessionEdit_feedback'] ?? null),
-            treatment: BlankToNull::string($validated['sessionEdit_treatment'] ?? null),
+            sessionDate: (string) $validated['date'],
+            durationMinutes: BlankToNull::int($validated['duration'] ?? null),
+            painLevelBefore: BlankToNull::int($validated['pain_before'] ?? null),
+            painLevelAfter: BlankToNull::int($validated['pain_after'] ?? null),
+            progressionEvaluation: BlankToNull::string($validated['progression'] ?? null),
+            notes: BlankToNull::string($validated['notes'] ?? null),
+            feedback: BlankToNull::string($validated['feedback'] ?? null),
+            treatment: BlankToNull::string($validated['treatment'] ?? null),
         ));
 
         return MutationResultResource::updated();
@@ -153,7 +153,7 @@ final class PhysioCaseSessionController
             progressionEvaluation: $row->progression_evaluation,
             notes: $row->notes,
             feedback: $row->feedback,
-            treatment: BlankToNull::string($validated['sessionTreatmentDraft'] ?? null),
+            treatment: BlankToNull::string($validated['treatment'] ?? null),
         ));
 
         return MutationResultResource::updated();
@@ -170,8 +170,8 @@ final class PhysioCaseSessionController
             painLevelBefore: $row->pain_level_before,
             painLevelAfter: $row->pain_level_after,
             progressionEvaluation: $row->progression_evaluation,
-            notes: BlankToNull::string($validated['sessionNotesDraft'] ?? null),
-            feedback: BlankToNull::string($validated['sessionFeedbackDraft'] ?? null),
+            notes: BlankToNull::string($validated['notes'] ?? null),
+            feedback: BlankToNull::string($validated['feedback'] ?? null),
             treatment: $row->treatment,
         ));
 
@@ -184,27 +184,27 @@ final class PhysioCaseSessionController
         $row = $this->records->session($record, $session, 'update');
         $validated = $request->validate(
             SessionFormRules::caseSessionExerciseRules(),
-            SessionFormRules::exerciseFormMessages('exerciseForm'),
+            SessionFormRules::exerciseFormMessages(),
         );
-        $exerciseId = $this->exerciseId((string) $validated['exerciseForm_exercise_id']);
+        $exerciseId = $this->exerciseId((string) $validated['exercise_id']);
 
         try {
             $added = $this->exercises->add(new AddExerciseToSessionData(
                 sessionId: (int) $row->id,
                 exerciseId: $exerciseId,
-                sets: BlankToNull::int($validated['exerciseForm_sets'] ?? null),
-                reps: BlankToNull::int($validated['exerciseForm_reps'] ?? null),
-                weight: isset($validated['exerciseForm_weight']) ? (float) $validated['exerciseForm_weight'] : null,
-                durationSeconds: BlankToNull::int($validated['exerciseForm_duration_seconds'] ?? null),
-                equipment: BlankToNull::string($validated['exerciseForm_equipment'] ?? null),
-                notes: BlankToNull::string($validated['exerciseForm_notes'] ?? null),
-                timesPerDay: BlankToNull::int($validated['exerciseForm_times_per_day'] ?? null),
-                daysPerWeek: BlankToNull::int($validated['exerciseForm_days_per_week'] ?? null),
-                side: BlankToNull::string($validated['exerciseForm_side'] ?? null),
+                sets: BlankToNull::int($validated['sets'] ?? null),
+                reps: BlankToNull::int($validated['reps'] ?? null),
+                weight: isset($validated['weight']) ? (float) $validated['weight'] : null,
+                durationSeconds: BlankToNull::int($validated['duration_seconds'] ?? null),
+                equipment: BlankToNull::string($validated['equipment'] ?? null),
+                notes: BlankToNull::string($validated['notes'] ?? null),
+                timesPerDay: BlankToNull::int($validated['times_per_day'] ?? null),
+                daysPerWeek: BlankToNull::int($validated['days_per_week'] ?? null),
+                side: BlankToNull::string($validated['side'] ?? null),
             ));
         } catch (InvalidSessionExerciseException $exception) {
             throw ValidationException::withMessages([
-                'exerciseForm_exercise_id' => $exception->getMessage(),
+                'exercise_id' => $exception->getMessage(),
             ]);
         }
 
@@ -217,29 +217,29 @@ final class PhysioCaseSessionController
         $row = $this->records->session($record, $session, 'update');
         $logged = $this->sessionExercise($row, $exercise);
         $rules = SessionFormRules::caseSessionExerciseRules();
-        $rules['exerciseForm_exercise_id'] = ['sometimes', 'string'];
-        $validated = $request->validate($rules, SessionFormRules::exerciseFormMessages('exerciseForm'));
-        $exerciseId = isset($validated['exerciseForm_exercise_id'])
-            ? $this->exerciseId((string) $validated['exerciseForm_exercise_id'])
+        $rules['exercise_id'] = ['sometimes', 'string'];
+        $validated = $request->validate($rules, SessionFormRules::exerciseFormMessages());
+        $exerciseId = isset($validated['exercise_id'])
+            ? $this->exerciseId((string) $validated['exercise_id'])
             : (int) $logged->exercise_id;
 
         try {
             $this->exercises->update($logged, new AddExerciseToSessionData(
                 sessionId: (int) $row->id,
                 exerciseId: $exerciseId,
-                sets: BlankToNull::int($validated['exerciseForm_sets'] ?? null),
-                reps: BlankToNull::int($validated['exerciseForm_reps'] ?? null),
-                weight: isset($validated['exerciseForm_weight']) ? (float) $validated['exerciseForm_weight'] : null,
-                durationSeconds: BlankToNull::int($validated['exerciseForm_duration_seconds'] ?? null),
-                equipment: BlankToNull::string($validated['exerciseForm_equipment'] ?? null),
-                notes: BlankToNull::string($validated['exerciseForm_notes'] ?? null),
-                timesPerDay: BlankToNull::int($validated['exerciseForm_times_per_day'] ?? null),
-                daysPerWeek: BlankToNull::int($validated['exerciseForm_days_per_week'] ?? null),
-                side: BlankToNull::string($validated['exerciseForm_side'] ?? null),
+                sets: BlankToNull::int($validated['sets'] ?? null),
+                reps: BlankToNull::int($validated['reps'] ?? null),
+                weight: isset($validated['weight']) ? (float) $validated['weight'] : null,
+                durationSeconds: BlankToNull::int($validated['duration_seconds'] ?? null),
+                equipment: BlankToNull::string($validated['equipment'] ?? null),
+                notes: BlankToNull::string($validated['notes'] ?? null),
+                timesPerDay: BlankToNull::int($validated['times_per_day'] ?? null),
+                daysPerWeek: BlankToNull::int($validated['days_per_week'] ?? null),
+                side: BlankToNull::string($validated['side'] ?? null),
             ));
         } catch (InvalidSessionExerciseException $exception) {
             throw ValidationException::withMessages([
-                'exerciseForm_exercise_id' => $exception->getMessage(),
+                'exercise_id' => $exception->getMessage(),
             ]);
         }
 
@@ -266,10 +266,10 @@ final class PhysioCaseSessionController
             SessionFormRules::caseSessionPaymentRules(),
             SessionFormRules::caseSessionPaymentMessages(),
         );
-        $storageAmount = round((float) CurrencyHelper::normalizeAmountInput((string) $validated['paymentForm']['amount']), 2);
+        $storageAmount = round((float) CurrencyHelper::normalizeAmountInput((string) $validated['amount']), 2);
         if ($storageAmount < 0.01) {
             throw ValidationException::withMessages([
-                'paymentForm.amount' => 'Amount must be greater than zero.',
+                'amount' => 'Amount must be greater than zero.',
             ]);
         }
 
@@ -279,7 +279,7 @@ final class PhysioCaseSessionController
                 patientName: $owner->fullName() ?? '',
                 sessionDate: $row->session_date->format('Y-m-d'),
                 amount: $storageAmount,
-                transactionDate: (string) $validated['paymentForm']['transactionDate'],
+                transactionDate: (string) $validated['transaction_date'],
                 therapistId: (int) auth()->id(),
             ));
         } catch (DuplicatePaymentMutationException $exception) {
@@ -327,7 +327,7 @@ final class PhysioCaseSessionController
         $id = EncryptedId::tryDecode($value);
         if ($id === null || ! $this->exerciseLibrary->isAssignableByPhysio((int) auth()->id(), $id)) {
             throw ValidationException::withMessages([
-                'exerciseForm_exercise_id' => 'The selected exercise is invalid.',
+                'exercise_id' => 'The selected exercise is invalid.',
             ]);
         }
 

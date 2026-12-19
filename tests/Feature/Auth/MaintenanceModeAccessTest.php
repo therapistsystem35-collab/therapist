@@ -72,12 +72,10 @@ describe('maintenance mode on', function (): void {
         $this->actingAs($admin);
 
         $this->putJson('/api/admin/settings/general', [
-            'formGeneral' => [
-                'maintenance_mode' => false,
-                'plans_purchase_enabled' => true,
-                'waiting_list_enabled' => true,
-                'whatsapp_reminders_enabled' => false,
-            ],
+            'maintenance_mode' => false,
+            'plans_purchase_enabled' => true,
+            'waiting_list_enabled' => true,
+            'whatsapp_reminders_enabled' => false,
         ])->assertOk();
 
         expect(AdminSetting::query()->find(1)->maintenance_mode)->toBeFalse()

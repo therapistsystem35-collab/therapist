@@ -76,12 +76,12 @@ export function UploadDocModal({ patientId, caseId, open, onClose }: {
           <ModalSection label={text('section_file_details')} labelId="case-upload-section">
             <ModalFieldGrid>
               <ModalFieldCell wide>
-                <Field id="case-upload-file" label={text('file')} required hint={text('upload_file_hint')} error={upload.fieldErrors.caseUploadFile}>
+                <Field id="case-upload-file" label={text('file')} required hint={text('upload_file_hint')} error={upload.fieldErrors.file}>
                   <FileField key={fileKey} accept=".pdf,.jpg,.jpeg,.png,.webp" required onChange={(files) => setFile(files[0] ?? null)} />
                 </Field>
               </ModalFieldCell>
               <ModalFieldCell wide>
-                <Field id="case-upload-category" label={text('category')} error={upload.fieldErrors.caseUploadCategory}>
+                <Field id="case-upload-category" label={text('category')} error={upload.fieldErrors.category}>
                   <Select value={category} onChange={(event) => setCategory(event.target.value)}>
                     <option value="">{text('select_dash')}</option>
                     {DOCUMENT_CATEGORIES.map(([value, key]) => <option key={value} value={value}>{t(`physio.patients_case_documents_page.${key}`)}</option>)}

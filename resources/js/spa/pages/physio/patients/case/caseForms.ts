@@ -7,43 +7,43 @@ export function today(): string {
 }
 
 export const emptyInfo = (): CaseInfoFields => ({
-  caseEdit_diagnose: '',
-  caseEdit_injury_type: '',
-  caseEdit_cause: '',
-  caseEdit_status: 'active',
-  caseEdit_severity: '',
-  caseEdit_body_area: '',
-  caseEdit_notes: '',
-  caseEdit_discharge_summary: '',
+  diagnose: '',
+  injury_type: '',
+  cause: '',
+  status: 'active',
+  severity: '',
+  body_area: '',
+  notes: '',
+  discharge_summary: '',
 });
 
 export const emptyReferral = (): CaseReferralFields => ({
-  caseReferralEdit_reffered_by: '',
-  caseReferralEdit_referred_date: '',
-  caseReferralEdit_note: '',
-  caseReferralEdit_pmh: '',
-  caseReferralEdit_family_history: '',
-  caseReferralEdit_general_health_status: '',
-  caseReferralEdit_referral_medication: '',
-  caseReferralEdit_diagnosis: '',
+  reffered_by: '',
+  referred_date: '',
+  note: '',
+  pmh: '',
+  family_history: '',
+  general_health_status: '',
+  referral_medication: '',
+  diagnosis: '',
 });
 
 export const emptyActivities = (): CaseActivitiesFields => ({
-  caseActivitiesEdit_activities_personal: '',
-  caseActivitiesEdit_activities_work: '',
-  caseActivitiesEdit_activities_leisure: '',
-  caseActivitiesEdit_activities_devices: '',
+  activities_personal: '',
+  activities_work: '',
+  activities_leisure: '',
+  activities_devices: '',
 });
 
 /** Filament's New Session defaults: today, 45 minutes, no progression, unrecorded pain scores. */
 export const emptySession = (): CaseSessionFields => ({
-  sessionForm_date: today(),
-  sessionForm_duration: '45',
-  sessionForm_progression: '',
-  sessionForm_pain_before: '',
-  sessionForm_pain_after: '',
-  sessionForm_notes: '',
-  sessionForm_feedback: '',
+  date: today(),
+  duration: '45',
+  progression: '',
+  pain_before: '',
+  pain_after: '',
+  notes: '',
+  feedback: '',
 });
 
 /** SessionProgressionEvaluations::values(): the server stores the English word, so the value stays English and only the label is translated. */

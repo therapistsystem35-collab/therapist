@@ -122,11 +122,11 @@ export function SystemSettingsPage() {
       return;
     }
     loaded.current = true;
-    setGeneral(settings.data.formGeneral);
-    setNotifications(settings.data.formNotifications);
-    setProfile(settings.data.formProfile);
-    setLimits(settings.data.formActivationLimits);
-    setBase({ general: settings.data.formGeneral, notifications: settings.data.formNotifications, profile: settings.data.formProfile, limits: settings.data.formActivationLimits });
+    setGeneral(settings.data.general);
+    setNotifications(settings.data.notifications);
+    setProfile(settings.data.profile);
+    setLimits(settings.data.activation_limits);
+    setBase({ general: settings.data.general, notifications: settings.data.notifications, profile: settings.data.profile, limits: settings.data.activation_limits });
   }, [settings.data]);
 
   const saveGeneral = useSaveGeneralSettings();
@@ -245,7 +245,7 @@ export function SystemSettingsPage() {
               <SettingsCard title={t('admin.system_settings.notifications')} description={t('admin.system_settings.notifications_help')} changed={!same(notifications, base.notifications)} onSave={(event) => requestSave(event, 'notifications')}>
                 <Stack gap="4">
                   <ToggleRow id="notice-payment" label={t('admin.system_settings.payment_reminders')} help={t('admin.system_settings.coming_soon_help')} checked={notifications.payment_reminder} disabled onChange={() => undefined} />
-                  <ToggleRow id="notice-expiry" label={t('admin.system_settings.expiry_reminders')} help={errors['formNotifications.expiry_reminders'] ?? t('admin.system_settings.expiry_reminders_help')} checked={notifications.expiry_reminders} onChange={(checked) => setNotifications({ ...notifications, expiry_reminders: checked })} />
+                  <ToggleRow id="notice-expiry" label={t('admin.system_settings.expiry_reminders')} help={errors.expiry_reminders ?? t('admin.system_settings.expiry_reminders_help')} checked={notifications.expiry_reminders} onChange={(checked) => setNotifications({ ...notifications, expiry_reminders: checked })} />
                   <ToggleRow id="notice-verification" label={t('admin.system_settings.verification_updates')} help={t('admin.system_settings.coming_soon_help')} checked={false} disabled onChange={() => undefined} />
                 </Stack>
               </SettingsCard>
@@ -254,11 +254,11 @@ export function SystemSettingsPage() {
             {section === 'activation' ? (
               <SettingsCard title={t('admin.system_settings.activation_limits')} description={t('admin.system_settings.activation_limits_help')} changed={!same(limits, base.limits)} onSave={(event) => requestSave(event, 'activation')}>
                 <Grid>
-                  <Field id="activation-sender-limit" label={t('admin.system_settings.per_therapist_per_hour')} required error={errors['formActivationLimits.activation_sends_per_therapist_per_hour']}>
-                    <Input id="activation-sender-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_therapist_per_hour'])} value={limits.activation_sends_per_therapist_per_hour} onChange={(event) => setLimits({ ...limits, activation_sends_per_therapist_per_hour: Number(event.target.value) })} />
+                  <Field id="activation-sender-limit" label={t('admin.system_settings.per_therapist_per_hour')} required error={errors.activation_sends_per_therapist_per_hour}>
+                    <Input id="activation-sender-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors.activation_sends_per_therapist_per_hour)} value={limits.activation_sends_per_therapist_per_hour} onChange={(event) => setLimits({ ...limits, activation_sends_per_therapist_per_hour: Number(event.target.value) })} />
                   </Field>
-                  <Field id="activation-patient-limit" label={t('admin.system_settings.per_patient_per_15_minutes')} required error={errors['formActivationLimits.activation_sends_per_patient_per_15min']}>
-                    <Input id="activation-patient-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors['formActivationLimits.activation_sends_per_patient_per_15min'])} value={limits.activation_sends_per_patient_per_15min} onChange={(event) => setLimits({ ...limits, activation_sends_per_patient_per_15min: Number(event.target.value) })} />
+                  <Field id="activation-patient-limit" label={t('admin.system_settings.per_patient_per_15_minutes')} required error={errors.activation_sends_per_patient_per_15min}>
+                    <Input id="activation-patient-limit" type="number" min={1} step={1} required inputMode="numeric" invalid={Boolean(errors.activation_sends_per_patient_per_15min)} value={limits.activation_sends_per_patient_per_15min} onChange={(event) => setLimits({ ...limits, activation_sends_per_patient_per_15min: Number(event.target.value) })} />
                   </Field>
                 </Grid>
               </SettingsCard>
@@ -267,12 +267,12 @@ export function SystemSettingsPage() {
             {section === 'profile' ? (
               <SettingsCard title={t('admin.system_settings.profile')} description={t('admin.system_settings.profile_help')} changed={!same(profile, base.profile)} onSave={(event) => requestSave(event, 'profile')}>
                 <Grid>
-                  <Field id="ops-profile-email" label={t('admin.system_settings.email')} required error={errors['formProfile.email']}>
-                    <Input id="ops-profile-email" type="email" required maxLength={255} autoComplete="email" invalid={Boolean(errors['formProfile.email'])} value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
+                  <Field id="ops-profile-email" label={t('admin.system_settings.email')} required error={errors.email}>
+                    <Input id="ops-profile-email" type="email" required maxLength={255} autoComplete="email" invalid={Boolean(errors.email)} value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
                   </Field>
                   {/* The visible label points at the number box (`-local`); the hidden E.164 field keeps the bare id. */}
-                  <Field id="ops-profile-phone-local" label={t('admin.system_settings.phone_number')} required error={errors['formProfile.phone']}>
-                    <PhoneCountryInput countryCodeLabel={t('admin.ui.country_code')} id="ops-profile-phone" name="phone" options={countries} value={profile.phone} blurSync errorKey="formProfile.phone" error={errors['formProfile.phone']} onChange={(phone) => setProfile((current) => ({ ...current, phone }))} />
+                  <Field id="ops-profile-phone-local" label={t('admin.system_settings.phone_number')} required error={errors.phone}>
+                    <PhoneCountryInput countryCodeLabel={t('admin.ui.country_code')} id="ops-profile-phone" name="phone" options={countries} value={profile.phone} blurSync errorKey="phone" error={errors.phone} onChange={(phone) => setProfile((current) => ({ ...current, phone }))} />
                   </Field>
                 </Grid>
               </SettingsCard>
@@ -283,11 +283,11 @@ export function SystemSettingsPage() {
                 <section>
                   <Card title={t('admin.system_settings.password')} subtitle={t('admin.system_settings.password_help')} actions={<Button type="submit" variant="primary" disabled={password === '' && confirmPassword === ''}>{t('admin.system_settings.change_password')}</Button>}>
                     <Grid>
-                      <Field id="ops-new-password" label={t('admin.system_settings.new_password')} required error={errors['formPassword.password']}>
-                        <PasswordInput id="ops-new-password" required minLength={8} autoComplete="new-password" invalid={Boolean(errors['formPassword.password'])} value={password} onChange={(event) => setPassword(event.target.value)} />
+                      <Field id="ops-new-password" label={t('admin.system_settings.new_password')} required error={errors.password}>
+                        <PasswordInput id="ops-new-password" required minLength={8} autoComplete="new-password" invalid={Boolean(errors.password)} value={password} onChange={(event) => setPassword(event.target.value)} />
                       </Field>
-                      <Field id="ops-confirm-password" label={t('admin.system_settings.confirm_password')} required error={errors['formPassword.confirm_password']}>
-                        <PasswordInput id="ops-confirm-password" required minLength={8} autoComplete="new-password" invalid={Boolean(errors['formPassword.confirm_password'])} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+                      <Field id="ops-confirm-password" label={t('admin.system_settings.confirm_password')} required error={errors.confirm_password}>
+                        <PasswordInput id="ops-confirm-password" required minLength={8} autoComplete="new-password" invalid={Boolean(errors.confirm_password)} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
                       </Field>
                     </Grid>
                   </Card>

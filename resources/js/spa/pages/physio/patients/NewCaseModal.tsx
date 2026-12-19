@@ -114,7 +114,7 @@ export function NewCaseModal({ patientId, areas, open, onClose }: NewCaseModalPr
   };
 
   const text = (key: string): string => t(`physio.new_case_modal.${key}`);
-  const error = (key: keyof NewCaseFields) => errors[`caseForm.${key}`];
+  const error = (key: keyof NewCaseFields) => errors[key];
 
   return (
     <FormModal

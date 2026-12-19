@@ -25,11 +25,11 @@ export type CaseInfoEditTarget = 'full' | 'summary';
 
 export type CaseEditForms = {
   info: FormModalState<CaseInfoFields, CaseInfoEditTarget>;
-  notes: TextForm<'caseFieldEdit_notes'>;
+  notes: TextForm<'notes'>;
   referral: FormModalState<CaseReferralFields, never>;
   activities: FormModalState<CaseActivitiesFields, never>;
-  discharge: TextForm<'caseFieldEdit_discharge_summary'>;
-  closeCase: FormModalState<{ closeCaseForm_end_date: string }, never>;
+  discharge: TextForm<'discharge_summary'>;
+  closeCase: FormModalState<{ end_date: string }, never>;
 };
 
 /**
@@ -48,7 +48,7 @@ export function CaseEditModals({ data, forms, suggestions, onWriteDischarge }: {
       <EditClinicalSummaryModal form={forms.info} suggestions={suggestions} />
       <TextModal
         form={forms.notes}
-        field="caseFieldEdit_notes"
+        field="notes"
         dialogId="edit-case-notes"
         title={text('edit_notes_title')}
         subtitle={text('edit_notes_subtitle')}
@@ -60,7 +60,7 @@ export function CaseEditModals({ data, forms, suggestions, onWriteDischarge }: {
       <EditActivitiesModal form={forms.activities} />
       <TextModal
         form={forms.discharge}
-        field="caseFieldEdit_discharge_summary"
+        field="discharge_summary"
         dialogId="edit-case-discharge"
         title={text('edit_discharge_title')}
         subtitle={text('edit_discharge_subtitle')}
@@ -100,13 +100,13 @@ function EditClinicalSummaryModal({ form, suggestions }: { form: CaseEditForms['
         <ModalSection>
           <ModalFieldGrid>
             <ModalFieldCell wide>
-              <Field id="edit-summary-diagnose" label={text('diagnosis')} error={errors.caseEdit_diagnose}>
-                <Textarea rows={3} maxLength={5000} placeholder={text('edit_diagnosis_placeholder')} value={fields.caseEdit_diagnose} onChange={(event) => set({ caseEdit_diagnose: event.target.value })} />
+              <Field id="edit-summary-diagnose" label={text('diagnosis')} error={errors.diagnose}>
+                <Textarea rows={3} maxLength={5000} placeholder={text('edit_diagnosis_placeholder')} value={fields.diagnose} onChange={(event) => set({ diagnose: event.target.value })} />
               </Field>
             </ModalFieldCell>
             <div className="min-w-0">
-              <Field id="edit-summary-cause" label={text('cause')} error={errors.caseEdit_cause}>
-                <Input type="text" maxLength={255} autoComplete="off" placeholder={text('edit_cause_placeholder')} value={fields.caseEdit_cause} suggestions={suggestions?.causes} onChange={(event) => set({ caseEdit_cause: event.target.value })} />
+              <Field id="edit-summary-cause" label={text('cause')} error={errors.cause}>
+                <Input type="text" maxLength={255} autoComplete="off" placeholder={text('edit_cause_placeholder')} value={fields.cause} suggestions={suggestions?.causes} onChange={(event) => set({ cause: event.target.value })} />
               </Field>
             </div>
           </ModalFieldGrid>
@@ -141,16 +141,16 @@ function EditCaseModal({ data, form, suggestions }: { data: CaseDetail; form: Ca
         <ModalSection label={text('section_classification')} labelId="edit-case-section-classification">
           <ModalFieldGrid>
             <div className="min-w-0">
-              <Field id="edit-case-status" label={text('status')} required error={errors.caseEdit_status} hint={text('edit_case_status_hint')}>
-                <Select required value={fields.caseEdit_status} onChange={(event) => set({ caseEdit_status: event.target.value })}>
+              <Field id="edit-case-status" label={text('status')} required error={errors.status} hint={text('edit_case_status_hint')}>
+                <Select required value={fields.status} onChange={(event) => set({ status: event.target.value })}>
                   <option value="active">{text('active')}</option>
                   <option value="on_hold">{text('on_hold')}</option>
                 </Select>
               </Field>
             </div>
             <div className="min-w-0">
-              <Field id="edit-case-body-area" label={text('body_area')} required error={errors.caseEdit_body_area}>
-                <Select required value={fields.caseEdit_body_area} onChange={(event) => set({ caseEdit_body_area: event.target.value })}>
+              <Field id="edit-case-body-area" label={text('body_area')} required error={errors.body_area}>
+                <Select required value={fields.body_area} onChange={(event) => set({ body_area: event.target.value })}>
                   <option value="">{text('select_body_area')}</option>
                   {data.body_areas.map((area) => <option key={area} value={area}>{area}</option>)}
                 </Select>
@@ -162,12 +162,12 @@ function EditCaseModal({ data, form, suggestions }: { data: CaseDetail; form: Ca
                 label={text('severity')}
                 layout="severity"
                 allowDeselect
-                invalid={Boolean(errors.caseEdit_severity)}
-                value={fields.caseEdit_severity === '' ? null : fields.caseEdit_severity}
-                onChange={(value) => set({ caseEdit_severity: value ?? '' })}
+                invalid={Boolean(errors.severity)}
+                value={fields.severity === '' ? null : fields.severity}
+                onChange={(value) => set({ severity: value ?? '' })}
                 options={SEVERITIES.map((value) => ({ value, tone: value, label: text(value) }))}
               />
-              <FormFieldError field="edit-case-severity" error={errors.caseEdit_severity} />
+              <FormFieldError field="edit-case-severity" error={errors.severity} />
             </ModalFieldCell>
           </ModalFieldGrid>
         </ModalSection>
@@ -175,13 +175,13 @@ function EditCaseModal({ data, form, suggestions }: { data: CaseDetail; form: Ca
         <ModalSection label={text('section_clinical')} labelId="edit-case-section-clinical">
           <ModalFieldGrid>
             <div className="min-w-0">
-              <Field id="edit-case-injury-type" label={text('case_type')} error={errors.caseEdit_injury_type}>
-                <Input type="text" maxLength={255} autoComplete="off" placeholder={text('edit_case_type_placeholder')} value={fields.caseEdit_injury_type} suggestions={suggestions?.injury_types} onChange={(event) => set({ caseEdit_injury_type: event.target.value })} />
+              <Field id="edit-case-injury-type" label={text('case_type')} error={errors.injury_type}>
+                <Input type="text" maxLength={255} autoComplete="off" placeholder={text('edit_case_type_placeholder')} value={fields.injury_type} suggestions={suggestions?.injury_types} onChange={(event) => set({ injury_type: event.target.value })} />
               </Field>
             </div>
             <div className="min-w-0">
-              <Field id="edit-case-cause" label={text('cause')} error={errors.caseEdit_cause}>
-                <Input type="text" maxLength={255} autoComplete="off" placeholder={text('edit_cause_placeholder')} value={fields.caseEdit_cause} suggestions={suggestions?.causes} onChange={(event) => set({ caseEdit_cause: event.target.value })} />
+              <Field id="edit-case-cause" label={text('cause')} error={errors.cause}>
+                <Input type="text" maxLength={255} autoComplete="off" placeholder={text('edit_cause_placeholder')} value={fields.cause} suggestions={suggestions?.causes} onChange={(event) => set({ cause: event.target.value })} />
               </Field>
             </div>
           </ModalFieldGrid>
@@ -190,18 +190,18 @@ function EditCaseModal({ data, form, suggestions }: { data: CaseDetail; form: Ca
         <ModalSection label={text('section_clinical_notes')} labelId="edit-case-section-notes">
           <ModalFieldGrid>
             <ModalFieldCell wide>
-              <Field id="edit-case-diagnose" label={text('diagnosis')} error={errors.caseEdit_diagnose}>
-                <Textarea rows={3} maxLength={5000} placeholder={text('edit_diagnosis_placeholder')} value={fields.caseEdit_diagnose} onChange={(event) => set({ caseEdit_diagnose: event.target.value })} />
+              <Field id="edit-case-diagnose" label={text('diagnosis')} error={errors.diagnose}>
+                <Textarea rows={3} maxLength={5000} placeholder={text('edit_diagnosis_placeholder')} value={fields.diagnose} onChange={(event) => set({ diagnose: event.target.value })} />
               </Field>
             </ModalFieldCell>
             <ModalFieldCell wide>
-              <Field id="edit-case-notes" label={text('notes')} error={errors.caseEdit_notes}>
-                <Textarea rows={3} maxLength={5000} value={fields.caseEdit_notes ?? ''} onChange={(event) => set({ caseEdit_notes: event.target.value })} />
+              <Field id="edit-case-notes" label={text('notes')} error={errors.notes}>
+                <Textarea rows={3} maxLength={5000} value={fields.notes ?? ''} onChange={(event) => set({ notes: event.target.value })} />
               </Field>
             </ModalFieldCell>
             <ModalFieldCell wide>
-              <Field id="edit-case-discharge-summary" label={text('discharge_summary')} error={errors.caseEdit_discharge_summary}>
-                <Textarea rows={3} maxLength={5000} value={fields.caseEdit_discharge_summary ?? ''} onChange={(event) => set({ caseEdit_discharge_summary: event.target.value })} />
+              <Field id="edit-case-discharge-summary" label={text('discharge_summary')} error={errors.discharge_summary}>
+                <Textarea rows={3} maxLength={5000} value={fields.discharge_summary ?? ''} onChange={(event) => set({ discharge_summary: event.target.value })} />
               </Field>
             </ModalFieldCell>
           </ModalFieldGrid>
@@ -240,21 +240,21 @@ function EditReferralModal({ form }: { form: CaseEditForms['referral'] }) {
         <ModalSection label={text('reason_for_referral')} labelId="edit-case-referral-section">
           <ModalFieldGrid>
             <div className="min-w-0">
-              <Field id="edit-case-referred-by" label={text('referral_referred_by_dr')} error={errors.caseReferralEdit_reffered_by}>
-                <Input type="text" maxLength={255} autoComplete="off" value={fields.caseReferralEdit_reffered_by} onChange={(event) => set({ caseReferralEdit_reffered_by: event.target.value })} />
+              <Field id="edit-case-referred-by" label={text('referral_referred_by_dr')} error={errors.reffered_by}>
+                <Input type="text" maxLength={255} autoComplete="off" value={fields.reffered_by} onChange={(event) => set({ reffered_by: event.target.value })} />
               </Field>
             </div>
             <div className="min-w-0">
-              <Field id="edit-case-referred-date" label={text('date_of_referral')} error={errors.caseReferralEdit_referred_date}>
-                <DatePicker iconPosition="end" max={today()} value={fields.caseReferralEdit_referred_date} onChange={(value) => set({ caseReferralEdit_referred_date: value })} />
+              <Field id="edit-case-referred-date" label={text('date_of_referral')} error={errors.referred_date}>
+                <DatePicker iconPosition="end" max={today()} value={fields.referred_date} onChange={(value) => set({ referred_date: value })} />
               </Field>
             </div>
-            {area('edit-case-referral-diagnosis', 'caseReferralEdit_diagnosis', text('referral_diagnosis'))}
-            {area('edit-case-chief-complaint', 'caseReferralEdit_note', text('referral_chief_complaint'))}
-            {area('edit-case-pmh', 'caseReferralEdit_pmh', text('referral_pmh'))}
-            {area('edit-case-family-history', 'caseReferralEdit_family_history', text('referral_fh'))}
-            {area('edit-case-ghs', 'caseReferralEdit_general_health_status', text('referral_general_health'))}
-            {area('edit-case-referral-medication', 'caseReferralEdit_referral_medication', text('referral_medication'))}
+            {area('edit-case-referral-diagnosis', 'diagnosis', text('referral_diagnosis'))}
+            {area('edit-case-chief-complaint', 'note', text('referral_chief_complaint'))}
+            {area('edit-case-pmh', 'pmh', text('referral_pmh'))}
+            {area('edit-case-family-history', 'family_history', text('referral_fh'))}
+            {area('edit-case-ghs', 'general_health_status', text('referral_general_health'))}
+            {area('edit-case-referral-medication', 'referral_medication', text('referral_medication'))}
           </ModalFieldGrid>
         </ModalSection>
       </PhysioModalForm>
@@ -290,10 +290,10 @@ function EditActivitiesModal({ form }: { form: CaseEditForms['activities'] }) {
       <PhysioModalForm id="edit-case-activities-form" pending={form.pending} onSubmit={form.submit}>
         <ModalSection label={text('activities')} labelId="edit-case-activities-section">
           <ModalFieldGrid>
-            {area('edit-case-activities-personal', 'caseActivitiesEdit_activities_personal', text('activities_personal'))}
-            {area('edit-case-activities-work', 'caseActivitiesEdit_activities_work', text('activities_work'))}
-            {area('edit-case-activities-leisure', 'caseActivitiesEdit_activities_leisure', text('activities_leisure'))}
-            {area('edit-case-activities-devices', 'caseActivitiesEdit_activities_devices', text('activities_devices'))}
+            {area('edit-case-activities-personal', 'activities_personal', text('activities_personal'))}
+            {area('edit-case-activities-work', 'activities_work', text('activities_work'))}
+            {area('edit-case-activities-leisure', 'activities_leisure', text('activities_leisure'))}
+            {area('edit-case-activities-devices', 'activities_devices', text('activities_devices'))}
           </ModalFieldGrid>
         </ModalSection>
       </PhysioModalForm>
@@ -377,8 +377,8 @@ function CloseCaseModal({ data, form, onWriteDischarge }: { data: CaseDetail; fo
           )}
           <ModalFieldGrid>
             <div className="min-w-0">
-              <Field id="close-case-end-date" label={text('end_date')} required error={form.errors.closeCaseForm_end_date}>
-                <DatePicker required iconPosition="end" min={data.injury_date ?? undefined} value={form.fields.closeCaseForm_end_date} onChange={(value) => form.set({ closeCaseForm_end_date: value })} />
+              <Field id="close-case-end-date" label={text('end_date')} required error={form.errors.end_date}>
+                <DatePicker required iconPosition="end" min={data.injury_date ?? undefined} value={form.fields.end_date} onChange={(value) => form.set({ end_date: value })} />
               </Field>
             </div>
           </ModalFieldGrid>

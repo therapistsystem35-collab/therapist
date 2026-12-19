@@ -54,29 +54,4 @@ final class AdminTherapistLocator
 
         return EncryptedId::decode($encrypted);
     }
-
-    /**
-     * @param  array<string, mixed>  $data
-     * @param  array<string, mixed>  $rules
-     * @param  array<string, string>  $messages
-     * @return array<string, mixed>
-     */
-    public function validatePrefixed(string $prefix, array $data, array $rules, array $messages): array
-    {
-        try {
-            /** @var array<string, mixed> $valid */
-            $valid = validator([$prefix => $data], $rules, $messages)->validate()[$prefix];
-
-            return $valid;
-        } catch (ValidationException $exception) {
-            $errors = [];
-
-            foreach ($exception->errors() as $key => $fieldMessages) {
-                $short = str_starts_with($key, $prefix.'.') ? substr($key, strlen($prefix) + 1) : $key;
-                $errors[$short] = $fieldMessages;
-            }
-
-            throw ValidationException::withMessages($errors);
-        }
-    }
 }

@@ -92,7 +92,7 @@ final class PhysioLocationSettingsController
             Gate::authorize('create', TherapistLocation::class);
         }
 
-        $data = $request->validate(TherapistLocationRules::apiRules());
+        $data = $request->validate(TherapistLocationRules::rules());
 
         $this->locations->upsert(new UpsertTherapistLocationData(
             therapistProfileId: (int) $profile->id,

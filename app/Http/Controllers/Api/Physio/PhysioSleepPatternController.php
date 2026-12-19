@@ -26,7 +26,7 @@ final class PhysioSleepPatternController
         $record = $this->records->patient($patient, 'update');
 
         $validated = $request->validate(PatientSleepPatternRules::rules(), PatientSleepPatternRules::messages());
-        $updated = $this->patients->updateSleepPattern($record, $validated['sleepPatternForm'] ?? null);
+        $updated = $this->patients->updateSleepPattern($record, $validated['sleep_pattern'] ?? null);
 
         return MutationResultResource::of(['sleep_pattern' => $updated->sleep_pattern]);
     }

@@ -11,7 +11,7 @@ import type { Created, CursorPageMeta, Saved } from '../types';
  * Physio patients list and the add-patient modal (/api/physio/patients*; PhysioPatientsController).
  * Resources in app/Http/Resources/Physio/Patients. Every write refreshes the whole list.
  *
- * Form field names are the 422 keys (`addForm_*`). A full caseload fails with a message only.
+ * Form field names are the 422 keys (the field name). A full caseload fails with a message only.
  */
 
 export type PatientRow = {
@@ -52,22 +52,22 @@ export type PatientSearchResult = { state: 'results' | 'toomany' | 'notfound'; r
 
 /** The add-patient modal. */
 export type AddPatientFields = {
-  addForm_phone: string;
-  addForm_email: string;
-  addForm_firstName: string;
-  addForm_middleName: string;
-  addForm_lastName: string;
-  addForm_dob: string;
-  addForm_gender: string;
-  addForm_isClinicPatient: boolean;
-  addForm_isPrivatePatient: boolean;
-  addForm_hasGuardian: boolean;
-  addForm_guardianFirstName: string;
-  addForm_guardianLastName: string;
-  addForm_guardianPhone: string;
-  addForm_guardianRelationship: string;
+  phone: string;
+  email: string;
+  first_name: string;
+  middle_name: string;
+  last_name: string;
+  date_of_birth: string;
+  gender: string;
+  is_clinic_patient: boolean;
+  is_private_patient: boolean;
+  has_guardian: boolean;
+  guardian_first_name: string;
+  guardian_last_name: string;
+  guardian_phone: string;
+  guardian_relationship: string;
   /** Ticked after the server says the guardian number belongs to someone with another name. */
-  addForm_guardianConfirmed?: boolean;
+  guardian_confirmed?: boolean;
 };
 
 const BASE = '/physio/patients';
@@ -99,7 +99,7 @@ export function useRecentPatients(enabled = true) {
 
 /**
  * Looks for existing accounts before a new patient is created. A lookup, not an edit: no success
- * toast and nothing to refresh. The 422 keys are `addForm_phone` and `addForm_isClinicPatient`.
+ * toast and nothing to refresh. The 422 keys are `phone` and `is_clinic_patient`.
  */
 export function useSearchPatients() {
   return useApiMutation({

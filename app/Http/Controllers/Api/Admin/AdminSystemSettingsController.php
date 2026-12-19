@@ -54,7 +54,7 @@ final class AdminSystemSettingsController
         Gate::authorize('update', $row);
 
         $validated = $request->validate(AdminSystemSettingsRules::general(), [], AdminSystemSettingsRules::generalAttributes());
-        $saved = $settings->updateGeneral(UpdateGeneralSettingsDTO::fromArray($validated['formGeneral'] ?? []));
+        $saved = $settings->updateGeneral(UpdateGeneralSettingsDTO::fromArray($validated));
 
         return MutationResultResource::of(AdminSystemSettingsResource::general($saved));
     }
@@ -65,7 +65,7 @@ final class AdminSystemSettingsController
         Gate::authorize('update', $row);
 
         $validated = $request->validate(UpdateNotificationSettingsRules::rules(), [], UpdateNotificationSettingsRules::attributes());
-        $saved = $settings->updateNotifications(UpdateNotificationSettingsDTO::fromArray($validated['formNotifications']));
+        $saved = $settings->updateNotifications(UpdateNotificationSettingsDTO::fromArray($validated));
 
         return MutationResultResource::of((new AdminNotificationSettingsResource($saved))->resolve($request));
     }
@@ -76,7 +76,7 @@ final class AdminSystemSettingsController
         Gate::authorize('update', $user);
 
         $validated = $request->validate(AdminAccountRules::profile((int) $user->id), [], AdminAccountRules::profileAttributes());
-        $action->execute($user, UpdateAdminProfileDTO::fromArray($validated['formProfile']));
+        $action->execute($user, UpdateAdminProfileDTO::fromArray($validated));
 
         return MutationResultResource::of(AdminSystemSettingsResource::profile($user->refresh()));
     }
@@ -87,7 +87,7 @@ final class AdminSystemSettingsController
         Gate::authorize('update', $row);
 
         $validated = $request->validate(AdminSystemSettingsRules::activationLimits(), [], AdminSystemSettingsRules::activationLimitsAttributes());
-        $saved = $settings->updateActivationLimits(UpdateActivationLimitSettingsDTO::fromArray($validated['formActivationLimits']));
+        $saved = $settings->updateActivationLimits(UpdateActivationLimitSettingsDTO::fromArray($validated));
 
         return MutationResultResource::of(AdminSystemSettingsResource::activationLimits($saved));
     }
@@ -118,7 +118,7 @@ final class AdminSystemSettingsController
         }
 
         $validated = $request->validate(AdminAccountRules::password(), [], AdminAccountRules::passwordAttributes());
-        $users->updatePassword($user, UpdateAuthenticatedUserPasswordDTO::fromArray($validated['formPassword']));
+        $users->updatePassword($user, UpdateAuthenticatedUserPasswordDTO::fromArray($validated));
 
         return MutationResultResource::updated();
     }

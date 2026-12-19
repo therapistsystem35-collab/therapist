@@ -47,22 +47,22 @@ describe('Batch 1 — medication date ordering', function (): void {
 describe('Batch 1 — referral and profile field rules', function (): void {
 
     it('rejects invalid educational_level values', function (): void {
-        $rules = UpdatePhysioPatientProfileRules::patientInfoRules($patientId = 1);
+        $rules = UpdatePhysioPatientProfileRules::clinicalSocialRules();
 
         $validator = Validator::make(
-            ['profileForm' => ['educational_level' => 'Doctorate']],
-            ['profileForm.educational_level' => $rules['profileForm.educational_level']],
+            ['educational_level' => 'Doctorate'],
+            ['educational_level' => $rules['educational_level']],
         );
 
         expect($validator->fails())->toBeTrue();
     });
 
     it('rejects future first_visit_date values', function (): void {
-        $rules = UpdatePhysioPatientProfileRules::patientInfoRules(1);
+        $rules = UpdatePhysioPatientProfileRules::clinicalSocialRules();
 
         $validator = Validator::make(
-            ['profileForm' => ['first_visit_date' => now()->addDay()->toDateString()]],
-            ['profileForm.first_visit_date' => $rules['profileForm.first_visit_date']],
+            ['first_visit_date' => now()->addDay()->toDateString()],
+            ['first_visit_date' => $rules['first_visit_date']],
         );
 
         expect($validator->fails())->toBeTrue();

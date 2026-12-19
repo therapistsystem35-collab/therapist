@@ -36,7 +36,7 @@ const openIt = async (page: Awaited<ReturnType<typeof loaded>>, title: RegExp = 
 
 const closed = (page: Awaited<ReturnType<typeof loaded>>) => waitForGone(() => byRole(page.root, 'dialog', /New case|حالة جديدة/), 'the new case modal');
 
-const sent = (page: Awaited<ReturnType<typeof loaded>>) => bodyOf<{ caseForm: Record<string, string> }>(page.api.last(`POST ${CASES}`)).caseForm;
+const sent = (page: Awaited<ReturnType<typeof loaded>>) => bodyOf<Record<string, string>>(page.api.last(`POST ${CASES}`));
 
 afterEach(() => {
   clearModalDrafts();
@@ -135,7 +135,7 @@ describe('NewCaseModal', () => {
     expect(sent(page).injury_date).toBe('2026-11-07');
   });
 
-  it('sends the entered values under caseForm, without a status', async () => {
+  it('sends the entered values as flat fields, without a status', async () => {
     const page = await loaded();
     const dialog = await openIt(page);
 
@@ -150,14 +150,13 @@ describe('NewCaseModal', () => {
 
     await waitFor(() => page.api.calls(`POST ${CASES}`).length === 1);
     expect(page.api.last(`POST ${CASES}`)?.url).toBe(CASES);
-    expect(Object.keys(page.api.last(`POST ${CASES}`)?.data as object)).toEqual(['caseForm']);
     expect(sent(page)).toMatchObject({ title: 'Left knee rehabilitation', cause: 'Sports injury', body_area: 'Knee', injury_type: 'ACL tear', severity: 'severe', diagnose: 'Grade II', notes: 'Keep icing' });
     expect(Object.keys(sent(page)).sort()).toEqual(['body_area', 'cause', 'diagnose', 'injury_date', 'injury_type', 'notes', 'severity', 'title']);
     await closed(page);
   });
 
   it('submits on Enter through the form, and keeps the modal open with the 422 message', async () => {
-    const page = await loaded({ [`POST ${CASES}`]: invalid({ 'caseForm.title': ['The title is required.'] }) });
+    const page = await loaded({ [`POST ${CASES}`]: invalid({ title: ['The title is required.'] }) });
     const dialog = await openIt(page);
 
     await submit(dialog.querySelector('form'));

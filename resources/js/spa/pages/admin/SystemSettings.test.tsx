@@ -16,10 +16,10 @@ const SETTINGS = 'GET /admin/settings';
 
 const settings = () => ({
   data: {
-    formGeneral: { maintenance_mode: false, plans_purchase_enabled: true, waiting_list_enabled: true, whatsapp_reminders_enabled: false },
-    formNotifications: { payment_reminder: false, expiry_reminders: true },
-    formActivationLimits: { activation_sends_per_therapist_per_hour: 30, activation_sends_per_patient_per_15min: 3 },
-    formProfile: { email: 'admin@example.test', phone: '+96170111222' },
+    general: { maintenance_mode: false, plans_purchase_enabled: true, waiting_list_enabled: true, whatsapp_reminders_enabled: false },
+    notifications: { payment_reminder: false, expiry_reminders: true },
+    activation_limits: { activation_sends_per_therapist_per_hour: 30, activation_sends_per_patient_per_15min: 3 },
+    profile: { email: 'admin@example.test', phone: '+96170111222' },
     phone_countries: [{ iso: 'LB', name: 'Lebanon', dial: '961', flag: '', example: '70 123 456', pinned: true }],
   },
 });
@@ -95,7 +95,7 @@ describe('admin system settings: general and notifications', () => {
 
     await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
     await waitFor(() => page.api.last('PUT /admin/settings/general'));
-    expect(page.api.last('PUT /admin/settings/general')?.data).toEqual({ formGeneral: { maintenance_mode: true, plans_purchase_enabled: true, waiting_list_enabled: true, whatsapp_reminders_enabled: false } });
+    expect(page.api.last('PUT /admin/settings/general')?.data).toEqual({ maintenance_mode: true, plans_purchase_enabled: true, waiting_list_enabled: true, whatsapp_reminders_enabled: false });
   });
 
   it('sends nothing when the confirmation is cancelled', async () => {
@@ -121,7 +121,7 @@ describe('admin system settings: general and notifications', () => {
     const ask = await save(page, 'Notifications');
     await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
     await waitFor(() => page.api.last('PUT /admin/settings/notifications'));
-    expect(page.api.last('PUT /admin/settings/notifications')?.data).toEqual({ formNotifications: { payment_reminder: false, expiry_reminders: false } });
+    expect(page.api.last('PUT /admin/settings/notifications')?.data).toEqual({ payment_reminder: false, expiry_reminders: false });
   });
 });
 
@@ -153,14 +153,14 @@ describe('admin system settings: cards', () => {
 
 describe('admin system settings: profile and limits', () => {
   it('saves the profile after a confirmation, and shows a server message on its field', async () => {
-    const page = await open({ 'PUT /admin/settings/profile': invalid({ 'formProfile.email': ['That email is already used.'] }) }, 'profile');
+    const page = await open({ 'PUT /admin/settings/profile': invalid({ email: ['That email is already used.'] }) }, 'profile');
 
     await typeInto(byLabel(section(page, 'Profile'), /^Email/), 'new@example.test');
     const ask = await save(page, 'Profile');
     await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
 
     await waitFor(() => page.api.last('PUT /admin/settings/profile'));
-    expect(page.api.last('PUT /admin/settings/profile')?.data).toEqual({ formProfile: { email: 'new@example.test', phone: '+96170111222' } });
+    expect(page.api.last('PUT /admin/settings/profile')?.data).toEqual({ email: 'new@example.test', phone: '+96170111222' });
     await waitFor(() => hasText(page.root, 'That email is already used.'));
   });
 
@@ -182,7 +182,7 @@ describe('admin system settings: profile and limits', () => {
     await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
 
     await waitFor(() => page.api.last('PUT /admin/settings/activation-limits'));
-    expect(page.api.last('PUT /admin/settings/activation-limits')?.data).toEqual({ formActivationLimits: { activation_sends_per_therapist_per_hour: 10, activation_sends_per_patient_per_15min: 3 } });
+    expect(page.api.last('PUT /admin/settings/activation-limits')?.data).toEqual({ activation_sends_per_therapist_per_hour: 10, activation_sends_per_patient_per_15min: 3 });
   });
 });
 
@@ -199,7 +199,7 @@ describe('admin system settings: password and backup', () => {
 
     await press(byRole(ask, 'button', 'Confirm change'));
     await waitFor(() => page.api.last('PUT /admin/settings/password'));
-    expect(page.api.last('PUT /admin/settings/password')?.data).toEqual({ formPassword: { password: 'new-secret-1', confirm_password: 'new-secret-1' } });
+    expect(page.api.last('PUT /admin/settings/password')?.data).toEqual({ password: 'new-secret-1', confirm_password: 'new-secret-1' });
     await waitFor(() => passwordBoxes(passwordSection(page))[0].value === '', 'the fields to clear');
   });
 

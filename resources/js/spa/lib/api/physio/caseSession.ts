@@ -12,7 +12,7 @@ import { savedTemplateMessage, submitTemplate, clearCaseSessions, rememberSessio
  * The session panel of the physio case page (PhysioCaseSessionController, PhysioAssignedTemplateController;
  * resources in app/Http/Resources/Physio/Cases). A session is cached once loaded (by case ordinal, see cases.ts), so
  * reopening it costs no request; a write here refetches that session and the case detail, nothing else.
- * Request field names are the 422 keys (`sessionEdit_*`, `exerciseForm_*`, `paymentForm.*`, `answers.field_{id}`).
+ * Request field names are the 422 keys (the field name, or `answers.field_{id}` for template answers).
  * A write on a closed case fails on `case`.
  */
 
@@ -76,14 +76,14 @@ export type AssignedTemplateDetail = {
 
 /** The edit session modal. */
 export type SessionEditFields = {
-  sessionEdit_date: string;
-  sessionEdit_duration: string;
-  sessionEdit_progression: string;
-  sessionEdit_pain_before: number | null;
-  sessionEdit_pain_after: number | null;
-  sessionEdit_notes: string;
-  sessionEdit_feedback: string;
-  sessionEdit_treatment: string;
+  date: string;
+  duration: string;
+  progression: string;
+  pain_before: number | null;
+  pain_after: number | null;
+  notes: string;
+  feedback: string;
+  treatment: string;
 };
 
 /** The dose of one logged exercise, as typed. */
@@ -133,15 +133,15 @@ const numberOrNull = (value: string): number | null => (value.trim() === '' ? nu
 
 function doseBody(dose: ExerciseDoseFields) {
   return {
-    exerciseForm_sets: numberOrNull(dose.sets),
-    exerciseForm_reps: numberOrNull(dose.reps),
-    exerciseForm_weight: numberOrNull(dose.weight),
-    exerciseForm_duration_seconds: numberOrNull(dose.duration_seconds),
-    exerciseForm_times_per_day: numberOrNull(dose.times_per_day),
-    exerciseForm_days_per_week: numberOrNull(dose.days_per_week),
-    exerciseForm_side: blankToNull(dose.side),
-    exerciseForm_equipment: blankToNull(dose.equipment),
-    exerciseForm_notes: blankToNull(dose.notes),
+    sets: numberOrNull(dose.sets),
+    reps: numberOrNull(dose.reps),
+    weight: numberOrNull(dose.weight),
+    duration_seconds: numberOrNull(dose.duration_seconds),
+    times_per_day: numberOrNull(dose.times_per_day),
+    days_per_week: numberOrNull(dose.days_per_week),
+    side: blankToNull(dose.side),
+    equipment: blankToNull(dose.equipment),
+    notes: blankToNull(dose.notes),
   };
 }
 
@@ -229,10 +229,10 @@ export function useUpdateSession(patientId: string, caseId: string, sessionId: s
       const cached = queryClient.getQueryData<SessionPanelData>(sessionCacheKey(queryClient, patientId, caseId, sessionId));
       const saved = (await api.put<Updated>(sessionUrl(patientId, caseId, sessionId), {
         ...fields,
-        sessionEdit_duration: numberOrNull(fields.sessionEdit_duration),
-        sessionEdit_progression: blankToNull(fields.sessionEdit_progression),
+        duration: numberOrNull(fields.duration),
+        progression: blankToNull(fields.progression),
       })).data;
-      if (cached?.date === fields.sessionEdit_date) {
+      if (cached?.date === fields.date) {
         refreshAfterSave(queryClient, patientId, caseId, sessionId, true);
       } else {
         // A new date renumbers the case's sessions: nothing cached under an ordinal can be trusted.
@@ -280,7 +280,7 @@ export function useSaveTreatment(patientId: string, caseId: string, sessionId: s
     patientId,
     caseId,
     sessionId,
-    async (sessionTreatmentDraft: string) => (await api.put<Updated>(`${sessionUrl(patientId, caseId, sessionId)}/treatment`, { sessionTreatmentDraft })).data,
+    async (treatment: string) => (await api.put<Updated>(`${sessionUrl(patientId, caseId, sessionId)}/treatment`, { treatment })).data,
     { success: t('physio.case_session_panel.treatment_saved'), failure: saveFailed(), form: true },
   );
 }
@@ -292,21 +292,21 @@ export function useSaveNotes(patientId: string, caseId: string, sessionId: strin
     sessionId,
     async ({ notes, feedback }: { notes: string; feedback: string }) =>
       (await api.put<Updated>(`${sessionUrl(patientId, caseId, sessionId)}/notes`, {
-        sessionNotesDraft: notes,
-        sessionFeedbackDraft: feedback,
+        notes: notes,
+        feedback: feedback,
       })).data,
     { success: t('physio.case_session_panel.notes_saved'), failure: saveFailed(), form: true },
   );
 }
 
-/** 422 keys are `paymentForm.amount` and `paymentForm.transactionDate`. */
+/** 422 keys are `amount` and `transaction_date`. */
 export function useRecordPayment(patientId: string, caseId: string, sessionId: string) {
   return useSessionSave(
     patientId,
     caseId,
     sessionId,
     async ({ amount, transactionDate }: { amount: string; transactionDate: string }) =>
-      (await api.post<{ data: { recorded: true } }>(`${sessionUrl(patientId, caseId, sessionId)}/payment`, { paymentForm: { amount, transactionDate } })).data,
+      (await api.post<{ data: { recorded: true } }>(`${sessionUrl(patientId, caseId, sessionId)}/payment`, { amount, transaction_date: transactionDate })).data,
     { success: t('physio.case_session_panel.payment_recorded'), failure: saveFailed(), form: true },
   );
 }
@@ -337,7 +337,7 @@ export function useAddSessionExercise(patientId: string, caseId: string, session
     caseId,
     sessionId,
     async ({ exerciseId, dose }: { exerciseId: string; dose: ExerciseDoseFields }) =>
-      (await api.post<Created>(`${sessionUrl(patientId, caseId, sessionId)}/exercises`, { exerciseForm_exercise_id: exerciseId, ...doseBody(dose) })).data,
+      (await api.post<Created>(`${sessionUrl(patientId, caseId, sessionId)}/exercises`, { exercise_id: exerciseId, ...doseBody(dose) })).data,
     { success: t('physio.case_session_panel.exercise_added'), failure: saveFailed(), form: true },
   );
 }
@@ -350,7 +350,7 @@ export function useUpdateSessionExercise(patientId: string, caseId: string, sess
     sessionId,
     async ({ rowId, exerciseId, dose }: { rowId: string; exerciseId?: string; dose: ExerciseDoseFields }) =>
       (await api.put<Updated>(apiUrl(sessionUrl(patientId, caseId, sessionId), 'exercises', rowId), {
-        ...(exerciseId === undefined || exerciseId === '' ? {} : { exerciseForm_exercise_id: exerciseId }),
+        ...(exerciseId === undefined || exerciseId === '' ? {} : { exercise_id: exerciseId }),
         ...doseBody(dose),
       })).data,
     { success: t('physio.case_session_panel.exercise_updated'), failure: saveFailed(), form: true },

@@ -76,7 +76,6 @@ final class AdminPatientRules
                 withPracticeFlags: true,
                 guardianRequired: false,
                 passwordConfirmed: false,
-                fields: StorePhysioPatientRules::ADMIN_FIELDS,
             ),
             'therapist_id' => ['required', 'string'],
             'direct_create' => ['sometimes', 'boolean'],
@@ -88,7 +87,7 @@ final class AdminPatientRules
      */
     public static function storeMessages(): array
     {
-        return StorePhysioPatientRules::messages(StorePhysioPatientRules::ADMIN_FIELDS);
+        return StorePhysioPatientRules::messages();
     }
 
     /**

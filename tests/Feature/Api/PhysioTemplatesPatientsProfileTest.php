@@ -130,10 +130,10 @@ it('pins a patient and rejects a one-field patient search', function (): void {
     $this->actingAs($owner);
 
     $this->postJson('/api/physio/patients/search', [
-        'addForm_firstName' => 'Nora',
-        'addForm_isClinicPatient' => true,
+        'first_name' => 'Nora',
+        'is_clinic_patient' => true,
     ])->assertUnprocessable()
-        ->assertJsonValidationErrors(['addForm_phone']);
+        ->assertJsonValidationErrors(['phone']);
 });
 
 it('shows the profile to the owner and saves a case', function (): void {
@@ -149,17 +149,15 @@ it('shows the profile to the owner and saves a case', function (): void {
     expect(EncryptedId::decode((string) $profile->json('data.patient_id')))->toBe((int) $patient->id);
 
     $this->postJson('/api/physio/patients/'.$encoded.'/cases', [
-        'caseForm' => ['title' => '', 'body_area' => 'Not a joint', 'injury_date' => now()->addDay()->toDateString()],
+        'title' => '', 'body_area' => 'Not a joint', 'injury_date' => now()->addDay()->toDateString(),
     ])->assertUnprocessable()
-        ->assertJsonValidationErrors(['caseForm.title', 'caseForm.body_area', 'caseForm.injury_date']);
+        ->assertJsonValidationErrors(['title', 'body_area', 'injury_date']);
 
     $this->postJson('/api/physio/patients/'.$encoded.'/cases', [
-        'caseForm' => [
-            'title' => 'Left knee',
-            'body_area' => 'Knee',
-            'injury_date' => now()->toDateString(),
-            'severity' => 'mild',
-        ],
+        'title' => 'Left knee',
+        'body_area' => 'Knee',
+        'injury_date' => now()->toDateString(),
+        'severity' => 'mild',
     ])->assertCreated()
         ->assertJsonStructure(['data' => ['id']]);
 
@@ -176,19 +174,19 @@ it('creates a patient for the acting therapist and rejects an incomplete payload
 
     $this->actingAs($owner)
         ->postJson('/api/physio/patients', [
-            'addForm_firstName' => 'Maya',
-            'addForm_isClinicPatient' => true,
+            'first_name' => 'Maya',
+            'is_clinic_patient' => true,
         ])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['addForm_lastName', 'addForm_phone']);
+        ->assertJsonValidationErrors(['last_name', 'phone']);
 
     $created = $this->actingAs($owner)
         ->postJson('/api/physio/patients', [
-            'addForm_firstName' => 'Maya',
-            'addForm_lastName' => 'Haddad',
-            'addForm_phone' => $phone,
-            'addForm_isClinicPatient' => true,
-            'addForm_isPrivatePatient' => false,
+            'first_name' => 'Maya',
+            'last_name' => 'Haddad',
+            'phone' => $phone,
+            'is_clinic_patient' => true,
+            'is_private_patient' => false,
         ])
         ->assertCreated()
         ->assertJsonStructure(['data' => ['id']]);
@@ -214,8 +212,8 @@ it('searches patients and links an existing user onto the caseload', function ()
 
     $this->actingAs($owner)
         ->postJson('/api/physio/patients/search', [
-            'addForm_phone' => $phone,
-            'addForm_isClinicPatient' => true,
+            'phone' => $phone,
+            'is_clinic_patient' => true,
         ])
         ->assertOk()
         ->assertJsonStructure(['data' => ['state', 'results']])
@@ -224,29 +222,29 @@ it('searches patients and links an existing user onto the caseload', function ()
 
     $this->actingAs($owner)
         ->postJson('/api/physio/patients/search', [
-            'addForm_phone' => '+96171'.fake()->unique()->numerify('######'),
-            'addForm_firstName' => 'Nobody',
-            'addForm_lastName' => 'Here',
-            'addForm_isClinicPatient' => true,
+            'phone' => '+96171'.fake()->unique()->numerify('######'),
+            'first_name' => 'Nobody',
+            'last_name' => 'Here',
+            'is_clinic_patient' => true,
         ])
         ->assertOk()
         ->assertJsonPath('data.state', 'notfound');
 
     $this->actingAs($owner)
         ->postJson('/api/physio/patients/search', [
-            'addForm_phone' => $phone,
-            'addForm_isClinicPatient' => false,
-            'addForm_isPrivatePatient' => false,
+            'phone' => $phone,
+            'is_clinic_patient' => false,
+            'is_private_patient' => false,
         ])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['addForm_isClinicPatient']);
+        ->assertJsonValidationErrors(['is_clinic_patient']);
 
     $linked = $this->actingAs($owner)
         ->postJson('/api/physio/patients/link', [
             'encrypted_user_id' => EncryptedId::encode((int) $user->id),
-            'addForm_phone' => $phone,
-            'addForm_isClinicPatient' => true,
-            'addForm_isPrivatePatient' => false,
+            'phone' => $phone,
+            'is_clinic_patient' => true,
+            'is_private_patient' => false,
         ])
         ->assertCreated()
         ->assertJsonStructure(['data' => ['id']]);
@@ -264,11 +262,11 @@ it('keeps the sequential file number when a therapist creates a patient, and giv
     $owner = physioTherapist();
     $before = makePatient((int) $owner->id);
     $add = fn (string $first) => $this->actingAs($owner)->postJson('/api/physio/patients', [
-        'addForm_firstName' => $first,
-        'addForm_lastName' => 'Haddad',
-        'addForm_phone' => '+96170'.fake()->unique()->numerify('######'),
-        'addForm_isClinicPatient' => true,
-        'addForm_isPrivatePatient' => false,
+        'first_name' => $first,
+        'last_name' => 'Haddad',
+        'phone' => '+96170'.fake()->unique()->numerify('######'),
+        'is_clinic_patient' => true,
+        'is_private_patient' => false,
     ])->assertCreated();
 
     $created = Patient::query()->findOrFail(EncryptedId::decode((string) $add('Maya')->json('data.id')));

@@ -38,7 +38,7 @@ describe('RemindersForm', () => {
     await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog')), 'button', 'Confirm save'));
 
     await waitFor(() => page.api.calls('PUT /physio/settings/reminders').length === 1);
-    expect(bodyOf(page.api.last('PUT /physio/settings/reminders'))).toEqual({ formReminderMode: 'relative', formReminderTime: null, formReminderDisplayName: 'Dr. Maya' });
+    expect(bodyOf(page.api.last('PUT /physio/settings/reminders'))).toEqual({ reminder_mode: 'relative', reminder_time: null, reminder_display_name: 'Dr. Maya' });
     await waitForGone(() => byRole(page.root, 'alertdialog'), 'the confirm to close');
   });
 
@@ -89,12 +89,12 @@ describe('RemindersForm', () => {
     await confirmSave(page.root);
 
     await waitFor(() => page.api.calls('PUT /physio/settings/reminders').length === 1);
-    expect(bodyOf(page.api.last('PUT /physio/settings/reminders'))).toEqual({ formReminderMode: 'fixed_time', formReminderTime: '08:30', formReminderDisplayName: 'Maya Physio' });
+    expect(bodyOf(page.api.last('PUT /physio/settings/reminders'))).toEqual({ reminder_mode: 'fixed_time', reminder_time: '08:30', reminder_display_name: 'Maya Physio' });
   });
 
   it('shows a 422 under the time', async () => {
     const page = await renderPage(<RemindersForm reminders={{ ...reminders, mode: 'fixed_time' }} therapistName="Rana Haddad" />, {
-      routes: { 'PUT /physio/settings/reminders': invalid({ formReminderTime: ['Pick a time between 07:00 and 21:00.'] }) },
+      routes: { 'PUT /physio/settings/reminders': invalid({ reminder_time: ['Pick a time between 07:00 and 21:00.'] }) },
     });
 
     await confirmSave(page.root);

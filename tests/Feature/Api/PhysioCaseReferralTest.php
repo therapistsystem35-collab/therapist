@@ -25,14 +25,14 @@ function referralCaseUrl(int $patientId, int $caseId): string
 function referralPayload(array $overrides = []): array
 {
     return array_merge([
-        'caseReferralEdit_reffered_by' => 'dr. case referrer',
-        'caseReferralEdit_referred_date' => now()->subDays(3)->toDateString(),
-        'caseReferralEdit_note' => 'Case chief complaint',
-        'caseReferralEdit_pmh' => 'Case PMH',
-        'caseReferralEdit_family_history' => 'Case family history',
-        'caseReferralEdit_general_health_status' => 'Case GHS',
-        'caseReferralEdit_referral_medication' => 'Case medication',
-        'caseReferralEdit_diagnosis' => 'Case referral diagnosis',
+        'reffered_by' => 'dr. case referrer',
+        'referred_date' => now()->subDays(3)->toDateString(),
+        'note' => 'Case chief complaint',
+        'pmh' => 'Case PMH',
+        'family_history' => 'Case family history',
+        'general_health_status' => 'Case GHS',
+        'referral_medication' => 'Case medication',
+        'diagnosis' => 'Case referral diagnosis',
     ], $overrides);
 }
 
@@ -105,7 +105,7 @@ it('keeps the activities when saving the referral and the referral when saving a
     $this->putJson($url.'/referral', referralPayload())->assertOk();
     expect($case->fresh()->activities_personal)->toBe('Walks daily');
 
-    $this->putJson($url.'/activities', ['caseActivitiesEdit_activities_work' => 'Desk job'])->assertOk();
+    $this->putJson($url.'/activities', ['activities_work' => 'Desk job'])->assertOk();
     $fresh = $case->fresh();
     expect($fresh->referral_diagnosis)->toBe('Case referral diagnosis')
         ->and($fresh->family_history)->toBe('Case family history')
@@ -121,18 +121,18 @@ it('validates the referral like Filament', function (): void {
     $this->actingAs($owner);
 
     $this->putJson($url.'/referral', [
-        'caseReferralEdit_reffered_by' => str_repeat('a', 256),
-        'caseReferralEdit_referred_date' => now()->addDay()->toDateString(),
-        'caseReferralEdit_note' => str_repeat('a', 5001),
-        'caseReferralEdit_pmh' => str_repeat('a', 5001),
-        'caseReferralEdit_family_history' => str_repeat('a', 5001),
-        'caseReferralEdit_general_health_status' => str_repeat('a', 5001),
-        'caseReferralEdit_referral_medication' => str_repeat('a', 5001),
-        'caseReferralEdit_diagnosis' => str_repeat('a', 5001),
+        'reffered_by' => str_repeat('a', 256),
+        'referred_date' => now()->addDay()->toDateString(),
+        'note' => str_repeat('a', 5001),
+        'pmh' => str_repeat('a', 5001),
+        'family_history' => str_repeat('a', 5001),
+        'general_health_status' => str_repeat('a', 5001),
+        'referral_medication' => str_repeat('a', 5001),
+        'diagnosis' => str_repeat('a', 5001),
     ])->assertUnprocessable()->assertJsonValidationErrors([
-        'caseReferralEdit_reffered_by', 'caseReferralEdit_referred_date', 'caseReferralEdit_note',
-        'caseReferralEdit_pmh', 'caseReferralEdit_family_history', 'caseReferralEdit_general_health_status',
-        'caseReferralEdit_referral_medication', 'caseReferralEdit_diagnosis',
+        'reffered_by', 'referred_date', 'note',
+        'pmh', 'family_history', 'general_health_status',
+        'referral_medication', 'diagnosis',
     ]);
 
     $this->putJson($url.'/referral', [])->assertOk();
@@ -148,7 +148,7 @@ it('refuses the referral write on a closed case and to another therapist', funct
     $this->actingAs(referralTherapist())->putJson($url.'/referral', referralPayload())->assertForbidden();
     expect($case->fresh()->referral_diagnosis)->toBeNull();
 
-    $this->actingAs($owner)->postJson($url.'/close', ['closeCaseForm_end_date' => now()->toDateString()])->assertOk();
+    $this->actingAs($owner)->postJson($url.'/close', ['end_date' => now()->toDateString()])->assertOk();
     $this->putJson($url.'/referral', referralPayload())
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['case']);

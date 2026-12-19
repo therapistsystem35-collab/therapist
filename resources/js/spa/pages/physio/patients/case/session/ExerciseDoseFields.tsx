@@ -11,7 +11,7 @@ import { panelText, SIDE_KEYS } from './sessionFormat';
 export function ExerciseDoseFields({ idPrefix, dose, errors, onChange }: { idPrefix: string; dose: Dose; errors: FieldErrors; onChange: (patch: Partial<Dose>) => void }) {
   const number = (key: 'sets' | 'reps' | 'duration_seconds' | 'weight' | 'times_per_day' | 'days_per_week', label: string, placeholder: string, min: number, max: number, step?: string) => (
     <ModalFieldCell>
-      <Field id={`${idPrefix}-${key}`} label={label} error={errors[`exerciseForm_${key}`]}>
+      <Field id={`${idPrefix}-${key}`} label={label} error={errors[key]}>
         <Input type="number" min={min} max={max} step={step} placeholder={placeholder} value={dose[key]} onChange={(event) => onChange({ [key]: event.target.value })} />
       </Field>
     </ModalFieldCell>
@@ -26,7 +26,7 @@ export function ExerciseDoseFields({ idPrefix, dose, errors, onChange }: { idPre
       {number('times_per_day', panelText('field_times_per_day'), panelText('ph_times'), 1, 10)}
       {number('days_per_week', panelText('field_days_per_week'), panelText('ph_days'), 1, 7)}
       <ModalFieldCell>
-        <Field id={`${idPrefix}-side`} label={panelText('field_side')} error={errors.exerciseForm_side}>
+        <Field id={`${idPrefix}-side`} label={panelText('field_side')} error={errors.side}>
           <Select value={dose.side} onChange={(event) => onChange({ side: event.target.value })}>
             <option value="">{panelText('side_not_set')}</option>
             {EXERCISE_SIDES.map((side) => <option key={side} value={side}>{panelText(SIDE_KEYS[side])}</option>)}
@@ -34,12 +34,12 @@ export function ExerciseDoseFields({ idPrefix, dose, errors, onChange }: { idPre
         </Field>
       </ModalFieldCell>
       <ModalFieldCell>
-        <Field id={`${idPrefix}-equipment`} label={panelText('field_equipment')} error={errors.exerciseForm_equipment}>
+        <Field id={`${idPrefix}-equipment`} label={panelText('field_equipment')} error={errors.equipment}>
           <Input maxLength={255} placeholder={panelText('ph_equipment')} value={dose.equipment} onChange={(event) => onChange({ equipment: event.target.value })} />
         </Field>
       </ModalFieldCell>
       <ModalFieldCell wide>
-        <Field id={`${idPrefix}-notes`} label={panelText('field_notes')} error={errors.exerciseForm_notes}>
+        <Field id={`${idPrefix}-notes`} label={panelText('field_notes')} error={errors.notes}>
           <Textarea rows={2} maxLength={1000} placeholder={panelText('ph_exercise_notes')} value={dose.notes} onChange={(event) => onChange({ notes: event.target.value })} />
         </Field>
       </ModalFieldCell>

@@ -124,7 +124,7 @@ final class AdminTherapistController
             $payload['custom_discount_percent'] = null;
         }
 
-        $data = $locator->validatePrefixed('createData', $payload, TherapistValidationRules::createRules(), TherapistValidationRules::createMessages());
+        $data = validator($payload, TherapistValidationRules::createRules(), TherapistValidationRules::messages())->validate();
         $plan = $plans->find((int) $data['plan_id']);
 
         if ($plan === null || ! $plan->is_active) {
@@ -179,12 +179,7 @@ final class AdminTherapistController
 
         $payload = $request->all();
         $payload['phone'] = app(PhoneE164Normalizer::class)->format((string) ($payload['phone'] ?? '')) ?? '';
-        $data = $locator->validatePrefixed(
-            'editData',
-            $payload,
-            TherapistValidationRules::editRules((int) $profile->user_id),
-            TherapistValidationRules::editMessages(),
-        );
+        $data = validator($payload, TherapistValidationRules::editRules((int) $profile->user_id), TherapistValidationRules::messages())->validate();
 
         try {
             $action->execute((int) $profile->id, UpdateTherapistDTO::fromArray($data));

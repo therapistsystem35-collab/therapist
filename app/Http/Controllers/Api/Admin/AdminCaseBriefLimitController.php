@@ -103,7 +103,7 @@ final class AdminCaseBriefLimitController
         Gate::authorize('update', $model);
 
         $used = $this->usage->usedCount((int) $model->therapist_id);
-        $validated = $request->validate(UpdateCaseAgentBriefLimitRules::api($used), UpdateCaseAgentBriefLimitRules::apiMessages($used));
+        $validated = $request->validate(UpdateCaseAgentBriefLimitRules::rules($used), UpdateCaseAgentBriefLimitRules::messages($used));
 
         try {
             $this->updateLimit->execute(new UpdateCaseAgentBriefLimitData(

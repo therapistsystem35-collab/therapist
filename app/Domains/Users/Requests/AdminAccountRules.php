@@ -8,7 +8,7 @@ use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * The signed-in admin's own account on the system settings page (`formProfile.*`, `formPassword.*`).
+ * The signed-in admin's own account on the system settings page.
  */
 final class AdminAccountRules
 {
@@ -18,8 +18,8 @@ final class AdminAccountRules
     public static function profile(int $userId): array
     {
         return [
-            'formProfile.email' => ['required', 'email', 'max:255', UserCredentialGuard::uniqueEmailRule($userId)],
-            'formProfile.phone' => ['required', 'string', 'max:20', UserCredentialGuard::uniquePhoneRule($userId)],
+            'email' => ['required', 'email', 'max:255', UserCredentialGuard::uniqueEmailRule($userId)],
+            'phone' => ['required', 'string', 'max:20', UserCredentialGuard::uniquePhoneRule($userId)],
         ];
     }
 
@@ -29,8 +29,8 @@ final class AdminAccountRules
     public static function profileAttributes(): array
     {
         return [
-            'formProfile.email' => 'email',
-            'formProfile.phone' => 'phone number',
+            'email' => 'email',
+            'phone' => 'phone number',
         ];
     }
 
@@ -40,8 +40,8 @@ final class AdminAccountRules
     public static function password(): array
     {
         return [
-            'formPassword.password' => ['required', 'string', Password::default()],
-            'formPassword.confirm_password' => ['required', 'string', 'same:formPassword.password'],
+            'password' => ['required', 'string', Password::default()],
+            'confirm_password' => ['required', 'string', 'same:password'],
         ];
     }
 
@@ -51,8 +51,8 @@ final class AdminAccountRules
     public static function passwordAttributes(): array
     {
         return [
-            'formPassword.password' => 'password',
-            'formPassword.confirm_password' => 'password confirmation',
+            'password' => 'password',
+            'confirm_password' => 'password confirmation',
         ];
     }
 }

@@ -117,14 +117,14 @@ describe('Session exercises', () => {
 
     await waitFor(() => page.api.last(`PUT ${BASE}/exercises/x1`), 'the save');
     const body = bodyOf<Record<string, unknown>>(page.api.last(`PUT ${BASE}/exercises/x1`));
-    expect(body).toMatchObject({ exerciseForm_sets: 4, exerciseForm_reps: 12, exerciseForm_weight: 5, exerciseForm_duration_seconds: 60, exerciseForm_times_per_day: 3, exerciseForm_days_per_week: 5, exerciseForm_side: 'both', exerciseForm_equipment: 'Band', exerciseForm_notes: 'Slow tempo' });
-    expect(body).not.toHaveProperty('exerciseForm_exercise_id');
+    expect(body).toMatchObject({ sets: 4, reps: 12, weight: 5, duration_seconds: 60, times_per_day: 3, days_per_week: 5, side: 'both', equipment: 'Band', notes: 'Slow tempo' });
+    expect(body).not.toHaveProperty('exercise_id');
     await waitForGone(() => byRole(page.root, 'button', 'Save'));
     expect(dirty(page.root)).toBe('clean');
   });
 
   it('shows a row error and cancels an edit', async () => {
-    const { page } = await open({ [`PUT ${BASE}/exercises/x1`]: invalid({ exerciseForm_sets: ['The sets must not be greater than 20.'] }) });
+    const { page } = await open({ [`PUT ${BASE}/exercises/x1`]: invalid({ sets: ['The sets must not be greater than 20.'] }) });
 
     await press(byRole(page.root, 'button', 'Edit Squat'));
     await typeInto(await waitFor(() => byLabel(page.root, 'Sets')), '99');
@@ -258,7 +258,7 @@ describe('Session exercises', () => {
     await press(byRole(dialog, 'button', 'Add exercise'));
 
     await waitFor(() => page.api.last(`POST ${BASE}/exercises`), 'the save');
-    expect(bodyOf(page.api.last(`POST ${BASE}/exercises`))).toMatchObject({ exerciseForm_exercise_id: 'lib2', exerciseForm_sets: 3, exerciseForm_weight: 7.5, exerciseForm_side: 'right', exerciseForm_reps: 10 });
+    expect(bodyOf(page.api.last(`POST ${BASE}/exercises`))).toMatchObject({ exercise_id: 'lib2', sets: 3, weight: 7.5, side: 'right', reps: 10 });
   });
 
   it('opens the exercise library form from "Create exercise" in the add picker, closing the picker', async () => {

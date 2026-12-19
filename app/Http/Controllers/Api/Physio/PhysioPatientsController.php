@@ -50,7 +50,7 @@ use Throwable;
 
 /**
  * Physio patients list and the add-patient modal (F7).
- * Filter names stay q / case / account / practice. Form fields stay addForm_*.
+ * Filter names stay q / case / account / practice. Form fields are sent flat.
  * Create and link answer `{data: {id, message}}` (201); a full caseload is a 422 on `patient`,
  * the pin limit a 422 on `pin`, a refused pin order a 422 on `ids`.
  */
@@ -95,11 +95,11 @@ final class PhysioPatientsController
         SearchPhysioPatientsRules::assertSearchable($validated);
 
         return (new PatientSearchResultResource($this->search->search([
-            'phone' => (string) ($validated['addForm_phone'] ?? ''),
-            'firstName' => (string) ($validated['addForm_firstName'] ?? ''),
-            'lastName' => (string) ($validated['addForm_lastName'] ?? ''),
-            'dob' => (string) ($validated['addForm_dob'] ?? ''),
-            'email' => (string) ($validated['addForm_email'] ?? ''),
+            'phone' => (string) ($validated['phone'] ?? ''),
+            'first_name' => (string) ($validated['first_name'] ?? ''),
+            'last_name' => (string) ($validated['last_name'] ?? ''),
+            'date_of_birth' => (string) ($validated['date_of_birth'] ?? ''),
+            'email' => (string) ($validated['email'] ?? ''),
         ], (int) $user->id)))->response();
     }
 
@@ -122,10 +122,10 @@ final class PhysioPatientsController
             throw (new ModelNotFoundException)->setModel(User::class);
         }
 
-        $clinic = $request->boolean('addForm_isClinicPatient');
-        $private = $request->boolean('addForm_isPrivatePatient');
+        $clinic = $request->boolean('is_clinic_patient');
+        $private = $request->boolean('is_private_patient');
         if (! PatientPracticeSettingGuard::hasAny($clinic, $private)) {
-            throw ValidationException::withMessages(['addForm_isClinicPatient' => PatientPracticeSettingGuard::requiredMessage()]);
+            throw ValidationException::withMessages(['is_clinic_patient' => PatientPracticeSettingGuard::requiredMessage()]);
         }
 
         try {
@@ -136,13 +136,13 @@ final class PhysioPatientsController
                 lastName: (string) ($existing->last_name ?? 'User'),
                 dateOfBirth: $existing->date_of_birth?->format('Y-m-d') ?? '1990-01-01',
                 gender: (string) ($existing->gender ?? 'male'),
-                phone: (string) ($existing->phone ?? $request->input('addForm_phone', '')),
+                phone: (string) ($existing->phone ?? $request->input('phone', '')),
                 email: $existing->email !== null ? (string) $existing->email : null,
                 isClinicPatient: $clinic,
                 isPrivatePatient: $private,
             ), (int) $user->id, (int) $existing->id);
         } catch (PatientPracticeSettingRequiredException $exception) {
-            throw ValidationException::withMessages(['addForm_isClinicPatient' => $exception->getMessage()]);
+            throw ValidationException::withMessages(['is_clinic_patient' => $exception->getMessage()]);
         } catch (PatientLimitExceededException $exception) {
             throw ValidationException::withMessages(['patient' => $exception->getMessage()]);
         }
@@ -202,7 +202,7 @@ final class PhysioPatientsController
 
     private function created(Request $request, User $user, ?int $linkingUserId, bool $direct): JsonResponse
     {
-        $hasGuardian = $request->boolean('addForm_hasGuardian');
+        $hasGuardian = $request->boolean('has_guardian');
         $validated = $request->validate(
             StorePhysioPatientRules::rules(
                 linkingExistingUser: false,
@@ -215,7 +215,7 @@ final class PhysioPatientsController
             StorePhysioPatientRules::messages(),
         );
 
-        $phone = trim((string) ($validated['addForm_phone'] ?? ''));
+        $phone = trim((string) ($validated['phone'] ?? ''));
         if ($phone !== '') {
             $duplicate = $this->phoneDuplicates->execute(new CheckPatientPhoneDuplicateData(
                 phone: $phone,
@@ -228,8 +228,8 @@ final class PhysioPatientsController
             }
         }
 
-        $clinic = (bool) ($validated['addForm_isClinicPatient'] ?? false);
-        $private = (bool) ($validated['addForm_isPrivatePatient'] ?? false);
+        $clinic = (bool) ($validated['is_clinic_patient'] ?? false);
+        $private = (bool) ($validated['is_private_patient'] ?? false);
         if (! $clinic && ! $private) {
             $clinic = true;
         }
@@ -237,37 +237,37 @@ final class PhysioPatientsController
         try {
             $patient = $this->createPatient->execute(new CreatePatientData(
                 therapistUserId: (int) $user->id,
-                firstName: trim((string) $validated['addForm_firstName']),
-                middleName: BlankToNull::string($validated['addForm_middleName'] ?? null),
-                lastName: trim((string) $validated['addForm_lastName']),
-                dateOfBirth: trim((string) ($validated['addForm_dob'] ?? '')),
-                gender: trim((string) ($validated['addForm_gender'] ?? '')),
+                firstName: trim((string) $validated['first_name']),
+                middleName: BlankToNull::string($validated['middle_name'] ?? null),
+                lastName: trim((string) $validated['last_name']),
+                dateOfBirth: trim((string) ($validated['date_of_birth'] ?? '')),
+                gender: trim((string) ($validated['gender'] ?? '')),
                 phone: $phone !== '' ? $phone : null,
-                email: BlankToNull::string($validated['addForm_email'] ?? null),
-                guardianFirstName: $hasGuardian ? BlankToNull::string($validated['addForm_guardianFirstName'] ?? null) : null,
-                guardianLastName: $hasGuardian ? BlankToNull::string($validated['addForm_guardianLastName'] ?? null) : null,
-                guardianPhone: $hasGuardian ? BlankToNull::string($validated['addForm_guardianPhone'] ?? null) : null,
-                guardianRelationship: $hasGuardian ? BlankToNull::string($validated['addForm_guardianRelationship'] ?? null) : null,
+                email: BlankToNull::string($validated['email'] ?? null),
+                guardianFirstName: $hasGuardian ? BlankToNull::string($validated['guardian_first_name'] ?? null) : null,
+                guardianLastName: $hasGuardian ? BlankToNull::string($validated['guardian_last_name'] ?? null) : null,
+                guardianPhone: $hasGuardian ? BlankToNull::string($validated['guardian_phone'] ?? null) : null,
+                guardianRelationship: $hasGuardian ? BlankToNull::string($validated['guardian_relationship'] ?? null) : null,
                 isClinicPatient: $clinic,
                 isPrivatePatient: $private,
-                guardianConfirmed: $request->boolean('addForm_guardianConfirmed'),
+                guardianConfirmed: $request->boolean('guardian_confirmed'),
             ), (int) $user->id, $linkingUserId);
         } catch (PatientPracticeSettingRequiredException $exception) {
-            throw ValidationException::withMessages(['addForm_isClinicPatient' => $exception->getMessage()]);
+            throw ValidationException::withMessages(['is_clinic_patient' => $exception->getMessage()]);
         } catch (GuardianPhoneRefusedException $exception) {
             throw ValidationException::withMessages([
-                $exception->confirmable ? 'addForm_guardianConfirmed' : 'addForm_guardianPhone' => $exception->getMessage(),
+                $exception->confirmable ? 'guardian_confirmed' : 'guardian_phone' => $exception->getMessage(),
             ]);
         } catch (PatientContactRequiredException) {
             throw ValidationException::withMessages([
-                'addForm_phone' => 'Add the patient\'s phone number, or check Guardian and fill in their contact details.',
+                'phone' => 'Add the patient\'s phone number, or check Guardian and fill in their contact details.',
             ]);
         } catch (PatientLimitExceededException $exception) {
             throw ValidationException::withMessages(['patient' => $exception->getMessage()]);
         } catch (RuntimeException $exception) {
             throw match ($exception->getMessage()) {
-                'This email address is already registered.' => ValidationException::withMessages(['addForm_email' => $exception->getMessage()]),
-                'This phone number is already registered.' => ValidationException::withMessages(['addForm_phone' => $exception->getMessage()]),
+                'This email address is already registered.' => ValidationException::withMessages(['email' => $exception->getMessage()]),
+                'This phone number is already registered.' => ValidationException::withMessages(['phone' => $exception->getMessage()]),
                 default => $exception,
             };
         }

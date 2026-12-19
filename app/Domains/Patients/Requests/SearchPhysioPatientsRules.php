@@ -21,13 +21,13 @@ final class SearchPhysioPatientsRules
     public static function rules(): array
     {
         return [
-            'addForm_phone' => ['nullable', 'string', 'min:4'],
-            'addForm_firstName' => ['nullable', 'string', 'max:100'],
-            'addForm_lastName' => ['nullable', 'string', 'max:100'],
-            'addForm_dob' => ['nullable', 'string'],
-            'addForm_email' => ['nullable', 'string'],
-            'addForm_isClinicPatient' => ['boolean'],
-            'addForm_isPrivatePatient' => ['boolean'],
+            'phone' => ['nullable', 'string', 'min:4'],
+            'first_name' => ['nullable', 'string', 'max:100'],
+            'last_name' => ['nullable', 'string', 'max:100'],
+            'date_of_birth' => ['nullable', 'string'],
+            'email' => ['nullable', 'string'],
+            'is_clinic_patient' => ['boolean'],
+            'is_private_patient' => ['boolean'],
         ];
     }
 
@@ -37,40 +37,40 @@ final class SearchPhysioPatientsRules
     public static function messages(): array
     {
         return [
-            'addForm_phone.min' => 'Enter at least 4 digits of phone number to search.',
-            'addForm_firstName.max' => 'First name must not exceed 100 characters.',
-            'addForm_lastName.max' => 'Last name must not exceed 100 characters.',
+            'phone.min' => 'Enter at least 4 digits of phone number to search.',
+            'first_name.max' => 'First name must not exceed 100 characters.',
+            'last_name.max' => 'Last name must not exceed 100 characters.',
         ];
     }
 
     /**
      * @param  array<string, mixed>  $validated
      *
-     * @throws ValidationException on `addForm_isClinicPatient` (no practice setting) or `addForm_phone` (too few fields)
+     * @throws ValidationException on `is_clinic_patient` (no practice setting) or `phone` (too few fields)
      */
     public static function assertSearchable(array $validated): void
     {
-        $clinic = (bool) ($validated['addForm_isClinicPatient'] ?? false);
-        $private = (bool) ($validated['addForm_isPrivatePatient'] ?? false);
+        $clinic = (bool) ($validated['is_clinic_patient'] ?? false);
+        $private = (bool) ($validated['is_private_patient'] ?? false);
         if (! PatientPracticeSettingGuard::hasAny($clinic, $private)) {
-            throw ValidationException::withMessages(['addForm_isClinicPatient' => PatientPracticeSettingGuard::requiredMessage()]);
+            throw ValidationException::withMessages(['is_clinic_patient' => PatientPracticeSettingGuard::requiredMessage()]);
         }
 
-        $phone = (string) ($validated['addForm_phone'] ?? '');
+        $phone = (string) ($validated['phone'] ?? '');
         $phoneDigits = strlen((string) preg_replace('/\D+/', '', $phone));
         if ($phone !== '' && $phoneDigits >= 4) {
             return;
         }
 
         $filled = count(array_filter([
-            trim((string) ($validated['addForm_firstName'] ?? '')) !== '',
-            trim((string) ($validated['addForm_lastName'] ?? '')) !== '',
-            trim((string) ($validated['addForm_dob'] ?? '')) !== '',
-            trim((string) ($validated['addForm_email'] ?? '')) !== '',
+            trim((string) ($validated['first_name'] ?? '')) !== '',
+            trim((string) ($validated['last_name'] ?? '')) !== '',
+            trim((string) ($validated['date_of_birth'] ?? '')) !== '',
+            trim((string) ($validated['email'] ?? '')) !== '',
         ]));
 
         if (($phoneDigits >= 4 ? 1 : 0) + $filled < 2) {
-            throw ValidationException::withMessages(['addForm_phone' => self::TOO_FEW_FIELDS]);
+            throw ValidationException::withMessages(['phone' => self::TOO_FEW_FIELDS]);
         }
     }
 }

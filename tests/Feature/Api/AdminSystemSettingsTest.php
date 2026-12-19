@@ -19,21 +19,21 @@ it('creates the settings row and returns the admin profile', function (): void {
         ->assertOk()
         ->assertJsonStructure([
             'data' => [
-                'formGeneral' => ['maintenance_mode', 'plans_purchase_enabled', 'waiting_list_enabled', 'whatsapp_reminders_enabled', 'login_turnstile_enabled'],
-                'formNotifications' => ['payment_reminder', 'expiry_reminders'],
-                'formActivationLimits' => ['activation_sends_per_therapist_per_hour', 'activation_sends_per_patient_per_15min'],
-                'formProfile' => ['email', 'phone'],
+                'general' => ['maintenance_mode', 'plans_purchase_enabled', 'waiting_list_enabled', 'whatsapp_reminders_enabled', 'login_turnstile_enabled'],
+                'notifications' => ['payment_reminder', 'expiry_reminders'],
+                'activation_limits' => ['activation_sends_per_therapist_per_hour', 'activation_sends_per_patient_per_15min'],
+                'profile' => ['email', 'phone'],
                 'phone_countries',
             ],
         ])
-        ->assertJsonPath('data.formGeneral.maintenance_mode', false)
-        ->assertJsonPath('data.formGeneral.plans_purchase_enabled', true)
-        ->assertJsonPath('data.formGeneral.whatsapp_reminders_enabled', true)
-        ->assertJsonPath('data.formNotifications.payment_reminder', true)
-        ->assertJsonPath('data.formActivationLimits.activation_sends_per_therapist_per_hour', 30)
-        ->assertJsonPath('data.formActivationLimits.activation_sends_per_patient_per_15min', 3)
-        ->assertJsonPath('data.formProfile.email', 'settings.admin@example.test')
-        ->assertJsonPath('data.formProfile.phone', '+96170111222');
+        ->assertJsonPath('data.general.maintenance_mode', false)
+        ->assertJsonPath('data.general.plans_purchase_enabled', true)
+        ->assertJsonPath('data.general.whatsapp_reminders_enabled', true)
+        ->assertJsonPath('data.notifications.payment_reminder', true)
+        ->assertJsonPath('data.activation_limits.activation_sends_per_therapist_per_hour', 30)
+        ->assertJsonPath('data.activation_limits.activation_sends_per_patient_per_15min', 3)
+        ->assertJsonPath('data.profile.email', 'settings.admin@example.test')
+        ->assertJsonPath('data.profile.phone', '+96170111222');
 
     expect(AdminSetting::query()->count())->toBe(1)
         ->and(collect($this->actingAs($admin)->getJson('/api/admin/settings')->json('data.phone_countries'))->contains(fn (array $country): bool => $country['iso'] === 'LB'))->toBeTrue();
@@ -47,13 +47,11 @@ it('saves general settings, profile, activation limits, and the password', funct
 
     $this->actingAs($admin)
         ->putJson('/api/admin/settings/general', [
-            'formGeneral' => [
-                'maintenance_mode' => true,
-                'plans_purchase_enabled' => false,
-                'waiting_list_enabled' => true,
-                'whatsapp_reminders_enabled' => false,
-                'login_turnstile_enabled' => false,
-            ],
+            'maintenance_mode' => true,
+            'plans_purchase_enabled' => false,
+            'waiting_list_enabled' => true,
+            'whatsapp_reminders_enabled' => false,
+            'login_turnstile_enabled' => false,
         ])
         ->assertOk()
         ->assertJsonPath('data.maintenance_mode', true)
@@ -65,10 +63,8 @@ it('saves general settings, profile, activation limits, and the password', funct
 
     $this->actingAs($admin)
         ->putJson('/api/admin/settings/profile', [
-            'formProfile' => [
-                'email' => 'after.admin@example.test',
-                'phone' => '+96170111222',
-            ],
+            'email' => 'after.admin@example.test',
+            'phone' => '+96170111222',
         ])
         ->assertOk()
         ->assertJsonPath('data.email', 'after.admin@example.test')
@@ -78,10 +74,8 @@ it('saves general settings, profile, activation limits, and the password', funct
 
     $this->actingAs($admin)
         ->putJson('/api/admin/settings/activation-limits', [
-            'formActivationLimits' => [
-                'activation_sends_per_therapist_per_hour' => 12,
-                'activation_sends_per_patient_per_15min' => 2,
-            ],
+            'activation_sends_per_therapist_per_hour' => 12,
+            'activation_sends_per_patient_per_15min' => 2,
         ])
         ->assertOk()
         ->assertJsonPath('data.activation_sends_per_therapist_per_hour', 12)
@@ -91,10 +85,8 @@ it('saves general settings, profile, activation limits, and the password', funct
 
     $this->actingAs($admin)
         ->putJson('/api/admin/settings/password', [
-            'formPassword' => [
-                'password' => 'first-new-password',
-                'confirm_password' => 'first-new-password',
-            ],
+            'password' => 'first-new-password',
+            'confirm_password' => 'first-new-password',
         ])
         ->assertOk()
         ->assertJsonPath('data.updated', true);
@@ -107,10 +99,8 @@ it('saves the notification settings that the expiry reminders read', function ()
 
     $this->actingAs($admin)
         ->putJson('/api/admin/settings/notifications', [
-            'formNotifications' => [
-                'payment_reminder' => true,
-                'expiry_reminders' => false,
-            ],
+            'payment_reminder' => true,
+            'expiry_reminders' => false,
         ])
         ->assertOk()
         ->assertExactJson([
@@ -127,7 +117,7 @@ it('saves the notification settings that the expiry reminders read', function ()
 
     $this->actingAs($admin)
         ->getJson('/api/admin/settings')
-        ->assertJsonPath('data.formNotifications.expiry_reminders', false);
+        ->assertJsonPath('data.notifications.expiry_reminders', false);
 });
 
 it('rejects notification settings without both toggles', function (): void {
@@ -135,10 +125,10 @@ it('rejects notification settings without both toggles', function (): void {
 
     $this->actingAs($admin)
         ->putJson('/api/admin/settings/notifications', [
-            'formNotifications' => ['expiry_reminders' => 'not-a-boolean'],
+            'expiry_reminders' => 'not-a-boolean',
         ])
         ->assertStatus(422)
-        ->assertJsonValidationErrors(['formNotifications.payment_reminder', 'formNotifications.expiry_reminders']);
+        ->assertJsonValidationErrors(['payment_reminder', 'expiry_reminders']);
 });
 
 it('keeps the livewire field names on settings validation errors', function (): void {
@@ -148,30 +138,26 @@ it('keeps the livewire field names on settings validation errors', function (): 
 
     $this->actingAs($admin)
         ->putJson('/api/admin/settings/general', [
-            'formGeneral' => ['whatsapp_reminders_enabled' => 'not-a-boolean'],
+            'whatsapp_reminders_enabled' => 'not-a-boolean',
         ])
         ->assertStatus(422)
-        ->assertJsonValidationErrors(['formGeneral.whatsapp_reminders_enabled']);
+        ->assertJsonValidationErrors(['whatsapp_reminders_enabled']);
 
     $this->actingAs($admin)
         ->putJson('/api/admin/settings/activation-limits', [
-            'formActivationLimits' => [
-                'activation_sends_per_therapist_per_hour' => 0,
-                'activation_sends_per_patient_per_15min' => 2,
-            ],
+            'activation_sends_per_therapist_per_hour' => 0,
+            'activation_sends_per_patient_per_15min' => 2,
         ])
         ->assertStatus(422)
-        ->assertJsonValidationErrors(['formActivationLimits.activation_sends_per_therapist_per_hour']);
+        ->assertJsonValidationErrors(['activation_sends_per_therapist_per_hour']);
 
     $this->actingAs($admin)
         ->putJson('/api/admin/settings/password', [
-            'formPassword' => [
-                'password' => 'first-new-password',
-                'confirm_password' => 'different-password',
-            ],
+            'password' => 'first-new-password',
+            'confirm_password' => 'different-password',
         ])
         ->assertStatus(422)
-        ->assertJsonValidationErrors(['formPassword.confirm_password']);
+        ->assertJsonValidationErrors(['confirm_password']);
 });
 
 it('refuses settings and the database backup to a therapist', function (): void {

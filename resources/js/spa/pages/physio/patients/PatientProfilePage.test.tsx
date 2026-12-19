@@ -180,9 +180,9 @@ describe('physio patient profile: cases', () => {
     expect(page.location().search).toContain('case_id=c1');
   });
 
-  it('creates a case with the form nested under caseForm and no status, and shows field errors from a 422', async () => {
+  it('creates a case with flat fields and no status, and shows field errors from a 422', async () => {
     const page = await open();
-    page.api.on('POST /physio/patients/:id/cases', invalid({ 'caseForm.title': ['The title is required.'] }));
+    page.api.on('POST /physio/patients/:id/cases', invalid({ title: ['The title is required.'] }));
 
     await press(byRole(page.root, 'button', 'New case'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', /New case/));
@@ -190,7 +190,7 @@ describe('physio patient profile: cases', () => {
 
     await waitFor(() => hasText(dialog, 'The title is required.'));
     expect(page.api.last('POST /physio/patients/:id/cases')?.url).toBe(`/physio/patients/${encodeURIComponent(PID)}/cases`);
-    expect(Object.keys(page.api.last('POST /physio/patients/:id/cases')?.data as object)).toEqual(['caseForm']);
+    expect(page.api.last('POST /physio/patients/:id/cases')?.data).toHaveProperty('title');
 
     page.api.on('POST /physio/patients/:id/cases', {});
     await typeInto(byLabel(dialog, /^Case title/), 'Ankle sprain');
@@ -198,7 +198,7 @@ describe('physio patient profile: cases', () => {
     await press(byRole(dialog, 'button', 'Create case'));
 
     await waitFor(() => page.api.calls('POST /physio/patients/:id/cases').length === 2);
-    const form = bodyOf<{ caseForm: Record<string, string> }>(page.api.last('POST /physio/patients/:id/cases')).caseForm;
+    const form = bodyOf<Record<string, string>>(page.api.last('POST /physio/patients/:id/cases'));
     expect(form).toMatchObject({ title: 'Ankle sprain', severity: 'moderate' });
     expect(form).not.toHaveProperty('status');
     expect(form).not.toHaveProperty('end_date');
@@ -220,7 +220,7 @@ describe('physio patient profile: cases', () => {
 
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case'));
     expect(page.api.last('PUT /physio/patients/:id/cases/:case')?.url).toBe(`/physio/patients/${encodeURIComponent(PID)}/cases/c1`);
-    expect(bodyOf<{ caseForm: Record<string, string> }>(page.api.last('PUT /physio/patients/:id/cases/:case')).caseForm.status).toBe('closed');
+    expect(bodyOf<Record<string, string>>(page.api.last('PUT /physio/patients/:id/cases/:case')).status).toBe('closed');
   });
 });
 

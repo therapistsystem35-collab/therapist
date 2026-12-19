@@ -175,7 +175,7 @@ describe('MedicalHistoryPage: records', () => {
     await press(byRole(openRow(page.root), 'button', 'Save'));
 
     await waitFor(() => page.api.calls(`POST ${HISTORY}/chronic`).length === 1);
-    expect(bodyOf(page.api.last(`POST ${HISTORY}/chronic`))).toEqual({ form_chronic_disease: 'Diabetes', form_chronic_since: '', form_chronic_notes: 'Type 2' });
+    expect(bodyOf(page.api.last(`POST ${HISTORY}/chronic`))).toEqual({ chronic_disease: 'Diabetes', chronic_since: '', chronic_notes: 'Type 2' });
     await waitFor(() => byLabel(page.root, /^Condition name/) === null, 'the row to close');
   });
 
@@ -191,16 +191,16 @@ describe('MedicalHistoryPage: records', () => {
 
     await waitFor(() => page.api.calls(`PUT ${HISTORY}/rehab/r1`).length === 1);
     expect(bodyOf(page.api.last(`PUT ${HISTORY}/rehab/r1`))).toEqual({
-      editForm_condition: 'ACL tear',
-      editForm_treatment_type: 'Physiotherapy',
-      editForm_duration: '4 months',
-      editForm_clinic: 'Hamra Clinic',
-      editForm_rehab_notes: '',
+      condition: 'ACL tear',
+      treatment_type: 'Physiotherapy',
+      duration: '4 months',
+      clinic: 'Hamra Clinic',
+      rehab_notes: '',
     });
   });
 
   it('keeps the row open with the 422 under its field', async () => {
-    const page = await loaded({ [`POST ${HISTORY}/allergy`]: invalid({ form_allergies: ['The allergy field is required.'] }) });
+    const page = await loaded({ [`POST ${HISTORY}/allergy`]: invalid({ allergies: ['The allergy field is required.'] }) });
 
     await press(byRole(page.root, 'tab', 'Allergies'));
     await press(byRole(page.root, 'button', '+ Add allergy'));
@@ -254,11 +254,11 @@ describe('MedicalHistoryPage: records', () => {
 
     await waitFor(() => page.api.calls(`POST ${HISTORY}/medications`).length === 1);
     expect(bodyOf(page.api.last(`POST ${HISTORY}/medications`))).toEqual({
-      medForm_name: 'Metformin',
-      medForm_start_date: '',
-      medForm_end_date: '',
-      medForm_dosage: '500mg',
-      medForm_frequency: 'Twice daily',
+      name: 'Metformin',
+      start_date: '',
+      end_date: '',
+      dosage: '500mg',
+      frequency: 'Twice daily',
     });
   });
 
@@ -278,11 +278,11 @@ describe('MedicalHistoryPage: records', () => {
     await press(byRole(openRow(page.root), 'button', 'Save'));
     await waitFor(() => page.api.calls(`PUT ${HISTORY}/medications/m1`).length === 1);
     expect(bodyOf(page.api.last(`PUT ${HISTORY}/medications/m1`))).toEqual({
-      medEditForm_name: 'Metformin',
-      medEditForm_start_date: '2024-01-02',
-      medEditForm_end_date: '',
-      medEditForm_dosage: '850mg',
-      medEditForm_frequency: 'Twice daily',
+      name: 'Metformin',
+      start_date: '2024-01-02',
+      end_date: '',
+      dosage: '850mg',
+      frequency: 'Twice daily',
     });
 
     await waitFor(() => byLabel(page.root, /^Dose \/ freq\./) === null, 'the row to close');

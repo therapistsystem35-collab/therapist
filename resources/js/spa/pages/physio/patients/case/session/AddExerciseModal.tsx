@@ -54,12 +54,12 @@ export function AddExerciseModal({
         <ModalSection label={panelText('section_exercise_details')} labelId="session-dose-section">
           <ModalFieldGrid>
             <ModalFieldCell wide>
-              <Field id="session-dose-pick" label={panelText('field_exercise')} required error={errors.exerciseForm_exercise_id}>
+              <Field id="session-dose-pick" label={panelText('field_exercise')} required error={errors.exercise_id}>
                 <ExercisePicker
                   id="session-dose-pick"
                   value={fields.exerciseId}
                   valueLabel={fields.exerciseName}
-                  invalid={Boolean(errors.exerciseForm_exercise_id)}
+                  invalid={Boolean(errors.exercise_id)}
                   onCreate={onCreate}
                   onChange={(exercise) => set({
                     exerciseId: exercise.id,

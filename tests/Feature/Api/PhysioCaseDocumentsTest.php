@@ -49,11 +49,11 @@ it('lists uploads and deletes a case document', function (): void {
 
     $this->postJson($url, [])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['caseUploadFile']);
+        ->assertJsonValidationErrors(['file']);
 
     $this->post($url, [
-        'caseUploadFile' => UploadedFile::fake()->create('scan.pdf', 100, 'application/pdf'),
-        'caseUploadCategory' => 'X-ray',
+        'file' => UploadedFile::fake()->create('scan.pdf', 100, 'application/pdf'),
+        'category' => 'X-ray',
     ], ['Accept' => 'application/json'])
         ->assertOk()
         ->assertJsonStructure(['data' => ['documents' => [[

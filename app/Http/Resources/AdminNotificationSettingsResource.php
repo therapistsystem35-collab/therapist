@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * The admin notification toggles (`formNotifications` on GET /api/admin/settings, `data` on PUT .../notifications).
+ * The admin notification toggles (`notifications` on GET /api/admin/settings, `data` on PUT .../notifications).
  *
  * @mixin AdminSetting
  */

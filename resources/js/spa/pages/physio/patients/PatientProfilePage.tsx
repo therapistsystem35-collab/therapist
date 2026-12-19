@@ -509,7 +509,7 @@ function CaseFormModal({ title, form, areas }: {
   areas: string[];
 }) {
   const { fields, set } = form;
-  const field = (key: keyof CaseFields) => form.errors[`caseForm.${key}`];
+  const field = (key: keyof CaseFields) => form.errors[key];
   const suggestions = useCaseSuggestions(form.open);
   const label = (key: string) => t(`physio.patients_patient_profile_page.${key}`);
   const caseLabel = (key: string) => t(`physio.patients_case_detail_page.${key}`);

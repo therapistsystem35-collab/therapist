@@ -885,17 +885,17 @@ describe('frequency and side on session exercises', function (): void {
 
     it('validates times per day 1 to 10, days per week 1 to 7 and a known side', function (): void {
         $rules = SessionFormRules::exerciseFormRules('exerciseForm');
-        $base = ['exerciseForm_exercise_id' => programExercise()->id];
+        $base = ['exercise_id' => programExercise()->id];
         $passes = fn (array $data): bool => Validator::make($base + $data, $rules)->passes();
 
-        expect($passes(['exerciseForm_times_per_day' => 1, 'exerciseForm_days_per_week' => 7, 'exerciseForm_side' => 'both']))->toBeTrue()
-            ->and($passes(['exerciseForm_times_per_day' => 10]))->toBeTrue()
+        expect($passes(['times_per_day' => 1, 'days_per_week' => 7, 'side' => 'both']))->toBeTrue()
+            ->and($passes(['times_per_day' => 10]))->toBeTrue()
             ->and($passes([]))->toBeTrue()
-            ->and($passes(['exerciseForm_times_per_day' => 0]))->toBeFalse()
-            ->and($passes(['exerciseForm_times_per_day' => 11]))->toBeFalse()
-            ->and($passes(['exerciseForm_days_per_week' => 0]))->toBeFalse()
-            ->and($passes(['exerciseForm_days_per_week' => 8]))->toBeFalse()
-            ->and($passes(['exerciseForm_side' => 'diagonal']))->toBeFalse();
+            ->and($passes(['times_per_day' => 0]))->toBeFalse()
+            ->and($passes(['times_per_day' => 11]))->toBeFalse()
+            ->and($passes(['days_per_week' => 0]))->toBeFalse()
+            ->and($passes(['days_per_week' => 8]))->toBeFalse()
+            ->and($passes(['side' => 'diagonal']))->toBeFalse();
     });
 
     it('rejects out-of-range values in the service too', function (): void {
