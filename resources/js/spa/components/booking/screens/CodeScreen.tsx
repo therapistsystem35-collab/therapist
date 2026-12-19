@@ -63,7 +63,8 @@ export function CodeScreen({ payload }: { payload: BookingPayload }): ReactNode 
   const { submit, pending } = useBookingActions();
   const props = payload.props as CodeProps;
   const [code, setCode] = useState('');
-  // The code last sent by itself, so the sixth digit submits once and a re-render never does.
+  // The code last sent, by itself or by the button, so the sixth digit submits once, a re-render never
+  // does, and tapping Verify on a code already answered waits for an edit.
   const autoSent = useRef<string | null>(null);
   const error = fieldError(props, 'code');
 
@@ -90,6 +91,10 @@ export function CodeScreen({ payload }: { payload: BookingPayload }): ReactNode 
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
+          if (autoSent.current === code) {
+            return;
+          }
+          autoSent.current = code;
           void submit(`/book/${props.slug}/code`, { code });
         }}
       >

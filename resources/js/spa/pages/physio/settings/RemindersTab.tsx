@@ -12,6 +12,7 @@ import { Text } from '@/components/common/Text';
 import { Cluster, Stack } from '@/components/common/layout/layout';
 import { useSaveReminders, type SettingsReminders } from '../../../lib/api/physio/settings';
 import { t } from '@/lib/i18n/t';
+import { SettingsLeavePrompt } from './SettingsLeavePrompt';
 import { RemindersPreview } from './RemindersPreview';
 
 type Mode = 'relative' | 'fixed_time';
@@ -21,12 +22,14 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
   const [mode, setMode] = useState(reminders.mode);
   const [time, setTime] = useState(reminders.time);
   const [name, setName] = useState(reminders.display_name);
+  const [saved, setSaved] = useState({ mode, time, name });
+  const dirty = mode !== saved.mode || name !== saved.name || (mode === 'fixed_time' && time !== saved.time);
   const [requestedMode, setRequestedMode] = useState<Mode | null>(null);
   const [confirmSave, setConfirmSave] = useState(false);
   const save = useSaveReminders();
   const submit = () => save.mutate(
     { reminder_mode: mode, reminder_time: mode === 'fixed_time' ? time : null, reminder_display_name: name },
-    { onSettled: () => setConfirmSave(false) },
+    { onSuccess: () => setSaved({ mode, time, name }), onSettled: () => setConfirmSave(false) },
   );
   const applyMode = () => {
     if (requestedMode !== null) setMode(requestedMode);
@@ -50,6 +53,7 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
                 { value: 'fixed_time', label: t('physio.settings_reminders_tab.fixed_daily_time') },
               ]}
             />
+            {save.fieldErrors.reminder_mode && <p role="alert" className="text-error text-destructive">{save.fieldErrors.reminder_mode}</p>}
           </Stack>
           {mode === 'fixed_time' ? (
             <KitField
@@ -57,7 +61,7 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
               label={<span className="text-sm font-semibold">{t('physio.settings_reminders_tab.daily_send_time')}</span>}
               required
               hint={t('physio.settings_reminders_tab.time_zone_hint', { zone: reminders.timezone_label })}
-              error={save.fieldErrors.reminder_time || save.fieldErrors.reminder_mode || null}
+              error={save.fieldErrors.reminder_time || null}
             >
               <Input id="reminder-time" type="time" dir="ltr" required value={time} onChange={(event) => setTime(event.target.value)} />
             </KitField>
@@ -71,7 +75,7 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
               <Input id="reminder-display-name" maxLength={255} placeholder={therapistName} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
             </KitField>
           </Stack>
-          <div className="flex w-full">
+          <div className="flex w-full max-sm:[&>button]:w-full">
             <Button variant="primary" type="submit">{t('physio.settings_reminders_tab.save')}</Button>
           </div>
           </div>
@@ -81,6 +85,7 @@ export function RemindersForm({ reminders, therapistName }: { reminders: Setting
         <RemindersPreview preview={reminders.preview} draftName={name} />
       </div>
       </div>
+      <SettingsLeavePrompt dirty={dirty} />
       <SettingsSaveConfirmModal
         dialogId="reminders-save-confirm"
         open={confirmSave}

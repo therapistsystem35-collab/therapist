@@ -529,6 +529,11 @@ it('rolls everything back when the insert fails after the lock', function (): vo
             return 0;
         }
 
+        public function countUpcomingOnlineForPatient(int $therapistId, int $patientId, Carbon\CarbonImmutable $nowLocal): int
+        {
+            return 0;
+        }
+
         public function countCreatedBetween(int $therapistId, Carbon\CarbonImmutable $from, Carbon\CarbonImmutable $to): int
         {
             return 0;

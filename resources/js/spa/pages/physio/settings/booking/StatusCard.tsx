@@ -108,7 +108,7 @@ export function MonthStats({ month }: { month: BookingMonthStats }) {
 
     return (
         <div className="flex flex-col gap-2">
-            <div className="grid gap-2 @xl:grid-cols-3">
+            <div className="grid gap-2 @xl:grid-cols-3 not-dark:[&_.text-muted-foreground]:text-slate-600 dark:[&_.text-primary]:text-primary-ink">
                 <StatTile
                     label={t(key("stat_visits"))}
                     value={number(month.visits)}

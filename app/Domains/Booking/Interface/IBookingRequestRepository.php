@@ -53,6 +53,12 @@ interface IBookingRequestRepository
     public function countUpcomingOnlineForPhone(int $therapistId, string $phoneHash, CarbonImmutable $nowLocal): int;
 
     /**
+     * Accepted online bookings whose appointment is held by this patient, still scheduled and starting
+     * after $nowLocal (practice local wall clock), whichever phone booked them.
+     */
+    public function countUpcomingOnlineForPatient(int $therapistId, int $patientId, CarbonImmutable $nowLocal): int;
+
+    /**
      * Requests of every status created within [$from, $to): direct confirms and pending requests alike.
      */
     public function countCreatedBetween(int $therapistId, CarbonImmutable $from, CarbonImmutable $to): int;

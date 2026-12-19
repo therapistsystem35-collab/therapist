@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'settings' => [
+        'leave_body' => 'Leaving this section will discard your unsaved changes.',
         'settings' => 'Settings',
         'settings_sections' => 'Settings sections',
         'manage_your_profile_appointments_exercise_library_categories_and' => 'Manage your profile, appointments, exercise library, categories and security.',
@@ -40,7 +41,7 @@ return [
         'per_location_title' => 'Settings for each location',
         'per_location_help' => 'Leave a setting as for the whole clinic, or give a location its own.',
         'per_location_hint' => 'These apply only to bookings at this location.',
-        'same_as_clinic' => 'Same as the clinic',
+        'same_as_clinic' => 'Clinic default',
         'location_new_length' => 'New patient session',
         'location_returning_length' => 'Returning patient session',
         'daily_cap_label' => 'Online bookings per day',
@@ -138,7 +139,7 @@ return [
         'changes_label' => 'Changes a patient can make',
         'changes_hint' => 'How many times a returning patient can move a booking from the private link.',
         'upcoming_label' => 'Upcoming bookings per patient',
-        'upcoming_hint' => 'How many future appointments a returning patient can book online at the same time.',
+        'upcoming_hint' => 'This limit applies to each phone number and each patient. Bookings made by a guardian count toward the patient’s limit.',
         'capacity_label' => 'Patients at the same time',
         'capacity_hint' => 'How many patients you see in the same time slot.',
         'emails_title' => 'Email notifications',
@@ -365,13 +366,12 @@ return [
         'l_l' => 'L.L',
         'save_rate' => 'Save rate',
         'time_zone' => 'Time zone',
-        'sets_when_reminders_are_sent' => 'Sets when reminders are sent.',
+        'time_zone_description' => 'Sets reminder times without moving existing appointments.',
         'practice_time_zone' => 'Practice time zone',
         'time_zone_tip' => 'Choose where your patients are, not where you currently are. Changing it never changes appointment times. Reminders for all scheduled appointments will be sent according to the new time zone.',
         'select_time_zone' => 'Select time zone',
         'search_time_zone' => 'Search country or city',
         'save_time_zone' => 'Save time zone',
-        'appointments_and_reminders_are_scheduled_in' => 'Appointments and reminders are scheduled in this zone. Changing it never moves existing appointments.',
         'storage' => 'Storage',
         'patient_files_and_documents_uploaded_to_your' => 'Patient files and documents uploaded to your account.',
         'storage_used' => 'Storage used',
@@ -391,6 +391,7 @@ return [
         'could_not_save_the_time_zone' => 'Could not save the time zone',
     ],
     'settings_profile_tab' => [
+        'country_code' => 'Country code',
         'profile' => 'Profile',
         'name_and_contact_details_used_on_patient' => 'Name and contact details used on patient records and reminders.',
         'photo' => 'Photo',

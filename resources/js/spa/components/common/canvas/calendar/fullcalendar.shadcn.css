@@ -15,26 +15,6 @@
     padding: 3px 6px;
 }
 
-.appointments-page--shadcn .appt-fc-root .appt-fc-event--scheduled {
-    background-color: var(--appt-status-scheduled-bg) !important;
-    color: #ffffff !important;
-}
-
-.appointments-page--shadcn .appt-fc-root .appt-fc-event--completed {
-    background-color: var(--appt-status-completed-bg) !important;
-    color: #ffffff !important;
-}
-
-.appointments-page--shadcn .appt-fc-root .appt-fc-event--missed {
-    background-color: var(--appt-status-missed-bg) !important;
-    color: #ffffff !important;
-}
-
-.appointments-page--shadcn .appt-fc-root .appt-fc-event--cancelled {
-    background-color: var(--appt-status-cancelled-bg) !important;
-    color: #ffffff !important;
-}
-
 .appointments-page--shadcn .appt-fc-root .fc-col-header-cell {
     background: var(--appt-fc-header-bg);
     font-weight: 600;

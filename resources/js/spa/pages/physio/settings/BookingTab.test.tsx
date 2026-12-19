@@ -607,6 +607,22 @@ describe("BookingPanel", () => {
         ).toBe(true);
     });
 
+    it("opens the per-location settings from the custom session link", async () => {
+        const page = await loaded(await open(bookingSettings({
+            locations: [{ ...bookingSettings().locations[0], new_duration_min: 30 }],
+        })));
+        const trigger = page.root.querySelector("#booking-overrides button");
+        expect(trigger?.getAttribute("aria-expanded")).toBe("false");
+        const links = allByRole(page.root, "link", /Custom settings/);
+        expect(links).toHaveLength(2);
+        for (const link of links) {
+            await press(link);
+            expect(trigger?.getAttribute("aria-expanded")).toBe("true");
+            expect(byLabel(page.root, /^New patient session/)).not.toBeNull();
+            await press(trigger);
+        }
+    });
+
     it("puts the session lengths in pills, with Custom and a stepper", async () => {
         const page = await loaded(await open());
 
@@ -698,7 +714,7 @@ describe("BookingPanel", () => {
                 byLabel(
                     page.root,
                     /^Upcoming bookings per patient/,
-                ) as HTMLInputElement
+                ) as HTMLSelectElement
             ).value,
         ).toBe("2");
         expect(
@@ -707,8 +723,13 @@ describe("BookingPanel", () => {
             ),
         ).toBe("true");
 
+        const changes = byLabel(page.root, /^Changes a patient can make/) as HTMLSelectElement;
+        const upcoming = byLabel(page.root, /^Upcoming bookings per patient/) as HTMLSelectElement;
+        expect(Array.from(changes.options, (option) => Number(option.value))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+        expect(Array.from(upcoming.options, (option) => Number(option.value))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+        await choose(changes, "0");
         await choose(byLabel(page.root, /^Booking closes/), "24");
-        await typeInto(
+        await choose(
             byLabel(page.root, /^Upcoming bookings per patient/),
             "4",
         );
@@ -719,7 +740,7 @@ describe("BookingPanel", () => {
             bodyOf<Pick<BookingSettingsPayload, "form">>(
                 page.api.last(`PUT ${BOOKING}`),
             ).form,
-        ).toMatchObject({ min_notice_hours: 24, max_upcoming_per_phone: 4 });
+        ).toMatchObject({ min_notice_hours: 24, max_upcoming_per_phone: 4, max_patient_changes: 0 });
     });
 
     it("Discard puts the form back to the server copy at once, without asking", async () => {
@@ -778,6 +799,16 @@ describe("BookingPanel", () => {
 
         await waitFor(() => saveBar(page.root) === null, "the save bar gone");
         expect(hasText(page.root, "Changes not saved yet.")).toBe(false);
+    });
+
+    it("refreshes a clean form without inventing unsaved edits", async () => {
+        const page = await loaded(await open());
+        const fresh = bookingSettings();
+        fresh.form.enabled = false;
+        page.api.on(`GET ${BOOKING}`, { data: fresh });
+        await page.client.invalidateQueries({ queryKey: ["physio", "settings", "booking"] });
+        await waitFor(() => acceptSwitch(page.root)?.getAttribute("aria-checked") === "false");
+        expect(saveBar(page.root)).toBeNull();
     });
 
     it("does not wipe unsaved edits when the server copy refreshes", async () => {

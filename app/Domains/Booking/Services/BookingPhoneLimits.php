@@ -27,13 +27,19 @@ final class BookingPhoneLimits
      * CreateBookingRequestResult::PENDING_LIMIT, ::UPCOMING_LIMIT, or null when the phone may book.
      * A direct confirm (a matched returning patient) adds no pending row, so the pending limit skips it.
      */
-    public function reached(int $therapistId, string $phoneHash, int $maxUpcoming, bool $direct): ?string
+    public function reached(int $therapistId, string $phoneHash, int $maxUpcoming, bool $direct, ?int $patientId = null): ?string
     {
         if (! $direct && $this->requests->countLivePendingForPhone($therapistId, $phoneHash, CarbonImmutable::now()) >= 1) {
             return CreateBookingRequestResult::PENDING_LIMIT;
         }
 
         if ($this->requests->countUpcomingOnlineForPhone($therapistId, $phoneHash, $this->clock->nowFor($therapistId)) >= $maxUpcoming) {
+            return CreateBookingRequestResult::UPCOMING_LIMIT;
+        }
+
+        // Same cap per patient, whoever books for them: a guardian's phone and the patient's own phone
+        // share one allowance, so the portal and the public link cannot add up to more than the limit.
+        if ($patientId !== null && $this->requests->countUpcomingOnlineForPatient($therapistId, $patientId, $this->clock->nowFor($therapistId)) >= $maxUpcoming) {
             return CreateBookingRequestResult::UPCOMING_LIMIT;
         }
 

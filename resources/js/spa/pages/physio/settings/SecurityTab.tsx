@@ -1,3 +1,4 @@
+import { SettingsLeavePrompt } from './SettingsLeavePrompt';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/common/Button';
 import { Stack } from '@/components/common/layout/layout';
@@ -30,12 +31,19 @@ export function PasswordForm() {
   };
   const request = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (event.currentTarget.reportValidity()) setConfirming(true);
+    if (!event.currentTarget.reportValidity()) return;
+    if (mismatch) {
+      event.currentTarget.querySelector<HTMLInputElement>('#confirm-password')?.focus();
+      return;
+    }
+    setConfirming(true);
   };
-  const match = password.length > 0 && confirmation.length > 0;
+  const bothFilled = password.length > 0 && confirmation.length > 0;
+  const mismatch = bothFilled && password !== confirmation;
 
   return (
     <>
+      <SettingsLeavePrompt dirty={Boolean(current || password || confirmation)} />
       <form onSubmit={request}>
         <SettingsCard
           title={t('physio.settings_security_tab.change_password')}
@@ -67,11 +75,11 @@ export function PasswordForm() {
               label={t('physio.settings_security_tab.confirm_password')}
               autoComplete="new-password"
               value={confirmation}
-              error={errors.password_confirmation ?? ''}
+              error={mismatch ? t('physio.settings_security_tab.passwords_do_not_match') : errors.password_confirmation ?? ''}
               onChange={setConfirmation}
               onGenerate={fillGenerated}
             />
-            {match && <span role="status" className={`-mt-[0.75rem] block text-xs leading-[1.35] font-semibold ${password === confirmation ? 'text-[#3b6d11] dark:text-[#b9de81]' : 'text-[#dc2626] dark:text-[#fca5a5]'}`}>{password === confirmation ? t('physio.settings_security_tab.passwords_match') : t('physio.settings_security_tab.passwords_do_not_match')}</span>}
+            {bothFilled && !mismatch && <output className="-mt-3 block text-xs font-semibold text-[#3b6d11] dark:text-[#b9de81]">{t('physio.settings_security_tab.passwords_match')}</output>}
           </div>
         </SettingsCard>
       </form>
@@ -110,7 +118,7 @@ export function DevicesPanel({ devices }: { devices: SettingsDevice[] }) {
           {devices.map((device) => (
             <li key={device.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 px-[0.6rem] py-2 last:pb-3 max-[640px]:flex-col max-[640px]:items-stretch">
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-[0.4rem] text-[0.8125rem] leading-normal font-semibold text-foreground">
-                {device.label}
+                <bdi className="min-w-0 [overflow-wrap:anywhere]">{device.label}</bdi>
                 {device.is_current && <span className="inline-block rounded-full bg-[#eef5fa] px-2 py-px text-xs font-semibold tracking-[0.04em] text-[#1a6b9e] uppercase dark:bg-primary-soft dark:text-primary-ink">{t('physio.settings_security_tab.this_device')}</span>}
               </div>
               {device.is_revocable ? <div className="shrink-0 max-[640px]:[&_button]:w-full"><DangerOutlineButton onClick={() => setPending(device)}>{t('physio.settings_security_tab.log_out')}</DangerOutlineButton></div> : null}

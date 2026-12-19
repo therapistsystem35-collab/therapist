@@ -354,7 +354,7 @@ final class CreateBookingRequestAction
         $places->phoneHash = $phone->hash;
 
         // A direct confirm adds no pending row, so the one pending per phone limit skips it (edge 55).
-        $limit = $this->limits->reached($therapistId, $phone->hash, (int) $settings->max_upcoming_per_phone, $direct);
+        $limit = $this->limits->reached($therapistId, $phone->hash, (int) $settings->max_upcoming_per_phone, $direct, $patientId);
 
         if ($limit !== null) {
             return new CreateBookingRequestResult($unproven ? $this->disguised($limit) : $limit);

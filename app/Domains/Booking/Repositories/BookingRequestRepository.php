@@ -82,6 +82,26 @@ final class BookingRequestRepository implements IBookingRequestRepository
             ->count();
     }
 
+    public function countUpcomingOnlineForPatient(int $therapistId, int $patientId, CarbonImmutable $nowLocal): int
+    {
+        return BookingRequest::query()
+            ->where('therapist_id', $therapistId)
+            ->where('status', BookingRequestStatus::Accepted->value)
+            ->whereHas('appointmentSchedule', function (Builder $q) use ($patientId, $nowLocal): void {
+                $q->where('patient_id', $patientId)
+                    ->where('status', AppointmentStatus::Scheduled->value)
+                    ->where('source', AppointmentSource::OnlineBooking->value)
+                    ->where(function (Builder $when) use ($nowLocal): void {
+                        $when->whereDate('date', '>', $nowLocal->toDateString())
+                            ->orWhere(function (Builder $today) use ($nowLocal): void {
+                                $today->whereDate('date', $nowLocal->toDateString())
+                                    ->where('time', '>', $nowLocal->format('H:i:s'));
+                            });
+                    });
+            })
+            ->count();
+    }
+
     public function countCreatedBetween(int $therapistId, CarbonImmutable $from, CarbonImmutable $to): int
     {
         $zone = (string) config('app.timezone');

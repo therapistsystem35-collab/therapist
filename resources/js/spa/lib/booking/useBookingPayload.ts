@@ -36,6 +36,7 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
   const [timesLoading, setTimesLoading] = useState(false);
   const [offline, setOffline] = useState<{ retry: () => void; server?: boolean } | null>(null);
   const submitRef = useRef<((target: string, body: Record<string, unknown>) => Promise<void>) | null>(null);
+  const inFlight = useRef(false);
   const shownKey = useRef<string | null>(payload ? location.key : null);
 
   const go = useCallback(
@@ -106,12 +107,15 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
 
   const submit = useCallback(
     async (target: string, body: Record<string, unknown>) => {
-      if (pending) {
+      // The ref answers at once; the state in this closure can be one render late.
+      if (pending || inFlight.current) {
         return;
       }
 
+      inFlight.current = true;
       setPending(true);
       const answer = await bookingRequest('post', target, body);
+      inFlight.current = false;
       setPending(false);
       apply(answer, url, () => void submitRef.current?.(target, body));
     },

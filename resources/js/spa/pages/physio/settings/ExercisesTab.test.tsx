@@ -13,7 +13,7 @@ describe('LibraryPanel', () => {
     const page = await renderPage(<LibraryPanel enabled />, { routes: { 'PUT /physio/settings/library': { data: { library_enabled: false } } } });
     const toggle = byRole(page.root, 'switch', 'Use the default exercise library');
     expect(toggle?.getAttribute('aria-checked')).toBe('true');
-    expect(hasText(page.root, 'Show the built-in exercises alongside your own.')).toBe(true);
+    expect(document.getElementById(toggle!.getAttribute('aria-describedby')!)?.textContent).toBe('Show the built-in exercises alongside your own.');
 
     await press(toggle);
 

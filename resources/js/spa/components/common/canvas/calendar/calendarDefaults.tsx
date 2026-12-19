@@ -41,6 +41,8 @@ const latinArabic = { ...arLocale, code: 'ar-u-nu-latn' };
 const fullCalendarArabic = () => (getActiveNumerals() === 'latn' ? latinArabic : arLocale);
 
 function dayHeader(arg: DayHeaderInfo) {
+  if (arg.inPopover) return arg.text;
+
   const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(localeTag(), { timeZone: 'UTC', ...options }).format(arg.date);
   if (arg.view.type.startsWith('dayGrid')) {
     return <span className="appt-day-head__weekday">{format({ weekday: 'short' })}</span>;
@@ -128,6 +130,10 @@ export function calendarDefaults(onlineLabel?: string, themePlugin?: PluginInput
     // Month cells: show only what fits, then "+N more" (FC's own layout math).
     dayMaxEvents: phone() ? 1 : true,
     moreLinkClick: 'popover',
+    // FullCalendar portals the dialog to <body>. Restore the grid's two styling scopes.
+    popoverClass: 'appointments-page appt-fc-popover',
+    dayCellInnerClass: ({ inPopover }) => inPopover ? 'appt-fc-root' : '',
+    dayHeaderClass: ({ inPopover }) => inPopover ? 'appt-fc-popover-header' : '',
     dayHeaderContent: dayHeader,
     eventContent: (arg) => eventCard(arg, onlineLabel),
     editable: true,

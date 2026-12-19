@@ -145,6 +145,7 @@ const IMPLICIT: Array<[string, string]> = [
   ['table', 'table'],
   ['navigation', 'nav'],
   ['region', 'section[aria-labelledby], section[aria-label]'],
+  ['group', 'fieldset'],
   ['list', 'ul, ol'],
   ['listitem', 'li'],
   ['dialog', 'dialog'],

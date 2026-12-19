@@ -66,6 +66,7 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
   const active = resolveTab(params.get('section'), payload.tabs);
 
   function setTab(key: string) {
+    if (key === active) return;
     const next = new URLSearchParams(params);
     next.set('section', key);
     setParams(next, { replace: true });

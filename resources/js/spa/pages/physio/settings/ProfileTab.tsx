@@ -1,3 +1,4 @@
+import { SettingsLeavePrompt } from './SettingsLeavePrompt';
 import { useState, type FormEvent } from 'react';
 import { Input } from '@/components/common/Input';
 import { InfoTip } from '@/components/common/InfoTip';
@@ -19,6 +20,8 @@ const FORM_ID = 'settings-profile-form';
 
 export function ProfileForm({ payload }: { payload: SettingsPayload }) {
   const [profile, setProfile] = useState(payload.profile);
+  const [saved, setSaved] = useState(payload.profile);
+  const dirty = (Object.keys(profile) as Array<keyof typeof profile>).some((key) => profile[key] !== saved[key]);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
@@ -91,19 +94,20 @@ export function ProfileForm({ payload }: { payload: SettingsPayload }) {
               <Field id="profile-email" label={t('physio.settings_profile_tab.email')} required error={errors.email}>
                 <Input id="profile-email" dir="ltr" type="email" required maxLength={255} autoComplete="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} />
               </Field>
-              <Field id="profile-phone" label={t('physio.settings_profile_tab.phone')} required error={errors.phone}>
-                <PhoneCountryInput id="profile-phone" ltr name="phone" options={payload.phone_countries} value={profile.phone} blurSync errorKey="phone" error={errors.phone} placeholder={t('physio.settings_profile_tab.phone_placeholder')} onChange={(phone) => setProfile({ ...profile, phone })} />
+              <Field id="profile-phone-local" label={t('physio.settings_profile_tab.phone')} required error={errors.phone}>
+                <PhoneCountryInput id="profile-phone" ltr name="phone" options={payload.phone_countries} value={profile.phone} required countryCodeLabel={t('physio.settings_profile_tab.country_code')} errorKey="profile-phone-local" error={errors.phone} placeholder={t('physio.settings_profile_tab.phone_placeholder')} onChange={(phone) => setProfile({ ...profile, phone })} />
               </Field>
             </Grid>
           </Subsection>
         </form>
       </SettingsCard>
+      <SettingsLeavePrompt dirty={dirty} />
       <SettingsSaveConfirmModal
         open={confirmOpen}
         submitting={save.isPending}
         pendingSectionLabel={t('physio.settings_profile_tab.profile')}
         onCancel={() => setConfirmOpen(false)}
-        onConfirm={() => save.mutate(profile, { onSettled: () => setConfirmOpen(false) })}
+        onConfirm={() => save.mutate(profile, { onSuccess: () => setSaved(profile), onSettled: () => setConfirmOpen(false) })}
       />
       <PhotoCropModal
         file={cropFile}
