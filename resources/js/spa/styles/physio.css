@@ -23,7 +23,13 @@
 @source not '../components/common/icons/custom';
 @source not '../components/patient';
 @source not '../lib/api/patient';
-@source not '../lib/booking';
+@source not '../lib/booking/BookingActions.tsx';
+@source not '../lib/booking/calendar.ts';
+@source not '../lib/booking/classes.ts';
+@source not '../lib/booking/request.ts';
+@source not '../lib/booking/testing.tsx';
+@source not '../lib/booking/types.ts';
+@source not '../lib/booking/useBookingPayload.ts';
 @source not '../pages/_dev';
 @source not '../pages/admin/therapistDetails';
 @source not '../pages/auth';
