@@ -58,7 +58,7 @@ it('still posts without JavaScript, and a failed server check says what to do ne
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => '', 'website' => ''])
         ->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
-    // Under the bot check, by the button: resources/js/spa/pages/booking/screens/parts.tsx (TurnstileBox).
+    // Under the bot check, by the button: resources/js/spa/components/booking/screens/parts.tsx (TurnstileBox).
     expect(bookingProps($this->get("/book/{$slug}/review"))['errors']['turnstile'][0])->toContain('Please wait until the button is ready and press it again.')
         ->and(BookingRequest::query()->count())->toBe(0);
 });
@@ -75,7 +75,7 @@ it('keeps the clinic number on one line, left to right, apart from its label', f
     polishToReview($slug);
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '']);
 
-    // The number in its own left to right span: PhoneButtons in resources/js/spa/pages/booking/screens/parts.tsx.
+    // The number in its own left to right span: PhoneButtons in resources/js/spa/components/booking/screens/parts.tsx.
     $done = bookingProps($this->get("/book/{$slug}/done?lang={$lang}"));
 
     expect($done['clinicLinks']['call'])->toStartWith('tel:+961')

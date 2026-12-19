@@ -2,7 +2,7 @@
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { turnstileRenderOptions } from '@/lib/auth/turnstileOptions';
-import { bookingTurnstileLook, TurnstileSubmit } from '@/pages/booking/screens/parts';
+import { bookingTurnstileLook, TurnstileSubmit } from '@/components/booking/screens/parts';
 import { mountBookingScreen, press, recorded } from './testing';
 
 afterEach(() => {

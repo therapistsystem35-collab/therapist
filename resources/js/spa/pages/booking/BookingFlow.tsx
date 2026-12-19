@@ -6,17 +6,17 @@ import { BookingActionsProvider, useBookingActions } from '@/lib/booking/Booking
 import { useBookingPayload } from '@/lib/booking/useBookingPayload';
 import type { BookingPayload } from '@/lib/booking/types';
 import type { Translator } from '@/lib/i18n/translator';
-import { CodeScreen } from './screens/CodeScreen';
-import { DetailsScreen } from './screens/DetailsScreen';
-import { DoneScreen } from './screens/DoneScreen';
-import { LandingScreen } from './screens/LandingScreen';
-import { LocationScreen } from './screens/LocationScreen';
-import { ManageScreen } from './screens/ManageScreen';
-import { PatientScreen } from './screens/PatientScreen';
-import { ReviewScreen } from './screens/ReviewScreen';
-import { StatusScreen } from './screens/StatusScreen';
-import { TakenScreen } from './screens/TakenScreen';
-import { TimeScreen } from './screens/TimeScreen';
+import { CodeScreen } from '@/components/booking/screens/CodeScreen';
+import { DetailsScreen } from '@/components/booking/screens/DetailsScreen';
+import { DoneScreen } from '@/components/booking/screens/DoneScreen';
+import { LandingScreen } from '@/components/booking/screens/LandingScreen';
+import { LocationScreen } from '@/components/booking/screens/LocationScreen';
+import { ManageScreen } from '@/components/booking/screens/ManageScreen';
+import { PatientScreen } from '@/components/booking/screens/PatientScreen';
+import { ReviewScreen } from '@/components/booking/screens/ReviewScreen';
+import { StatusScreen } from '@/components/booking/screens/StatusScreen';
+import { TakenScreen } from '@/components/booking/screens/TakenScreen';
+import { TimeScreen } from '@/components/booking/screens/TimeScreen';
 
 /** Copy groups every booking screen reads. */
 export const BOOKING_GROUPS = ['booking', 'site', 'turnstile'] as const;

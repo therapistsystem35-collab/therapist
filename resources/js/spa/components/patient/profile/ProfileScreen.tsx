@@ -1,5 +1,5 @@
 import { LogOutIcon } from '@/components/common/icons';
-import { useShell } from '@/lib/shell/useShell';
+import { useShell } from '@/lib/api/shared/shell';
 import { LogoutForm } from '@/shells/shared/LogoutForm';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { t } from '@/lib/i18n/t';

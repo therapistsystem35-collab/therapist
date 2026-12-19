@@ -26,7 +26,7 @@ import { useApproveReportsAccess, useDeclineReportsAccess, useDismissCareTeamNot
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { t, tChoice } from '@/lib/i18n/t';
 import { DocumentTextIcon, GuardianUserIcon, UserGroupIcon } from './components/HomeIcons';
-import { HomeTherapistCard } from './components/HomeTherapistCard';
+import { HomeTherapistCard } from '@/components/patient/components/HomeTherapistCard';
 import {
   homeAmberBadgeClass,
   homeGuardianBannerClass,

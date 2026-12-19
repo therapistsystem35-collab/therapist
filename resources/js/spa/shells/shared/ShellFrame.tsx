@@ -8,7 +8,7 @@ import { RequirePanel } from '../../lib/auth/guards';
 import { useShellRealtime } from '../../lib/realtime/useRealtime';
 import { bootRum, notifyRumNavigation } from '../../lib/rum';
 import { documentTitle, PageMetaProvider, useCurrentPageMeta } from '../../lib/shell/pageMeta';
-import { useShell } from '../../lib/shell/useShell';
+import { useShell } from '../../lib/api/shared/shell';
 import type { ShellData } from '../../lib/shell/types';
 import type { Panel } from '../../lib/spaConfig';
 

@@ -14,8 +14,8 @@ import { DownloadIcon, DumbbellIcon, StethoscopeIcon } from '@/components/common
 import { PatientPageBreadcrumb } from '@/components/patient/PatientPageBreadcrumb';
 import { CareOwner, CaseStatus } from '@/components/patient/therapist/CareDetails';
 import { CaseExercisesModal } from './components/CaseExercisesModal';
-import { CaseSessionHistory } from './components/CaseSessionHistory';
-import { CasePainChartCard } from './components/CasePainChartCard';
+import { CaseSessionHistory } from '@/components/patient/components/CaseSessionHistory';
+import { CasePainChartCard } from '@/components/patient/components/CasePainChartCard';
 import { padServerDay } from './components/serverDay';
 
 export function CaseDetailPage() {
