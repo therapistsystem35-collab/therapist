@@ -13,10 +13,10 @@ export interface SectionNavItem {
 
 export type SectionNavAppearance = 'default' | 'rail';
 
-const TAB = 'border-b-2 px-[0.8rem] py-2 text-[0.82rem] leading-normal font-semibold whitespace-nowrap xl:border-b-0 xl:whitespace-normal';
+const TAB = 'min-h-11 border-b-2 px-[0.8rem] py-2 text-[0.82rem] leading-normal font-semibold whitespace-nowrap max-sm:justify-center max-sm:rounded-lg max-sm:border-b-0 max-sm:px-1.5 xl:border-b-0 xl:whitespace-normal';
 const RAIL_ITEM =
   'relative flex w-full items-center gap-3 text-start transition-colors motion-reduce:transition-none xl:rounded-xl xl:px-[0.65rem] xl:py-[0.6rem] ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary xl:focus-visible:outline-offset-2';
 const RAIL_BAR = "xl:before:absolute xl:before:inset-y-2 xl:before:-start-[0.35rem] xl:before:w-[3px] xl:before:rounded-full xl:before:bg-primary xl:before:content-['']";
 
 function step(index: number, key: string, count: number, rtl: boolean): number | null {
@@ -31,7 +31,7 @@ function step(index: number, key: string, count: number, rtl: boolean): number |
 
 /**
  * The small sidebar of a settings-style page, held together in one card: one entry per section, the current one marked. A column beside the
- * content on desktop; on a phone it becomes a row that scrolls sideways above it. Entries are buttons that call
+ * content on desktop; on a phone the entries sit above it. Entries are buttons that call
  * `onChange`, so the page owns which section shows (and can keep it in the URL).
  */
 export function SectionNav({
@@ -47,7 +47,7 @@ export function SectionNav({
   label: string;
   /**
    * `rail` is the settings-page navigation: from 1280px a sticky card whose entries have an icon tile, the label and a `hint` line, with an
-   * accent bar on the start side of the current one; below 1280px a horizontally scrolling strip of underline tabs, label only. Arrow keys,
+   * accent bar on the start side of the current one; below 1280px a label strip that wraps on phones. Arrow keys,
    * Home and End move focus between the entries (wrapping, and flipped for RTL); Enter or Space picks the focused one.
    */
   appearance?: SectionNavAppearance;
@@ -72,7 +72,7 @@ export function SectionNav({
   if (appearance === 'rail') {
     const tabbable = items.some((item) => item.id === value) ? value : items[0]?.id;
 
-    const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
       const buttons = Array.from(list.current?.querySelectorAll('button') ?? []);
       const index = buttons.findIndex((button) => button === document.activeElement);
       if (index < 0) return;
@@ -85,23 +85,24 @@ export function SectionNav({
 
     return (
       <nav ref={strip} aria-label={label} className="max-w-full overflow-x-auto border-b border-border xl:sticky xl:top-4 xl:z-10 xl:overflow-visible xl:rounded-2xl xl:border xl:bg-card xl:p-2 xl:shadow-xs">
-        <ul ref={list} onKeyDown={onKeyDown} className="m-0 flex list-none gap-[0.15rem] p-0 xl:flex-col xl:gap-1">
+        <ul ref={list} className="m-0 flex list-none gap-[0.15rem] p-0 max-sm:flex-wrap max-sm:pb-1 xl:flex-col xl:gap-1">
           {items.map((item) => {
             const current = item.id === value;
             const hasIcon = item.icon !== undefined && item.icon !== null;
             const hasHint = item.hint !== undefined && item.hint !== null && item.hint !== '';
             return (
-              <li key={item.id} className="shrink-0 xl:shrink">
+              <li key={item.id} className={cn('shrink-0 max-sm:grow xl:shrink', items.length > 6 ? 'max-sm:basis-1/5' : 'max-sm:basis-[28%]')}>
                 <button
                   type="button"
                   aria-current={current ? 'page' : undefined}
                   aria-labelledby={`${base}-${item.id}-label`}
                   aria-describedby={hasHint ? `${base}-${item.id}-hint` : undefined}
+                  onKeyDown={onKeyDown}
                   tabIndex={item.id === tabbable ? 0 : -1}
                   onClick={() => onChange(item.id)}
                   className={`${RAIL_ITEM} ${TAB} ${
                     current
-                      ? `border-primary text-primary-ink xl:bg-primary-soft ${RAIL_BAR}`
+                      ? `border-primary text-primary-ink max-sm:bg-primary-soft xl:bg-primary-soft ${RAIL_BAR}`
                       : 'border-transparent text-muted-foreground hover:text-foreground xl:hover:bg-primary-tint'
                   }`}
                 >
@@ -117,7 +118,7 @@ export function SectionNav({
                   ) : null}
                   <span className="flex min-w-0 flex-col">
                     <span id={`${base}-${item.id}-label`} className={`xl:text-[0.9rem] xl:leading-tight ${current ? 'xl:text-primary-ink' : 'xl:text-foreground'}`}>{item.label}</span>
-                    {hasHint ? <span id={`${base}-${item.id}-hint`} className="hidden truncate text-xs leading-[1.3] font-semibold text-[#6b7280] dark:text-muted-foreground xl:mt-[0.1rem] xl:block">{item.hint}</span> : null}
+                    {hasHint ? <span id={`${base}-${item.id}-hint`} className="hidden truncate text-xs leading-[1.3] font-semibold text-slate-600 dark:text-muted-foreground xl:mt-[0.1rem] xl:block">{item.hint}</span> : null}
                   </span>
                 </button>
               </li>
@@ -164,7 +165,7 @@ export function SectionNav({
  */
 export function SectionNavLayout({ nav, children }: { nav: ReactNode; children?: ReactNode }) {
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[15.5rem_minmax(0,1fr)] xl:gap-6">
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[15.5rem_minmax(0,1fr)] xl:gap-6">
       {nav}
       {children}
     </div>

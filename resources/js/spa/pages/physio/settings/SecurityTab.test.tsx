@@ -31,6 +31,19 @@ describe('PasswordForm', () => {
     expect(hasText(page.root, 'At least 8 characters')).toBe(true);
   });
 
+  it('keeps the user at the confirmation field until the passwords match', async () => {
+    const page = await openPassword({});
+    await fill(page.root, 'new-secret-1', 'new-secret-2');
+    await press(byRole(page.root, 'button', 'Change password'));
+    expect(byRole(page.root, 'alertdialog')).toBeNull();
+    const confirm = field(page.root, /^Confirm password/);
+    expect(document.activeElement).toBe(confirm);
+    expect(confirm.getAttribute('aria-invalid')).toBe('true');
+    await typeInto(confirm, 'new-secret-1');
+    expect(confirm.getAttribute('aria-invalid')).not.toBe('true');
+    await requestChange(page.root);
+  });
+
   it('asks before changing the password, then changes it and clears the form', async () => {
     const page = await openPassword({ 'PUT /physio/settings/password': { data: { saved: true } } });
 

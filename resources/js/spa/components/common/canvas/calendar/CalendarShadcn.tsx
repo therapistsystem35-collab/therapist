@@ -59,6 +59,7 @@ export const CalendarShadcn = forwardRef<AppointmentsCalendarRef, CalendarOption
           <FullCalendar
             ref={setRef}
             {...defaults}
+            popoverClass={`${defaults.popoverClass} appointments-page--shadcn`}
             height={fill || !phone ? '100%' : 'auto'}
             expandRows={!isTimeGrid}
             {...options}

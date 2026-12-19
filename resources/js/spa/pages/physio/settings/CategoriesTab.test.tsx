@@ -90,13 +90,15 @@ describe('CategoriesPanel', () => {
 
     await waitFor(() => page.api.calls('POST /physio/settings/categories').length === 1);
     expect(bodyOf(page.api.last('POST /physio/settings/categories'))).toEqual({ name: 'Workshops', type: 'expense' });
+    await waitFor(() => byRole(page.root, 'button', 'Category type')?.textContent === 'Expense');
+    expect(page.api.last('GET /physio/settings/categories')?.params).toEqual({ type: 'expense' });
   });
 
   it('renames a custom category with a read-only type', async () => {
     const page = await open();
     await waitFor(() => hasText(page.root, 'Home visits'));
 
-    await press(allByRole(page.root, 'button', 'Edit category')[0]);
+    await press(byRole(page.root, 'button', 'Edit category Home visits'));
     const form = await waitFor(() => byRole(page.root, 'dialog'));
     expect(byLabel(form, /^Type/)).toBeNull();
     expect((byLabel(form, /^Name/) as HTMLInputElement).value).toBe('Home visits');
@@ -111,7 +113,7 @@ describe('CategoriesPanel', () => {
   it('disables delete for a category with transactions and deletes one without after confirming', async () => {
     const page = await open();
     await waitFor(() => hasText(page.root, 'Home visits'));
-    const [free, used] = allByRole(page.root, 'button', 'Delete category');
+    const [free, used] = allByRole(page.root, 'button', /^Delete category /);
     expect((used as HTMLButtonElement).disabled).toBe(true);
     expect(used.getAttribute('title')).toBe('Cannot delete — this category has transactions.');
     expect((free as HTMLButtonElement).disabled).toBe(false);

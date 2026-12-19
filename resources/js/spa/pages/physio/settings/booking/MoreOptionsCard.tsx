@@ -1,7 +1,6 @@
 import {
     BookingFields,
     BookingGroup,
-    BookingNumber,
     BookingSelect,
     BookingSwitchRow,
     type BookingChoice,
@@ -43,13 +42,33 @@ type Setting = {
         | "min_notice_hours"
         | "horizon_days"
         | "cancel_cutoff_hours"
-        | "buffer_min";
+        | "buffer_min"
+        | "max_upcoming_per_phone"
+        | "max_patient_changes";
     label: string;
     base: number[];
     describe: (count: number) => string;
     suffix?: string;
     hint: string;
 };
+
+/** Both links open the disclosure before the browser follows the anchor. */
+export function OverridesLink({ locations }: { locations?: string[] }) {
+    return (
+        <a
+            className="text-sm font-semibold text-primary underline [overflow-wrap:anywhere] dark:text-primary-ink"
+            href="#booking-overrides"
+            onClick={() => {
+                const trigger = document.querySelector<HTMLButtonElement>("#booking-overrides button[aria-expanded]");
+                if (trigger?.getAttribute("aria-expanded") === "false") trigger.click();
+                trigger?.focus({ preventScroll: true });
+            }}
+        >
+            {t("physio.settings_booking_tab.overrides")}
+            {locations && ` · ${locations.join(t("physio.settings_booking_tab.list_separator"))}`}
+        </a>
+    );
+}
 
 /** Each settings group can be reviewed and edited independently. */
 export function MoreOptionsCard({
@@ -200,16 +219,13 @@ export function MoreOptionsCard({
                         suffix: t("physio.settings_booking_tab.cutoff_suffix"),
                         hint: t("physio.settings_booking_tab.cutoff_hint"),
                     })}
-                    <BookingNumber
-                        id="booking-max_patient_changes"
-                        label={t("physio.settings_booking_tab.changes_label")}
-                        hint={t("physio.settings_booking_tab.changes_hint")}
-                        infoLabel={info(t("physio.settings_booking_tab.changes_label"))}
-                        min={0}
-                        max={10}
-                        value={draft.form.max_patient_changes}
-                        onChange={(value) => onForm({ max_patient_changes: value })}
-                    />
+                    {select({
+                        key: "max_patient_changes",
+                        label: t("physio.settings_booking_tab.changes_label"),
+                        base: [0, ...CAPACITIES],
+                        describe: plain,
+                        hint: t("physio.settings_booking_tab.changes_hint"),
+                    })}
                 </BookingFields>
             </BookingDisclosure>
             <BookingDisclosure
@@ -228,20 +244,13 @@ export function MoreOptionsCard({
                         describe: minutes,
                         hint: t("physio.settings_booking_tab.buffer_hint"),
                     })}
-                    <BookingNumber
-                        id="booking-max_upcoming_per_phone"
-                        label={t("physio.settings_booking_tab.upcoming_label")}
-                        hint={t("physio.settings_booking_tab.upcoming_hint")}
-                        infoLabel={info(
-                            t("physio.settings_booking_tab.upcoming_label"),
-                        )}
-                        min={1}
-                        max={10}
-                        value={draft.form.max_upcoming_per_phone}
-                        onChange={(value) =>
-                            onForm({ max_upcoming_per_phone: value })
-                        }
-                    />
+                    {select({
+                        key: "max_upcoming_per_phone",
+                        label: t("physio.settings_booking_tab.upcoming_label"),
+                        base: CAPACITIES,
+                        describe: plain,
+                        hint: t("physio.settings_booking_tab.upcoming_hint"),
+                    })}
                     {offered.length > 1 ? (
                         <BookingGroup
                             label={t(

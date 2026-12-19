@@ -73,7 +73,7 @@ export function BookingLocation({
                         {name}
                     </h3>
                     {address ? (
-                        <p className="text-small leading-[1.45] text-muted-foreground">
+                        <p className="text-small leading-[1.45] text-muted-foreground [overflow-wrap:anywhere]">
                             {address}
                         </p>
                     ) : null}
@@ -106,13 +106,12 @@ export function BookingDayPills({
 }) {
     return (
         <div className="flex min-w-0 flex-col gap-1.5">
-            <div
-                role="group"
+            <fieldset
                 aria-label={label}
                 className="flex flex-wrap gap-1.5"
             >
                 {children}
-            </div>
+            </fieldset>
             <p className="text-small text-muted-foreground">{help}</p>
         </div>
     );
@@ -198,12 +197,12 @@ export function BookingRange({
     const errorId = useId();
     const time = cn(
         BOOKING_CONTROL,
-        "min-w-0 w-full px-2 tabular-nums @xl:w-[8.25rem] @xl:px-[0.85rem] max-[480px]:[&::-webkit-calendar-picker-indicator]:hidden",
+        "min-w-0 w-full px-2 tabular-nums @xl:w-[8.5rem]",
     );
 
     return (
         <div className="flex w-full min-w-0 flex-col gap-1 @xl:w-auto">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-1.5 @xl:inline-flex">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 @[24rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] @xl:inline-flex">
                 <ControlInput
                     type="time"
                     step={900}
@@ -215,7 +214,7 @@ export function BookingRange({
                     onChange={(event) => onStart(event.target.value)}
                     className={time}
                 />
-                <span aria-hidden="true" className="text-muted-foreground">
+                <span aria-hidden="true" className="hidden text-muted-foreground @[24rem]:inline">
                     –
                 </span>
                 <ControlInput
@@ -233,7 +232,7 @@ export function BookingRange({
                     type="button"
                     title={removeLabel}
                     onClick={onRemove}
-                    className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors hover:bg-soft-danger hover:text-destructive max-lg:size-11 [&_svg]:size-[1.125rem]"
+                    className="inline-flex size-9 shrink-0 cursor-pointer @max-[24rem]:col-start-2 @max-[24rem]:row-span-2 @max-[24rem]:row-start-1 items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors hover:bg-soft-danger hover:text-destructive max-lg:size-11 [&_svg]:size-[1.125rem]"
                 >
                     <Icon icon={XIcon} size="sm" />
                     <span className="sr-only">{removeLabel}</span>

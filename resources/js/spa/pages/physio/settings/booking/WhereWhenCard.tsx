@@ -1,3 +1,4 @@
+import { OverridesLink } from "./MoreOptionsCard";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -342,11 +343,7 @@ export function WhereWhenCard({
                                         first: location.new_duration_min ?? draft.form.new_duration_min,
                                         repeat: location.returning_duration_min ?? draft.form.returning_duration_min,
                                     })}</span>
-                                    {custom ? (
-                                        <a href="#booking-overrides" className="font-semibold text-primary underline">
-                                            {t("physio.settings_booking_tab.overrides")}
-                                        </a>
-                                    ) : null}
+                                    {custom ? <OverridesLink /> : null}
                                     {block ? (
                                         <a href="#booking-time-off" className="basis-full rounded-lg bg-muted px-3 py-2 text-foreground hover:underline">
                                             <strong>{t("physio.settings_booking_tab.time_off")}</strong> · {whenText(blockWhen(block, locale))}

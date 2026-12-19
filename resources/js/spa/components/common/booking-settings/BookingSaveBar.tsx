@@ -36,7 +36,7 @@ export function BookingSaveBar({
         <section
             id={id}
             aria-label={t("kit.sticky_save_bar.label")}
-            className="sticky bottom-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-[0.875rem] border border-border bg-card py-2.5 ps-4 pe-3 shadow-[0_12px_32px_rgba(15,23,42,0.16)] max-md:bottom-[4.5rem] max-[480px]:gap-y-3"
+            className="sticky bottom-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-[0.875rem] border border-border bg-card py-2.5 ps-4 pe-3 shadow-[0_12px_32px_rgba(15,23,42,0.16)] max-md:bottom-[calc(var(--shell-bottom-nav-h,4rem)+env(safe-area-inset-bottom)+0.5rem)] max-[480px]:gap-y-3"
         >
             <div className="min-w-0 flex-[1_1_12rem]">
                 <p className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -49,12 +49,12 @@ export function BookingSaveBar({
                     {message}
                 </p>
             </div>
-            <div className="flex gap-2 max-[480px]:flex-[1_1_100%] max-[480px]:[&>*]:flex-1">
+            <div className="flex flex-wrap gap-2 max-[480px]:flex-[1_1_100%] max-[480px]:[&>*]:flex-1">
                 <Button
                     variant="secondary"
                     disabled={busy}
                     onClick={onCancel}
-                    faceClassName={`${BOOKING_BTN} border border-control-border bg-card text-control-foreground shadow-none hover:bg-muted`}
+                    faceClassName={`${BOOKING_BTN} max-sm:px-3 border border-control-border bg-card text-control-foreground shadow-none hover:bg-muted`}
                 >
                     {cancelLabel}
                 </Button>
@@ -63,7 +63,7 @@ export function BookingSaveBar({
                     busy={busy}
                     busyLabel={busyLabel}
                     onClick={onSave}
-                    faceClassName={`${BOOKING_BTN} border border-primary`}
+                    faceClassName={`${BOOKING_BTN} max-sm:px-3 border border-primary`}
                 >
                     {saveLabel}
                 </Button>

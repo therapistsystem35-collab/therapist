@@ -2,14 +2,14 @@ import type { ReactNode } from 'react';
 import { Switch as SwitchPrimitive } from '@/components/ui/switch';
 
 /**
- * `variant="settings"`: the Physio Settings page's switch (production's `.switch`): 44x24 with no border or shadow (not
- * even the focus ring), an 18px shadowed thumb 4px in from the start edge that moves 18px when on, in both directions.
+ * `variant="settings"`: the Physio Settings page's switch (production's `.switch`): 44x24 with no border or shadow,
+ * an 18px shadowed thumb 4px in from the start edge that moves 18px when on, in both directions.
  */
 const SWITCH_VARIANT_CLASSES = {
   default: { root: undefined, thumb: undefined },
   settings: {
-    root: 'border-0 shadow-none focus-visible:ring-0 data-[size=default]:h-6 data-[size=default]:w-11',
-    thumb: 'ms-1 shadow-switch-thumb group-data-[size=default]/switch:size-4.5 data-[state=checked]:translate-x-4.5 rtl:data-[state=checked]:translate-x-4.5',
+    root: 'border-0 shadow-none data-[size=default]:h-6 data-[size=default]:w-11',
+    thumb: 'ms-1 shadow-switch-thumb group-data-[size=default]/switch:size-4.5 data-[state=checked]:translate-x-4.5 rtl:data-[state=checked]:-translate-x-4.5',
   },
 } as const;
 

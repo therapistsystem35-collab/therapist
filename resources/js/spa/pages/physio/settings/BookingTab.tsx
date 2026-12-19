@@ -1,6 +1,6 @@
 import { WriteArea } from '@/components/common/WriteArea';
-import { useEffect, useRef, useState } from 'react';
-import { useBlocker } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { SettingsLeavePrompt } from './SettingsLeavePrompt';
 import { BookingSaveBar } from '@/components/common/booking-settings/BookingSaveBar';
 import { BookingSkeleton } from '@/components/common/booking-settings/BookingSkeleton';
 import { ErrorState } from '@/components/common/ErrorState';
@@ -18,8 +18,6 @@ import { TimeOffCard } from './booking/TimeOffCard';
 import { useBookingDraft } from './booking/useBookingDraft';
 import { WhereWhenCard } from './booking/WhereWhenCard';
 
-const sectionOf = (search: string) => new URLSearchParams(search).get('section');
-
 /** Settings, Booking: one form (status, places and hours, session length, time off, more options) and one save bar. */
 export function BookingPanel() {
   const timeOff = useRef<{ addAt: (locationId: string) => void }>(null);
@@ -29,19 +27,6 @@ export function BookingPanel() {
   const { draft, dirty, edit, discard } = useBookingDraft(booking.data);
   const [blockedAt, setBlockedAt] = useState<string | null>(null);
   const [askClosed, setAskClosed] = useState(false);
-
-  // Leaving the tab (another section, another page) with edits asks first; so does closing or reloading the page.
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && (currentLocation.pathname !== nextLocation.pathname || sectionOf(currentLocation.search) !== sectionOf(nextLocation.search)));
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', warn);
-
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
 
   if (booking.data === undefined || draft === null) {
     return booking.isError ? <ErrorState size="compact" onRetry={() => void booking.refetch()} retrying={booking.isFetching} /> : <BookingSkeleton />;
@@ -110,18 +95,7 @@ export function BookingPanel() {
       >
         <Text>{t('physio.settings_booking_tab.all_closed_body')}</Text>
       </ConfirmModal>
-      <ConfirmModal
-        title={t('physio.settings_booking_tab.leave_title')}
-        dialogId="booking-leave"
-        open={blocker.state === 'blocked'}
-        onClose={() => blocker.reset?.()}
-        onConfirm={() => blocker.proceed?.()}
-        confirmLabel={t('kit.discard')}
-        cancelLabel={t('kit.keep_editing')}
-        variant="danger"
-      >
-        <Text>{t('physio.settings_booking_tab.leave_body')}</Text>
-      </ConfirmModal>
+      <SettingsLeavePrompt dirty={dirty} booking />
     </div>
   );
 }

@@ -36,7 +36,7 @@ export function SettingsCard({ title, description, tip, headerActions, actions, 
 
   return (
     <section
-      className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-[0.95rem] rounded-2xl border border-border bg-card px-6 py-5 shadow-xs ${
+      className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-[0.95rem] rounded-2xl border border-border bg-card px-4 py-5 shadow-xs sm:px-6 ${
         sheet ? 'max-[1439px]:gap-y-[0.7rem] ' : ''}${split && hasHeader ? 'min-[1440px]:grid-cols-[13rem_minmax(0,1fr)] min-[1440px]:gap-x-10' : ''
       }`}
     >
@@ -48,11 +48,11 @@ export function SettingsCard({ title, description, tip, headerActions, actions, 
               {tip}
             </div>
           ) : null}
-          {hasDescription ? <p className={`text-muted-foreground ${kind === 'sheet' ? 'text-small leading-[1.35] min-[1440px]:leading-[1.45]' : 'text-xs leading-[1.45] font-medium min-[1440px]:text-[0.8125rem]'}`}>{description}</p> : null}
+          {hasDescription ? <p className={`text-muted-foreground ${kind === 'sheet' ? 'text-small leading-[1.35] max-sm:basis-full min-[1440px]:leading-[1.45]' : 'text-xs leading-[1.45] font-medium min-[1440px]:text-[0.8125rem]'}`}>{description}</p> : null}
         </header>
       ) : null}
       {hasHeaderActions ? <div className={`flex items-start justify-end gap-2 max-[640px]:col-span-2 max-[640px]:[&>*]:w-full ${column}`}>{headerActions}</div> : null}
-      <div className={`col-span-2 grid min-w-0 content-start gap-4 ${split && hasHeader ? 'min-[1440px]:col-span-1 min-[1440px]:col-start-2' : ''}`}>{children}</div>
+      <div className={`col-span-2 grid min-w-0 grid-cols-1 content-start gap-4 ${split && hasHeader ? 'min-[1440px]:col-span-1 min-[1440px]:col-start-2' : ''}`}>{children}</div>
       {hasActions ? <div className={`col-span-2 flex flex-wrap items-center justify-end gap-2 ${split && hasHeader ? 'min-[1440px]:col-span-1 min-[1440px]:col-start-2 min-[1440px]:justify-start' : ''} max-[640px]:[&>*]:w-full max-[640px]:[&>*]:justify-center`}>{actions}</div> : null}
     </section>
   );

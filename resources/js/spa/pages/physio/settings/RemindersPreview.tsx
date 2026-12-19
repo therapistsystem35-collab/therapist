@@ -6,6 +6,7 @@ import { Label } from '@/components/common/Label';
 import { Select } from '@/components/common/Select';
 import { SettingsCard } from '@/components/common/SettingsCard';
 import { RadioPill, RadioPillGroup } from '@/components/ui/radio-pill-group';
+import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
 import type { SettingsReminderPreview } from '../../../lib/api/physio/settings';
 
@@ -45,7 +46,7 @@ function PhonePreview({ preview, locationId, template, draftName }: { preview: S
             </div>
 
             <div className="min-h-0 flex-1 overflow-auto px-[0.8rem] pb-6 pt-4">
-              <div className="ms-auto max-w-[92%] rounded-[18px] rounded-ee-[4px] bg-[#dcf8c6] px-[0.9rem] py-[0.85rem] text-[#1f2937] shadow-[0_8px_18px_rgba(15,23,42,0.12)] max-[480px]:max-w-[96%]" data-preview-message>
+              <div className="ms-auto max-w-[92%] rounded-[18px] rounded-ee-[4px] bg-[#dcf8c6] px-[0.9rem] py-[0.85rem] text-[#1f2937] [overflow-wrap:anywhere] shadow-[0_8px_18px_rgba(15,23,42,0.12)] max-[480px]:max-w-[96%]" data-preview-message>
                 <div dir="ltr">
                   <p className={`${p} font-black`}>
                     Appointment Reminder · <span lang="ar">تذكير بالموعد</span>
@@ -87,7 +88,7 @@ function PhonePreview({ preview, locationId, template, draftName }: { preview: S
                     فريق TheraLink
                   </p>
                 </div>
-                <p dir="ltr" className="mb-0 mt-[0.4rem] text-[0.72rem] leading-[1.42] text-[#6b7280]">
+                <p dir="ltr" className="mb-0 mt-[0.4rem] text-[0.72rem] leading-[1.42] text-[#475569]">
                   Automated message · <span lang="ar">رسالة تلقائية</span>
                 </p>
               </div>
@@ -106,7 +107,7 @@ function PhonePreview({ preview, locationId, template, draftName }: { preview: S
 
 function PhoneButton({ children, ...rest }: { children: ReactNode; 'data-preview-button': string }) {
   return (
-    <div dir="ltr" className="flex items-center justify-center gap-[0.35rem] rounded-[10px] bg-white px-3 py-[0.55rem] text-[0.8125rem] font-bold text-[#0b84c6] shadow-[0_2px_6px_rgba(15,23,42,0.08)]" {...rest}>
+    <div dir="ltr" className="flex items-center justify-center gap-[0.35rem] rounded-[10px] bg-white px-3 py-[0.55rem] text-[0.8125rem] font-bold text-[#0369a1] shadow-[0_2px_6px_rgba(15,23,42,0.08)]" {...rest}>
       <SquareArrowOutUpRight className="size-[0.95rem] flex-none" aria-hidden="true" />
       <span>{children}</span>
     </div>
@@ -115,6 +116,7 @@ function PhoneButton({ children, ...rest }: { children: ReactNode; 'data-preview
 
 /** The Preview card beside the reminders card: location select, Clinic / Private toggle and the phone. */
 export function RemindersPreview({ preview, draftName }: { preview: SettingsReminderPreview; draftName: string }) {
+  const { dir } = useLocale();
   const [locationId, setLocationId] = useState(preview.locations[0]?.id ?? '');
   const [template, setTemplate] = useState<Template>('clinic');
   const hasLocations = preview.locations.length > 0;
@@ -122,7 +124,7 @@ export function RemindersPreview({ preview, draftName }: { preview: SettingsRemi
   return (
     <SettingsCard layout="stacked" title={t('physio.settings_reminders_tab.preview')}>
       {hasLocations ? (
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-[#e8eef3] px-[0.15rem] pb-[1.15rem] dark:border-border max-[640px]:flex-col max-[640px]:items-stretch">
+        <div className="mb-1 flex flex-wrap items-end justify-between gap-4 border-b border-[#e8eef3] px-[0.15rem] pb-[1.15rem] dark:border-border max-[640px]:flex-col max-[640px]:items-stretch">
           <div className="grid min-w-0 flex-[1_1_12rem] content-start gap-[0.35rem] max-[640px]:flex-auto">
             <Label htmlFor="reminder-preview-location"><span className="text-[0.8125rem] font-semibold text-foreground">{t('physio.settings_reminders_tab.preview_location')}</span></Label>
             <Select id="reminder-preview-location" value={locationId} onChange={(event) => setLocationId(event.target.value)}>
@@ -132,19 +134,20 @@ export function RemindersPreview({ preview, draftName }: { preview: SettingsRemi
             </Select>
           </div>
           <RadioPillGroup
+            dir={dir}
             aria-label={t('physio.settings_reminders_tab.reminder_template_preview')}
             value={template}
             onValueChange={(value) => setTemplate(value === 'private' ? 'private' : 'clinic')}
             className="inline-flex w-auto shrink-0 items-center gap-1 bg-band max-[640px]:w-full max-[640px]:justify-center"
           >
-            <RadioPill value="clinic" className="min-h-0 px-[0.9rem] py-[0.58rem] text-[0.8125rem] font-extrabold leading-none max-[640px]:flex-1">{t('physio.settings_reminders_tab.template_clinic')}</RadioPill>
-            <RadioPill value="private" className="min-h-0 px-[0.9rem] py-[0.58rem] text-[0.8125rem] font-extrabold leading-none max-[640px]:flex-1">{t('physio.settings_reminders_tab.template_private')}</RadioPill>
+            <RadioPill value="clinic" className="min-h-10 px-[0.9rem] py-[0.58rem] text-[0.8125rem] font-extrabold leading-none max-[640px]:flex-1">{t('physio.settings_reminders_tab.template_clinic')}</RadioPill>
+            <RadioPill value="private" className="min-h-10 px-[0.9rem] py-[0.58rem] text-[0.8125rem] font-extrabold leading-none max-[640px]:flex-1">{t('physio.settings_reminders_tab.template_private')}</RadioPill>
           </RadioPillGroup>
         </div>
       ) : null}
       {hasLocations ? (
         <div className="grid gap-5 pt-[0.35rem]">
-          <p className="m-0 mx-auto mb-1 w-full max-w-[36rem] text-center text-sm text-[#9ca3af]">{t('physio.settings_reminders_tab.patients_receive_both_languages')}</p>
+          <p className="m-0 mx-auto mb-1 w-full max-w-[36rem] text-center text-sm text-muted-foreground">{t('physio.settings_reminders_tab.patients_receive_both_languages')}</p>
           <PhonePreview preview={preview} locationId={locationId} template={template} draftName={draftName} />
         </div>
       ) : (

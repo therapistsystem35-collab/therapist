@@ -66,6 +66,20 @@ describe('ProfileForm', () => {
     expect(page.api.calls('PUT /physio/settings/profile')).toHaveLength(0);
   });
 
+  it('names both phone controls, submits edits without blur and connects the server error', async () => {
+    const page = await open({}, { 'PUT /physio/settings/profile': invalid({ phone: ['Phone already in use.'] }) });
+    const number = byLabel(page.root, /^Phone/) as HTMLInputElement;
+    expect(number.type).toBe('tel');
+    expect(number.required).toBe(true);
+    expect(byRole(page.root, 'combobox', 'Country code')).not.toBeNull();
+    await typeInto(number, '71123456');
+    await confirmSave(page);
+    await waitFor(() => hasText(page.root, 'Phone already in use.'));
+    expect(bodyOf(page.api.last('PUT /physio/settings/profile'))).toMatchObject({ phone: '+96171123456' });
+    expect(number.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(number.getAttribute('aria-describedby')!)?.textContent).toBe('Phone already in use.');
+  });
+
   it('shows a 422 under its field', async () => {
     const page = await open({}, { 'PUT /physio/settings/profile': invalid({ email: ['The email has already been taken.'] }) });
 

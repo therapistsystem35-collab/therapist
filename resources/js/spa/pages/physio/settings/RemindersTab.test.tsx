@@ -92,6 +92,14 @@ describe('RemindersForm', () => {
     expect(bodyOf(page.api.last('PUT /physio/settings/reminders'))).toEqual({ reminder_mode: 'fixed_time', reminder_time: '08:30', reminder_display_name: 'Maya Physio' });
   });
 
+  it('shows a timing error even when there is no daily time field', async () => {
+    const page = await renderPage(<RemindersForm reminders={reminders} therapistName="Rana Haddad" />, {
+      routes: { 'PUT /physio/settings/reminders': invalid({ reminder_mode: ['Select a reminder mode.'] }) },
+    });
+    await confirmSave(page.root);
+    await waitFor(() => hasText(page.root, 'Select a reminder mode.'));
+  });
+
   it('shows a 422 under the time', async () => {
     const page = await renderPage(<RemindersForm reminders={{ ...reminders, mode: 'fixed_time' }} therapistName="Rana Haddad" />, {
       routes: { 'PUT /physio/settings/reminders': invalid({ reminder_time: ['Pick a time between 07:00 and 21:00.'] }) },

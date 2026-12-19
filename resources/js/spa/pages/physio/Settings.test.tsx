@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { reply, type Handler } from '@/test/api';
-import { byRole, hasText, press, waitFor } from '@/test/dom';
+import { byLabel, byRole, hasText, press, typeInto, waitFor, waitForGone } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { SettingsPage } from './Settings';
 import { SETTINGS_TABS, settingsPayload } from './settings/testing';
@@ -30,6 +30,40 @@ describe('SettingsPage', () => {
     await press(byRole(page.root, 'button', 'Security'));
     expect(page.location().search).toBe('?section=security');
     expect(hasText(page.root, 'Change password')).toBe(true);
+  });
+
+  it.each([
+    ['profile', /^First name/, 'Rana'],
+    ['practice', /^LBP rate/, '91000'],
+    ['reminders', /^Name on the message/, 'Rana'],
+    ['security', /^New password/, 'new-secret-1'],
+  ] as const)('asks before leaving edits to %s and keeps the draft on cancel', async (section, label, value) => {
+    const page = await open(`?section=${section}`);
+    const field = await waitFor(() => byLabel(page.root, label) as HTMLInputElement);
+    await typeInto(field, value);
+    await press(byRole(page.root, 'button', 'Exercises'));
+    const prompt = await waitFor(() => byRole(page.root, 'alertdialog'));
+    expect(page.location().search).toBe(`?section=${section}`);
+    await press(byRole(prompt, 'button', 'Keep editing'));
+    await waitForGone(() => byRole(page.root, 'alertdialog'));
+    expect(field.value.replaceAll(',', '')).toBe(value);
+
+    await press(byRole(page.root, 'button', 'Exercises'));
+    await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog')), 'button', 'Discard'));
+    await waitFor(() => page.location().search === '?section=exercises');
+  });
+
+  it('allows leaving a saved profile without a second prompt', async () => {
+    const page = await open('', {
+      'GET /physio/settings': { data: settingsPayload() },
+      'PUT /physio/settings/profile': { data: { saved: true } },
+    });
+    await typeInto(await waitFor(() => byLabel(page.root, /^First name/)), 'Rana');
+    await press(byRole(page.root, 'button', 'Save changes'));
+    await press(byRole(await waitFor(() => byRole(page.root, 'alertdialog')), 'button', 'Confirm save'));
+    await waitForGone(() => byRole(page.root, 'alertdialog'));
+    await press(byRole(page.root, 'button', 'Security'));
+    expect(page.location().search).toBe('?section=security');
   });
 
   it('lists the sections in a sidebar, one entry each, and shows only the open one', async () => {

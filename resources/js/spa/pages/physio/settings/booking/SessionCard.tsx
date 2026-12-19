@@ -1,3 +1,4 @@
+import { OverridesLink } from "./MoreOptionsCard";
 import { BookingCard } from "@/components/common/booking-settings/BookingCard";
 import { BookingDuration } from "@/components/common/booking-settings/BookingControls";
 import { t } from "@/lib/i18n/t";
@@ -54,9 +55,7 @@ export function SessionCard({
                 ))}
             </div>
             {custom.length ? (
-                <a className="text-sm font-semibold text-primary underline" href="#booking-overrides">
-                    {t("physio.settings_booking_tab.overrides")} · {custom.map((location) => location.name).join(t("physio.settings_booking_tab.list_separator"))}
-                </a>
+                <OverridesLink locations={custom.map((location) => location.name)} />
             ) : null}
         </BookingCard>
     );

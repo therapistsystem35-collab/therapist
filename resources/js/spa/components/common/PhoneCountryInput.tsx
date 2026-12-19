@@ -36,6 +36,7 @@ export interface PhoneCountryInputProps {
   name?: string;
   placeholder?: string;
   disabled?: boolean;
+  required?: boolean;
   invalid?: boolean;
   blurSync?: boolean;
   /** Field key for aria-invalid / aria-describedby. */
@@ -60,6 +61,7 @@ export function PhoneCountryInput({
   name,
   placeholder = '81 234 567',
   disabled = false,
+  required = false,
   invalid = false,
   blurSync = false,
   errorKey,
@@ -110,7 +112,7 @@ export function PhoneCountryInput({
   };
 
   const e164 = e164For(selected, local, iso);
-  const a11y = errorKey ? fieldA11y(errorKey, error) : {};
+  const a11y = errorKey ? fieldA11y(errorKey, error) : undefined;
 
   return (
     <div className="flex w-full items-start gap-2" dir={ltr ? 'ltr' : undefined}>
@@ -135,7 +137,9 @@ export function PhoneCountryInput({
         <Input
           id={`${id}-local`}
           type="tel"
-          aria-invalid={invalid || localError ? true : undefined}
+          required={required}
+          aria-describedby={localError ? `${id}-local-validation` : a11y?.['aria-describedby']}
+          aria-invalid={invalid || localError || error ? true : undefined}
           aria-required={ariaRequired || undefined}
           disabled={disabled}
           placeholder={placeholder}
@@ -161,9 +165,8 @@ export function PhoneCountryInput({
             emit(iso, formatted, true);
             onBlur?.();
           }}
-          {...a11y}
         />
-        {localError && <p className="mt-1 text-error text-destructive">{localError}</p>}
+        {localError && <p id={`${id}-local-validation`} role="alert" className="mt-1 text-error text-destructive">{localError}</p>}
       </div>
       <input id={id} name={name} type="hidden" value={e164} readOnly />
     </div>

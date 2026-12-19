@@ -43,6 +43,20 @@ describe('PracticeForm', () => {
     expect(bodyOf(page.api.last('PUT /physio/settings/currency'))).toEqual({ lbp_rate: '90,000' });
   });
 
+  it('formats Arabic digits and keeps a separate time zone change unsaved after saving the rate', async () => {
+    const page = await open();
+    const input = byLabel(page.root, /^LBP rate/) as HTMLInputElement;
+    await typeInto(input, '٩٠٠٠٠');
+    expect(input.value).toBe('90,000');
+    await press(byRole(page.root, 'combobox', /Beirut/));
+    await press(await waitFor(() => byRole(page.root, 'option', /Dubai/)));
+    await press(byRole(page.root, 'button', 'Save rate'));
+    await confirm(page.root, 'Currency');
+    await waitFor(() => !byRole(page.root, 'alertdialog'));
+    await page.visit('/another-page');
+    expect(hasText(await waitFor(() => byRole(page.root, 'alertdialog')), 'Leave without saving?')).toBe(true);
+  });
+
   it('shows the rate 422 under the field', async () => {
     const page = await open({}, { 'PUT /physio/settings/currency': invalid({ lbp_rate: ['The rate must be a whole number.'] }) });
 
@@ -56,7 +70,7 @@ describe('PracticeForm', () => {
 
     const trigger = byRole(page.root, 'combobox', /Beirut/);
     expect(trigger?.id).toBe('settings-timezone');
-    expect(hasText(page.root, 'Appointments and reminders are scheduled in this zone. Changing it never moves existing appointments.')).toBe(true);
+    expect(hasText(page.root, 'Sets reminder times without moving existing appointments.')).toBe(true);
     await press(trigger);
     const search = await waitFor(() => byRole(page.root, 'combobox', 'Search country or city'), 'the search box');
     await typeInto(search, 'dubai');

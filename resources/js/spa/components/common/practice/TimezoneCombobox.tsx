@@ -10,7 +10,7 @@ export interface TimezoneOption {
  * The practice time zone picker: a searchable list of "City, Country (GMT+3)" labels. The search matches the label and the
  * zone id, so "Beirut", "Lebanon" and "Asia/Beirut" all find it. Takes the server's `{ id: label }` map.
  */
-export function TimezoneCombobox({ id, zones, value, onChange, placeholder, searchPlaceholder, invalid = false }: {
+export function TimezoneCombobox({ id, zones, value, onChange, placeholder, searchPlaceholder, invalid = false, 'aria-describedby': describedBy }: {
   id?: string;
   zones: Record<string, string>;
   value: string;
@@ -18,6 +18,7 @@ export function TimezoneCombobox({ id, zones, value, onChange, placeholder, sear
   placeholder: string;
   searchPlaceholder: string;
   invalid?: boolean;
+  'aria-describedby'?: string;
 }) {
   const options: TimezoneOption[] = Object.entries(zones).map(([zone, label]) => ({ id: zone, label }));
   const matches = useCallback((option: TimezoneOption, query: string) => option.label.toLowerCase().includes(query) || option.id.toLowerCase().includes(query), []);
@@ -35,6 +36,7 @@ export function TimezoneCombobox({ id, zones, value, onChange, placeholder, sear
       placeholder={placeholder}
       searchPlaceholder={searchPlaceholder}
       invalid={invalid}
+      aria-describedby={describedBy}
     />
   );
 }

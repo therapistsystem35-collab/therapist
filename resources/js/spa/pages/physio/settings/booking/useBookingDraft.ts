@@ -17,8 +17,10 @@ export function useBookingDraft(server: BookingSettingsPayload | undefined) {
         snapshot(draft) !== snapshot(pickDraft(server));
 
     if (server !== seen) {
+        // Compare to the previous response first. A changed server value alone is not a local edit.
+        const wasClean = !seen || !draft || snapshot(draft) === snapshot(pickDraft(seen));
         setSeen(server);
-        if (server !== undefined && !dirty) setDraft(pickDraft(server));
+        if (server !== undefined && (wasClean || !dirty)) setDraft(pickDraft(server));
     }
 
     return {

@@ -6,12 +6,11 @@ import {
     PlusIcon,
     SquarePenIcon,
 } from "@/components/common/icons";
-import { Input as ControlInput } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/cn";
 import { BookingError } from "./BookingCard";
 import { BookingInfo } from "./BookingInfo";
-import { BOOKING_CONTROL, BOOKING_SELECT } from "./classes";
+import { BOOKING_SELECT } from "./classes";
 
 export type BookingChoice = { value: string; label: string };
 
@@ -139,74 +138,6 @@ export function BookingSelect({
     );
 }
 
-/** A whole-number box. The text is the user's while typing; the number goes to `onChange` once it parses. */
-export function BookingNumber({
-    id,
-    label,
-    hint,
-    infoLabel,
-    min,
-    max,
-    value,
-    error,
-    onChange,
-}: {
-    id: string;
-    label: string;
-    hint?: string;
-    infoLabel?: string;
-    min: number;
-    max: number;
-    value: number;
-    error?: string;
-    onChange: (value: number) => void;
-}) {
-    const [text, setText] = useState(String(value));
-
-    const [seenValue, setSeenValue] = useState(value);
-
-    if (seenValue !== value) {
-        setSeenValue(value);
-        if (Number(text) !== value) setText(String(value));
-    }
-
-    return (
-        <div className="flex min-w-0 flex-col gap-1.5">
-            <LabelRow
-                htmlFor={id}
-                label={label}
-                hint={hint}
-                infoLabel={infoLabel}
-            />
-            <ControlInput
-                id={id}
-                type="number"
-                inputMode="numeric"
-                dir="ltr"
-                min={min}
-                max={max}
-                step={1}
-                value={text}
-                className={cn(
-                    BOOKING_CONTROL,
-                    "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
-                )}
-                aria-invalid={error !== undefined || undefined}
-                onChange={(event) => {
-                    setText(event.target.value);
-                    if (
-                        event.target.value.trim() !== "" &&
-                        Number.isFinite(Number(event.target.value))
-                    )
-                        onChange(Number(event.target.value));
-                }}
-                onBlur={() => setText(String(value))}
-            />
-            {error !== undefined ? <BookingError>{error}</BookingError> : null}
-        </div>
-    );
-}
-
 /** Several dropdowns, one per place, under one label; it takes the whole row. */
 export function BookingGroup({
     label,
@@ -222,8 +153,7 @@ export function BookingGroup({
     const labelId = useId();
 
     return (
-        <div
-            role="group"
+        <fieldset
             aria-labelledby={labelId}
             className="col-span-full flex min-w-0 flex-col gap-2"
         >
@@ -233,10 +163,10 @@ export function BookingGroup({
                 hint={hint}
                 infoLabel={infoLabel}
             />
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-x-5 gap-y-3 rounded-[0.625rem] border border-[#eef1f5] bg-muted px-4 py-3.5 dark:border-white/10 [&_label]:font-normal">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-x-5 gap-y-3 rounded-[0.625rem] border border-[#eef1f5] bg-muted px-2 py-3.5 @md:px-4 dark:border-white/10 [&_label]:font-normal">
                 {children}
             </div>
-        </div>
+        </fieldset>
     );
 }
 
@@ -532,7 +462,7 @@ function Pill({
                 onChange={onPick}
                 className="peer sr-only"
             />
-            <span className="inline-flex min-h-9 items-center gap-[0.3rem] rounded-full border border-border bg-card px-3 text-[0.8125rem] font-medium whitespace-nowrap text-foreground tabular-nums transition-colors hover:border-primary-border hover:bg-primary-soft peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:shadow-[0_2px_8px_rgba(26,107,158,0.25)] peer-checked:[&>[data-unit]]:text-primary-foreground/80 peer-checked:hover:bg-primary peer-focus-visible:ring-[3px] peer-focus-visible:ring-primary/25 max-lg:min-h-11 [&_svg]:size-[0.9375rem]">
+            <span className="inline-flex min-h-9 items-center gap-[0.3rem] rounded-full border border-border bg-card px-3 text-[0.8125rem] font-medium whitespace-nowrap text-foreground tabular-nums transition-colors hover:border-primary-border hover:bg-primary-soft peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:shadow-[0_2px_8px_rgba(26,107,158,0.25)] peer-checked:[&>[data-unit]]:text-primary-foreground peer-checked:hover:bg-primary peer-focus-visible:ring-[3px] peer-focus-visible:ring-primary/25 max-lg:min-h-11 [&_svg]:size-[0.9375rem]">
                 {children}
             </span>
         </label>

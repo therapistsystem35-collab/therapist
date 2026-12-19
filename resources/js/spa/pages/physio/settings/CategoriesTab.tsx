@@ -7,6 +7,7 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { FilterMenuButton } from '@/components/common/FilterMenuButton';
 import { Icon, PencilIcon, PlusIcon, TagIcon, Trash2Icon } from '@/components/common/icons';
 import { Input } from '@/components/common/Input';
+import { ListRow } from '@/components/common/List';
 import { Stack } from '@/components/common/layout/layout';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
@@ -22,8 +23,8 @@ import { t } from '@/lib/i18n/t';
 
 const PREVIEW_COUNT = 4;
 
-/** Production's 32px bordered icon buttons of a category row (edit and danger variants). */
-const ICON_BTN = 'inline-flex size-8 items-center justify-center rounded-sm border bg-white transition-colors disabled:cursor-not-allowed dark:bg-transparent [&_svg]:size-[0.9375rem]';
+/** Give row actions a larger touch target in the mobile list. */
+const ICON_BTN = 'inline-flex size-11 lg:size-8 items-center justify-center rounded-sm border bg-white transition-colors focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45 enabled:cursor-pointer dark:bg-transparent [&_svg]:size-[0.9375rem]';
 const NAME_LIMIT = 40;
 
 const typeOf = (value: string): SettingsCategoryType => (value === 'expense' ? 'expense' : 'income');
@@ -42,6 +43,12 @@ export function CategoriesPanel() {
   const form = useFormModal(useSaveCategory(newType), {
     empty: () => ({ name: '' }),
     variables: (fields, category: SettingsCategory | null) => ({ id: category?.id ?? '', name: fields.name }),
+    onSaved: () => {
+      if (form.target === null && newType !== type) {
+        setType(newType);
+        setShowLocked(false);
+      }
+    },
   });
   const remove = useDeleteCategory();
   const editing = form.target !== null;
@@ -55,9 +62,9 @@ export function CategoriesPanel() {
     <div className="flex justify-end gap-[6px]">
       <button
         type="button"
-        className={`${ICON_BTN} border-[#b5d4f4] text-[#1a6b9e] hover:border-[#a8cce0] hover:bg-[#eef5fa] hover:text-[#155a7f] dark:border-border dark:text-primary-ink`}
+        className={`${ICON_BTN} border-[#b5d4f4] text-[#1a6b9e] enabled:hover:border-[#a8cce0] enabled:hover:bg-[#eef5fa] enabled:hover:text-[#155a7f] dark:border-border dark:text-primary-ink`}
         title={t('physio.settings_categories_tab.edit')}
-        aria-label={t('physio.settings_categories_tab.edit_category')}
+        aria-label={`${t('physio.settings_categories_tab.edit_category')} ${row.name}`}
         onClick={() => form.openWith({ name: row.name }, row)}
         {...writeLock}
       >
@@ -65,9 +72,9 @@ export function CategoriesPanel() {
       </button>
       <button
         type="button"
-        className={`${ICON_BTN} border-[#fecaca] text-[#dc2626] hover:border-[#fca5a5] hover:bg-[#fef2f2] hover:text-[#b91c1c] dark:border-border dark:text-destructive`}
+        className={`${ICON_BTN} border-[#fecaca] text-[#dc2626] enabled:hover:border-[#fca5a5] enabled:hover:bg-[#fef2f2] enabled:hover:text-[#b91c1c] dark:border-border dark:text-destructive`}
         title={row.transactionCount > 0 ? t('physio.settings_categories_tab.cannot_delete') : t('physio.settings_categories_tab.delete_2')}
-        aria-label={t('physio.settings_categories_tab.delete_category')}
+        aria-label={`${t('physio.settings_categories_tab.delete_category')} ${row.name}`}
         onClick={() => setPendingDelete(row)}
         {...(writeLock.disabled ? writeLock : { disabled: row.transactionCount > 0 })}
       >
@@ -77,10 +84,10 @@ export function CategoriesPanel() {
   );
 
   return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card px-6 py-5">
+    <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card px-4 py-5 shadow-xs sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-sm font-semibold text-foreground">{t('physio.settings_categories_tab.categories')}</h2>
+          <h2 className="text-body-lg font-semibold text-foreground">{t('physio.settings_categories_tab.categories')}</h2>
           <p className="mt-1 text-small leading-[1.45] text-muted-foreground">{t('physio.settings_categories_tab.manage_income_and_expense_categories_used_in')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 max-[640px]:w-full max-[640px]:flex-col max-[640px]:items-stretch [&>*]:max-[640px]:w-full">
@@ -117,27 +124,24 @@ export function CategoriesPanel() {
           frame="flush"
           mobileBelow="lg"
           mobile={(row) => (
-            <div className="grid gap-[0.35rem] rounded-xl border border-border p-[0.9rem]">
-              {[
-                { label: t('physio.settings_categories_tab.name'), value: <NameCell row={row} /> },
-                { label: t('physio.settings_categories_tab.type'), value: <span><TypePill type={type} /></span> },
-                { label: t('physio.settings_categories_tab.source'), value: <span><SourcePill row={row} /></span> },
-                { label: t('physio.settings_categories_tab.transactions'), value: formatNumber(row.transactionCount), end: true },
-                { label: t('physio.settings_categories_tab.actions'), value: actionsFor(row), end: true },
-              ].map((field) => (
-                <div key={field.label} className={`grid gap-[0.2rem] text-[13px] ${field.end ? 'justify-items-end' : ''}`}>
-                  <span className="text-[11px] font-semibold tracking-[0.05em] text-[#6b7280] uppercase dark:text-muted-foreground">{field.label}</span>
-                  {field.value}
+            <ListRow
+              title={<bdi className="font-semibold [overflow-wrap:anywhere]">{row.name}</bdi>}
+              meta={<span className="text-xs">{t('physio.settings_categories_tab.transactions')} · {formatNumber(row.transactionCount)}</span>}
+              status={(
+                <div className="flex flex-wrap gap-1.5">
+                  <TypePill type={type} />
+                  <SourcePill row={row} />
                 </div>
-              ))}
-            </div>
+              )}
+              actions={actionsFor(row)}
+            />
           )}
           empty={<EmptyState title={t('physio.settings_categories_tab.empty_title')} description={t('physio.settings_categories_tab.empty_description')} icon={TagIcon} size="compact" />}
         />
       )}
       {overflow.length > 0 ? (
         <div className="-mt-4 flex w-full px-3 py-2.5">
-          <button type="button" className="text-[13px] font-semibold text-[#155a7f] hover:underline dark:text-primary-ink" aria-expanded={showLocked} onClick={() => setShowLocked((current) => !current)}>
+          <button type="button" className="min-h-11 text-[13px] font-semibold text-[#155a7f] hover:underline dark:text-primary-ink" aria-expanded={showLocked} onClick={() => setShowLocked((current) => !current)}>
             {showLocked ? t('physio.settings_categories_tab.show_less') : t('physio.settings_categories_tab.show_all_more', { length: overflow.length })}
           </button>
         </div>
@@ -188,7 +192,7 @@ export function CategoriesPanel() {
 function NameCell({ row }: { row: SettingsCategory }) {
   const long = row.name.length > NAME_LIMIT;
 
-  return <span className="font-medium" title={long ? row.name : undefined}>{long ? `${row.name.slice(0, NAME_LIMIT)}…` : row.name}</span>;
+  return <span className="block max-w-56 font-medium whitespace-normal [overflow-wrap:anywhere]" title={long ? row.name : undefined}>{long ? `${row.name.slice(0, NAME_LIMIT)}…` : row.name}</span>;
 }
 
 function TypePill({ type }: { type: SettingsCategoryType }) {
@@ -197,7 +201,7 @@ function TypePill({ type }: { type: SettingsCategoryType }) {
 
 function SourcePill({ row }: { row: SettingsCategory }) {
   return row.isSystem
-    ? <span className="inline-flex rounded-full bg-[#f3f4f6] px-2.5 py-[3px] text-[11px] font-semibold text-[#6b7280] dark:bg-muted dark:text-muted-foreground">{t('physio.settings_categories_tab.system')}</span>
+    ? <span className="inline-flex rounded-full bg-[#f3f4f6] px-2.5 py-[3px] text-[11px] font-semibold text-[#4b5563] dark:bg-muted dark:text-muted-foreground">{t('physio.settings_categories_tab.system')}</span>
     : <span className="inline-flex rounded-full bg-[#e8f2f8] px-2.5 py-[3px] text-[11px] font-semibold text-[#155a7f] dark:bg-primary-soft dark:text-primary-ink">{t('physio.settings_categories_tab.custom')}</span>;
 }
 

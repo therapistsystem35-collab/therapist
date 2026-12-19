@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 
-/** A control with its save button right after it (`short`: the control stops at 22rem, a number field). Below 560px the button drops under the control, full width. */
-export function InlineSaveRow({ control, action, short = false }: { control: ReactNode; action: ReactNode; short?: boolean }) {
+/** Keep both practice forms aligned, even when a field has an error below it. */
+export function InlineSaveRow({ control, action }: { control: ReactNode; action: ReactNode }) {
   return (
-    <div className="flex items-stretch gap-2.5 max-[560px]:flex-col max-[560px]:[&_button]:w-full">
-      <div className={short ? 'min-w-0 flex-[0_1_22rem] max-[560px]:flex-auto' : 'min-w-0 flex-1'}>{control}</div>
-      <div className="flex shrink-0 items-stretch">{action}</div>
+    <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-[minmax(0,1fr)_9rem]">
+      <div className="min-w-0">{control}</div>
+      <div className="grid min-h-11 sm:min-h-10">{action}</div>
     </div>
   );
 }

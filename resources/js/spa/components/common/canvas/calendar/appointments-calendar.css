@@ -69,6 +69,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page {
     --appt-pending-text: #ffe2a1;
 }
 
+html[data-theme='dark'][data-portal='physio'] .appointments-page.appt-fc-popover,
 html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root {
     --fc-classic-background: var(--appt-fc-surface);
     --fc-classic-faint: rgba(255, 255, 255, 0.04);
@@ -93,6 +94,39 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root {
     --fc-now-indicator-color: var(--appt-now);
     height: 100%;
     min-height: 0;
+}
+
+.appointments-page.appt-fc-popover {
+    max-width: min(24rem, calc(100vw - 1rem));
+    overflow: hidden;
+    border-radius: 10px;
+    border-color: var(--appt-fc-border);
+    background: var(--appt-fc-surface);
+    color: var(--appt-fc-text);
+    box-shadow: 0 12px 32px rgb(15 23 42 / 16%);
+}
+
+.appt-fc-popover .appt-fc-popover-header {
+    position: relative;
+    padding: 0.375rem 0.625rem;
+    background: var(--appt-fc-header-bg);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.appt-fc-popover-header > button {
+    top: 50%;
+    translate: 0 -50%;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+}
+
+.appt-fc-popover .appt-fc-root {
+    height: auto;
+    max-height: 60dvh;
+    overflow-y: auto;
 }
 
 .appointments-page .appt-fc-root .fc {
@@ -233,6 +267,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root {
 }
 
 .appointments-page .appt-fc-root .appt-ev--month .appt-ev__title {
+    flex-shrink: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
