@@ -105,7 +105,8 @@ it('asks who the booking is for when the phone reaches more than one file, with 
         ->and(array_column($screen['props']['patients'], 'firstName'))->toBe(['Ahmad', 'Lina'])
         ->and($page)->not->toContain('Nasser')
         ->and($page)->not->toContain(bookingCodeFor($parent))
-        ->and($page)->not->toContain((string) $child->id.'"');
+        // The choices carry encrypted ids only, never the raw patient id (a page-wide `30"` search also matched "10:30").
+        ->and(collect($screen['props']['patients'])->flatten()->all())->not->toContain($child->id)->not->toContain((string) $child->id);
 
     // The review is out of reach until a file is chosen.
     $this->get("/book/{$slug}/review")->assertRedirect(route('booking.public.patient', ['slug' => $slug]));
