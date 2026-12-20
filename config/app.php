@@ -43,20 +43,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Filter Apply Debug Logging
-    |--------------------------------------------------------------------------
-    |
-    | When true, Filament list screens that use LogsFilterApplyDebug emit
-    | slow/error filter.apply events (file log / system_errors) with query SQL
-    | and returned totals — without requiring APP_DEBUG=true. Use for short
-    | capture windows during filter audits.
-    |
-    */
-
-    'filter_debug_logging' => (bool) env('FILTER_DEBUG_LOGGING', false),
-
-    /*
-    |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------
     |

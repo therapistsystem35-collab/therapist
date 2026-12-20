@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
+use App\Domains\Analytics\Admin\Services\AdminAnalyticsSectionCache;
+use App\Domains\Analytics\Admin\Support\AdminDashboardCache;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Exercises\Models\Exercise;
@@ -24,6 +25,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Models\SurgicalHistory;
 use App\Domains\Patients\Repositories\PatientFileNoRepository;
+use App\Domains\Patients\Services\AccountBookingCodeService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
@@ -685,6 +687,16 @@ class FullDemoDatasetSeeder extends Seeder
 
                     $this->patientsCreated++;
 
+                    // The account booking code, as activation makes it (every demo patient has a password).
+                    // Skipped on a machine without BOOKING_CODE_HASH_KEY: the demo data still loads.
+                    if (filled(config('booking.code_hash_key'))) {
+                        $account = User::query()->find($userId);
+
+                        if ($account !== null) {
+                            app(AccountBookingCodeService::class)->assignIfMissing($account);
+                        }
+                    }
+
                     if (fake()->boolean(35)) {
                         MedicationHistory::query()->create([
                             'user_id' => $userId,
@@ -1273,9 +1285,8 @@ class FullDemoDatasetSeeder extends Seeder
 
     private function forgetCaches(): void
     {
-        Cache::forget(AdminAnalyticsService::CACHE_PREFIX.':subscriptions');
-        Cache::forget(AdminAnalyticsService::CACHE_PREFIX.':revenue:availability');
-        Cache::forget(AdminAnalyticsService::CACHE_PREFIX.':limits:10');
+        app(AdminAnalyticsSectionCache::class)->bumpVersion();
+        AdminDashboardCache::forget();
         Cache::forget('admin:storage:stats');
     }
 

@@ -10,7 +10,8 @@ use App\Support\Localization\PublicLocale;
 use Illuminate\Http\Request;
 
 /**
- * Everything errors.404 shows, precomputed so the view never calls auth() or the database.
+ * Everything errors.404 shows, precomputed so the page never calls auth() or the database. toProps() is its props
+ * (resources/js/site/errors/notFound/schema.ts); the labels are the page's own copy (lang/{en,ar}/errors.php).
  *
  * The page links to exactly one internal page: a signed-in user's home (LoginResponse::redirectPathForUser,
  * which already sends a locked-out therapist to the subscription page), or the public home (locale-aware) for the guest version.
@@ -25,9 +26,30 @@ final readonly class NotFoundPageContext
     public function __construct(
         public bool $isGuest,
         public string $homeUrl,
-        public string $homeLabel,
         public int $stretchSeconds,
     ) {}
+
+    /**
+     * Props of the React page `errors.404`.
+     *
+     * @return array<string, mixed>
+     */
+    public function toProps(): array
+    {
+        return [
+            'code' => '404',
+            'appName' => (string) config('app.name', 'TheraLink'),
+            'isGuest' => $this->isGuest,
+            'homeUrl' => $this->homeUrl,
+            'stretchSeconds' => $this->stretchSeconds,
+            'game' => [
+                'displacedCount' => max(1, min(8, (int) config('not_found_page.game_displaced_count', 6))),
+                'snapDistance' => max(1, (int) config('not_found_page.game_snap_distance', 9)),
+                'keyStep' => max(1, (int) config('not_found_page.game_key_step', 4)),
+                'idleHintSeconds' => max(1, (int) config('not_found_page.game_idle_hint_seconds', 4)),
+            ],
+        ];
+    }
 
     public static function resolve(?Request $request): self
     {
@@ -55,7 +77,6 @@ final readonly class NotFoundPageContext
             return new self(
                 isGuest: false,
                 homeUrl: url($homePath),
-                homeLabel: 'Back to dashboard',
                 stretchSeconds: $stretchSeconds,
             );
         } catch (\Throwable) {
@@ -68,7 +89,6 @@ final readonly class NotFoundPageContext
         return new self(
             isGuest: true,
             homeUrl: self::safely(static fn (): string => self::publicHomeUrl($request), '/'),
-            homeLabel: 'Back to home',
             stretchSeconds: $stretchSeconds,
         );
     }

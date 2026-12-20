@@ -1,99 +1,39 @@
 <?php
 
 use App\Core\Auth\Http\Controllers\ResetPasswordController;
-use App\Core\Auth\Middleware\BlockDuringMaintenance;
-use App\Core\Auth\Middleware\EnsureUserIsAdmin;
-use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Auth\Middleware\RejectExpiredTherapistSubscription;
 use App\Core\Auth\Middleware\RejectSoftDeletedAuthenticatedUser;
-use App\Domains\Exercises\Enums\ExerciseApiPanel;
 use App\Http\Controllers\Auth\ActivateAccountController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\CspViolationReportController;
-use App\Http\Controllers\Exercises\ExerciseLibraryJsonController;
-use App\Http\Controllers\Exercises\ExerciseSessionUsageJsonController;
 use App\Http\Controllers\NotFoundFallbackController;
-use App\Http\Controllers\Patients\RecentPatientsJsonController;
-use App\Http\Controllers\PublicSite\AppointmentLinkController;
-use App\Http\Controllers\PublicSite\BlogController;
-use App\Http\Controllers\PublicSite\BlogMediaController;
-use App\Http\Controllers\PublicSite\BlogPreviewController;
-use App\Http\Controllers\PublicSite\BlogSeoController;
-use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\CsrfTokenController;
-use App\Http\Controllers\PublicSite\ExerciseShareController;
-use App\Http\Controllers\PublicSite\HomeController;
-use App\Http\Controllers\PublicSite\WaitingListController;
+use App\Http\Controllers\PublicSite\TherapistPhotoController;
+use App\Http\Controllers\Rum\WebVitalsBeaconController;
+use App\Http\Controllers\Spa\SpaController;
 use App\Http\Controllers\Webhooks\MetaWhatsAppWebhookController;
 use App\Http\Controllers\Whish\WhishCallbackController;
-use App\Http\Middleware\MarkExerciseShareResponse;
-use App\Http\Middleware\PrivatePageHeaders;
-use App\Http\Middleware\ProtectContactForm;
-use App\Http\Middleware\RedirectArabicBlog;
-use App\Http\Middleware\ResolvePublicLocale;
-use App\Http\Middleware\SetPublicLocale;
 use App\Http\Middleware\VerifyMetaWebhookSignature;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
+
+/*
+| Shared web routes. Each area owns its own file, loaded from
+| bootstrap/app.php in the same `web` group: routes/site.php (marketing), routes/blog.php
+| (blog), routes/booking.php (booking, appointment links, exercise share).
+*/
 
 Route::post('/csp-violation-report', CspViolationReportController::class)
     ->middleware('throttle:30,1')
     ->name('csp.violation-report');
 
-Route::middleware(['web', ResolvePublicLocale::class])->group(function (): void {
-    Route::any('/', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-    Route::any('home', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-    Route::any('about', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-    Route::any('contact', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-    Route::any('policies', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-    Route::any('blog', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-    Route::any('blog/{slug}', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
-});
+Route::post('/rum/web-vitals', WebVitalsBeaconController::class)
+    ->middleware('throttle:60,1')
+    ->name('rum.web-vitals');
 
 Route::middleware('web')->group(function (): void {
-    Route::get('/sitemap.xml', [BlogSeoController::class, 'sitemap'])->name('sitemap');
-    Route::get('/llms.txt', [BlogSeoController::class, 'llms'])->name('llms');
-    Route::get('/media/blog/{postUuid}/{imageUuid}/{variant}.webp', BlogMediaController::class)
-        ->where([
-            'postUuid' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}',
-            'imageUuid' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}',
-            'variant' => 'hero|card',
-        ])
-        ->name('blog.media');
-
-    Route::prefix('{locale}')
-        ->where(['locale' => 'en|ar'])
-        ->middleware([RedirectArabicBlog::class, SetPublicLocale::class])
-        ->group(function (): void {
-            Route::get('/home', HomeController::class)->name('public.home');
-            Route::view('/about', 'public.about')->name('about');
-            Route::view('/policies', 'public.policies')->name('policies');
-            Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
-            Route::post('/contact', [ContactController::class, 'store'])
-                ->middleware([ProtectContactForm::class, 'throttle:contact'])
-                ->name('contact.store');
-            Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
-            Route::get('/blog/feed', [BlogSeoController::class, 'feed'])->name('blog.feed');
-            Route::get('/blog/category/{slug}', [BlogController::class, 'category'])->name('blog.category');
-            Route::get('/blog/{slug}', [BlogController::class, 'article'])->name('blog.show');
-        });
-
-    Route::get('/blog-preview/{post}', BlogPreviewController::class)
-        ->middleware(['signed', 'auth', EnsureUserIsAdmin::class])
-        ->whereUuid('post')
-        ->name('blog.preview');
-
-    Route::get('/blog-preview/{post}/open', [BlogPreviewController::class, 'open'])
-        ->middleware(['auth', EnsureUserIsAdmin::class])
-        ->whereUuid('post')
-        ->name('blog.preview.open');
-
     Route::get('/csrf-token', CsrfTokenController::class)->name('csrf-token');
-
-    Route::post('/waiting-list', [WaitingListController::class, 'store'])
-        ->middleware('throttle:waiting-list')
-        ->name('waiting-list.store');
 
     Route::get('/whish/callback/success', [WhishCallbackController::class, 'success'])
         ->middleware('throttle:60,1')
@@ -119,16 +59,6 @@ Route::middleware('web')->group(function (): void {
         ->name('activate.store');
 });
 
-// Public "Play animation" page of an exercise in a patient's program PDF. No login; the token is the key.
-Route::middleware(['web', MarkExerciseShareResponse::class, 'throttle:exercise-share'])
-    ->prefix('e/{token}')
-    ->where(['token' => '[A-Za-z0-9]{1,128}'])
-    ->group(function (): void {
-        Route::get('/', [ExerciseShareController::class, 'show'])->name('exercise-share.show');
-        Route::get('/media', [ExerciseShareController::class, 'media'])->name('exercise-share.media');
-        Route::get('/download', [ExerciseShareController::class, 'download'])->name('exercise-share.download');
-    });
-
 Route::middleware(array_merge(config('fortify.middleware', ['web']), ['guest:web']))->group(function (): void {
     Route::get('/forgot-password', [PasswordRecoveryController::class, 'showForgotForm'])
         ->name('password'.'.'.'request');
@@ -152,48 +82,16 @@ Route::middleware(array_merge(config('fortify.middleware', ['web']), ['guest:web
         ->name('password'.'.'.'update');
 });
 
-Route::middleware(['web', 'auth', EnsureUserIsPhysioTherapist::class])
-    ->prefix('physio-api')
-    ->group(function (): void {
-        Route::get('/exercises', ExerciseLibraryJsonController::class)
-            ->defaults('panel', ExerciseApiPanel::Physio->value)
-            ->middleware('throttle:exercises-api')
-            ->name('physio.api.exercises');
+// Dev-only showcase of the shared components (router.tsx registers it only in Vite dev).
+if (app()->isLocal()) {
+    Route::middleware(['web', 'auth'])
+        ->get('/_components', SpaController::class)
+        ->defaults('panel', 'physio')
+        ->defaults('cutover', true)
+        ->name('spa.components');
 
-        Route::get('/exercises/{exercise}/session-usage', ExerciseSessionUsageJsonController::class)
-            ->defaults('panel', ExerciseApiPanel::Physio->value)
-            ->middleware('throttle:exercises-api')
-            ->whereNumber('exercise')
-            ->name('physio.api.exercises.session-usage');
-
-        Route::get('/recent-patients', RecentPatientsJsonController::class)
-            ->name('physio.api.recent-patients');
-    });
-
-Route::middleware(['web', 'auth', EnsureUserIsAdmin::class])
-    ->prefix('admin-api')
-    ->group(function (): void {
-        Route::get('/exercises', ExerciseLibraryJsonController::class)
-            ->defaults('panel', ExerciseApiPanel::Admin->value)
-            ->middleware('throttle:exercises-api')
-            ->name('admin.api.exercises');
-
-        Route::get('/exercises/{exercise}/session-usage', ExerciseSessionUsageJsonController::class)
-            ->defaults('panel', ExerciseApiPanel::Admin->value)
-            ->middleware('throttle:exercises-api')
-            ->whereNumber('exercise')
-            ->name('admin.api.exercises.session-usage');
-    });
-
-// Map and contact buttons of WhatsApp appointment messages. The code is unguessable, holds no id or
-// phone, and expires 7 days after the appointment.
-Route::middleware([PrivatePageHeaders::class, 'throttle:appointment-links'])
-    ->where(['code' => '[A-Za-z0-9_-]{22}'])
-    ->name('appointment-links.')
-    ->group(function (): void {
-        Route::get('/map/{code}', [AppointmentLinkController::class, 'map'])->name('map');
-        Route::get('/contact/{code}', [AppointmentLinkController::class, 'contact'])->name('contact');
-    });
+    Route::middleware('web')->group(__DIR__.'/dev.php');
+}
 
 // Meta WhatsApp Cloud API webhook: GET subscription check, POST statuses and inbound messages.
 Route::middleware('throttle:meta-webhook')
@@ -206,20 +104,27 @@ Route::middleware('throttle:meta-webhook')
             ->name('receive');
     });
 
+// Therapist profile photos (booking pages, panel avatar). Versioned URLs, cached for a year.
+Route::get('/avatars/{therapist}/{size}.webp', [TherapistPhotoController::class, 'show'])
+    ->whereNumber('therapist')
+    ->where('size', '512|128')
+    ->name('therapist-photo');
+
 // A URL no route matches. GET and HEAD keep the web group so errors.404 can be role-aware (session
-// and auth), minus the middleware that would turn the 404 into a 503 or a redirect, or write
-// last_seen_at and activity rows. A trashed or inactive user gets the guest version anyway.
+// and auth), minus the middleware that would turn the 404 into a redirect or write last_seen_at and
+// activity rows. A trashed or inactive user gets the guest version anyway. (Without this, an unmatched
+// URL ran no web middleware at all, so the page could never know the user.)
 Route::fallback(NotFoundFallbackController::class)
     ->withoutMiddleware([
         RejectSoftDeletedAuthenticatedUser::class,
-        BlockDuringMaintenance::class,
+        \App\Core\Auth\Middleware\BlockDuringMaintenance::class,
         RejectExpiredTherapistSubscription::class,
         RecordUserLastSeen::class,
     ]);
 
 // Every other verb: Route::fallback() is GET-only, and without this the router's alternate-verb
 // check would answer 405 for any unknown POST. No web group at all, so no session and no CSRF 419:
-// the page shows the guest version, as before the fallback existed.
+// the page shows the guest version.
 Route::match(['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], '{fallbackPlaceholder}', NotFoundFallbackController::class)
     ->where('fallbackPlaceholder', '.*')
     ->fallback()

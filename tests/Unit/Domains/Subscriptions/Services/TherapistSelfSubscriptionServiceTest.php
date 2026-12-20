@@ -53,9 +53,8 @@ it('subscribes via demo payment and cancels prior active rows', function (): voi
         'duration' => 1,
     ]);
 
-    $expectedEndsAt = SubscriptionDurationCalculator::fromNow(
-        SubscriptionDurationCalculator::daysFromMonths(12),
-    );
+    // Same plan as the previous one: the new period is added to the 5 days left.
+    $expectedEndsAt = now()->addDays(5 + SubscriptionDurationCalculator::daysFromMonths(12));
 
     $result = app(TherapistSelfSubscriptionService::class)->subscribe(
         new SubscribeTherapistPlanData(
@@ -294,3 +293,40 @@ it('allows self-subscribe with unlimited plan limits and writes -1 to profile', 
     expect($profile->max_patients)->toBe(-1)
         ->and($profile->max_storage)->toBe(-1);
 });
+
+it('adds the new period to the end date only when buying the same plan as the latest one', function (
+    bool $samePlan,
+    SubscriptionStatus $previousStatus,
+    string $endsAt,
+    string $expectedEndsAt,
+): void {
+    Carbon::setTestNow('2026-07-04 12:00:00');
+
+    $user = User::factory()->therapist()->create();
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => Carbon::parse($endsAt),
+    ]);
+    $plan = SubscriptionPlan::factory()->create(['price' => 25.0, 'is_active' => true, 'has_1_month' => true]);
+    $previousPlan = $samePlan ? $plan : SubscriptionPlan::factory()->create();
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $previousPlan->id,
+        'status' => $previousStatus,
+    ]);
+    // A newer row without a plan (manual days) is not the latest plan subscription.
+    Subscription::factory()->create(['therapist_id' => $user->id, 'plan_id' => null]);
+
+    app(TherapistSelfSubscriptionService::class)->subscribe(selfSubscribeData($profile, $plan));
+
+    expect($profile->refresh()->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt);
+
+    Carbon::setTestNow();
+})->with([
+    'same plan, active' => [true, SubscriptionStatus::Active, '2026-07-09 12:00:00', '2026-08-08 12:00:00'],
+    'same plan, cancelled' => [true, SubscriptionStatus::Cancelled, '2026-07-09 12:00:00', '2026-08-08 12:00:00'],
+    'same plan, in the grace' => [true, SubscriptionStatus::Expired, '2026-07-02 12:00:00', '2026-08-01 12:00:00'],
+    'same plan, read only' => [true, SubscriptionStatus::Expired, '2026-06-20 12:00:00', '2026-08-03 12:00:00'],
+    'different plan' => [false, SubscriptionStatus::Active, '2026-07-09 12:00:00', '2026-08-03 12:00:00'],
+    'different plan after cancel' => [false, SubscriptionStatus::Cancelled, '2026-07-09 12:00:00', '2026-08-03 12:00:00'],
+]);

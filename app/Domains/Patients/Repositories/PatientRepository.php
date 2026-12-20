@@ -14,7 +14,6 @@ use App\Domains\Users\Support\UserCredentialGuard;
 use App\Domains\Users\Support\UserPhoneComparableQuery;
 use App\Domains\Users\Support\UserPhoneNormalized;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
@@ -40,20 +39,6 @@ class PatientRepository
             ->whereKey($patientId)
             ->where('therapist_id', $therapistUserId)
             ->first();
-    }
-
-    public function listActiveGuardianLinksForPatient(int $patientId): SupportCollection
-    {
-        if ($patientId <= 0) {
-            return collect();
-        }
-
-        return GuardianPatient::query()
-            ->active()
-            ->where('patient_id', $patientId)
-            ->with('guardianUser')
-            ->orderBy('created_at')
-            ->get();
     }
 
     public function firstActiveGuardianLinkForPatient(int $patientId): ?GuardianPatient
@@ -99,9 +84,13 @@ class PatientRepository
 
     public function findOrRestoreTherapistLink(int $userId, int $therapistUserId): ?Patient
     {
+        // A live file wins over a removed one: since online booking can open a new file next to a removed
+        // one, a person may have several rows here, only one of them live (patients_user_therapist_unique).
         $patient = Patient::withTrashed()
             ->where('user_id', $userId)
             ->where('therapist_id', $therapistUserId)
+            ->orderByRaw('deleted_at is null desc')
+            ->orderByDesc('id')
             ->first();
 
         if ($patient === null) {
@@ -113,6 +102,22 @@ class PatientRepository
         }
 
         return $patient;
+    }
+
+    public function findLiveTherapistLink(int $userId, int $therapistUserId): ?Patient
+    {
+        return Patient::query()
+            ->where('user_id', $userId)
+            ->where('therapist_id', $therapistUserId)
+            ->first();
+    }
+
+    public function findRemovedForTherapist(int $patientId, int $therapistUserId): ?Patient
+    {
+        return Patient::onlyTrashed()
+            ->whereKey($patientId)
+            ->where('therapist_id', $therapistUserId)
+            ->first();
     }
 
     public function createPatientUser(array $attributes): User
@@ -219,6 +224,15 @@ class PatientRepository
             ->with('user')
             ->whereKey($patientId)
             ->firstOrFail();
+    }
+
+    /** Medical history, rehab, surgery and document rows of the health profile. */
+    public function healthProfileRecordCount(Patient $patient): int
+    {
+        return $patient->medicalHistory()->count()
+            + $patient->previousRehabilation()->count()
+            + $patient->surgicalHistory()->count()
+            + $patient->documents()->count();
     }
 
     public function updateProfileDetails(Patient $patient, array $attributes): Patient

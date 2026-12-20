@@ -33,7 +33,7 @@ final class ContactSubmissionRequest extends FormRequest
                 'not_regex:/[\x00-\x1F\x7F]/u',
                 'regex:/\A[0-9+().\-\s]{3,30}\z/u',
             ],
-            'enquiry_type' => ['bail', 'required', Rule::enum(ContactEnquiryType::class)],
+            'enquiry_type' => ['bail', 'required', Rule::in(array_keys(ContactEnquiryType::publicOptions()))],
             'subject' => ['bail', 'required', 'string', 'min:3', 'max:150', 'not_regex:/[\x00-\x1F\x7F]/u'],
             'message' => ['bail', 'required', 'string', 'min:20', 'max:5000'],
         ];
@@ -47,26 +47,26 @@ final class ContactSubmissionRequest extends FormRequest
         $locale = PublicLocale::normalize((string) $this->route('locale'));
 
         return [
-            'name.required' => PublicTranslator::trans('public/contact.validation_name_required', locale: $locale),
-            'name.min' => PublicTranslator::trans('public/contact.validation_name_min', ['min' => 2], $locale),
-            'name.max' => PublicTranslator::trans('public/contact.validation_name_max', ['max' => 120], $locale),
-            'name.not_regex' => PublicTranslator::trans('public/contact.validation_name_not_regex', locale: $locale),
-            'email.required' => PublicTranslator::trans('public/contact.validation_email_required', locale: $locale),
-            'email.email' => PublicTranslator::trans('public/contact.validation_email_email', locale: $locale),
-            'email.max' => PublicTranslator::trans('public/contact.validation_email_max', ['max' => 254], $locale),
-            'email.not_regex' => PublicTranslator::trans('public/contact.validation_email_not_regex', locale: $locale),
-            'phone.max' => PublicTranslator::trans('public/contact.validation_phone_max', ['max' => 30], $locale),
-            'phone.regex' => PublicTranslator::trans('public/contact.validation_phone_regex', locale: $locale),
-            'phone.not_regex' => PublicTranslator::trans('public/contact.validation_phone_not_regex', locale: $locale),
-            'enquiry_type.required' => PublicTranslator::trans('public/contact.validation_enquiry_type_required', locale: $locale),
-            'enquiry_type.enum' => PublicTranslator::trans('public/contact.validation_enquiry_type_enum', locale: $locale),
-            'subject.required' => PublicTranslator::trans('public/contact.validation_subject_required', locale: $locale),
-            'subject.min' => PublicTranslator::trans('public/contact.validation_subject_min', ['min' => 3], $locale),
-            'subject.max' => PublicTranslator::trans('public/contact.validation_subject_max', ['max' => 150], $locale),
-            'subject.not_regex' => PublicTranslator::trans('public/contact.validation_subject_not_regex', locale: $locale),
-            'message.required' => PublicTranslator::trans('public/contact.validation_message_required', locale: $locale),
-            'message.min' => PublicTranslator::trans('public/contact.validation_message_min', ['min' => 20], $locale),
-            'message.max' => PublicTranslator::trans('public/contact.validation_message_max', ['max' => 5000], $locale),
+            'name.required' => PublicTranslator::trans('marketing.contact.validation_name_required', locale: $locale),
+            'name.min' => PublicTranslator::trans('marketing.contact.validation_name_min', ['min' => 2], $locale),
+            'name.max' => PublicTranslator::trans('marketing.contact.validation_name_max', ['max' => 120], $locale),
+            'name.not_regex' => PublicTranslator::trans('marketing.contact.validation_name_not_regex', locale: $locale),
+            'email.required' => PublicTranslator::trans('marketing.contact.validation_email_required', locale: $locale),
+            'email.email' => PublicTranslator::trans('marketing.contact.validation_email_email', locale: $locale),
+            'email.max' => PublicTranslator::trans('marketing.contact.validation_email_max', ['max' => 254], $locale),
+            'email.not_regex' => PublicTranslator::trans('marketing.contact.validation_email_not_regex', locale: $locale),
+            'phone.max' => PublicTranslator::trans('marketing.contact.validation_phone_max', ['max' => 30], $locale),
+            'phone.regex' => PublicTranslator::trans('marketing.contact.validation_phone_regex', locale: $locale),
+            'phone.not_regex' => PublicTranslator::trans('marketing.contact.validation_phone_not_regex', locale: $locale),
+            'enquiry_type.required' => PublicTranslator::trans('marketing.contact.validation_enquiry_type_required', locale: $locale),
+            'enquiry_type.in' => PublicTranslator::trans('marketing.contact.validation_enquiry_type_enum', locale: $locale),
+            'subject.required' => PublicTranslator::trans('marketing.contact.validation_subject_required', locale: $locale),
+            'subject.min' => PublicTranslator::trans('marketing.contact.validation_subject_min', ['min' => 3], $locale),
+            'subject.max' => PublicTranslator::trans('marketing.contact.validation_subject_max', ['max' => 150], $locale),
+            'subject.not_regex' => PublicTranslator::trans('marketing.contact.validation_subject_not_regex', locale: $locale),
+            'message.required' => PublicTranslator::trans('marketing.contact.validation_message_required', locale: $locale),
+            'message.min' => PublicTranslator::trans('marketing.contact.validation_message_min', ['min' => 20], $locale),
+            'message.max' => PublicTranslator::trans('marketing.contact.validation_message_max', ['max' => 5000], $locale),
         ];
     }
 
@@ -78,12 +78,12 @@ final class ContactSubmissionRequest extends FormRequest
         $locale = PublicLocale::normalize((string) $this->route('locale'));
 
         return [
-            'name' => PublicTranslator::trans('public/contact.attribute_name', locale: $locale),
-            'email' => PublicTranslator::trans('public/contact.attribute_email', locale: $locale),
-            'phone' => PublicTranslator::trans('public/contact.attribute_phone', locale: $locale),
-            'enquiry_type' => PublicTranslator::trans('public/contact.attribute_enquiry_type', locale: $locale),
-            'subject' => PublicTranslator::trans('public/contact.attribute_subject', locale: $locale),
-            'message' => PublicTranslator::trans('public/contact.attribute_message', locale: $locale),
+            'name' => PublicTranslator::trans('marketing.contact.attribute_name', locale: $locale),
+            'email' => PublicTranslator::trans('marketing.contact.attribute_email', locale: $locale),
+            'phone' => PublicTranslator::trans('marketing.contact.attribute_phone', locale: $locale),
+            'enquiry_type' => PublicTranslator::trans('marketing.contact.attribute_enquiry_type', locale: $locale),
+            'subject' => PublicTranslator::trans('marketing.contact.attribute_subject', locale: $locale),
+            'message' => PublicTranslator::trans('marketing.contact.attribute_message', locale: $locale),
         ];
     }
 

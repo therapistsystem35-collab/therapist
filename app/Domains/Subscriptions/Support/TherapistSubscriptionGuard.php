@@ -88,7 +88,7 @@ final class TherapistSubscriptionGuard
 
     public static function blockedMessage(): string
     {
-        return 'Your subscription has expired. Choose a plan to restore access.';
+        return __('subscription.read_only');
     }
 
     public static function subscriptionPath(): string
@@ -97,39 +97,25 @@ final class TherapistSubscriptionGuard
     }
 
     /**
-     * Routes a hard-locked therapist may still hit (renew, account settings, sign out).
+     * The therapist writes that still work once the account is read only: renew, password, sign out,
+     * downloads of their own data, and requests that only read or remember what is on screen.
      */
-    public static function isAllowlistedWhenLockedOut(Request $request): bool
+    private const string WRITABLE_WHEN_READ_ONLY = '#^(api/physio/(subscription(/cancel)?|settings/password|popups/[^/]+/dismiss|patients/search|exercises/active/(filter|preview)|calendar/view|ui-prefs/period|notifications/[^/]+/export-download)|physio-dashboard/(logout|exports/.+))$#';
+
+    /**
+     * After the grace a therapist can still view everything; only the writes above get through.
+     * Paths outside the therapist panel are not this guard's business.
+     */
+    public static function allowsWhileReadOnly(Request $request): bool
     {
         $path = trim($request->path(), '/');
 
-        if ($path === 'physio-dashboard/logout' || str_starts_with($path, 'physio-dashboard/logout/')) {
+        if ($request->isMethodSafe()
+            || (! str_starts_with($path, 'api/physio') && ! str_starts_with($path, 'physio-dashboard'))) {
             return true;
         }
 
-        if ($path === 'physio-dashboard/subscription' || str_starts_with($path, 'physio-dashboard/subscription/')) {
-            return true;
-        }
-
-        if ($path === 'physio-dashboard/settings' || str_starts_with($path, 'physio-dashboard/settings/')) {
-            return true;
-        }
-
-        if ($request->is('livewire/*')) {
-            return self::livewireRequestIsForLockedOutAllowlistedPage($request)
-                || self::livewireRequestReferencesComponent($request, 'PhysioReferralGiftModal', 'physio-referral-gift-modal')
-                || self::livewireRequestReferencesComponent($request, 'PhysioExpiryNoticeModal', 'physio-expiry-notice-modal');
-        }
-
-        return false;
-    }
-
-    /**
-     * @deprecated Use isAllowlistedWhenLockedOut — kept for callers not yet migrated.
-     */
-    public static function isAllowlistedWhenExpired(Request $request): bool
-    {
-        return self::isAllowlistedWhenLockedOut($request);
+        return preg_match(self::WRITABLE_WHEN_READ_ONLY, $path) === 1;
     }
 
     private static function resolveSubscriptionEndsAt(User $user): ?Carbon
@@ -137,68 +123,5 @@ final class TherapistSubscriptionGuard
         $user->loadMissing('therapistProfile');
 
         return $user->therapistProfile?->subscription_ends_at;
-    }
-
-    private static function livewireRequestIsForLockedOutAllowlistedPage(Request $request): bool
-    {
-        if (self::livewireRequestReferencesPage($request, 'Subscription', 'physio.pages.subscription', '/physio-dashboard/subscription')) {
-            return true;
-        }
-
-        return self::livewireRequestReferencesPage($request, 'Settings', 'physio.pages.settings', '/physio-dashboard/settings');
-    }
-
-    private static function livewireRequestReferencesPage(
-        Request $request,
-        string $pageClassSuffix,
-        string $viewSlug,
-        string $refererPath,
-    ): bool {
-        $referer = (string) $request->headers->get('referer', '');
-
-        if ($referer !== '' && str_contains($referer, $refererPath)) {
-            return true;
-        }
-
-        $payload = $request->all();
-        $encoded = json_encode($payload);
-
-        if (! is_string($encoded) || $encoded === '') {
-            return false;
-        }
-
-        $escapedSuffix = preg_quote($pageClassSuffix, '/');
-
-        return (bool) preg_match('/Filament\\\\\\\\Physio\\\\\\\\Pages\\\\\\\\'.$escapedSuffix.'/', $encoded)
-            || str_contains($encoded, 'Filament\\Physio\\Pages\\'.$pageClassSuffix)
-            || str_contains($encoded, $viewSlug);
-    }
-
-    private static function livewireRequestReferencesComponent(
-        Request $request,
-        string $componentClassSuffix,
-        string $viewSlug,
-    ): bool {
-        $referer = (string) $request->headers->get('referer', '');
-
-        if ($referer !== ''
-            && (str_contains($referer, '/physio-dashboard/subscription')
-                || str_contains($referer, '/physio-dashboard/settings')
-                || str_contains($referer, '/physio-dashboard'))) {
-            $payload = $request->all();
-            $encoded = json_encode($payload);
-
-            if (! is_string($encoded) || $encoded === '') {
-                return false;
-            }
-
-            $escapedSuffix = preg_quote($componentClassSuffix, '/');
-
-            return (bool) preg_match('/Livewire\\\\\\\\'.$escapedSuffix.'/', $encoded)
-                || str_contains($encoded, 'Livewire\\'.$componentClassSuffix)
-                || str_contains($encoded, $viewSlug);
-        }
-
-        return false;
     }
 }

@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+require_once dirname(__DIR__, 2).'/Support/BlogPages.php';
+
 function seoBlogPost(User $author, BlogCategory $category, array $overrides = []): BlogPost
 {
     $locale = $overrides['locale'] ?? 'en';
@@ -18,7 +20,7 @@ function seoBlogPost(User $author, BlogCategory $category, array $overrides = []
         'uuid' => $uuid, 'translation_group_id' => (string) Str::uuid(), 'locale' => $locale,
         'blog_category_id' => $category->id, 'author_id' => $author->id,
         'title' => 'SEO post '.$uuid, 'slug' => 'seo-post-'.$uuid,
-        'excerpt' => 'Published excerpt only.', 'summary' => implode(' ', array_fill(0, 45, 'answer')),
+        'excerpt' => 'Published excerpt only.', 'tldr' => implode(' ', array_fill(0, 45, 'answer')),
         'body' => '## Safe body\n\nSecret full body text.', 'faqs' => null,
         'status' => BlogPostStatus::Published, 'published_at' => now()->subDay(),
         'robots' => 'index,follow', 'created_by' => $author->id, 'updated_by' => $author->id,
@@ -81,23 +83,25 @@ it('renders valid required article and collection json ld and omits faq schema w
     $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
     $post = seoBlogPost($author, $category, ['content_updated_at' => now(), 'faqs' => [['question' => 'Why?', 'answer' => 'Because.']]]);
 
-    $html = $this->get('/en/blog/'.$post->slug)->assertOk()->getContent();
-    preg_match_all('#<script type="application/ld\+json"[^>]*>(.*?)</script>#s', $html, $matches);
-    $schemas = collect($matches[1])->map(fn (string $json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
+    $this->get('/en/blog/'.$post->slug)->assertOk();
+    $schemas = collect(blogRenderedProps('blog.article')['jsonLd']);
     $posting = $schemas->firstWhere('@type', 'BlogPosting');
     expect($posting)->toMatchArray([
         'headline' => $post->title, 'inLanguage' => 'en', 'articleSection' => 'Care',
     ])->and($posting['image'])->toMatchArray(['width' => 1600, 'height' => 900])
         ->and($posting['publisher']['@id'])->toBe('https://theralink.test/#organization')
         ->and($posting['publisher']['sameAs'])->toContain('https://www.instagram.com/theralink.lb')
-        ->and($schemas->pluck('@type'))->toContain('BreadcrumbList', 'FAQPage');
+        ->and($schemas->pluck('@type')->all())->toBe(['BlogPosting', 'BreadcrumbList', 'FAQPage']);
 
     $post->update(['faqs' => null]);
-    $withoutFaq = $this->get('/en/blog/'.$post->slug)->assertOk()->getContent();
-    expect($withoutFaq)->not->toContain('&quot;FAQPage&quot;')->not->toContain('"@type":"FAQPage"');
+    $this->get('/en/blog/'.$post->slug)->assertOk();
+    expect(collect(blogRenderedProps('blog.article')['jsonLd'])->pluck('@type')->all())->toBe(['BlogPosting', 'BreadcrumbList']);
 
-    $index = $this->get('/en/blog')->assertOk()->getContent();
-    expect($index)->toContain('"@type":"CollectionPage"')->toContain('"@type":"ItemList"');
+    $this->get('/en/blog')->assertOk();
+    $collection = blogRenderedProps('blog.index')['jsonLd'][0];
+    expect($collection['@type'])->toBe('CollectionPage')
+        ->and($collection['mainEntity']['@type'])->toBe('ItemList')
+        ->and($collection['mainEntity']['numberOfItems'])->toBe(1);
 });
 
 it('builds locale-scoped sitemap rss and llms documents from published content only', function (): void {
@@ -143,11 +147,6 @@ it('invalidates every seo cache document whenever blog content is saved or delet
     foreach ($keys as $key) {
         expect(Cache::has($key))->toBeFalse();
     }
-});
-
-it('keeps the existing organization schema partial byte-identical', function (): void {
-    expect(hash_file('sha256', resource_path('views/public/partials/organization-json-ld.blade.php')))
-        ->toBe('d406d89b19099e01e1e50eed59b2129e66e647d2bfb7c08201344fe3961ce4c7');
 });
 
 it('keeps robots rules open for blog feeds media and llms while retaining the sitemap line', function (): void {

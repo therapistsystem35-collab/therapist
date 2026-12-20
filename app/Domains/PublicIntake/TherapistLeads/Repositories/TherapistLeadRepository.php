@@ -13,7 +13,6 @@ use App\Domains\PublicIntake\TherapistLeads\DTO\UpdateTherapistLeadData;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadContactMethod;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadSortColumn;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadStatus;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -24,8 +23,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-final class TherapistLeadRepository implements ITherapistLeadRepository
+final class TherapistLeadRepository
 {
+    public const string PAGE_NAME = 'leadsPage';
+
     /** Statuses still being worked; only these can be overdue. */
     private const array OPEN_STATUSES = [
         TherapistLeadStatus::NotContacted,

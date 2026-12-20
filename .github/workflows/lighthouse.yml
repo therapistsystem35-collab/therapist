@@ -1,0 +1,45 @@
+name: lighthouse
+
+# Lab baseline only — not PR-blocking. Needs a reachable BASE_URL (staging)
+# and optional AUTH_COOKIE for physio routes.
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Base URL (e.g. https://staging.theralink.cloud)'
+        required: true
+        type: string
+      case_detail_path:
+        description: 'Optional physio case detail path including encrypted id'
+        required: false
+        type: string
+        default: ''
+
+jobs:
+  lighthouse:
+    name: Lighthouse hot routes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Lighthouse baseline script
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          AUTH_COOKIE: ${{ secrets.LIGHTHOUSE_AUTH_COOKIE }}
+          CASE_DETAIL_PATH: ${{ inputs.case_detail_path }}
+        run: |
+          chmod +x scripts/run-lighthouse-baseline.sh
+          ./scripts/run-lighthouse-baseline.sh
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-baseline
+          path: docs/[01] Checkpoints/performance audit/lighthouse/
+          if-no-files-found: warn

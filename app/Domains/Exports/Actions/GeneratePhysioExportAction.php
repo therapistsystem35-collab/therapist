@@ -14,21 +14,20 @@ use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Appointments\Actions\ExportAppointmentsDayPdfAction;
 use App\Domains\Appointments\Actions\ExportAppointmentsMonthPdfAction;
 use App\Domains\Appointments\Actions\ExportAppointmentsWeekPdfAction;
+use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Exports\Support\SharedExportLifecycle;
 use App\Domains\Finance\Actions\ExportIncomeStatementAction;
 use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Actions\ExportCaseReportAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Users\Models\User;
-use Barryvdh\DomPDF\PDF as DomPdf;
 use Carbon\Carbon;
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -47,8 +46,10 @@ final class GeneratePhysioExportAction
         private readonly ExportAppointmentsDayPdfAction $appointmentsDayAction,
         private readonly ExportAppointmentsWeekPdfAction $appointmentsWeekAction,
         private readonly ExportAppointmentsMonthPdfAction $appointmentsMonthAction,
+        private readonly ExportExerciseProgramAction $exerciseProgramAction,
         private readonly TransactionService $transactionService,
         private readonly SharedExportLifecycle $exportLifecycle,
+        private readonly PhysioCaseSessionGuard $guard,
     ) {}
 
     public function execute(PhysioExportRequest $request): void
@@ -71,6 +72,7 @@ final class GeneratePhysioExportAction
             PhysioExportType::AppointmentsDayPdf => $this->generateAppointmentsDay($therapistId, $therapistName, $payload),
             PhysioExportType::AppointmentsWeekPdf => $this->generateAppointmentsWeek($therapistId, $therapistName, $payload),
             PhysioExportType::AppointmentsMonthPdf => $this->generateAppointmentsMonth($therapistId, $therapistName, $payload),
+            PhysioExportType::ExerciseProgramPdf => $this->generateExerciseProgram($therapistId, $payload),
         };
 
         $timestamp = now()->format('Ymd_His');
@@ -139,7 +141,7 @@ final class GeneratePhysioExportAction
     private function generatePatientRecord(int $therapistId, array $payload): array
     {
         $patientId = EncryptedId::decode((string) ($payload['patient_id'] ?? ''));
-        $this->authorizePatientOwnership($therapistId, $patientId);
+        $this->guard->authorizePatientOwnership($patientId, $therapistId);
 
         $sections = $this->normalizeSections(
             $payload['sections'] ?? [],
@@ -167,10 +169,10 @@ final class GeneratePhysioExportAction
     {
         $patientId = EncryptedId::decode((string) ($payload['patient_id'] ?? ''));
         $caseId = EncryptedId::decode((string) ($payload['case_id'] ?? ''));
-        $this->authorizePatientOwnership($therapistId, $patientId);
+        $this->guard->authorizePatientOwnership($patientId, $therapistId);
 
         $patient = Patient::query()->findOrFail($patientId);
-        $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
+        $this->guard->authorizeCaseOwnership($caseId, (int) $patient->user_id, $therapistId);
 
         $sections = $this->normalizeSections(
             $payload['sections'] ?? [],
@@ -226,6 +228,10 @@ final class GeneratePhysioExportAction
      * @param  array<string, mixed>  $payload
      * @return array{contents: string, file_name: string, mime_type: string}
      */
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{contents: string, file_name: string, mime_type: string}
+     */
     private function generateAppointmentsDay(int $therapistId, string $therapistName, array $payload): array
     {
         $date = Carbon::create(
@@ -234,9 +240,7 @@ final class GeneratePhysioExportAction
             (int) ($payload['day'] ?? now()->day),
         );
 
-        $binary = $this->appointmentsDayAction->execute($therapistId, $therapistName, $date);
-
-        return $this->fromBinary($binary);
+        return $this->fromBinary($this->appointmentsDayAction->execute($therapistId, $therapistName, $date));
     }
 
     /**
@@ -251,9 +255,7 @@ final class GeneratePhysioExportAction
             (int) ($payload['day'] ?? now()->day),
         );
 
-        $binary = $this->appointmentsWeekAction->execute($therapistId, $therapistName, $weekStart);
-
-        return $this->fromBinary($binary);
+        return $this->fromBinary($this->appointmentsWeekAction->execute($therapistId, $therapistName, $weekStart));
     }
 
     /**
@@ -268,9 +270,23 @@ final class GeneratePhysioExportAction
             1,
         );
 
-        $binary = $this->appointmentsMonthAction->execute($therapistId, $therapistName, $monthAnchor);
+        return $this->fromBinary($this->appointmentsMonthAction->execute($therapistId, $therapistName, $monthAnchor));
+    }
 
-        return $this->fromBinary($binary);
+    private function generateExerciseProgram(int $therapistId, array $payload): array
+    {
+        $patientId = (int) ($payload['patient_id'] ?? 0);
+        $caseId = (int) ($payload['case_id'] ?? 0);
+        $sessionId = (int) ($payload['session_id'] ?? 0);
+
+        $document = $this->exerciseProgramAction->execute(
+            $therapistId,
+            $patientId,
+            $caseId,
+            $sessionId,
+        );
+
+        return $this->fromPdf($document->contents, $document->fileName);
     }
 
     /**
@@ -288,30 +304,6 @@ final class GeneratePhysioExportAction
         return array_values(array_intersect($filtered, $allowed));
     }
 
-    private function authorizePatientOwnership(int $therapistId, int $patientId): void
-    {
-        $ownsPatient = Patient::query()
-            ->where('id', $patientId)
-            ->where('therapist_id', $therapistId)
-            ->exists();
-
-        if (! $ownsPatient) {
-            throw new AuthorizationException('Patient does not belong to this therapist.');
-        }
-    }
-
-    private function authorizeCaseBelongsToPatient(int $caseId, int $patientUserId): void
-    {
-        $belongs = DB::table('injuries')
-            ->where('id', $caseId)
-            ->where('user_id', $patientUserId)
-            ->exists();
-
-        if (! $belongs) {
-            throw new AuthorizationException('Case does not belong to this patient.');
-        }
-    }
-
     /**
      * @return array{contents: string, file_name: string, mime_type: string}
      */
@@ -327,10 +319,10 @@ final class GeneratePhysioExportAction
     /**
      * @return array{contents: string, file_name: string, mime_type: string}
      */
-    private function fromPdf(DomPdf $pdf, string $fileName): array
+    private function fromPdf(string $pdf, string $fileName): array
     {
         return [
-            'contents' => $pdf->output(),
+            'contents' => $pdf,
             'file_name' => $fileName,
             'mime_type' => 'application/pdf',
         ];

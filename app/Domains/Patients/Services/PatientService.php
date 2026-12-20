@@ -10,10 +10,14 @@ use App\Core\Support\RequestMemo;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
+use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
 use App\Domains\Patients\Events\PatientTherapistCountIncreased;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
+use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
+use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
+use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Patients\Repositories\PatientFileNoRepository;
@@ -49,15 +53,25 @@ class PatientService
         private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
     ) {}
 
+    /**
+     * @param  bool  $restoreRemovedFile  false: a removed (soft deleted) file of the same person stays removed
+     *                                    and a new file is opened next to it. Online booking passes false so a
+     *                                    file is only ever restored through restoreForTherapist(), by choice.
+     * @param  bool  $requireContact  false: a new person may be created with no phone and no guardian. Only
+     *                                online booking passes false, for a number that cannot be put on a
+     *                                patient (it belongs to a staff account). The therapist adds one later.
+     */
     public function createForTherapist(
         CreatePatientData $data,
         ?int $therapistId = null,
         ?int $existingUserId = null,
+        bool $restoreRemovedFile = true,
+        bool $requireContact = true,
     ): Patient {
         // Contact validation only applies when creating a brand-new user row.
         // When linking to an existing user the patient already has stored contact
         // info — re-validating would incorrectly block phone-less linking DTOs.
-        if ($existingUserId === null) {
+        if ($existingUserId === null && $requireContact) {
             $this->assertPatientContactPresent($data);
         }
 
@@ -82,7 +96,7 @@ class PatientService
         $patientLimitContext = null;
 
         $patient = $this->runCreateTransactionWithDeadlockRetry(
-            function () use ($data, $therapistId, $existingUserId, &$auditContext, &$linkNotificationContext, &$patientLimitContext): Patient {
+            function () use ($data, $therapistId, $existingUserId, $restoreRemovedFile, &$auditContext, &$linkNotificationContext, &$patientLimitContext): Patient {
                 $patientLimitContext = null;
 
                 // Serialize file_no generation for the full create transaction.
@@ -113,17 +127,17 @@ class PatientService
                     ]);
                 }
 
-                // Respect the (user_id, therapist_id) unique constraint even if
-                // the UI somehow bypasses the "My patient" routing. Must use
-                // withTrashed() so a previously-unlinked (soft-deleted) patients
-                // row is found: without it Patient::query() skips it, then the
-                // INSERT below hits the unique constraint and throws.
+                // Respect the (user_id, therapist_id) unique constraint (live
+                // rows only) even if the UI somehow bypasses the "My patient"
+                // routing. By default a previously-unlinked (soft-deleted) row
+                // is found with withTrashed() and restored instead of opening a
+                // second file. With $restoreRemovedFile false it stays removed
+                // and only a live row is reused.
                 $previousPatientCount = $this->listRepository->countForTherapist($resolvedTherapistUserId);
 
-                $alreadyLinked = $this->patientRepository->findOrRestoreTherapistLink(
-                    (int) $patientUser->id,
-                    $resolvedTherapistUserId,
-                );
+                $alreadyLinked = $restoreRemovedFile
+                    ? $this->patientRepository->findOrRestoreTherapistLink((int) $patientUser->id, $resolvedTherapistUserId)
+                    : $this->patientRepository->findLiveTherapistLink((int) $patientUser->id, $resolvedTherapistUserId);
 
                 if ($alreadyLinked !== null) {
                     $currentPatientCount = $this->listRepository->countForTherapist($resolvedTherapistUserId);
@@ -274,6 +288,178 @@ class PatientService
         return $patient;
     }
 
+    /**
+     * Brings back one removed (soft deleted) file of this therapist exactly as it was, when the therapist
+     * chose to. A restored file counts toward the plan patient limit like a new one, so the limit is checked
+     * first, under the same lock that serialises creates. Guardian links removed with the file stay removed.
+     *
+     * Null when the file is gone, belongs to another therapist, or the person already has a live file here.
+     *
+     * @throws PatientLimitExceededException
+     */
+    public function restoreForTherapist(int $patientId, int $therapistUserId): ?Patient
+    {
+        $countContext = null;
+
+        $patient = $this->runCreateTransactionWithDeadlockRetry(
+            function () use ($patientId, $therapistUserId, &$countContext): ?Patient {
+                $countContext = null;
+
+                $this->fileNoRepository->acquireFileNoGenerationLock();
+
+                $removed = $this->patientRepository->findRemovedForTherapist($patientId, $therapistUserId);
+
+                if ($removed === null
+                    || $this->patientRepository->findLiveTherapistLink((int) $removed->user_id, $therapistUserId) !== null) {
+                    return null;
+                }
+
+                $previousPatientCount = $this->listRepository->countForTherapist($therapistUserId);
+                $this->profileUsageGuard->assertCanAddPatient($therapistUserId);
+
+                $removed->restore();
+
+                $countContext = [
+                    'previous_count' => $previousPatientCount,
+                    'current_count' => $this->listRepository->countForTherapist($therapistUserId),
+                ];
+
+                return $this->patientRepository->findWithUser((int) $removed->id);
+            },
+        );
+
+        if ($patient === null) {
+            return null;
+        }
+
+        event(new PatientTherapistCountIncreased(
+            therapistUserId: $therapistUserId,
+            previousCount: $countContext['previous_count'],
+            currentCount: $countContext['current_count'],
+        ));
+
+        $this->auditLogService->log('patient.restored', $patient, null, [], ['file_no' => $patient->file_no]);
+
+        Cache::forget(PatientCaseMetricsRepository::openCaseCountKey($therapistUserId));
+        Cache::forget(PatientCaseMetricsRepository::closedCaseCountKey($therapistUserId));
+        AdminPatientListCacheInvalidator::forget();
+        PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
+
+        return $patient;
+    }
+
+    public function updateProfileDetails(
+        Patient $patient,
+        UpdatePatientProfileDetailsData $data,
+        bool $skipUserIdentity = false,
+    ): Patient {
+        PatientPracticeSettingGuard::assertAtLeastOne(
+            $data->isClinicPatient,
+            $data->isPrivatePatient,
+        );
+
+        $attributes = [
+            'file_no' => $data->fileNo,
+            'mother_name' => $data->motherName,
+            'profession' => $data->profession,
+            'educational_level' => $data->educationalLevel,
+            'marital_status' => $data->maritalStatus,
+            'nb_children' => $data->nbChildren,
+            'reffered_by' => $data->refferedBy,
+            'first_visit_date' => $data->firstVisitDate,
+            'note' => $data->note,
+            'clinical_note' => $data->clinicalNote,
+            'family_tel' => $data->familyTel,
+            'father_name' => $data->fatherName,
+            'diagnosis' => $data->diagnosis,
+            'referred_date' => $data->referredDate,
+            'emergency_contact_name' => $data->emergencyContactName,
+            'emergency_contact_relation' => $data->emergencyContactRelation,
+            'workplace' => $data->workplace,
+            'work_phone' => $data->workPhone,
+            'insurance_provider' => $data->insuranceProvider,
+            'insurance_holder_name' => $data->insuranceHolderName,
+            'insurance_phone' => $data->insurancePhone,
+            'pmh' => $data->pmh,
+            'family_history' => $data->familyHistory,
+            'general_health_status' => $data->generalHealthStatus,
+            'activities_personal' => $data->activitiesPersonal,
+            'activities_work' => $data->activitiesWork,
+            'activities_devices' => $data->activitiesDevices,
+            'is_clinic_patient' => $data->isClinicPatient,
+            'is_private_patient' => $data->isPrivatePatient,
+        ];
+
+        $originalPractice = [
+            'is_clinic_patient' => (bool) $patient->is_clinic_patient,
+            'is_private_patient' => (bool) $patient->is_private_patient,
+        ];
+
+        $updated = $this->patientRepository->updateProfileDetails($patient, $attributes);
+        $this->forgetFindForTherapistMemo((int) $updated->id, (int) $updated->therapist_id);
+
+        $this->auditPracticeSettingChangeIfNeeded(
+            $updated,
+            $originalPractice,
+            [
+                'is_clinic_patient' => $data->isClinicPatient,
+                'is_private_patient' => $data->isPrivatePatient,
+            ],
+        );
+
+        $user = $updated->user;
+        if ($skipUserIdentity || $user === null) {
+            return $updated->fresh(['user']);
+        }
+
+        $userUpdates = [
+            'first_name' => $data->firstName,
+            'middle_name' => $data->middleName,
+            'last_name' => $data->lastName,
+        ];
+
+        $phone = trim($data->phone);
+        if ($phone !== '') {
+            $userUpdates['phone'] = $phone;
+        }
+
+        $dateOfBirth = trim($data->dateOfBirth);
+        if ($dateOfBirth !== '') {
+            $userUpdates['date_of_birth'] = $dateOfBirth;
+        }
+
+        $gender = trim($data->gender);
+        if ($gender !== '') {
+            $userUpdates['gender'] = $gender;
+        }
+
+        // users.email guard — therapists may ADD an email when one is
+        // missing, but they must never overwrite an existing email
+        // (which may already be in use as a login credential in Phase 2).
+        //
+        // Rules enforced here, in order:
+        //   1. The DTO must carry a non-blank email string.
+        //   2. The current users.email must be null. Any non-null value
+        //      is owned by the patient or admin flow; silently ignore.
+        //   3. No other users row may already use that email
+        //      (uniqueness). On violation, silently skip the write —
+        //      this is the server-side defense in depth. The client
+        //      validation layer surfaces this case as a form error
+        //      before the request ever reaches the service.
+        $candidateEmail = trim((string) ($data->email ?? ''));
+        if (
+            $candidateEmail !== ''
+            && $user->email === null
+            && ! $this->emailTakenByAnotherUser($candidateEmail, (int) $user->id)
+        ) {
+            $userUpdates['email'] = $candidateEmail;
+        }
+
+        $user->update($userUpdates);
+
+        return $updated->fresh(['user']);
+    }
+
     public function updateProfileAttributes(Patient $patient, array $attributes): Patient
     {
         $allowed = PatientProfileSectionAttributes::onlyAllowed($attributes);
@@ -375,6 +561,19 @@ class PatientService
         );
     }
 
+    /**
+     * Uniqueness check used by the email-add guard above. Lives in the
+     * Service layer (not in the controller) so the rule cannot be
+     * bypassed by anything calling the service directly.
+     */
+    private function emailTakenByAnotherUser(string $email, int $excludeUserId): bool
+    {
+        return DB::table('users')
+            ->where('email', $email)
+            ->where('id', '!=', $excludeUserId)
+            ->exists();
+    }
+
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient
     {
         $memoKey = "patient.findForTherapist.{$patientId}.{$therapistUserId}";
@@ -388,6 +587,23 @@ class PatientService
     public function forgetFindForTherapistMemo(int $patientId, int $therapistUserId): void
     {
         RequestMemo::forget("patient.findForTherapist.{$patientId}.{$therapistUserId}");
+    }
+
+    public function healthProfileRecordCount(Patient $patient): int
+    {
+        return $this->patientRepository->healthProfileRecordCount($patient);
+    }
+
+    /** False while clinical data or a claimed portal account keeps the patient on the therapist's list. */
+    public function canUnlinkFromTherapist(int $patientId): bool
+    {
+        try {
+            $this->guardRepository->assertUnlinkAllowed($patientId);
+        } catch (PatientHasClinicalDataException|PatientHasClaimedAccountException) {
+            return false;
+        }
+
+        return true;
     }
 
     public function deactivatePatient(int $patientId, int $therapistUserId): void
@@ -546,6 +762,7 @@ class PatientService
             trim((string) $data->guardianFirstName),
             trim((string) $data->guardianLastName),
             trim((string) $data->guardianPhone),
+            $data->guardianConfirmed,
         );
 
         $link = $this->guardianService->linkGuardianToPatient(
@@ -568,21 +785,6 @@ class PatientService
                 ],
             );
         }
-    }
-
-    private function resolveActivationPhoneForCreation(CreatePatientData $data): ?string
-    {
-        $phone = trim((string) ($data->phone ?? ''));
-
-        if ($phone !== '') {
-            return $phone;
-        }
-
-        if ($this->hasCompleteGuardianSet($data)) {
-            return trim((string) $data->guardianPhone);
-        }
-
-        return null;
     }
 
     private function notifyReportsAccessRequested(Patient $patient, int $therapistUserId): void

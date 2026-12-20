@@ -5,12 +5,12 @@ alwaysApply: true
 
 # TheraLink
 
-Physiotherapy SaaS. Laravel 12 · PHP ^8.2 · Filament v4 · Livewire 3 · Tailwind 4 · Pest.  
-**Authority:** `docs/[01] Checkpoints/tech-stack-consistency-audit.md` overrides older habits when they conflict.
+Physiotherapy SaaS. Laravel 12 · PHP ^8.2 · React 19 + TypeScript (Vite) · Tailwind 4 · shadcn/ui · Pest. Laravel is the backend (API, sessions, jobs, webhooks, files, page data); every screen is React (see **React frontend**). Filament, Livewire and Alpine are gone.
+**Authority:** this file overrides older habits, plans and docs when they conflict. The React-only plan (`docs/[09] Sweid/react-conversion/8-react-only-frontend-plan.md`) is done: history, not instructions.
 
 ## Vision
 
-Thin UI. Fat domain. One pattern per concern. No starter-kit leftovers (no Volt, Flux, ApexCharts, Filament Resources/Widgets, Spatie Permission/Shield).
+Thin UI. Fat domain. One pattern per concern. No starter-kit leftovers (no Volt, Flux, ApexCharts, Filament, Livewire, Alpine, Spatie Permission/Shield).
 
 ---
 
@@ -20,22 +20,17 @@ How work is split (from the consistency audit). Drift here causes most mess.
 
 | Layer | Owns | Must not own |
 |-------|------|----------------|
-| **Laravel Domain + Core** | Business rules, Actions, DTOs, Services, Repos, Events/Listeners, Policies, encryption, jobs/mail/PDF, Fortify/Core auth, middleware | HTML, Alpine flags, modal/loading chrome, chart drawing |
-| **Filament (shell)** | Panels, nav, theme tokens, page registration, panel auth gates | Domain rules, fat Eloquent workflows, competing form systems |
-| **Filament Page (thin)** | Validate → DTO → Action; authorize; notify; modal flags | Calculations, quotas, report assembly, cross-domain orchestration |
-| **Livewire islands** | Heavy interactive slices (still validate → Action) | Duplicate domain logic |
-| **Blade + Alpine** | Markup, Pattern A open/close only | Persistence, authz, clinical rules |
-| **HTTP Controllers** | Public site, webhooks, downloads, narrow JSON islands | Panel CRUD (that is Page → Action) |
+| **Laravel Domain + Core** | Business rules, Actions, DTOs, Services, Repos, Events/Listeners, Policies, encryption, jobs/mail/PDF dispatch, Fortify/Core auth, middleware | HTML, modal/loading chrome, chart drawing |
+| **HTTP Controllers (thin)** | JSON API (`/api/{admin,physio,patient}`, `/api/me`): authorize → `*Rules` → DTO → Action → `JsonResource` or payload class; site pages via `SitePage` / `SpaDocument`; webhooks; downloads | Calculations, quotas, report assembly, cross-domain orchestration, response arrays built inline |
+| **React (`resources/js`)** | Portals, auth, booking, marketing, blog, error pages (`spa/`, `site/`), emails (`mail/`), print (`print/`) | Persistence, authz, clinical rules |
 | **Models** | `fillable`, `casts`, relations, scopes | Workflows, display formatting, clinical algorithms |
 
 **Happy path:** UI (validate + authorize) → readonly DTO → Action → Service/Repo → DB → Event (cross-domain, end of Action).
 
-**Rule of thumb:** survives a UI rewrite → Domain. Dies with the Blade → Presentation.
+**Rule of thumb:** survives a UI rewrite → Domain. Dies with the React page → Presentation.
 
-**Panels:** `Admin` · `Physio` · `Patient` · Public. Custom Pages only — **no** Filament Resources/Widgets.  
-**Auth:** Fortify + `app/Core/Auth` + `resources/views/auth/*` + `login.css` (no starter Livewire/Flux auth).
-
-**One runtime owner:** a workflow Concern lives on the Page *or* a Livewire child — never both (no dual-host trait mirroring / Pest-bridge forever).
+**Panels:** `Admin` · `Physio` · `Patient` · Public.  
+**Auth:** Fortify + `app/Core/Auth` + the React auth pages (`resources/js/spa/pages/auth`).
 
 ---
 
@@ -48,16 +43,16 @@ How work is split (from the consistency audit). Drift here causes most mess.
 - **Validation bags:** `*Rules` under `Requests/` — not Domain FormRequests.
 - **Cross-domain:** Events + Listeners (or documented ports/orchestrators). No direct cross-domain service calls. Guard: `CrossDomainImportTest`.
 - **Events:** `final readonly`; scalar IDs/primitives only (no Eloquent on queued events); dispatch after the originating transaction commits; `ShouldQueue` when the listener does I/O; listener failure must not roll back the write. Assert user-visible effect **and** `Event::assertDispatched`.
-- **Policies:** every sensitive Model + `Gate::policy()` in the same change. Authorize before work (Page/Controller — never “Action will notice”).
+- **Policies:** every sensitive Model + `Gate::policy()` in the same change. Authorize before work (Controller — never “Action will notice”).
 - **RBAC:** `UserRole` enum + panel middleware + Policies. No permission packages.
 - **Models:** `fillable`, `casts`, relations, scopes only. No queries in accessors. Presentation → Presenters; mutations → Actions/Services. Observers = technical only (index/cache). Guards: `ModelResponsibilityGuardTest`, `ObserverArchitectureGuardTest`.
 - **IDs:** integer PKs; public params via `EncryptedId`. EncryptedId ≠ authorization.
-- **Security:** encrypt clinical data; therapist tenant scoping; uploads max **20 MB**; never swallow exceptions in Pages/Listeners.
+- **Security:** encrypt clinical data; therapist tenant scoping; uploads max **20 MB**; never swallow exceptions in Controllers/Listeners.
 - **Tenant belonging:** case/session/export guards must require `injuries.therapist_id === actingTherapistId` (patient-user alone is not enough). Prefer one shared guard for UI + export + jobs.
-- **Livewire state:** never public Eloquent models as component state. Use `#[Locked]` IDs; resolve via Service + `authorize('view'|…)` on mount **and** each section load.
+- **Client ids:** never trust ids from the client. Decode `EncryptedId`, resolve via Service, and `authorize('view'|…)` on every request, including each section load.
 - **Errors:** uncaught → `UncaughtExceptionReporter` → `system_errors` (skip 4xx/auth/validation noise).
 - **Perf:** eager-load; queries in repos; cache dashboards; queue mail/PDF/notifications. Prefer SQL-bounded search/`LIMIT` — do not cache full global `User` collections or hydrate-all-then-filter in PHP for analytics.
-- **Tests:** Pest. Architecture guards are law — do not weaken them.
+- **Tests:** Pest. Architecture guards are law — do not weaken them. What to test and what not to: see **Tests: what to write**.
 
 **Naming:** `CreatePatientAction`, `PatientService`, `CreatePatientData`, `StoreCaseRules`, `PatientPolicy`, `PatientCreated`.
 
@@ -65,67 +60,200 @@ How work is split (from the consistency audit). Drift here causes most mess.
 
 ## UI (one pattern each)
 
-### Forms — Pattern A (mandatory)
-
-`<x-form-modal>` / `<x-confirm-modal>` + `tm-*` + `form-modal.css`. Alpine open/close only. Always mounted (no `@if` mount). Shared shells already trap focus (`x-trap.noscroll`).
-
-```
-Validate → DTO → Action. Page stays thin.
-```
-
-- Create: `wire:model.blur` + `validateOnly`; owner toggles use `.live`.
-- Card/list **edit:** Alpine draft (`editDraft` + `x-model`, `wire:ignore`) — submit via `$wire.*FromClient`; **no** Livewire on open.
-- Submit: Alpine `*Submitting` + `<x-loading.busy-button>` + `lock-when` — **not** `wire:loading` on modal primaries. Idle labels: sentence case (`Save changes`).
-- Errors: `<x-form-field-error>` + `FormFieldA11y::toHtml` on controls; validation failure must **not** dispatch close.
-- No `novalidate`, plan-modal, Pattern B (`$showModal`), or Filament form schemas for new modals.
-- Specialized **bodies** inside Pattern A chrome are OK (SurveyJS, pain-map, appointment `dc-*`) — do not fork overlay chrome.
-
-### Loading — pick a case
+The rules live in **React frontend** and **SPA UI rules** below. In short: dialogs are `FormModal` / `ConfirmModal` (validation failure keeps them open), empty states are `EmptyState` (different copy for true-empty vs filtered no-results; no CTA while filters are active), and loading uses the kit:
 
 | Action | Use |
 |--------|-----|
-| Save / delete / confirm | `busy-button` + Alpine `*Submitting` |
-| Nav | delayed `#tl-css-gate` / `tlPageLoader` |
-| Filter / search / paginate | `table-overlay` |
-| Async section | `section-overlay` |
-| Upload | `upload-progress` |
-| Export / PDF | busy-button (`Generating…`) |
-| Toggle / status switch | inline control loader |
-| Prefetch then open modal | busy on **trigger** |
-| Auth POST | login CSS + `tlPageLoader` handoff |
-| Wizard / 2FA panel | `section-overlay` `pulse` |
-| First paint FOUC | `#tl-css-gate` via PanelProvider (`css-gate-critical`) |
+| Save / delete / confirm | `<Button busy>` (React Query `isPending`) |
+| Nav / first paint | `CssGate` |
+| Filter / search / paginate | `TableOverlay` |
+| Async section | `SectionOverlay` |
+| Upload | `UploadProgress` |
+| Export / PDF | `<Button busy busyLabel>` (`Generating…`) |
 
-Components under `resources/views/components/loading/`. CSS: `page-loader.css` (gate) + `loading.css` (Pattern A cases).
+No decorative filters. Analytics and income date ranges: period pills apply at once; a custom range needs **Apply**. **Charts:** Chart.js 4.4.1. **Calendar:** FullCalendar 6. **Forms builder:** SurveyJS 3.0.2.
 
-### Filters
+---
 
-| Surface | Pattern |
-|---------|---------|
-| Tables (patients, therapists, payments…) | **A** — Livewire props → repo DTO → `resetPage()` |
-| Card libraries / big grids | **B1** — Alpine → JSON fetch; root `wire:ignore` |
-| Tiny catalogs | **B2** — in-memory Alpine/Livewire slice |
-| Analytics / income dates | **C** — period pills live; custom range needs **Apply** |
-| Appointments calendar | **D** — Livewire filters + refresh dispatch |
-| Notifications | **E** — Livewire tabs/chips + load-more |
+## React frontend
 
-No decorative filters. No Alpine `$watch` → `$wire.fetch*` without ignore island.
+Every screen, email and PDF is React; `resources/views` and dompdf are gone. No Blade view, view call or dompdf code may be added (`BladeFreeGuardTest`).
 
-### Design tokens
+**Stack:** React 19 + TypeScript · React Router 7 (basename from `window.__theralinkSpa`) · TanStack Query · Axios (`lib/api/client.ts`, Sanctum cookie + XSRF) · Zod · Tailwind 4 · Chart.js 4.4.1 · FullCalendar 6 · SurveyJS 3.0.2 · Laravel Echo → Reverb · React Email (`resources/js/mail`) · the Node renderer (`resources/js/renderer`, Puppeteer + Chromium for PDF) for server HTML, mail and PDF · Vitest for the renderer and SPA tests · Oxlint (`npm run lint`, `.oxlintrc.json`) as the linter: TypeScript 7 is the native compiler with no JS API, so `typescript-eslint` cannot run; do not add ESLint.
 
-- Tailwind utilities + scoped CSS in `public/css/filament/`. CSS variables for theme. Shells: Filament tokens + laralcn sidebars + `tm-*` modals.
-- **Icons:** Heroicons only. **Charts:** Chart.js 4.4.1 via `<x-chart-js-script />` (domain supplies series; `wire:ignore` on canvas). **Calendar:** FullCalendar 6 where used.
-- **Empty:** `<x-ui.empty-state>` — different copy for true-empty vs filtered no-results; omit CTA when filters are active. Guard: `EmptyStateComponentGuardTest`.
-- **No** inline `style=""` in panel UI. Exempt: `resources/views/exports/**`, appointment `*-print` + `pdf-header`, `resources/views/mail/**`. Runtime allowlist: Alpine `x-cloak`, interpolated metric `width`/`height`, CSS vars like `--sidebar-width`. Guard: `InlineStylesGuardTest`.
-- **Colors:** Admin `#3E6AB3` · Physio `#1A6B9E` · Patient `#0EA5E9`. Success stays olive `#639922`, separate from the panel accent.
-- No React/Vue/Bootstrap. Premium SaaS bar — not generic admin chrome.
+**Areas under `resources/js/`:**
+
+| Folder | Holds | Alias |
+|--------|-------|-------|
+| `spa/` | portals, auth, booking, public app pages (entry `main.tsx`, routes `router.tsx`) | `@/*` |
+| `site/` | server-rendered marketing (`marketing/`), blog (`blog/`) and error pages (`errors/`); `pages/` per page, `components/` = site layout and content (`layout/` · `content/` · `head/`; `sections/` only for the `/_components` dev page), `ui/` = `SiteButton`/`SiteInput`/`SiteSelect`/`SiteTextarea`, the `.tl-btn` recipes and icons, `head/` = the page head builders, `enhance/` = vanilla scripts (no React, no entry-client, no hydration) | `@site/*` |
+| `mail/` | React Email templates on `MailLayout` (`parts.tsx`, `tokens.ts`, `translate.ts`) | `@mail/*` |
+| `print/` | PDF templates on `PrintLayout` (`components/` = `PrintTable`, `PrintDescriptionList`, `PrintBadge`) | `@print/*` |
+| `renderer/` | the Node render service: `server.ts`, `registry/` (one file per area: `marketing` · `blog` · `errors` · `mail` · `print`), `render/`, `prerender.ts`, contract tests | — |
+| `documents/` | the one host HTML template (`document.html`) + `boot.ts`, filled by `SpaDocument` / `SitePage` per `SpaHost` (`App` · `Auth` · `Booking` · `Public` · `Site`; a host only adds meta tags) | — |
+| `generated/` | build output (`i18n/`, `tokens.json`); git-ignored, never edited by hand | — |
+
+**SPA layout** (`resources/js/spa/`):
+
+| Folder | Holds |
+|--------|-------|
+| `shells/` | `AdminShell` · `PhysioShell` · `PatientShell` · `AuthLayout` · `PublicLayout` · `BookingLayout`, plus `shared/`, `physio/`, `patient/` and `booking/` chrome |
+| `pages/{admin,physio,physio/patients,patient,auth,booking,public,shared}/` | one module per page; URL mirrors the panel path. `_dev/` = local-only kit showcases (`/_components`) |
+| `components/common/` | the app kit (Button, Input, Card, …) plus `layout/` · `modal/` · `loading/` · `icons/` · `canvas/{calendar,charts,survey,pain-map}`. Pages and shells import **only** from here, as `@/components/common/...` |
+| `components/ui/` | shadcn/ui primitives (`npx shadcn add …`), used only inside `components/common`. Never import from pages or shells (`UiLayerImportGuardTest`). Rules: **SPA UI rules** below |
+| `lib/` | `api/` · `auth/` · `booking/` · `dates/` · `hooks/` · `i18n/` · `navigation/` · `realtime/` · `shell/` · `theme/` · `toast/` · `uiPrefs/`, plus `cn.ts`, `format.ts`, `overlay.ts`, `phone.ts`, `rum.ts`, `spaConfig.ts` |
+| `styles/` | `tokens.css` (shared `@theme`), `app.css`, per-surface `@import` lists (`admin` · `physio` · `patient` · `public` · `auth` · `booking.css`), `site.css` (site colors), `print.css` (inlined by `PrintLayout`), `chart-palette.css` |
+
+**Components:** modals → `<FormModal>` / `<ConfirmModal>` (always mounted, `.is-open`, focus trap, Esc/overlay close, `lockWhen`, validation failure keeps it open). Loading → the cases in the table under **UI** (`<Button busy>`, `TableOverlay`, `SectionOverlay`, `UploadProgress`, `CssGate`); busy state from React Query `isPending` / `isFetching`. Empty → `<EmptyState>` with true-empty vs filtered-empty copy. Failed load → `<ErrorState onRetry={() => query.refetch()}>` (`size="compact"` in a section or modal) when the query errors with no data, never the empty state; crashes and unknown URLs are the router's `RouteErrorPage`, session expiry is the API client's (401/419 → login). Icons → Lucide, only from `@/components/common/icons`. Colors → shadcn token names (`bg-background`, `text-muted-foreground`, `var(--primary)`); never `--color-*` in CSS or `text-muted`. Physio UI prefs keep their existing localStorage and cookie keys (sidebar in `layout/Sidebar.tsx`, sections in `useCollapsiblePersist`); never rename a key. Unsaved edits: `FormModal` asks before discarding once a field inside it was edited; pass `dirty` when the edits are in pickers or canvases, or the modal saves without closing (reference: `pages/physio/settings/BookingTab.tsx`), and `beforeClose` to keep it open. `dirtyKey` only tags the modal (`data-unsaved-key`); nothing restores a draft. Form modal state (fields, the record being edited, 422 errors, reset, close on success) → `useFormModal(mutation)` from `@/lib/hooks/useFormModal` on a `useApiMutation({ form: true })` write, spread `{...form.modal}` onto `FormModal`; no hand-written 422 mapping in pages; reference: `pages/admin/Admins.tsx`.
+
+### Server rendering (pages, mail, PDF)
+
+Laravel prepares a plain props array (validated by a DTO or Resource); React lays it out. No HTML in PHP.
+
+- **One door:** inject `App\Core\Render\Interface\IRenderer` (`HttpRenderer` → the `renderer` compose service; circuit breaker, retries, health check). Pest gets `FakeRenderer`: assert with `app(IRenderer::class)->assertRendered(...)`, simulate an outage with `down()`. The real renderer runs only in the Pest `renderer` group (`RENDERER_URL` + `RENDERER_TOKEN`).
+- **Registry:** a template is a `defineEntry` in its area's `renderer/registry/*.ts` (component, zod props schema, `fixture`), named after the file (`marketing.home`, `blog.article`, `errors.404`). Each registry file has its own `*.test.ts` contract + structure snapshot.
+- **Pages:** `SitePage::make('blog.article', $props)` renders on request and caches head + body (`SitePageCache`; bust with `forget($page)` on the mutations that change it). `static: true` entries (only the 500/502/503 error pages) are prerendered at build to plain, script-free `public/build/{name as path}.html`, served as they are by nginx and `ErrorPageResponder`. SPA hosts: `SpaDocument::make(SpaHost::X, new SpaDocumentData(...))`. HTML error pages come only from `ErrorPageResponder` (abort with the status; no SPA error route). If the renderer is down the client renders the embedded props.
+- **Mail:** `final class X extends ReactMailable` with `envelope()`, `template()`, `props()`; template in `mail/`, entry in `registry/mail.ts`. Contract: `MailRenderContractTest` (strict: no `MailMessage`, markdown or mail views).
+- **PDF:** export Actions build props and call `app(PdfRenderer::class)->render|binary(...)`; template in `print/`, entry in `registry/print.ts`, one case per export in `tests/Feature/Exports/Support/PdfContractCases.php`. Images must be `data:` URIs (the PDF engine blocks every other request). Large exports stay queued.
+- **Site:** `resources/js/site` imports no app kit (`@/components`), `@/lib/api`, router or `react-dom/client`, and never hydrates (`SiteNoClientKitGuardTest`); it uses production's class names in `spa/styles/site/<page>.css` (shared base `site.css` + `site-chrome.css`, own hex values, no panel tokens). Every URL and config fact comes in as props (`site/components/types.ts`). Raw controls live only in `site/ui/controls.tsx`; per-page CSS and JS weights are pinned in `scripts/check-build-budget.mjs`.
+
+### Translations
+
+- `lang/{en,ar}/*.php` is the **only** source. `npm run i18n:build` (part of `npm run build`) exports it to `resources/js/generated/i18n/*.json`; never commit or hand-write a JSON locale file. Add a key to `en` and `ar` together.
+- React reads copy with `useT()` / `useLocale()` from `@/lib/i18n`; a page that needs a group loads it with `useTranslationGroups([...])` (the server gets every group). Kit labels live in `lang/*/kit.php`. In `ar`, numeric replacements come out as Arabic-Indic digits; format digits that must stay Western in PHP.
+- `TranslationSourceGuardTest`: `site/`, `mail/` and `print/` are strict (no JSX text, no literal `placeholder|title|aria-label|alt|label|description`); `spa/` is in report mode — new SPA code uses `t()` too, and the count may only go down.
+
+### SPA UI rules (shadcn kit)
+
+The shadcn/ui + lucide-react migration is finished (plan deleted afterwards; history in git). These rules are what the `tests/Unit/Architecture` guards enforce.
+
+1. **Layers:** `components/ui/` = stock shadcn primitives; `components/common/` = the app kit built on them. Pages, shells and `lib/` import only `@/components/common/**`. Never `@/components/ui/**`, `radix-ui`, `cmdk` or `lucide-react` outside the kit.
+2. **No styling from pages:** `common/` components take no `className` or `style`; add a prop or variant instead. Pages may only use the layout classes `flex flex-col flex-wrap grid grid-cols-* md:grid-cols-* lg:grid-cols-* col-span-* gap-* items-* justify-* min-w-0 w-full hidden md:block md:hidden sr-only`.
+3. **Colors only from tokens:** shadcn names (`bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `bg-primary text-primary-foreground`, `*-destructive`, `border-border`). No hex/`rgb()`/`hsl()`, no Tailwind palette colors, no `[color-mix(…)]` (use `bg-primary/12`). Override and read raw variables (`--primary`, `var(--background)`), never `--color-*`. Removed names stay removed: `text-muted`, `bg-surface`, `*-danger`, `rounded-control/card`.
+4. **Portals differ only by `--primary`** (plus Physio's theme surfaces and sidebar). Text on primary is white and must pass WCAG AA (guarded): Admin `#3e6ab3`, Physio `#1a6b9e` (dark `#2a7ac0`), Patient `#0369a1` (dark `#0a7cbc`), Site `#1a6b9e` (`styles/site.css` on `[data-portal='site']`, no dark theme). Every new token gets a value in every dark block (Physio and Patient). `tokens.css`, `site.css` and `print.css` are shared by every surface; mail reads literal values from `generated/tokens.json` (`npm run tokens:build`).
+5. **Plain CSS is allowed only where listed:** React panels, auth and booking are styled with Tailwind utilities, kit variants and tokens only. Plain CSS files are allowed only for: token files, `app.css` base, `print.css`, critical CSS in `documents/critical/`, the public site sheets (L118), third party internals (FullCalendar, SurveyJS) and the SurveyJS section header in `surveyjs-physio.css` (PHP prints its `tpl-survey-section*` classes, `SurveyJsTemplateMapper.php:479`), `@font-face`, `@keyframes`, and `html`/`body` rules toggled by a class. No `@apply`. Legacy page and skin CSS is being converted (track: `docs/najdi/audits/react-css-to-tailwind-recon.md`); its rule counts may only fall (`StylingSourceGuardTest`, `tests/Unit/Architecture/styling-source-ceilings.php`).
+6. **Icons:** Lucide only, through `@/components/common/icons` (`PlusIcon`, `Trash2Icon`, …), sized with `<Icon icon={X} size="sm|md|lg">` or by the kit slot. Runtime names go through `registry.ts` (keys are the backend's `heroicon-o-*` names). Named imports only.
+7. **Use the kit, don't rebuild it:** dialogs `FormModal` / `ConfirmModal`, menus `DropdownMenu`, popovers `Popover`, pickers `Combobox` (server search: `onQueryChange`), page jump `CommandPalette`, dates `DatePicker` (shadcn calendar, values `yyyy-MM-dd`), bars `Meter`, tables `DataTable`, toasts `toast()`. A page never builds its own dialog, menu, popover or listbox. `lib/overlay` hooks are allowed only in `FormModal` and `NotificationsPage`.
+8. **`ui/` is stock:** an app-wide edit carries a `// app:` comment. `npx shadcn add` bugs: it adds the npm package `cn` and writes `from "cn"` (uninstall it, use `@/lib/cn`), and it overwrites or stalls on existing files (`--overwrite`, then `git checkout -- components/ui/button.tsx` and any other file it touched).
+9. **Heavy things are lazy:** every page is a lazy route; canvases (FullCalendar, Chart.js, SurveyJS) never load from a shell.
+10. **Breakpoints:** Tailwind defaults, mobile first; layout uses `md:` / `lg:`.
+11. **Verification is automated only,** and sized to the change: see **Tests: what to run, when**. No browser, Playwright or screenshots. Exception: the CSS → Tailwind conversion track (`docs/najdi/audits/react-css-to-tailwind-*.md`) uses its Playwright screenshot harness for 0-pixel diffs.
+12. **Page templates (UI standardization):** every portal page is one of six. **List** = `PageHeader` → optional `SummaryStrip` → `FilterBar` → `DataTable` (it owns skeleton, refetch dim, empty, error, pager, phone layout; the list hook sets `placeholderData: keepPreviousData`). **Detail** = `EntityHeader` (back, identity, badges, actions) → optional tabs → cards; load with `QueryBoundary` / `PageSkeleton`, and key a detail hook's `placeholderData` by id. **Form page** = `PageHeader` with back → `FormSection`s → `StickySaveBar` (`formId` for Enter-to-submit, `actions` for extra buttons). **Settings** = `PageHeader` → `Tabs` → `SettingsSection`s, each saving alone. **Overview** = `PageHeader` → period control → `SummaryStrip` / `StatGrid` → `ChartCard` grid. **Workspace** = full height with tool controls (Appointments, template editor). Show/hide password fields use `PasswordInput`.
+13. **Modals and drawers:** `FormModal` for a form, `ConfirmModal` to confirm or warn, `Drawer` for read-only detail or filters; the form body is a stack of `Field`s or `FormSection`s, never `SettingsSection` (that is for Settings pages). One primary action, last.
+14. **Ratchets that may only fall:** no `style=` in pages (a kit file needs a listed, computed reason: `InlineStylesGuardTest`); counts of bare `<p>`, bare `<span>`, classless `<div>`, `variant={a ? b : c}` and `SettingsSection` in modal files have ceilings in `tests/Unit/Architecture/page-markup-ceilings.php`. Lower a ceiling in the same change that lowers the count.
+15. **Statuses are soft, actions are solid:** a status, state or count (active, on hold, paid, overdue, a tab or folder count) is a `Badge` with a `tone`, drawn as a 10% tint with `-soft-foreground` text, like shadcn `secondary`. It never looks like a primary button. Solid fills (`bg-primary`, `bg-success`, …) are only for actions (`Button`) and for selected or progress states inside the kit. Pages, shells and the site never use a solid status fill, and `ui/badge.tsx` keeps the soft tones (both guarded in `DesignSystemTokenGuardTest`). **Status and data colors come from one palette** (Tailwind's values, kept as tokens, never as `bg-emerald-*` classes in code): success = emerald (`--success` emerald-700, soft text emerald-800, dark emerald-400), warning = amber (700 / 800, dark 500), danger = rose (`--destructive` rose-600, soft text rose-800, dark rose-400), info = sky, neutral = slate; chart series use teal, violet, orange, indigo, fuchsia and lime from the same scale. Calendar statuses (`fullcalendar.css`), charts (`chart-palette.css`, `analysisCharts.ts`) and the pain map follow it. Theme colors (`--primary`, sidebar, surfaces, site brand) are not part of it.
+
+**Backend for the SPA (thin):**
+- `routes/api.php` grouped `/api/{admin,physio,patient}` with `auth:sanctum` + the same role / subscription middleware as the panel; `/api/me*` for the signed-in user.
+- Controllers in `app/Http/Controllers/Api/{Admin,Physio,Patient}/` (cross-panel ones in `Api/Shared/`, mounted per panel): authorize → `*Rules` → DTO → **existing Action** → response. No domain logic in controllers; no new Actions that duplicate existing ones.
+- **Response shape** lives in a `JsonResource` (`app/Http/Resources/<Panel>/<Area>/`) or a domain `Presenters/` class, never in an inline `response()->json([...])` array; validation rules live in a `*Rules` class, never a literal array in the controller. Physio ids resolve through `Api/Physio/Support/PhysioRecords`, patient ids through `Api/Patient/Support/PatientRecords`. `ApiContractGuardTest` is strict for all three.
+- **SPA calls go through `lib/api/<panel>/<area>.ts`:** response types written once there, `useQuery` hooks, and writes through `useApiMutation` (`lib/api/mutation.ts`: toast, 422 `fieldErrors`, invalidation). Every key of an area starts with one root key in `queryKeys.ts`, and writes invalidate that root. Pages and shells never call `api.*`. Write answers use `MutationResultResource`. Form modals use `useFormModal`. Reference: admin subscription plans (`lib/api/admin/subscriptionPlans.ts`, `app/Http/Resources/Admin/SubscriptionPlans/`). Admin and physio share one page with a `panel` prop where they do the same job (`pages/shared/exercises`, `pages/shared/templates`).
+- `app/Core/Spa` holds SPA plumbing only (`SpaDocument`, `SpaShellBuilder`, `PortalTheme`, cross-panel payloads). Domain rules found there (guards, trees, holds) move to their domain when touched.
+- 422 errors keep stable field names. `EncryptedId` in URLs and params. Mail and PDF: see **Server rendering**.
+- Every endpoint gets Pest tests: auth, policy (other therapist → 403), validation, response shape.
+
+`tsc --noEmit` must be clean.
+
+---
+
+## Tests: what to write
+
+**Pest (PHP)** tests behaviour the backend owns:
+- Tenant isolation first: another therapist gets 403 on every endpoint, export and job.
+- Actions and Services: the business rules (booking, appointments, quotas, clinical records).
+- API contract: auth, 422 with stable field names, response shape (assert JSON / props, not HTML).
+- Side effects: `Event::assertDispatched`, mail, PDF and queued jobs, plus the user-visible effect.
+
+**Vitest (React)** tests what the React code owns: pure `lib/` logic, and component behaviour. A component test opts into the DOM with `// @vitest-environment jsdom` and mounts with `createRoot` + `act` (helpers: `spa/lib/booking/testing.tsx`: `mountBookingScreen`, `press`, `typeInto`, `recorded`). Do not add Testing Library; that would be a second way to do the same thing.
+
+**Do not write:**
+- Structure tests: "class exists", reflection on method names, return types or parameters, "DTO is readonly / has no property X", enum backed values or case counts, "table has columns". PHP types and migrations already enforce these. Defaults and helpers with logic (`label()`, `options()`, `canTransitionTo()`, a DTO default) are fine.
+- Pest tests that read `.tsx` / `.ts` source as text, or that rebuild a React screen's text in PHP. Pest asserts the props; Vitest renders them (booking: `BookingSnapshotTest` records the payloads, `spa/lib/booking/*.test.ts` renders them). `assertBookingSee` (`tests/Feature/Domains/Booking/Support/BookingScreenTestHelpers.php`) is such a PHP mirror: debt, do not extend it.
+- Negative checks for removed stacks (`fi-panel-*`, `livewire`, `wire:click`, Flux paths). `FilamentRemovedGuardTest` owns that.
+- E2E or browser tests (Playwright and `pest-plugin-browser` are removed).
+
+**Oxlint baseline:** rules that already had hits are `"warn"` in `.oxlintrc.json` (count in the comment); CI fails only on errors. Never add a new hit to a warned rule; once a rule is clean, switch it to `"error"`.
+
+---
+
+## Tests: what to run, when
+
+Run the **smallest set that covers the change**; widen only at the end. Never run the full suite after each edit, never re-run a suite that passed if no code changed since, and never run the same check twice in one answer. Where a plan or doc says "standard check" or lists its own check commands, ignore that list: run tier 2 per item and tier 3 once at the end of the whole plan or track, never per item or per commit. Never check work in a throwaway copy of the repo (`git archive`, `storage/framework/*/check`); check the working tree.
+
+**Budget per answer:** read with Read/Grep, not shell `cat`/`sed`/`rg` loops; batch independent reads in one call. Tier 1 and 2 take seconds (one Feature file ≈ 4 s, `tests/Unit/Architecture` ≈ 3 s, `tsc` ≈ 3 s); `npm run build` ≈ 1 min; full Pest is the only slow thing. If you are about to run the same heavy command a third time in one answer, stop and say why.
+
+Everything runs in Docker (no Node or PHP on the host). Define these **once per session**:
+
+```bash
+DC="docker compose -f docker-compose.yml -f docker-compose.local.yml"
+PEST="$DC exec -T -e PEST_DB_DATABASE=therapist_testing_<name> app php artisan test --compact"
+NODE="$DC run --rm --no-deps vite-build sh -c"
+```
+
+**Never by default:** `npm ci` (only when `package-lock.json` changed), `$DC build …` (only when a Dockerfile changed), `npm run build` when the table does not ask for it, `--parallel` on a handful of files (startup costs more than it saves).
+
+**Tier 1 — while iterating:** only the test of the thing you touched.
+- One file or test: `$PEST tests/Feature/Api/PatientCaseDetailTest.php` · `$PEST --filter='rejects another therapist'`
+- One Vitest file: `$NODE "npx vitest run --config vitest.config.ts resources/js/spa/lib/booking/time.test.ts"`
+- A failure: re-run just that file / `--filter`, not the suite.
+
+**Tier 2 — before saying done:** by what changed (combine rows; always end with the Architecture guards if any code changed: `$PEST tests/Unit/Architecture`).
+
+| You changed | Run |
+|---|---|
+| PHP in `app/Domains/X` (Action, Service, Repo, DTO, Event) | `$PEST tests/Unit/Domains/X tests/Feature/Domains/X` + the Feature files that hit it (`rg -l 'ClassName' tests`) |
+| API controller, `routes/api.php` entry, Resource, `*Rules`, Policy | that endpoint's file in `tests/Feature/Api/` (flat, named `<Panel><Area>Test.php`; find it with `rg -l 'route-or-uri' tests/Feature/Api`) + the domain row |
+| Model, migration, Observer | the domain row + `rg -l 'ModelName' tests` |
+| `app/Core/**`, middleware, `bootstrap/app.php`, `routes/*.php` structure, `config/*`, `tests/Pest.php`, `tests/Support/**` | **tier 3** (shared by everything) |
+| React page or shell in `spa/` | `$NODE "npx tsc --noEmit && npm run lint"` + Vitest for that area if it has tests |
+| `components/common/**` or `components/ui/**` | `$NODE "npx tsc --noEmit && npm run build && npm run budget"` |
+| `site/`, `mail/`, `print/`, `renderer/`, a registry file | `$NODE "npm run test:renderer"` + the Pest contract for the area (`tests/Feature/Mail`, `tests/Feature/Exports`, `tests/Feature/Site`, `tests/Feature/Errors`); the real-renderer group (tier 3) only if the rendered output changed |
+| `lang/*.php` | `$PEST tests/Unit/Architecture/TranslationSourceGuardTest.php tests/Feature/I18n tests/Feature/Domains/Booking/LanguageParityTest.php` |
+| CSS, `tokens.css`, `site.css`, `print.css` | `$PEST tests/Unit/Architecture --filter='Token|DesignSystem|UiDebt'` + `$NODE "npm run build && npm run budget"` |
+| `package.json`, lockfile, `vite.config.js`, `tsconfig*.json`, `.oxlintrc.json` | `$NODE "npx tsc --noEmit && npm run lint && npm run build && npm run budget && npm run test:renderer"` (`npm ci` only per **Shared workspace**) |
+| Booking slots, holds or locking | the domain row |
+| Docs, rules, comments only | nothing |
+
+**`npm run build`** (i18n export, two Vite builds, prerender) is slow. Reuse the last build unless you changed `documents/`, `renderer/`, a registry, `site/`, `lang/*.php`, CSS, deps or Vite config, or `bootstrap/ssr` is missing (Feature tests that read built documents and `documents.test.ts` need it). After a build, `$DC restart renderer` before using the real renderer.
+
+**Tier 3 — full run, once, at the end:** only when the change touched a shared row above, spans 3+ domains, or the user asks for a commit/PR-ready check.
+
+```bash
+$NODE "npx tsc --noEmit && npm run lint && npm run build && npm run budget && npm run test:renderer"
+$PEST --parallel --testsuite=Unit,Feature   # Postgres "out of shared memory" → re-run that folder without --parallel before calling it a failure
+$DC restart renderer && $DC exec -T -e PEST_DB_DATABASE=therapist_testing_renderer \
+  -e RENDERER_URL=http://renderer:3100 -e RENDERER_TOKEN=local-renderer-token -e RENDERER_FAKE=false \
+  app php artisan test --compact --group=renderer
+```
+
+Pint runs in CI (`vendor/bin/pint --test`); locally run `$DC exec -T app vendor/bin/pint --dirty` on the PHP files you changed, not the whole repo.
+
+**CI (`.github/workflows/tests.yml`):** Pint · Frontend (`tsc`, Oxlint, build, budget, Vitest) · Unit · Feature (2 shards). The `renderer` group is not in CI: run it locally (tier 3) whenever rendered mail, PDF or page output changes. No Larastan / PHPStan.
+
+**Test-speed facts (keep them):**
+- Several suites go comma-separated: `--testsuite=Unit,Feature`. Repeating `--testsuite` runs only the last one.
+- `tests/Pest.php` forces `BCRYPT_ROUNDS=4` (Docker injects 12, about 250 ms per hash). Do not remove it.
+- Local Postgres runs with `max_locks_per_transaction=256` (`docker-compose.local.yml`) so 8 parallel workers can rebuild the schema at once.
+- `--shard` with `--processes` fails (Pest passes `--processes` to its own test listing); with `--shard`, leave the process count to the CPU count.
+- The asset budget (`scripts/check-build-budget.mjs`) is raised only on purpose, with a comment saying what grew.
+
+### Shared workspace (several agents at once)
+
+Agents in this folder share `node_modules`, `public/build`, `bootstrap/ssr`, the `renderer` container and Postgres. One agent breaking them stalls every other one.
+
+- **Single writer.** Never run `npm ci`, `npm install`, `npm uninstall` or `npx shadcn add` while another agent may be working here; `npm ci` deletes `node_modules` first. If a dependency change is needed, stop and ask the user to run it once.
+- **One renderer.** Use the compose `renderer` service. Never start extra renderer containers (`docker run …`, `track-*-renderer`) or extra `vite-build` services; restart the shared one only after your own build.
+- **Own test database.** Always pass a `PEST_DB_DATABASE=therapist_testing_<name>` unique to your task; never reuse another agent's name.
+- **Broken shared state is not your bug.** If `vite`, `react` or `puppeteer-core` are missing from `node_modules`, or the renderer answers "PDF browser is not available", stop and report it. Do not reinstall, rebuild or debug around it.
+- **Parallel coding needs a worktree.** Two agents that both edit code and run builds get separate `git worktree`s (with their own `node_modules`), not this folder.
+- **One chat per item.** Start a new chat for each track or plan item; a long chat keeps old habits and ignores newer rules.
 
 ---
 
 ## Working style
 
-1. Prefer extract-to-Action/Service/island over growing Page LOC. One vertical slice per PR; keep Blade method names stable (or update Blade in the same PR); no UI redesign inside extraction PRs.
+1. Prefer extract-to-Action/Service/island over growing Page LOC. One vertical slice per PR; no UI redesign inside extraction PRs.
 2. Preserve cache contracts (document keys; bust on the same mutations).
-3. Touch a leftover → migrate it (Pattern A, busy-button, empty-state, Locked IDs, repo query) — don’t extend debt.
+3. Touch a leftover → migrate it (kit components, `EncryptedId`, repo query) — don’t extend debt.
 4. Accept documented orchestrators (provisioning, briefing, exports) — don’t Event-wash them.
 5. When unsure: follow the audit + existing reference pages (`Therapists`, `Exercises`, Analytics filters).

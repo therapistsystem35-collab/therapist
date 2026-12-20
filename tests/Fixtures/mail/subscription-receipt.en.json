@@ -1,0 +1,18 @@
+{
+    "subject": "Payment received: your TheraLink receipt",
+    "from": [
+        "\"TheraLink\" <hello@theralink.test>"
+    ],
+    "reply_to": [],
+    "to": [
+        "recipient@theralink.test"
+    ],
+    "cc": [],
+    "bcc": [],
+    "attachments": [
+        "receipt-INV-2026-000042.pdf (application/pdf)"
+    ],
+    "text": "PAYMENT RECEIVED\n\nHello Rana Khoury,\n\nWe received your payment. Your plan now runs until —.\n\nPlan\n\nStarter\n\nMonths\n\n1 month\n\nAmount\n\n20.00 USD\n\nPaid on\n\nOct 15, 2026\n\nPayment reference\n\ntl_example\n\nPrevious end date\n\n—\n\nNew end date\n\n—\n\nYour receipt is attached as a PDF.",
+    "html_text": "Payment receivedHello Rana Khoury,We received your payment. Your plan now runs until —.PlanStarterMonths1 monthAmount20.00 USDPaid onOct 15, 2026Payment referencetl_examplePrevious end date—New end date—Your receipt is attached as a PDF.",
+    "links": []
+}

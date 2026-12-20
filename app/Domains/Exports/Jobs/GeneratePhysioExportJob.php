@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Exports\Jobs;
 
 use App\Core\Audit\Services\AuditLogService;
+use App\Core\Database\PostgresStatementTimeout;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Exports\Actions\GeneratePhysioExportAction;
 use App\Domains\Exports\Enums\TherapistExportStatus;
@@ -56,6 +57,7 @@ final class GeneratePhysioExportJob implements ShouldQueue
         }
 
         try {
+            PostgresStatementTimeout::raise();
             $action->execute($request);
 
             $request->refresh();
@@ -69,7 +71,7 @@ final class GeneratePhysioExportJob implements ShouldQueue
                 fromUserId: $this->systemUserId() ?? (int) $request->requested_by,
                 therapistName: ($request->therapist?->fullName() ?? '') ?: 'Therapist',
                 expiresAt: $expiresAt,
-                downloadUrl: route('filament.physio.exports.download', $request),
+                downloadUrl: route('physio.exports.download', $request),
                 expiresAtIso: $request->expires_at?->toIso8601String(),
                 exportLabel: $request->export_type->label(),
             ));

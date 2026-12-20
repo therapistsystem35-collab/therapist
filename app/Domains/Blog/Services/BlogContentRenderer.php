@@ -80,19 +80,20 @@ final class BlogContentRenderer
         }
 
         foreach (iterator_to_array($document->getElementsByTagName('table')) as $table) {
-            if ($table->parentNode instanceof \DOMElement && str_contains($table->parentNode->getAttribute('class'), 'tl-article__table-scroll')) {
+            if ($table->parentNode instanceof \DOMElement && $table->parentNode->hasAttribute('data-blog-table-scroll')) {
                 continue;
             }
+            // Styled by resources/js/site/blog/ArticleBody.tsx.
             $outer = $document->createElement('div');
-            $outer->setAttribute('class', 'tl-article__table');
-            $hint = $document->createElement('p', htmlspecialchars(__('public/blog.table_scroll_hint')));
-            $hint->setAttribute('class', 'tl-article__table-hint');
+            $outer->setAttribute('data-blog-table', '');
+            $hint = $document->createElement('p', htmlspecialchars(__('blog.table_scroll_hint')));
+            $hint->setAttribute('data-blog-table-hint', '');
             $hint->setAttribute('aria-hidden', 'true');
             $wrapper = $document->createElement('div');
-            $wrapper->setAttribute('class', 'tl-article__table-scroll');
+            $wrapper->setAttribute('data-blog-table-scroll', '');
             $wrapper->setAttribute('role', 'region');
             $wrapper->setAttribute('tabindex', '0');
-            $wrapper->setAttribute('aria-label', __('public/blog.table_label'));
+            $wrapper->setAttribute('aria-label', __('blog.table_label'));
             $table->parentNode?->replaceChild($outer, $table);
             $outer->appendChild($hint);
             $outer->appendChild($wrapper);

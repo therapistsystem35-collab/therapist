@@ -1,0 +1,1722 @@
+# admin: Arabic value identical to English
+# total keys: 1756, identical: 1718, identical with English words: 1696, missing in ar: 0
+# columns: flag<TAB>key<TAB>value   (flag EN = English words left, OK = no English words, likely fine)
+
+EN	admin.admins.delete_is_not_available_yet	Delete is not available yet
+EN	admin.admins.admins	Admins
+EN	admin.admins.create_admin	Create admin
+EN	admin.admins.no_admin_accounts_yet	No admin accounts yet
+EN	admin.admins.admin_accounts_will_appear_here_once_created	Admin accounts will appear here once created.
+EN	admin.admins.admins_2	admins
+EN	admin.admins.account_credentials	Account credentials
+EN	admin.admins.email	Email
+EN	admin.admins.admin_clinic_com	admin@clinic.com
+EN	admin.admins.phone	Phone
+EN	admin.admins.edit_admin	Edit admin
+EN	admin.admins.personal_information	Personal information
+EN	admin.admins.first_name	First name
+EN	admin.admins.jane	Jane
+EN	admin.admins.last_name	Last name
+EN	admin.admins.doe	Doe
+EN	admin.admins.middle_name	Middle name
+EN	admin.admins.toasts.created	Admin created
+EN	admin.admins.toasts.create_failed	Could not create the admin
+EN	admin.admins.toasts.updated	Admin updated
+EN	admin.admins.toasts.update_failed	Could not update the admin
+EN	admin.admins.name	Name
+EN	admin.admins.created	Created
+EN	admin.admins.actions	Actions
+EN	admin.admins.edit	Edit
+EN	admin.admins.delete	Delete
+EN	admin.admins.create_and_manage_administrator_accounts	Create and manage administrator accounts.
+EN	admin.admins.add_a_new_administrator_account_they_can_sign	Add a new administrator account. They can sign in immediately with this password.
+EN	admin.admins.creating	Creating…
+OK	admin.admins.e_164_e_g_96170123456	E.164, e.g. +96170123456
+EN	admin.admins.update_this_administrator_s_name_and_contact_details	Update this administrator’s name and contact details.
+EN	admin.admins.saving	Saving…
+EN	admin.admins.save_changes	Save changes
+EN	admin.admins.new_password	New password
+EN	admin.admins.leave_blank_to_keep_the_current_password	Leave blank to keep the current password
+EN	admin.admins.confirm_new_password	Confirm new password
+EN	admin.admins.optional	Optional
+EN	admin.admins.password	Password
+EN	admin.admins.at_least_8_characters	At least 8 characters
+EN	admin.admins.confirm_password	Confirm password
+EN	admin.admins.middle_name_placeholder	Marie
+OK	admin.admins.phone_placeholder	+96170123456
+EN	admin.ai_usage.ai_usage	AI Usage
+EN	admin.ai_usage.filters	Filters
+EN	admin.ai_usage.from	From
+EN	admin.ai_usage.from_date	From date
+EN	admin.ai_usage.to	To
+EN	admin.ai_usage.to_date	To date
+EN	admin.ai_usage.clear	Clear
+EN	admin.ai_usage.request	Request
+EN	admin.ai_usage.status	Status
+EN	admin.ai_usage.usage_summary	Usage summary
+EN	admin.ai_usage.requests	Requests
+EN	admin.ai_usage.total_tokens	Total tokens
+EN	admin.ai_usage.input_tokens	Input tokens
+EN	admin.ai_usage.output_tokens	Output tokens
+EN	admin.ai_usage.successful	Successful
+EN	admin.ai_usage.therapists	Therapists
+EN	admin.ai_usage.token_trends	Token trends
+EN	admin.ai_usage.tokens_over_time	Tokens over time
+EN	admin.ai_usage.line_chart_of_input_and_output_tokens	Line chart of input and output tokens
+EN	admin.ai_usage.by_request	By request
+EN	admin.ai_usage.donut_chart_of_tokens_by_request_type	Donut chart of tokens by request type
+EN	admin.ai_usage.requests_over_time	Requests over time
+EN	admin.ai_usage.bar_chart_of_request_counts	Bar chart of request counts
+EN	admin.ai_usage.requests_2	requests
+EN	admin.ai_usage.when	When
+EN	admin.ai_usage.therapist	Therapist
+EN	admin.ai_usage.model	Model
+EN	admin.ai_usage.input	Input
+EN	admin.ai_usage.output	Output
+EN	admin.ai_usage.total	Total
+EN	admin.ai_usage.duration	Duration
+EN	admin.ai_usage.open_ai_case_brief_requests_across_all_therapists	OpenAI case-brief requests across all therapists — tokens, status, and spend over time.
+EN	admin.ai_usage.ai_usage_updated_for_period_label_period	AI usage updated for :period_label period.
+EN	admin.ai_usage.all	All
+EN	admin.ai_usage.clinical_tools	Clinical tools
+EN	admin.ai_usage.clinic_card	Clinic card
+EN	admin.ai_usage.success	Success
+EN	admin.ai_usage.failed	Failed
+EN	admin.ai_usage.prompt_input	Prompt / input
+EN	admin.ai_usage.completion_output	Completion / output
+EN	admin.ai_usage.with_at_least_one_request	With at least one request
+EN	admin.ai_usage.no_tokens_in_this_period	No tokens in this period
+EN	admin.ai_usage.no_token_history_yet	No token history yet
+EN	admin.ai_usage.try_a_wider_date_range_or_clear_the	Try a wider date range or clear the request filters.
+EN	admin.ai_usage.charts_appear_after_the_first_case_brief_generate	Charts appear after the first case brief generate.
+EN	admin.ai_usage.no_requests_in_this_period	No requests in this period
+EN	admin.ai_usage.no_request_split_yet	No request split yet
+EN	admin.ai_usage.clear_filters_to_see_the_clinical_tools_vs	Clear filters to see the clinical tools vs clinic card split.
+EN	admin.ai_usage.each_generate_stores_two_open_ai_requests	Each generate stores two OpenAI requests.
+EN	admin.ai_usage.no_request_history_yet	No request history yet
+EN	admin.ai_usage.bars_appear_after_the_first_case_brief_generate	Bars appear after the first case brief generate.
+EN	admin.ai_usage.no_ai_requests_yet	No AI requests yet
+EN	admin.ai_usage.case_brief_open_ai_calls_will_appear_here	Case brief OpenAI calls will appear here after a generate.
+EN	admin.analytics.tab_revenue	Revenue
+EN	admin.analytics.tab_audience	Growth & engagement
+EN	admin.analytics.tab_usage	Usage
+EN	admin.analytics.activity_heading	Therapist activity
+EN	admin.analytics.filtering_attention_list	Filtering the needs-attention list by: :label
+EN	admin.analytics.show_in_therapists	Show in Therapists
+EN	admin.analytics.analytics	Analytics
+EN	admin.analytics.export	Export
+EN	admin.analytics.filters	Filters
+EN	admin.analytics.from	From
+EN	admin.analytics.to	To
+EN	admin.analytics.all_therapists	All therapists
+EN	admin.analytics.filter_by_therapist	Filter by therapist
+EN	admin.analytics.clear_therapist	Clear therapist
+EN	admin.analytics.compare_with_previous	Compare with previous
+EN	admin.analytics.analytics_sections	Analytics sections
+EN	admin.analytics.overview	Overview
+EN	admin.analytics.the_platform_at_a_glance_for_the_selected	The platform at a glance for the selected period.
+EN	admin.analytics.key_metrics	Key metrics
+EN	admin.analytics.more_key_metrics	More key metrics
+EN	admin.analytics.loading	Loading
+EN	admin.analytics.revenue_retention	Revenue & retention
+EN	admin.analytics.recurring_revenue_from_paying_therapists	Recurring revenue from paying therapists. Demo payments are excluded, so trials and complimentary accounts are not revenue.
+EN	admin.analytics.shown_in	Shown in 
+EN	admin.analytics.also_billed_in	 · also billed in 
+EN	admin.analytics.no_recurring_revenue_yet	No recurring revenue yet
+EN	admin.analytics.no_therapist_has_a_real_paid_subscription	No therapist has a real paid subscription for these filters. Demo payments do not count, so a test setup that only uses the demo provider shows nothing here.
+EN	admin.analytics.mrr_movements	MRR movements
+EN	admin.analytics.what_changed_recurring_revenue_in_each	What changed recurring revenue in each bucket. Gains above the line, losses below, MRR at the end of each bucket as the line.
+EN	admin.analytics.mrr_movements_and_mrr_over_time	MRR movements and MRR over time
+EN	admin.analytics.mrr_bridge	MRR bridge
+EN	admin.analytics.starting_mrr	Starting MRR
+EN	admin.analytics.new	New (
+EN	admin.analytics.expansion	Expansion
+EN	admin.analytics.reactivation	Reactivation (
+EN	admin.analytics.contraction	Contraction
+EN	admin.analytics.churn	Churn (
+EN	admin.analytics.mrr_now	MRR now
+EN	admin.analytics.cash_collected	Cash collected
+EN	admin.analytics.vs	 vs 
+EN	admin.analytics.refunded	Refunded
+EN	admin.analytics.plan_mix	Plan mix
+EN	admin.analytics.paying_therapists_and_mrr_by_plan_and	Paying therapists and MRR by plan and billing period, as of now.
+EN	admin.analytics.of_mrr	% of MRR
+EN	admin.analytics.retention_and_conversion	Retention and conversion
+EN	admin.analytics.how_the_therapists_paying_at_the_start_of	How the therapists paying at the start of the period did, and how this period's trials converted.
+EN	admin.analytics.net_revenue_retention	Net revenue retention
+EN	admin.analytics.gross_revenue_retention	Gross revenue retention
+EN	admin.analytics.therapist_churn	Therapist churn
+EN	admin.analytics.trial_to_paid	Trial to paid
+EN	admin.analytics.paid_cohorts	Paid cohorts
+EN	admin.analytics.therapists_grouped_by_the_month_of_their	Therapists grouped by the month of their first payment, and the share still paying at the end of each later month. Last 12 months; the date range does not apply.
+EN	admin.analytics.paid_cohort_retention	Paid cohort retention
+EN	admin.analytics.first_paid	First paid
+EN	admin.analytics.therapists	Therapists
+EN	admin.analytics.month	Month 
+EN	admin.analytics.not_reached_yet	Not reached yet
+EN	admin.analytics.growth_subscriptions	Growth & subscriptions
+EN	admin.analytics.how_the_therapist_and_patient_base_is	How the therapist and patient base is growing, and where every subscribed therapist stands.
+EN	admin.analytics.platform_growth	Platform growth
+EN	admin.analytics.cumulative_therapists_and_patients_lines_and	Cumulative therapists and patients (lines) and new patients per bucket (bars).
+EN	admin.analytics.platform_growth_cumulative_therapists	Platform growth: cumulative therapists, cumulative patients and new patients per bucket
+EN	admin.analytics.subscription_status	Subscription status
+EN	admin.analytics.therapists_by_subscription_state_expiring	Therapists by subscription state. Expiring takes precedence over trial, paying and complimentary.
+EN	admin.analytics.subscription_status_donut	Subscription status donut
+EN	admin.analytics.subscription_status_legend	Subscription status legend
+EN	admin.analytics.cancelled_in_this_period	 cancelled in this period
+EN	admin.analytics.activation_engagement	Activation & engagement
+EN	admin.analytics.whether_new_therapists_get_started_how_often	Whether new therapists get started, how often they come back, and how much they use TheraLink.
+EN	admin.analytics.therapist_funnel	Therapist funnel
+EN	admin.analytics.leads_and_therapists_created_in_this_period	Leads and therapists created in this period, followed to first patient plus first appointment, then to a real payment.
+EN	admin.analytics.funnel_from_leads_to_paying_therapists	Funnel from leads to paying therapists
+EN	admin.analytics.engagement	Engagement
+EN	admin.analytics.subscribed_therapists_by_how_recently_they	Subscribed therapists by how recently they were seen, and distinct therapists active each week.
+EN	admin.analytics.engagement_segments_donut	Engagement segments donut
+EN	admin.analytics.engagement_segments_legend	Engagement segments legend
+EN	admin.analytics.weekly_active_therapists	Weekly active therapists
+EN	admin.analytics.weekly_activity_will_appear_once_therapists	Weekly activity will appear once therapists have been tracked.
+EN	admin.analytics.tracking_started_on	Tracking started on 
+EN	admin.analytics.therapist_activity_by_weekday_and_hour_in	Therapist activity by weekday and hour, in each therapist's practice time.
+EN	admin.analytics.distinct_therapists_active_in_each_weekday	Distinct therapists active in each weekday and hour, summed over the period's dates, in each therapist's practice time.
+EN	admin.analytics.by_hour	By hour
+EN	admin.analytics.therapist_hours_per_hour_of_the_day	Therapist-hours per hour of the day.
+EN	admin.analytics.therapist_activity_by_hour_of_day	Therapist activity by hour of day
+EN	admin.analytics.by_weekday	By weekday
+EN	admin.analytics.distinct_therapists_active_summed_over_each	Distinct therapists active, summed over each weekday's dates.
+EN	admin.analytics.therapist_activity_by_weekday	Therapist activity by weekday
+EN	admin.analytics.patients_per_therapist	Patients per therapist
+EN	admin.analytics.subscribed_therapists_grouped_by_how_many	Subscribed therapists grouped by how many patients they currently have.
+EN	admin.analytics.histogram_of_patients_per_therapist	Histogram of patients per therapist
+EN	admin.analytics.sessions_per_therapist	Sessions per therapist
+EN	admin.analytics.subscribed_therapists_grouped_by_completed	Subscribed therapists grouped by completed sessions in this period.
+EN	admin.analytics.histogram_of_sessions_per_therapist	Histogram of sessions per therapist
+EN	admin.analytics.sessions	Sessions
+EN	admin.analytics.appointments_run_through_theralink_and_when	Appointments run through TheraLink and when they happen.
+EN	admin.analytics.appointments_by_date_confirmed_by_the	Appointments by date: confirmed by the therapist, auto-completed at end time, missed and cancelled.
+EN	admin.analytics.sessions_per_bucket_stacked_by_outcome	Sessions per bucket, stacked by outcome
+EN	admin.analytics.when_sessions_happen	When sessions happen
+EN	admin.analytics.sessions_by_weekday_and_hour_in_practice	Sessions by weekday and hour in practice local time, cancelled excluded.
+EN	admin.analytics.messaging_ai	Messaging & AI
+EN	admin.analytics.whatsapp_messages_and_ai_requests_which_are	WhatsApp messages and AI requests, which are also the main running costs.
+EN	admin.analytics.whatsapp_messages	WhatsApp messages
+EN	admin.analytics.messages_handed_to_whatsapp_delivered_and	Messages handed to WhatsApp, delivered and failed, by template.
+EN	admin.analytics.template_group	Template group
+EN	admin.analytics.whatsapp_messages_sent_delivered_and_failed	WhatsApp messages sent, delivered and failed over time
+EN	admin.analytics.delivery_tracking_started_on	Delivery tracking started on 
+EN	admin.analytics.delivery_receipts_are_not_tracked_yet_only	Delivery receipts are not tracked yet. Only sent and failed are shown.
+EN	admin.analytics.success_rate	Success rate
+EN	admin.analytics.failed	Failed
+EN	admin.analytics.ai_usage	AI usage
+EN	admin.analytics.case_brief_requests_per_bucket_bars_failed	Case-brief requests per bucket (bars, failed in red) and total tokens (line).
+EN	admin.analytics.ai_requests_and_tokens_over_time	AI requests and tokens over time
+EN	admin.analytics.who_drives_usage_and_who_needs_a_follow_up	Who drives usage, and who needs a follow-up.
+EN	admin.analytics.top_therapists	Top therapists
+EN	admin.analytics.the_ten_therapists_with_the_highest_value	The ten therapists with the highest value for the chosen measure. Open a name to see the therapist.
+EN	admin.analytics.measure	Measure
+EN	admin.analytics.no_therapist_has	No therapist has 
+EN	admin.analytics.in_this_period	 in this period.
+EN	admin.analytics.needs_attention	Needs attention
+EN	admin.analytics.therapists_who_need_a_follow_up_with_the	Therapists who need a follow-up, with the highest-priority reason first.
+EN	admin.analytics.therapists_needing_attention	Therapists needing attention
+EN	admin.analytics.therapist	Therapist
+EN	admin.analytics.plan	Plan
+EN	admin.analytics.reason	Reason
+EN	admin.analytics.last_seen	Last seen
+EN	admin.analytics.subscription_ends	Subscription ends
+EN	admin.analytics.of	 of 
+EN	admin.analytics.view_all	View all
+EN	admin.analytics.clear_filter	Clear filter
+EN	admin.analytics.day	Day
+EN	admin.analytics.other_hours	Other hours
+EN	admin.analytics.check_the_analytics_filters	Check the analytics filters
+EN	admin.analytics.how_therapists_use_thera_link_and_how_the	How therapists use TheraLink, and how the business is doing.
+EN	admin.analytics.exporting	Exporting…
+EN	admin.analytics.all_plans	All plans
+EN	admin.analytics.type_a_name_to_search	Type a name to search.
+EN	admin.analytics.no_therapists_match	No therapists match.
+EN	admin.analytics.no_mrr_movement	No MRR movement
+EN	admin.analytics.no_paid_subscription_started_changed_or_ended_in	No paid subscription started, changed or ended in this period.
+EN	admin.analytics.from_mrr_at_the_start_of_the_period	From MRR at the start of the period to MRR now.
+EN	admin.analytics.no_paying_therapists	No paying therapists
+EN	admin.analytics.nobody_is_on_a_paid_plan_right_now	Nobody is on a paid plan right now.
+EN	admin.analytics.includes_upgrades_and_downgrades	Includes upgrades and downgrades
+EN	admin.analytics.upgrades_left_out_100_means_nothing_lost	Upgrades left out; 100% means nothing lost
+EN	admin.analytics.nobody_was_paying_at_the_start	Nobody was paying at the start
+EN	admin.analytics.no_trial_started_in_this_period	No trial started in this period
+EN	admin.analytics.no_paid_cohorts	No paid cohorts
+EN	admin.analytics.no_therapist_made_a_first_payment_in_the	No therapist made a first payment in the last 12 months.
+EN	admin.analytics.no_growth_data	No growth data
+EN	admin.analytics.nothing_was_recorded_in_this_period	Nothing was recorded in this period.
+EN	admin.analytics.no_subscriptions	No subscriptions
+EN	admin.analytics.no_therapist_matches_these_filters	No therapist matches these filters.
+EN	admin.analytics.no_funnel_data	No funnel data
+EN	admin.analytics.no_leads_or_sign_ups_were_created_in	No leads or sign-ups were created in this period.
+EN	admin.analytics.no_engagement_data	No engagement data
+EN	admin.analytics.no_subscribed_therapist_matches_these_filters	No subscribed therapist matches these filters.
+EN	admin.analytics.when_therapists_use_thera_link	When therapists use TheraLink
+EN	admin.analytics.no_activity_recorded_in_this_period	No activity recorded in this period
+EN	admin.analytics.activity_is_recorded_from_the_first_visit_after	Activity is recorded from the first visit after usage tracking was deployed.
+EN	admin.analytics.no_activity_recorded_yet	No activity recorded yet
+EN	admin.analytics.usage_tracking_starts_when_this_release_is_deployed	Usage tracking starts when this release is deployed.
+EN	admin.analytics.therapist_activity_by_weekday_and_hour	Therapist activity by weekday and hour
+EN	admin.analytics.no_activity	No activity
+EN	admin.analytics.nothing_recorded_in_this_period	Nothing recorded in this period.
+EN	admin.analytics.tracking_started_on_tracking_started_on	 Tracking started on :tracking_started_on.
+EN	admin.analytics.no_subscribed_therapists	No subscribed therapists
+EN	admin.analytics.no_sessions	No sessions
+EN	admin.analytics.no_appointments_fall_in_this_period	No appointments fall in this period.
+EN	admin.analytics.sessions_by_weekday_and_hour	Sessions by weekday and hour
+EN	admin.analytics.no_messages	No messages
+EN	admin.analytics.no_whats_app_message_was_sent_in_this	No WhatsApp message was sent in this period.
+EN	admin.analytics.no_ai_requests	No AI requests
+EN	admin.analytics.no_ai_request_was_made_in_this_period	No AI request was made in this period.
+EN	admin.analytics.no_therapist_has_activity_in_this_period	No therapist has activity in this period.
+EN	admin.analytics.nothing_needs_attention	Nothing needs attention
+EN	admin.analytics.no_therapist_matches_an_attention_rule_right_now	No therapist matches an attention rule right now.
+EN	admin.analytics.never	Never
+EN	admin.analytics.caption_scrolls_sideways_on_small_screens	:caption, scrolls sideways on small screens
+EN	admin.analytics.day_other_hours_value_noun	:day other hours, :value :noun
+EN	admin.analytics.showing_count	Showing :shown of :total
+EN	admin.analytics.show_fewer	Show fewer
+EN	admin.billing.invoice	Invoice: 
+EN	admin.billing.edit_amount	Edit amount
+EN	admin.billing.view_therapist	View therapist
+EN	admin.billing.billing	Billing
+EN	admin.billing.total_paid	Total paid
+EN	admin.billing.paid_payments	Paid payments
+EN	admin.billing.failed_payments	Failed payments
+EN	admin.billing.outstanding	Outstanding
+EN	admin.billing.search_payments	Search payments…
+EN	admin.billing.payment_status	Payment status
+EN	admin.billing.plan	Plan
+EN	admin.billing.order	Order
+EN	admin.billing.payments	payments
+EN	admin.billing.amount	Amount
+EN	admin.billing.updates_the_recorded_payment_only_not_the	Updates the recorded payment only — not the therapist’s plan or access.
+EN	admin.billing.therapist	Therapist
+EN	admin.billing.payment_status_2	Payment Status
+EN	admin.billing.billing_date	Billing Date
+EN	admin.billing.actions	Actions
+EN	admin.billing.track_therapist_payments_and_subscription_charges_across_the	Track therapist payments and subscription charges across the platform.
+EN	admin.billing.all_statuses	All statuses
+EN	admin.billing.paid	Paid
+EN	admin.billing.failed	Failed
+EN	admin.billing.pending	Pending
+EN	admin.billing.overdue	Overdue
+EN	admin.billing.refunded	Refunded
+EN	admin.billing.all_plans	All plans
+EN	admin.billing.newest	Newest
+EN	admin.billing.oldest	Oldest
+EN	admin.billing.value_matching_value_2_total_unfiltered	:value matching · :value_2 total (unfiltered)
+EN	admin.billing.no_payments_yet	No payments yet
+EN	admin.billing.no_payments_match_the_selected_filters	No payments match the selected filters
+EN	admin.billing.payments_will_appear_here_once_therapists_are_billed	Payments will appear here once therapists are billed.
+EN	admin.billing.try_adjusting_or_clearing_your_filters	Try adjusting or clearing your filters.
+EN	admin.billing.payment_amount_updated	Payment amount updated
+EN	admin.billing.save_changes	Save changes
+EN	admin.billing.saving	Saving…
+EN	admin.billing.invoice_2	Invoice
+OK	admin.billing.amount_placeholder	0.00
+EN	admin.blog_categories.back_to_categories	Back to categories
+EN	admin.blog_categories.names	Names
+EN	admin.blog_categories.descriptions	Descriptions
+EN	admin.blog_categories.settings	Settings
+EN	admin.blog_categories.up	Up
+EN	admin.blog_categories.down	Down
+EN	admin.blog_categories.edit	Edit
+EN	admin.blog_categories.delete	Delete
+EN	admin.blog_categories.blog_categories	Blog Categories
+EN	admin.blog_categories.create_category	Create category
+EN	admin.blog_categories.search	Search
+EN	admin.blog_categories.permanently_delete_category	Permanently delete category?
+EN	admin.blog_categories.name_english	Name (English)
+EN	admin.blog_categories.name_arabic	Name (Arabic)
+EN	admin.blog_categories.active	Active
+EN	admin.blog_categories.description_english	Description (English)
+EN	admin.blog_categories.description_arabic	Description (Arabic)
+EN	admin.blog_categories.order	Order
+EN	admin.blog_categories.cancel	Cancel
+EN	admin.blog_categories.category_not_deleted	Category not deleted
+EN	admin.blog_categories.slug	Slug
+EN	admin.blog_categories.posts	Posts
+EN	admin.blog_categories.active_name_en	Active :name_en
+EN	admin.blog_categories.actions	Actions
+EN	admin.blog_categories.categories_group_posts_on_the_blog_and_appear	Categories group posts on the blog and appear as filters at the top of it.
+EN	admin.blog_categories.no_matching_categories	No matching categories
+EN	admin.blog_categories.no_categories_yet	No categories yet
+EN	admin.blog_categories.try_a_different_search	Try a different search.
+EN	admin.blog_categories.categories_group_your_posts_on_the_blog_so	Categories group your posts on the blog, so readers can find related articles.
+EN	admin.blog_categories.deleting	Deleting…
+EN	admin.blog_categories.this_category_is_used_by_posts_count_value	This category is used by :posts_count :value, so it cannot be deleted.
+EN	admin.blog_categories.this_cannot_be_undone	This cannot be undone.
+EN	admin.blog_categories.edit_category	Edit category
+EN	admin.blog_categories.create	Create
+EN	admin.blog_categories.save_failed	Save failed
+EN	admin.blog_categories.inactive_categories_are_hidden_from_the_blog	Inactive categories are hidden from the blog.
+EN	admin.blog_categories.on	On
+EN	admin.blog_categories.off	Off
+EN	admin.blog_categories.shown_under_the_category_title_on_the_blog	Shown under the category title on the blog.
+EN	admin.blog_categories.lower_numbers_come_first_you_can_also_move	Lower numbers come first. You can also move rows in the list.
+EN	admin.blog_categories.saving	Saving…
+EN	admin.blog_categories.save_changes	Save changes
+EN	admin.blog_post_form.import_article	Import article
+EN	admin.blog_post_form.article	Article
+EN	admin.blog_post_form.address_and_summary	Address and summary
+EN	admin.blog_post_form.back_to_posts	Back to posts
+EN	admin.blog_post_form.publish	Publish
+EN	admin.blog_post_form.min_read	 min read
+EN	admin.blog_post_form.before_you_publish	Before you publish
+EN	admin.blog_post_form.update	Update
+EN	admin.blog_post_form.unpublish	Unpublish
+EN	admin.blog_post_form.save_draft	Save draft
+EN	admin.blog_post_form.view_on_site	View on site
+EN	admin.blog_post_form.preview	Preview
+EN	admin.blog_post_form.save_the_draft_once_to_unlock_preview	Save the draft once to unlock Preview.
+EN	admin.blog_post_form.title	Title
+EN	admin.blog_post_form.cover_image	Cover image
+EN	admin.blog_post_form.replace	Replace
+EN	admin.blog_post_form.remove	Remove
+EN	admin.blog_post_form.image	Image
+EN	admin.blog_post_form.jpeg_png_or_webp_up_to_8_mb_and_6000_pixels	JPEG, PNG or WebP. Up to 8 MB and 6000 pixels on the longest side. Best at 16:9 (for example 1600 × 900).
+EN	admin.blog_post_form.alt_text	Alt text
+EN	admin.blog_post_form.body	Body
+EN	admin.blog_post_form.category	Category
+EN	admin.blog_post_form.new_category	+ New category
+EN	admin.blog_post_form.filled	 filled
+EN	admin.blog_post_form.slug	Slug
+EN	admin.blog_post_form.language	Language
+EN	admin.blog_post_form.english	English
+EN	admin.blog_post_form.arabic	Arabic
+EN	admin.blog_post_form.excerpt	Excerpt
+EN	admin.blog_post_form.quick_answer	Quick answer
+EN	admin.blog_post_form.faq	FAQ
+EN	admin.blog_post_form.question	Question
+EN	admin.blog_post_form.answer	Answer
+EN	admin.blog_post_form.remove_question	Remove question
+EN	admin.blog_post_form.add_a_question	Add a question
+EN	admin.blog_post_form.inline_images	Inline images
+EN	admin.blog_post_form.pictures_used_inside_the_article_copy_the	Pictures used inside the article. Copy the Markdown and paste it into the body.
+EN	admin.blog_post_form.copy_markdown	Copy Markdown
+EN	admin.blog_post_form.delete_image	Delete image
+EN	admin.blog_post_form.add_an_inline_image	Add an inline image
+EN	admin.blog_post_form.seo	SEO
+EN	admin.blog_post_form.meta_title	Meta title
+EN	admin.blog_post_form.meta_description	Meta description
+EN	admin.blog_post_form.search_preview	Search preview
+EN	admin.blog_post_form.hide_from_search_engines	Hide from search engines
+EN	admin.blog_post_form.medical_reviewer	Medical reviewer
+EN	admin.blog_post_form.reviewer_credentials	Reviewer credentials
+EN	admin.blog_post_form.danger_zone	Danger zone
+EN	admin.blog_post_form.delete_this_post	Delete this post
+EN	admin.blog_post_form.markdown_with_yaml_front_matter	Markdown with YAML front matter
+EN	admin.blog_post_form.edit_post	Edit post
+EN	admin.blog_post_form.write_a_post	Write a post
+EN	admin.blog_post_form.blog_posts	Blog Posts
+EN	admin.blog_post_form.edit	Edit
+EN	admin.blog_post_form.write	Write
+EN	admin.blog_post_form.write_in_markdown_add_pictures_from_the_inline	Write in Markdown. Add pictures from the Inline images card.
+EN	admin.blog_post_form.published	Published
+EN	admin.blog_post_form.draft	Draft
+EN	admin.blog_post_form.first_published	First published
+EN	admin.blog_post_form.content_updated	Content updated
+EN	admin.blog_post_form.saving	Saving…
+EN	admin.blog_post_form.shown_at_the_top_of_the_article_on	Shown at the top of the article, on the blog card and when the page is shared.
+EN	admin.blog_post_form.describe_the_picture_for_readers_who_cannot_see	Describe the picture for readers who cannot see it. Required to publish.
+EN	admin.blog_post_form.markdown_only_raw_html_and_unsafe_links_are	Markdown only. Raw HTML and unsafe links are removed when the post is shown.
+EN	admin.blog_post_form.permanent_after_the_post_has_been_published	Permanent after the post has been published.
+EN	admin.blog_post_form.optional_if_empty_the_first_plain_text_sentences	Optional. If empty, the first plain-text sentences of the body are used (up to 160 characters).
+EN	admin.blog_post_form.optional_when_used_aim_for_40_to_60	Optional. When used, aim for 40 to 60 words; the counter is a warning only.
+EN	admin.blog_post_form.markdown_copied	Markdown copied
+EN	admin.blog_post_form.uses_the_post_title	Uses the post title
+EN	admin.blog_post_form.uses_the_post_excerpt	Uses the post excerpt
+EN	admin.blog_post_form.adds_a_noindex_tag_so_search_engines_will	Adds a "noindex" tag so search engines will not list this post. Visitors with the link can still read it.
+EN	admin.blog_post_form.permanently_delete_post	Permanently delete post?
+EN	admin.blog_post_form.return_this_post_to_draft	Return this post to draft?
+EN	admin.blog_post_form.publish_this_post_now	Publish this post now?
+EN	admin.blog_post_form.confirm	Confirm
+EN	admin.blog_post_form.working	Working…
+EN	admin.blog_post_form.this_deletes_the_post_and_every_image_it	This deletes the post and every image. It cannot be undone.
+EN	admin.blog_post_form.its_original_publication_date_will_be_kept	Its original publication date will be kept.
+EN	admin.blog_post_form.it_becomes_visible_on_the_blog	It becomes visible on the blog.
+EN	admin.blog_post_form.paste_markdown_with_yaml_front_matter_this_fills	Paste Markdown with YAML front matter. This fills the form only; review it before saving.
+EN	admin.blog_post_form.reading	Reading…
+EN	admin.blog_post_form.fill_form	Fill form
+EN	admin.blog_post_form.maximum_200_kb_images_are_not_imported	Maximum 200 KB. Images are not imported.
+EN	admin.blog_post_form.save_failed	Save failed
+EN	admin.blog_post_form.markdown_placeholder	Paste the whole file, starting with its --- front matter
+EN	admin.blog_posts.edit	Edit
+EN	admin.blog_posts.view_on_site	View on site
+EN	admin.blog_posts.preview	Preview
+EN	admin.blog_posts.blog_posts	Blog Posts
+EN	admin.blog_posts.view_blog	View blog
+EN	admin.blog_posts.write_a_post	Write a post
+EN	admin.blog_posts.search_by_title	Search by title
+EN	admin.blog_posts.status	Status
+EN	admin.blog_posts.language	Language
+EN	admin.blog_posts.category	Category
+EN	admin.blog_posts.write_your_first_post	Write your first post
+EN	admin.blog_posts.posts	posts
+EN	admin.blog_posts.image	Image
+EN	admin.blog_posts.title	Title
+EN	admin.blog_posts.published	Published
+EN	admin.blog_posts.updated	Updated
+EN	admin.blog_posts.actions	Actions
+EN	admin.blog_posts.posts_appear_on_the_public_blog_at_en	Posts appear on the public blog at /en/blog once they are published.
+EN	admin.blog_posts.draft	Draft
+EN	admin.blog_posts.english	English
+EN	admin.blog_posts.arabic	Arabic
+EN	admin.blog_posts.no_matching_blog_posts	No matching blog posts
+EN	admin.blog_posts.no_blog_posts_yet	No blog posts yet
+EN	admin.blog_posts.try_a_different_search_or_filter	Try a different search or filter.
+EN	admin.broadcast_modal.broadcast_notification	Broadcast notification
+EN	admin.broadcast_modal.audience	Audience
+EN	admin.broadcast_modal.broadcast_audience	Broadcast audience
+EN	admin.broadcast_modal.subscription_plan	Subscription plan
+EN	admin.broadcast_modal.select_a_plan	Select a plan
+EN	admin.broadcast_modal.guardians_who_also_have_a_patient_role_may	Guardians who also have a patient role may see this notification twice (once as their own account, once via a linked ward). This is expected.
+EN	admin.broadcast_modal.specific_users	Specific users
+EN	admin.broadcast_modal.selected_users	Selected users
+EN	admin.broadcast_modal.search_by_name_or_phone	Search by name or phone
+EN	admin.broadcast_modal.message	Message
+EN	admin.broadcast_modal.title	Title
+EN	admin.broadcast_modal.recipients	Recipients:
+EN	admin.broadcast_modal.send_broadcast	Send broadcast?
+EN	admin.broadcast_modal.send	Send 
+EN	admin.broadcast_modal.to	 to
+EN	admin.broadcast_modal.on_the	 on the 
+EN	admin.broadcast_modal.plan	 plan
+EN	admin.broadcast_modal.all_users	All Users
+EN	admin.broadcast_modal.all_therapists	All Therapists
+EN	admin.broadcast_modal.therapists_on_plan	Therapists on plan
+EN	admin.broadcast_modal.all_patients	All Patients
+EN	admin.broadcast_modal.specific_user	Specific User
+EN	admin.broadcast_modal.broadcast_queued	Broadcast queued
+EN	admin.broadcast_modal.broadcast_failed	Broadcast failed
+EN	admin.broadcast_modal.send_an_in_app_notification_to_the_selected	Send an in-app notification to the selected audience.
+EN	admin.broadcast_modal.sending	Sending…
+EN	admin.broadcast_modal.send_notification	Send notification
+EN	admin.broadcast_modal.review_send	Review & send
+EN	admin.broadcast_modal.targets_active_therapists_whose_current_subscription_matches_the	Targets active therapists whose current subscription matches the selected plan.
+EN	admin.broadcast_modal.remove_name	Remove :name
+EN	admin.broadcast_modal.add_a_recipient	Add a recipient…
+EN	admin.broadcast_modal.add_another_recipient	Add another recipient…
+EN	admin.broadcast_modal.type_a_name_phone_or_email	Type a name, phone, or email.
+EN	admin.broadcast_modal.no_users_match	No users match.
+EN	admin.broadcast_modal.select_at_least_one_user_to_preview	Select at least one user to preview
+EN	admin.broadcast_modal.select_a_plan_to_preview	Select a plan to preview
+EN	admin.broadcast_modal.1_recipient	1 recipient
+EN	admin.broadcast_modal.this_cannot_be_undone_recipients_will_see_this	This cannot be undone. Recipients will see this in their in-app inbox.
+EN	admin.broadcast_modal.send_broadcast_2	Send broadcast
+EN	admin.broadcast_modal.this_notification	this notification
+EN	admin.broadcast_modal.message_placeholder	Write the message recipients will receive
+EN	admin.broadcast_modal.title_placeholder	e.g. Scheduled maintenance tonight
+EN	admin.case_brief_limits.edit	Edit
+EN	admin.case_brief_limits.ai_brief_limits	AI Brief Limits
+EN	admin.case_brief_limits.add_access	Add access
+EN	admin.case_brief_limits.therapist_name_or_email	Therapist name or email…
+EN	admin.case_brief_limits.status	Status
+EN	admin.case_brief_limits.clear	Clear
+EN	admin.case_brief_limits.therapists	therapists
+EN	admin.case_brief_limits.add_case_brief_access	Add case brief access
+EN	admin.case_brief_limits.therapist	Therapist
+EN	admin.case_brief_limits.select_a_therapist	Select a therapist
+EN	admin.case_brief_limits.request_limit	Request limit
+EN	admin.case_brief_limits.update_request_limit	Update request limit
+EN	admin.case_brief_limits.change_access	Change access
+EN	admin.case_brief_limits.case_brief_access_added	Case brief access added.
+EN	admin.case_brief_limits.could_not_add_access	Could not add access
+EN	admin.case_brief_limits.request_limit_updated	Request limit updated.
+EN	admin.case_brief_limits.could_not_update_the_limit	Could not update the limit
+EN	admin.case_brief_limits.could_not_change_access	Could not change access
+EN	admin.case_brief_limits.usage	Usage
+EN	admin.case_brief_limits.actions	Actions
+EN	admin.case_brief_limits.deactivate	Deactivate
+EN	admin.case_brief_limits.activate	Activate
+EN	admin.case_brief_limits.grant_case_brief_access_set_a_request_limit	Grant case brief access, set a request limit, and turn it on or off per therapist.
+EN	admin.case_brief_limits.all_statuses	All statuses
+EN	admin.case_brief_limits.active	Active
+EN	admin.case_brief_limits.inactive	Inactive
+EN	admin.case_brief_limits.with_active_filters	 with active filters
+EN	admin.case_brief_limits.no_therapists_match_your_filters	No therapists match your filters
+EN	admin.case_brief_limits.no_case_brief_access_yet	No case brief access yet
+EN	admin.case_brief_limits.try_a_different_name_or_clear_the_status	Try a different name or clear the status filter.
+EN	admin.case_brief_limits.add_a_therapist_to_give_them_the_sidebar	Add a therapist to give them the sidebar meter and case brief button.
+EN	admin.case_brief_limits.choose_a_therapist_and_how_many_case_brief	Choose a therapist and how many case brief requests they can use.
+EN	admin.case_brief_limits.adding	Adding…
+EN	admin.case_brief_limits.the_new_limit_cannot_be_below_requests_already	The new limit cannot be below requests already used.
+EN	admin.case_brief_limits.saving	Saving…
+EN	admin.case_brief_limits.save_changes	Save changes
+EN	admin.case_brief_limits.cannot_be_below_the_value_requests_already_used	Cannot be below the :value requests already used.
+EN	admin.case_brief_limits.confirm	Confirm
+EN	admin.case_brief_limits.deactivate_case_brief_access_for_therapist_name_the	Deactivate case brief access for :therapist_name? The sidebar meter and case brief button will hide.
+EN	admin.case_brief_limits.activate_case_brief_access_for_therapist_name	Activate case brief access for :therapist_name?
+OK	admin.case_brief_limits.request_limit_placeholder	e.g. 40
+EN	admin.company_expenses.company_expenses	Company Expenses
+EN	admin.company_expenses.categories	Categories
+EN	admin.company_expenses.record_expense	Record expense
+EN	admin.company_expenses.category	Category
+EN	admin.company_expenses.paid_date	Paid date
+EN	admin.company_expenses.from	From
+EN	admin.company_expenses.to	To
+EN	admin.company_expenses.clear	Clear
+EN	admin.company_expenses.expenses	expenses
+EN	admin.company_expenses.edit_expense	Edit expense
+EN	admin.company_expenses.delete_expense	Delete expense?
+EN	admin.company_expenses.delete_expense_for	Delete expense for 
+EN	admin.company_expenses.this_cannot_be_undone	? This cannot be undone.
+EN	admin.company_expenses.manage_categories	Manage categories
+EN	admin.company_expenses.add_category	Add category
+EN	admin.company_expenses.new_category_name	New category name
+EN	admin.company_expenses.add	Add
+EN	admin.company_expenses.existing_categories	Existing categories
+EN	admin.company_expenses.inactive	Inactive
+EN	admin.company_expenses.reactivate	Reactivate
+EN	admin.company_expenses.edit_category	Edit category
+EN	admin.company_expenses.active	Active
+EN	admin.company_expenses.save	Save
+EN	admin.company_expenses.select	— Select —
+EN	admin.company_expenses.payee	Payee
+EN	admin.company_expenses.cloudflare_twilio_freelancer	Cloudflare, Twilio, freelancer…
+EN	admin.company_expenses.amount_usd	Amount (USD)
+EN	admin.company_expenses.description	Description
+EN	admin.company_expenses.invoice_notes_plan_tier_billing_period	Invoice notes, plan tier, billing period…
+EN	admin.company_expenses.expense_recorded	Expense recorded
+EN	admin.company_expenses.could_not_record_expense	Could not record expense
+EN	admin.company_expenses.expense_updated	Expense updated
+EN	admin.company_expenses.could_not_update_expense	Could not update expense
+EN	admin.company_expenses.expense_deleted	Expense deleted
+EN	admin.company_expenses.could_not_delete_expense	Could not delete expense
+EN	admin.company_expenses.category_created	Category created
+EN	admin.company_expenses.could_not_create_category	Could not create category
+EN	admin.company_expenses.category_updated	Category updated
+EN	admin.company_expenses.could_not_update_category	Could not update category
+EN	admin.company_expenses.category_deactivated	Category deactivated
+EN	admin.company_expenses.amount	Amount
+EN	admin.company_expenses.paid	Paid
+EN	admin.company_expenses.actions	Actions
+EN	admin.company_expenses.edit	Edit
+EN	admin.company_expenses.expense_details	Expense details
+EN	admin.company_expenses.track_thera_link_operating_costs_hosting_subscriptions_contractors	Track TheraLink operating costs — hosting, subscriptions, contractors, and more.
+EN	admin.company_expenses.all_categories	All categories
+EN	admin.company_expenses.all_time	All time
+EN	admin.company_expenses.last_7_days	Last 7 days
+EN	admin.company_expenses.last_30_days	Last 30 days
+EN	admin.company_expenses.last_90_days	Last 90 days
+EN	admin.company_expenses.custom_range	Custom range
+EN	admin.company_expenses.no_expenses_match_these_filters	No expenses match these filters
+EN	admin.company_expenses.no_expenses_yet	No expenses yet
+EN	admin.company_expenses.try_a_different_category_or_date_range	Try a different category or date range.
+EN	admin.company_expenses.record_your_first_operating_expense_to_start_tracking	Record your first operating expense to start tracking company costs.
+EN	admin.company_expenses.log_a_company_operating_expense	Log a company operating expense.
+EN	admin.company_expenses.saving	Saving…
+EN	admin.company_expenses.update_this_operating_expense	Update this operating expense.
+EN	admin.company_expenses.save_changes	Save changes
+EN	admin.company_expenses.delete	Delete
+EN	admin.company_expenses.deleting	Deleting…
+EN	admin.company_expenses.add_or_deactivate_expense_categories_used_in_the	Add or deactivate expense categories used in the ledger.
+EN	admin.company_expenses.close	Close
+EN	admin.company_expenses.adding	Adding…
+EN	admin.company_expenses.edit_name	Edit :name
+EN	admin.company_expenses.deactivate_name	Deactivate :name
+EN	admin.company_expenses.optional	Optional
+OK	admin.company_expenses.amount_placeholder	0.00
+EN	admin.company_expenses.category_name	Category name
+EN	admin.contact_submissions.view_details	View Details
+EN	admin.contact_submissions.contact_submissions	Contact Submissions
+EN	admin.contact_submissions.export_csv	Export CSV
+EN	admin.contact_submissions.name_or_email	Name or email...
+EN	admin.contact_submissions.enquiry_type	Enquiry type
+EN	admin.contact_submissions.from_date	From date
+EN	admin.contact_submissions.to	to
+EN	admin.contact_submissions.to_date	To date
+EN	admin.contact_submissions.matching	 matching “
+EN	admin.contact_submissions.submissions	submissions
+EN	admin.contact_submissions.contact_submission_details	Contact submission details
+EN	admin.contact_submissions.submitted	Submitted 
+EN	admin.contact_submissions.contact	Contact
+EN	admin.contact_submissions.enquiry	Enquiry
+EN	admin.contact_submissions.technical_details	Technical details
+EN	admin.contact_submissions.delete_submission	Delete submission
+EN	admin.contact_submissions.delete_submission_confirm	Delete submission?
+EN	admin.contact_submissions.delete_submission_confirm_body	This contact submission will be deleted permanently.
+EN	admin.contact_submissions.deleting	Deleting…
+EN	admin.contact_submissions.request_access	Request access
+EN	admin.contact_submissions.plans_and_pricing	Plans and pricing
+EN	admin.contact_submissions.account_help	Account help
+EN	admin.contact_submissions.product_question	Product question
+EN	admin.contact_submissions.privacy_or_security	Privacy or security
+EN	admin.contact_submissions.feedback	Feedback
+EN	admin.contact_submissions.waiting_list	Waiting list
+EN	admin.contact_submissions.other	Other
+EN	admin.contact_submissions.contact_submission_not_found	Contact submission not found
+EN	admin.contact_submissions.contact_submission_deleted	Contact submission deleted
+EN	admin.contact_submissions.could_not_delete_this_submission	Could not delete this submission
+EN	admin.contact_submissions.subject	Subject
+EN	admin.contact_submissions.actions	Actions
+EN	admin.contact_submissions.review_enquiries_received_through_the_public_contact_form	Review enquiries received through the public contact form.
+EN	admin.contact_submissions.queuing	Queuing…
+EN	admin.contact_submissions.all_enquiry_types	All enquiry types
+EN	admin.contact_submissions.all_time	All time
+EN	admin.contact_submissions.last_7_days	Last 7 days
+EN	admin.contact_submissions.last_30_days	Last 30 days
+EN	admin.contact_submissions.last_90_days	Last 90 days
+EN	admin.contact_submissions.custom	Custom
+EN	admin.contact_submissions.with_active_filters	 with active filters
+EN	admin.contact_submissions.no_submissions_match_your_filters	No submissions match your filters
+EN	admin.contact_submissions.no_contact_submissions_yet	No contact submissions yet
+EN	admin.contact_submissions.try_adjusting_your_search_or_filters	Try adjusting your search or filters.
+EN	admin.contact_submissions.new_public_contact_enquiries_will_appear_here	New public contact enquiries will appear here.
+EN	admin.contact_submissions.full_information_received_through_the_public_contact_form	Full information received through the public contact form.
+EN	admin.contact_submissions.close	Close
+EN	admin.contact_submissions.email	Email
+EN	admin.contact_submissions.phone	Phone
+EN	admin.contact_submissions.message	Message
+EN	admin.contact_submissions.ip_address	IP address
+EN	admin.contact_submissions.user_agent	User agent
+EN	admin.dashboard.admin_dashboard	Admin Dashboard
+EN	admin.dashboard.online_accounts	Online accounts
+EN	admin.dashboard.admins_and_therapists_connected_now	Admins and therapists connected now
+EN	admin.dashboard.loading	Loading…
+EN	admin.dashboard.no_admins_or_therapists_connected	No admins or therapists connected
+EN	admin.dashboard.you	You
+EN	admin.dashboard.key_metrics	Key metrics
+EN	admin.dashboard.total_therapists	Total therapists
+EN	admin.dashboard.total_patients	Total patients
+EN	admin.dashboard.users_online	Users online
+EN	admin.dashboard.therapists	 therapists ·
+EN	admin.dashboard.patients	 patients · 
+EN	admin.dashboard.admins	 admins
+EN	admin.dashboard.view_online_accounts	View online accounts
+EN	admin.dashboard.view	View
+EN	admin.dashboard.active_subscriptions	Active subscriptions
+EN	admin.dashboard.monthly_revenue	Monthly revenue
+EN	admin.dashboard.vs	vs. 
+EN	admin.dashboard.prior_month	 prior month
+EN	admin.dashboard.total_storage_used	Total storage used
+EN	admin.dashboard.subscriptions_expiring_in_7_days	Subscriptions expiring in 7 days
+EN	admin.dashboard.expires_in_2_7_days	Expires in 2–7 days
+EN	admin.dashboard.action	Action
+EN	admin.dashboard.whatsapp_messages_24h	WhatsApp messages (24h)
+EN	admin.dashboard.no_therapists_yet	No therapists yet
+EN	admin.dashboard.add_your_first_from_therapist_management	Add your first from Therapist Management.
+EN	admin.dashboard.no_patients_yet	No patients yet
+EN	admin.dashboard.they_will_appear_here_once_therapists_add	They will appear here once therapists add them.
+EN	admin.dashboard.no_one_connected	No one connected
+EN	admin.dashboard.needs_attention	Needs attention
+EN	admin.dashboard.recent_activity	Recent activity
+EN	admin.dashboard.no_activity_yet	No activity yet
+EN	admin.dashboard.audit_events_will_appear_here_as_admins_and	Audit events will appear here as admins and therapists use the platform.
+EN	admin.dashboard.quick_actions	Quick actions
+EN	admin.dashboard.dashboard	Dashboard
+EN	admin.dashboard.central_control_center_for_therapists_patients_billing_storage	Central control center for therapists, patients, billing, storage, and platform health.
+EN	admin.dashboard.nb	Nb
+EN	admin.dashboard.name	Name
+EN	admin.dashboard.role	Role
+EN	admin.dashboard.across_all_clinics	Across all clinics
+EN	admin.dashboard.value_active_value_2_disabled	:value active · :value_2 disabled
+EN	admin.dashboard.live	Live
+EN	admin.dashboard.connecting	Connecting…
+EN	admin.dashboard.no_prior_month_data_yet	No prior-month data yet
+EN	admin.dashboard.average_avg_across_value_therapists	:average avg · Across :value therapists
+EN	admin.dashboard.value_activation_value_2_reminders	:value activation · :value_2 reminders
+EN	admin.dashboard.review_therapists	Review therapists
+EN	admin.dashboard.view_billing	View billing
+EN	admin.dashboard.system_errors	System errors
+EN	admin.dashboard.system_activity	System activity
+EN	admin.dashboard.open_settings	Open settings
+EN	admin.dashboard.expired_subscriptions	Expired subscriptions
+EN	admin.dashboard.expired_subscriptions_hint	Accounts past renewal date — follow up to avoid access loss.
+EN	admin.dashboard.payment_alerts	Payment alerts
+EN	admin.dashboard.payment_alerts_hint	Failed or overdue charges recorded in the last 48 hours.
+EN	admin.dashboard.high_storage_users	High storage users
+EN	admin.dashboard.high_storage_users_hint	Therapists at 80% or more of their allocated quota.
+EN	admin.dashboard.pending_activations	Pending activations
+EN	admin.dashboard.pending_activations_hint	Therapists who have not completed their first login yet.
+EN	admin.dashboard.urgent	Urgent
+EN	admin.dashboard.review	Review
+EN	admin.dashboard.monitor	Monitor
+EN	admin.dashboard.new	New
+EN	admin.dashboard.role_admin	Admin
+EN	admin.dashboard.role_therapist	Therapist
+EN	admin.exercise_details.exercise_not_found	Exercise not found.
+EN	admin.exercise_details.edit	Edit
+EN	admin.exercise_details.delete	Delete
+EN	admin.exercise_details.classification	Classification
+EN	admin.exercise_details.library_status	Library status
+EN	admin.exercise_details.description	Description
+EN	admin.exercise_details.instructions	Instructions
+EN	admin.exercise_details.audit	Audit
+EN	admin.exercise_details.session_usage	Session usage
+EN	admin.exercise_details.matching_records	Matching records
+EN	admin.exercise_details.unique_sessions	Unique sessions
+EN	admin.exercise_details.search_patient_or_therapist_name	Search patient or therapist name…
+EN	admin.exercise_details.therapist	Therapist
+EN	admin.exercise_details.of	 of 
+EN	admin.exercise_details.previous	Previous
+EN	admin.exercise_details.next	Next
+EN	admin.exercise_details.delete_exercise	Delete exercise?
+EN	admin.exercise_details.delete_2	Delete 
+EN	admin.exercise_details.and_its_attachments	 and its attachments?
+EN	admin.exercise_details.edit_exercise	Edit exercise
+EN	admin.exercise_details.exercise_details	Exercise details
+EN	admin.exercise_details.exercises	Exercises
+EN	admin.exercise_details.exercise	Exercise
+EN	admin.exercise_details.exercise_deleted	Exercise deleted
+EN	admin.exercise_details.cannot_delete_exercise	Cannot delete exercise
+EN	admin.exercise_details.date	Date
+EN	admin.exercise_details.review_classification_library_status_and_session_usage_for	Review classification, library status, and session usage for this exercise.
+EN	admin.exercise_details.active	Active
+EN	admin.exercise_details.inactive	Inactive
+EN	admin.exercise_details.default_library	Default library
+EN	admin.exercise_details.custom	Custom
+EN	admin.exercise_details.delete_this_exercise	Delete this exercise
+EN	admin.exercise_details.cannot_delete_this_exercise_is_used_in_one	Cannot delete: this exercise is used in one or more workout sessions
+EN	admin.exercise_details.body_area	Body area
+EN	admin.exercise_details.difficulty	Difficulty
+EN	admin.exercise_details.target_muscle	Target muscle
+EN	admin.exercise_details.equipment	Equipment
+EN	admin.exercise_details.status	Status
+EN	admin.exercise_details.library_type	Library type
+EN	admin.exercise_details.attachments	Attachments
+EN	admin.exercise_details.created	Created
+EN	admin.exercise_details.last_updated	Last updated
+EN	admin.exercise_details.workout_sessions_where_this_exercise_is_assigned_results	Workout sessions where this exercise is assigned. Results load in pages of up to 50 rows.
+EN	admin.exercise_details.across_value_patient_accounts	Across :value patient accounts
+EN	admin.exercise_details.all_therapists	All therapists
+EN	admin.exercise_details.no_rows_match_the_current_filters	No rows match the current filters
+EN	admin.exercise_details.no_session_usage_yet	No session usage yet
+EN	admin.exercise_details.try_adjusting_or_clearing_your_filters	Try adjusting or clearing your filters.
+EN	admin.exercise_details.this_exercise_is_not_assigned_to_any_workout	This exercise is not assigned to any workout session yet.
+EN	admin.exercise_details.deleting	Deleting…
+EN	admin.exercise_details.save_changes	Save changes
+EN	admin.exercise_form.creater_owner	Creater / owner
+EN	admin.exercise_form.therapist	Therapist
+EN	admin.exercise_form.select_a_therapist	Select a therapist…
+EN	admin.exercise_form.visibility_and_library	Visibility and library
+EN	admin.exercise_form.active	Active
+EN	admin.exercise_form.default_library	Default library: 
+EN	admin.exercise_form.auto_on_for_you_off_for_therapist	. Auto: on for you, off for therapist.
+EN	admin.exercise_form.me	Me
+EN	admin.exercise_form.keep_current_link_creater_other_label	Keep current link (:creater_other_label)
+EN	admin.exercise_form.no_therapist_accounts_found_add_a_therapist_user	No therapist accounts found. Add a therapist user first.
+EN	admin.exercise_form.yes	Yes
+EN	admin.exercise_form.no	No
+EN	admin.exercise_library_import.exercises	Exercises
+EN	admin.exercise_library_import.exercise_library_import	Exercise library import
+EN	admin.exercise_library_import.import_actions	Import actions
+EN	admin.exercise_library_import.import_admin_library_exercises_from_public	Import Admin Library exercises from public/data/exercises/exercises.xlsx and attach matching animated WebP covers. Already imported Excel ids are skipped. Use Attach missing images if covers failed during a prior import.
+EN	admin.exercise_library_import.import_all	Import all
+EN	admin.exercise_library_import.import_range	Import range
+EN	admin.exercise_library_import.attach_missing_images	Attach missing images
+EN	admin.exercise_library_import.delete_library	Delete library
+EN	admin.exercise_library_import.remove_exercises_and_their_attachments_from	Remove exercises and their attachments from the database and object storage. Exercises linked to workout sessions are always skipped.
+EN	admin.exercise_library_import.status	Status
+EN	admin.exercise_library_import.body_area	Body area
+EN	admin.exercise_library_import.target_muscle	Target muscle
+EN	admin.exercise_library_import.wipe_all	Wipe all
+EN	admin.exercise_library_import.wipe_matching_filters	Wipe matching filters
+EN	admin.exercise_library_import.delete_by_name	Delete by name
+EN	admin.exercise_library_import.import_exercise_range	Import exercise range
+EN	admin.exercise_library_import.from_exercise_id	From exercise id
+EN	admin.exercise_library_import.to_exercise_id	To exercise id
+EN	admin.exercise_library_import.wipe_all_exercises	Wipe all exercises?
+EN	admin.exercise_library_import.this_queues_a_delete_of_every_exercise_that	This queues a delete of every exercise that is not used in a workout session.
+EN	admin.exercise_library_import.wipe_matching_exercises	Wipe matching exercises?
+EN	admin.exercise_library_import.session_linked_rows_are_kept	Session-linked rows are kept.
+EN	admin.exercise_library_import.search	Search
+EN	admin.exercise_library_import.exercise	Exercise
+EN	admin.exercise_library_import.select_an_exercise	Select an exercise…
+EN	admin.exercise_library_import.library_import	Library import
+EN	admin.exercise_library_import.library_job_failed	Library job failed
+EN	admin.exercise_library_import.cannot_delete_exercise	Cannot delete exercise
+EN	admin.exercise_library_import.queue_excel_library_imports_attach_missing_covers_or	Queue Excel library imports, attach missing covers, or wipe library rows. Progress updates while this page is open.
+EN	admin.exercise_library_import.processed_total_jobs	 — :processed/:total jobs
+EN	admin.exercise_library_import.queuing	Queuing…
+EN	admin.exercise_library_import.any	Any
+EN	admin.exercise_library_import.active	Active
+EN	admin.exercise_library_import.inactive	Inactive
+EN	admin.exercise_library_import.use_excel_exercise_id_values_not_backend_ids	Use Excel exerciseId values (not backend ids). Matching WebP covers are attached automatically.
+EN	admin.exercise_library_import.queue_import	Queue import
+EN	admin.exercise_library_import.wipe_count_exercises_can_be_deleted_session_linked	:wipe_count exercises can be deleted. Session-linked rows are kept.
+EN	admin.exercise_library_import.wipe_matching	Wipe matching
+EN	admin.exercise_library_import.delete	Delete
+OK	admin.exercise_library_import.from_id_placeholder	e.g. 1
+EN	admin.exercise_library_import.search_placeholder	Type part of the exercise name
+OK	admin.exercise_library_import.to_id_placeholder	e.g. 100
+EN	admin.exercises.exercises	Exercises
+EN	admin.exercises.add_exercise	Add exercise
+EN	admin.exercises.total_exercises	Total exercises
+EN	admin.exercises.active	Active
+EN	admin.exercises.inactive	Inactive
+EN	admin.exercises.default_library	Default library
+EN	admin.exercises.with_images	With images
+EN	admin.exercises.without_images	Without images
+EN	admin.exercises.search_name_area_muscle_equipment	Search name, area, muscle, equipment…
+EN	admin.exercises.body_area	Body area
+EN	admin.exercises.difficulty	Difficulty
+EN	admin.exercises.status	Status
+EN	admin.exercises.library_type	Library type
+EN	admin.exercises.showing	Showing 
+EN	admin.exercises.displayed	 displayed · 
+EN	admin.exercises.match_filters	 match filters · 
+EN	admin.exercises.total_in_library	 total in library
+EN	admin.exercises.equipment	Equipment: 
+EN	admin.exercises.images	Images: 
+EN	admin.exercises.view	View
+EN	admin.exercises.edit	Edit
+EN	admin.exercises.load_more	Load more
+EN	admin.exercises.edit_exercise	Edit exercise
+EN	admin.exercises.platform_wide_exercise_library_filters_and_load_more	Platform-wide exercise library. Filters and load-more fetch pages from the server.
+EN	admin.exercises.all_areas	All areas
+EN	admin.exercises.all_levels	All levels
+EN	admin.exercises.active_inactive	Active + inactive
+EN	admin.exercises.active_only	Active only
+EN	admin.exercises.inactive_only	Inactive only
+EN	admin.exercises.all_types	All types
+EN	admin.exercises.non_default	Non-default
+EN	admin.exercises.default	Default
+EN	admin.exercises.custom	Custom
+EN	admin.exercises.no_exercises_match	No exercises match
+EN	admin.exercises.no_exercises_yet	No exercises yet
+EN	admin.exercises.try_clearing_filters_or_changing_your_search	Try clearing filters or changing your search.
+EN	admin.exercises.there_are_no_exercises_in_the_database_yet	There are no exercises in the database yet.
+EN	admin.exercises.exercise_updated_successfully	Exercise updated successfully
+EN	admin.exercises.exercise_created_successfully	Exercise created successfully
+EN	admin.exercises.saving	Saving…
+EN	admin.exercises.save_changes	Save changes
+EN	admin.exercises.something_went_wrong_please_try_again	Something went wrong. Please try again.
+EN	admin.leads.edit	Edit
+EN	admin.leads.delete	Delete
+EN	admin.leads.contact_details	Contact
+EN	admin.leads.leads	Leads
+EN	admin.leads.add_lead	Add lead
+EN	admin.leads.name_or_phone	Name or phone…
+EN	admin.leads.status	Status
+EN	admin.leads.source	Source
+EN	admin.leads.overdue_only	Overdue only
+EN	admin.leads.clear	Clear
+EN	admin.leads.add_your_first_lead	Add your first lead
+EN	admin.leads.leads_2	leads
+EN	admin.leads.edit_lead	Edit lead
+EN	admin.leads.delete_lead	Delete lead?
+EN	admin.leads.are_you_sure_you_want_to_delete	Are you sure you want to delete 
+EN	admin.leads.this_only_removes_the_lead_record_it_does	This only removes the lead record. It does not affect any therapist account.
+EN	admin.leads.name	Name
+EN	admin.leads.dr_jane_smith	Dr. Jane Smith
+EN	admin.leads.phone	Phone
+EN	admin.leads.not_specified	Not specified
+EN	admin.leads.follow_up_date	Follow-up date
+EN	admin.leads.notes	Notes
+EN	admin.leads.conversation_summary_next_steps	Conversation summary, next steps…
+EN	admin.leads.lead_created	Lead created
+EN	admin.leads.could_not_create_lead	Could not create lead
+EN	admin.leads.lead_updated	Lead updated
+EN	admin.leads.could_not_update_lead	Could not update lead
+EN	admin.leads.lead_deleted	Lead deleted
+EN	admin.leads.could_not_delete_lead	Could not delete lead
+EN	admin.leads.follow_up	Follow-up
+EN	admin.leads.actions	Actions
+EN	admin.leads.track_therapists_to_follow_up_about_subscribing	Track therapists to follow up about subscribing.
+EN	admin.leads.all_statuses	All statuses
+EN	admin.leads.all_sources	All sources
+EN	admin.leads.no_leads_match_your_filters	No leads match your filters.
+EN	admin.leads.nothing_here_yet	Nothing here yet
+EN	admin.leads.try_adjusting_your_filters_or_clear_them_to	Try adjusting your filters or clear them to see all leads.
+EN	admin.leads.add_therapists_you_have_talked_to_or_have	Add therapists you have talked to or have phone numbers for, then follow up about subscribing.
+EN	admin.leads.track_a_therapist_you_have_spoken_to_or	Track a therapist you have spoken to or have a phone number for.
+EN	admin.leads.adding	Adding…
+EN	admin.leads.update_contact_details_status_and_follow_up_information	Update contact details, status, and follow-up information.
+EN	admin.leads.saving	Saving…
+EN	admin.leads.save_changes	Save changes
+EN	admin.leads.remove_this_outreach_record_permanently	Remove this outreach record permanently.
+EN	admin.leads.delete_lead_2	Delete lead
+EN	admin.leads.deleting	Deleting…
+EN	admin.leads.this_lead	this lead
+OK	admin.leads.e_164_e_g_96170123456	E.164, e.g. +96170123456
+EN	admin.leads.optional	Optional
+OK	admin.leads.phone_placeholder	+96170123456
+EN	admin.patient_detail.identity	Identity
+EN	admin.patient_detail.contact	Contact
+EN	admin.patient_detail.password	Password
+EN	admin.patient_detail.patient_not_found	Patient not found.
+EN	admin.patient_detail.send_activation_link	Send activation link
+EN	admin.patient_detail.identity_contact	Identity & contact
+EN	admin.patient_detail.edit	Edit
+EN	admin.patient_detail.assigned_therapist	Assigned therapist
+EN	admin.patient_detail.created	Created 
+EN	admin.patient_detail.guardians	Guardians
+EN	admin.patient_detail.remove	Remove
+EN	admin.patient_detail.remove_guardian	Remove guardian?
+EN	admin.patient_detail.remove_this_guardian_relationship	Remove this guardian relationship?
+EN	admin.patient_detail.first_name	First name
+EN	admin.patient_detail.last_name	Last name
+EN	admin.patient_detail.middle_name	Middle name
+EN	admin.patient_detail.date_of_birth	Date of birth
+EN	admin.patient_detail.gender	Gender
+EN	admin.patient_detail.male	Male
+EN	admin.patient_detail.female	Female
+EN	admin.patient_detail.email	Email
+EN	admin.patient_detail.phone	Phone
+EN	admin.patient_detail.nationality	Nationality
+EN	admin.patient_detail.blood_type	Blood type
+EN	admin.patient_detail.address	Address
+EN	admin.patient_detail.new_password	New password
+EN	admin.patient_detail.confirm_password	Confirm password
+EN	admin.patient_detail.cancel	Cancel
+EN	admin.patient_detail.save_changes	Save changes
+EN	admin.patient_detail.edit_guardian	Edit guardian
+EN	admin.patient_detail.relationship	Relationship
+EN	admin.patient_detail.patient_details	Patient details
+EN	admin.patient_detail.patients	Patients
+EN	admin.patient_detail.patient	Patient
+EN	admin.patient_detail.patient_account_enabled	Patient account enabled
+EN	admin.patient_detail.patient_account_disabled	Patient account disabled
+EN	admin.patient_detail.could_not_update_the_account	Could not update the account
+EN	admin.patient_detail.activation_link_sent	Activation link sent
+EN	admin.patient_detail.could_not_send_the_activation_link	Could not send the activation link
+EN	admin.patient_detail.guardian_relationship_removed	Guardian relationship removed
+EN	admin.patient_detail.could_not_remove_the_guardian	Could not remove the guardian
+EN	admin.patient_detail.active	Active
+EN	admin.patient_detail.disabled	Disabled
+EN	admin.patient_detail.account_active	Account active
+EN	admin.patient_detail.account_disabled	Account disabled
+EN	admin.patient_detail.sending	Sending…
+EN	admin.patient_detail.admins_can_update_all_portal_identity_fields_clinical	Admins can update all portal identity fields. Clinical data belongs to the therapist record.
+EN	admin.patient_detail.full_name	Full name
+EN	admin.patient_detail.age	Age
+EN	admin.patient_detail.last_login	Last login
+EN	admin.patient_detail.removing	Removing…
+EN	admin.patient_detail.patient_updated_share_the_new_password_with_the	Patient updated. Share the new password with the user directly.
+EN	admin.patient_detail.patient_identity_updated	Patient identity updated
+EN	admin.patient_detail.saving	Saving…
+EN	admin.patient_detail.guardian_contact_updated	Guardian contact updated
+EN	admin.patient_detail.could_not_update_the_guardian	Could not update the guardian
+EN	admin.patient_detail.first_name_placeholder	Jane
+EN	admin.patient_detail.last_name_placeholder	Doe
+EN	admin.patients.more	 more
+EN	admin.patients.view_details	View details
+EN	admin.patients.edit	Edit
+EN	admin.patients.unlink_from_therapist	Unlink from therapist
+EN	admin.patients.permanently_delete_patient_account	Permanently delete patient account
+EN	admin.patients.patients	Patients
+EN	admin.patients.export_excel	Export Excel
+EN	admin.patients.exporting_filtered_results	Exporting filtered results
+EN	admin.patients.add_patient	Add patient
+EN	admin.patients.total_patients	Total patients
+EN	admin.patients.active_accounts	Active accounts
+EN	admin.patients.open_cases	Open cases
+EN	admin.patients.closed_cases	Closed cases
+EN	admin.patients.name_email_or_phone	Name, email, or phone...
+EN	admin.patients.therapist_name_phone_or_email	Therapist name, phone, or email...
+EN	admin.patients.case_status	Case status
+EN	admin.patients.account_status	Account status
+EN	admin.patients.clear	Clear
+EN	admin.patients.no_patients_found	No patients found
+EN	admin.patients.patients_2	patients
+EN	admin.patients.unlink_patient	Unlink patient?
+EN	admin.patients.remove	Remove 
+EN	admin.patients.from	 from 
+EN	admin.patients.delete	DELETE
+EN	admin.patients.type_delete_to_confirm	Type DELETE to confirm
+EN	admin.patients.permanently_delete_patient	Permanently delete patient?
+EN	admin.patients.delete_2	Delete 
+EN	admin.patients.and_the_records_listed_below	 and the records listed below.
+EN	admin.patients.this_person_is_a_guardian_of_other_patients	This person is a guardian of other patients.
+EN	admin.patients.phone	Phone
+EN	admin.patients.first_name	First name
+EN	admin.patients.last_name	Last name
+EN	admin.patients.date_of_birth	Date of birth
+EN	admin.patients.email	Email
+EN	admin.patients.gender	Gender
+EN	admin.patients.male	Male
+EN	admin.patients.female	Female
+EN	admin.patients.therapist	Therapist
+EN	admin.patients.search_by_name	Search by name
+EN	admin.patients.no_matching_person_creating_a_new_patient	No matching person. Creating a new patient.
+EN	admin.patients.patient_unlinked	Patient unlinked
+EN	admin.patients.cannot_unlink_patient	Cannot unlink patient
+EN	admin.patients.patient_deleted	Patient deleted
+EN	admin.patients.cannot_delete_patient	Cannot delete patient
+EN	admin.patients.patient	Patient
+EN	admin.patients.assigned_therapist	Assigned therapist
+EN	admin.patients.contact	Contact
+EN	admin.patients.status	Status
+EN	admin.patients.active	Active
+EN	admin.patients.disabled	Disabled
+EN	admin.patients.actions	Actions
+EN	admin.patients.manage_patient_accounts_across_the_platform	Manage patient accounts across the platform.
+EN	admin.patients.all_cases	All cases
+EN	admin.patients.open	Open
+EN	admin.patients.closed	Closed
+EN	admin.patients.all_accounts	All accounts
+EN	admin.patients.try_adjusting_your_filters	Try adjusting your filters.
+EN	admin.patients.add_a_patient_to_get_started	Add a patient to get started.
+EN	admin.patients.type_delete_to_confirm_2	Type DELETE to confirm.
+EN	admin.patients.unlink	Unlink
+EN	admin.patients.unlinking	Unlinking…
+EN	admin.patients.this_therapist	this therapist
+EN	admin.patients.delete_account	Delete account
+EN	admin.patients.deleting	Deleting…
+EN	admin.patients.search_failed	Search failed
+EN	admin.patients.patient_created	Patient created
+EN	admin.patients.could_not_create_patient	Could not create patient
+EN	admin.patients.search_first_then_link_an_existing_person_or	Search first, then link an existing person or create a new account.
+EN	admin.patients.create_a_new_patient	Create a new patient
+EN	admin.patients.email_placeholder	name@example.com
+EN	admin.patients.first_name_placeholder	Jane
+EN	admin.patients.last_name_placeholder	Doe
+OK	admin.patients.phone_placeholder	+96170123456
+EN	admin.plan_details.back_to_plans	Subscription plans
+EN	admin.plan_details.plan_section	Plan
+EN	admin.plan_details.limits_section	Limits
+EN	admin.plan_details.plan_not_found	Plan not found
+EN	admin.plan_details.open_a_plan_from_subscription_plans	Open a plan from Subscription Plans.
+EN	admin.plan_details.view_full_subscription_details	View full subscription details
+EN	admin.plan_details.view_full_discount_details	View full discount details
+EN	admin.plan_details.plan_actions	Plan actions
+EN	admin.plan_details.edit	Edit
+EN	admin.plan_details.delete	Delete
+EN	admin.plan_details.general_information	General information
+EN	admin.plan_details.subscriptions	Subscriptions
+EN	admin.plan_details.no_subscriptions_yet	No subscriptions yet
+EN	admin.plan_details.no_subscriptions_use_this_plan_yet	No subscriptions use this plan yet.
+EN	admin.plan_details.subscriptions_2	subscriptions
+EN	admin.plan_details.discounts	Discounts
+EN	admin.plan_details.add_discount	Add discount
+EN	admin.plan_details.this_plan_already_has_an_active_discount	This plan already has an active discount. Deactivate it before creating or activating another.
+EN	admin.plan_details.type	Type
+EN	admin.plan_details.status	Status
+EN	admin.plan_details.subscription	Subscription
+EN	admin.plan_details.discount	Discount
+EN	admin.plan_details.delete_subscription_plan	Delete subscription plan?
+EN	admin.plan_details.are_you_sure_you_want_to_delete	Are you sure you want to delete 
+EN	admin.plan_details.you_can_only_delete_a_plan_when_no_therapist	You can only delete a plan when no therapist subscriptions reference it. If deletion fails, refresh the page and try again.
+EN	admin.plan_details.update_discount_status	Update discount status
+EN	admin.plan_details.edit_plan	Edit plan
+EN	admin.plan_details.plan_name	Plan name
+EN	admin.plan_details.price	Price
+EN	admin.plan_details.max_patients	Max patients
+EN	admin.plan_details.max_storage_gb	Max storage (GB)
+EN	admin.plan_details.description	Description
+EN	admin.plan_details.active	Active
+EN	admin.plan_details.n1_month	1 month
+EN	admin.plan_details.n12_months	12 months
+EN	admin.plan_details.value	Value
+EN	admin.plan_details.expiry_date	Expiry date
+EN	admin.plan_details.notes	Notes
+EN	admin.plan_details.plan_details	Plan details
+EN	admin.plan_details.subscription_plans	Subscription Plans
+EN	admin.plan_details.therapist	Therapist
+EN	admin.plan_details.total_price	Total price
+EN	admin.plan_details.created	Created
+EN	admin.plan_details.details	Details
+EN	admin.plan_details.on	On
+EN	admin.plan_details.off	Off
+EN	admin.plan_details.expiry	Expiry
+EN	admin.plan_details.review_limits_pricing_subscriptions_and_discounts_for_this	Review limits, pricing, subscriptions, and discounts for this plan.
+EN	admin.plan_details.delete_this_subscription_plan	Delete this subscription plan
+EN	admin.plan_details.remove_or_reassign_all_subscriptions_before_deleting_this	Remove or reassign all subscriptions before deleting this plan.
+EN	admin.plan_details.storage_limit	Storage limit
+EN	admin.plan_details.billing_periods	Billing periods
+EN	admin.plan_details.this_plan_already_has_an_active_discount_deactivate	This plan already has an active discount. Deactivate it before creating a new one.
+EN	admin.plan_details.all_types	All types
+EN	admin.plan_details.all	All
+EN	admin.plan_details.inactive	Inactive
+EN	admin.plan_details.no_discounts_yet	No discounts yet
+EN	admin.plan_details.no_discounts_match_the_current_filters	No discounts match the current filters
+EN	admin.plan_details.no_discounts_created_for_this_plan_yet	No discounts created for this plan yet.
+EN	admin.plan_details.try_adjusting_or_clearing_your_filters	Try adjusting or clearing your filters.
+EN	admin.plan_details.remove_name_permanently	Remove :name permanently.
+EN	admin.plan_details.delete_plan	Delete plan
+EN	admin.plan_details.deleting	Deleting…
+EN	admin.plan_details.confirm_before_changing_this_discount_s_availability	Confirm before changing this discount's availability.
+EN	admin.plan_details.this_discount_cannot_be_activated	This discount cannot be activated
+EN	admin.plan_details.deactivate_the_discount	Deactivate the discount
+EN	admin.plan_details.activate_the_discount	Activate the discount
+EN	admin.plan_details.subscribers_will_no_longer_be_able_to_use	Subscribers will no longer be able to use it.
+EN	admin.plan_details.it_will_become_available_to_subscribers_immediately	It will become available to subscribers immediately.
+EN	admin.plan_details.saving	Saving…
+EN	admin.plan_details.save_changes	Save changes
+EN	admin.plan_details.adding	Adding…
+EN	admin.plan_details.close	Close
+EN	admin.plan_details.description_placeholder	What this plan includes
+OK	admin.plan_details.discount_value_placeholder	e.g. 10
+OK	admin.plan_details.max_patients_placeholder	e.g. 100
+OK	admin.plan_details.max_storage_placeholder	e.g. 10
+EN	admin.plan_details.plan_name_placeholder	e.g. Professional
+OK	admin.plan_details.price_placeholder	0.00
+EN	admin.seeds.seeds	Seeds
+EN	admin.seeds.catalog_seeders	Catalog seeders
+EN	admin.seeds.run_catalog_seeder	Run catalog seeder?
+EN	admin.seeds.run_catalog_seeders_for_staging_and_production_each	Run catalog seeders for staging and production. Each action is idempotent and requires confirmation.
+EN	admin.seeds.run_seeder	Run seeder
+EN	admin.seeds.seeding	Seeding…
+EN	admin.seeds.label_seeded_successfully	:label seeded successfully.
+EN	admin.seeds.seed_run_failed	Seed run failed
+EN	admin.storage.view	View
+EN	admin.storage.storage	Storage
+EN	admin.storage.total_used	Total used
+EN	admin.storage.near_limit	Near limit
+EN	admin.storage.at_limit	At limit
+EN	admin.storage.search_by_name_email_phone	Search by name, email, phone...
+EN	admin.storage.no_therapists_found	No therapists found.
+EN	admin.storage.try_adjusting_your_search	Try adjusting your search.
+EN	admin.storage.therapists	therapists
+EN	admin.storage.therapist	Therapist
+EN	admin.storage.files	Files
+EN	admin.storage.used	Used
+EN	admin.storage.quota	Quota
+EN	admin.storage.usage	Usage
+EN	admin.storage.status	Status
+EN	admin.storage.actions	Actions
+EN	admin.storage.monitor_file_storage_usage_across_all_therapists	Monitor file storage usage across all therapists.
+EN	admin.storage.across_value_therapists	Across :value therapists
+EN	admin.storage.utilization_above_80	Utilization above 80%
+EN	admin.storage.utilization_above_95	Utilization above 95%
+EN	admin.subscription_plans.subscription_plans	Subscription Plans
+EN	admin.subscription_plans.add_plan	Add plan
+EN	admin.subscription_plans.view_mode	View mode
+EN	admin.subscription_plans.status	Status
+EN	admin.subscription_plans.billing_period	Billing period
+EN	admin.subscription_plans.no_subscription_plans_yet	No subscription plans yet
+EN	admin.subscription_plans.click_add_plan_to_create_the_first_tier	Click Add plan to create the first tier.
+EN	admin.subscription_plans.no_plans_match_this_filter	No plans match this filter
+EN	admin.subscription_plans.adjust_the_filters_to_see_matching_plans	Adjust the filters to see matching plans.
+EN	admin.subscription_plans.view	View
+EN	admin.subscription_plans.edit	Edit
+EN	admin.subscription_plans.add_ons	Add-ons
+EN	admin.subscription_plans.optional_products_billed_separately_from	Optional products billed separately from subscription plans.
+EN	admin.subscription_plans.no_add_ons_configured	No add-ons configured
+EN	admin.subscription_plans.seed_the_add_on_catalog_to_manage_pricing	Seed the add-on catalog to manage pricing here.
+EN	admin.subscription_plans.edit_pricing	Edit pricing
+EN	admin.subscription_plans.edit_plan	Edit plan
+EN	admin.subscription_plans.plan_name	Plan name
+EN	admin.subscription_plans.price	Price
+EN	admin.subscription_plans.max_patients	Max patients
+EN	admin.subscription_plans.max_storage_gb	Max storage (GB)
+EN	admin.subscription_plans.description	Description
+EN	admin.subscription_plans.duration_in_days	Duration in days
+EN	admin.subscription_plans.active	Active
+EN	admin.subscription_plans.n1_month	1 month
+EN	admin.subscription_plans.n12_months	12 months
+EN	admin.subscription_plans.edit_add_on_pricing	Edit add-on pricing
+EN	admin.subscription_plans.toasts.plan_created	Subscription plan created successfully
+EN	admin.subscription_plans.toasts.plan_updated	Subscription plan updated successfully
+EN	admin.subscription_plans.toasts.plan_save_failed	Could not save the plan
+EN	admin.subscription_plans.toasts.plan_deleted	Subscription plan deleted
+EN	admin.subscription_plans.toasts.plan_delete_failed	Could not delete the plan
+EN	admin.subscription_plans.toasts.addon_updated	Add-on updated successfully
+EN	admin.subscription_plans.toasts.addon_update_failed	Could not update the add-on
+EN	admin.subscription_plans.toasts.discount_created	Discount created successfully
+EN	admin.subscription_plans.toasts.discount_create_failed	Could not create the discount
+EN	admin.subscription_plans.toasts.discount_activated	Discount activated
+EN	admin.subscription_plans.toasts.discount_deactivated	Discount deactivated
+EN	admin.subscription_plans.toasts.discount_update_failed	Could not update the discount
+EN	admin.subscription_plans.configure_plans_limits_and_pricing_tiers_for_subscribers	Configure plans, limits, and pricing tiers for subscribers.
+EN	admin.subscription_plans.all_statuses	All statuses
+EN	admin.subscription_plans.inactive	Inactive
+EN	admin.subscription_plans.all_billing_periods	All billing periods
+EN	admin.subscription_plans.saving	Saving…
+EN	admin.subscription_plans.save_changes	Save changes
+EN	admin.subscription_plans.description_placeholder	What this plan includes
+OK	admin.subscription_plans.duration_days_placeholder	e.g. 30
+OK	admin.subscription_plans.max_patients_placeholder	e.g. 100
+OK	admin.subscription_plans.max_storage_placeholder	e.g. 10
+EN	admin.subscription_plans.plan_name_placeholder	e.g. Professional
+OK	admin.subscription_plans.price_placeholder	0.00
+EN	admin.subscription_plans_view_mode.view_mode	View mode
+EN	admin.subscription_plans_view_mode.billing_period	Billing period
+EN	admin.subscription_plans_view_mode.no_active_plans_to_preview	No active plans to preview
+EN	admin.subscription_plans_view_mode.activate_a_subscription_plan_in_management	Activate a subscription plan in management mode to see it here.
+EN	admin.subscription_plans_view_mode.active	Active
+EN	admin.subscription_plans_view_mode.for	for 
+EN	admin.subscription_plans_view_mode.month	 / month
+EN	admin.subscription_plans_view_mode.this_plan_is_not_available_for	This plan is not available for 
+EN	admin.subscription_plans_view_mode.subscription_plans	Subscription Plans
+EN	admin.subscription_plans_view_mode.how_active_plans_look_for_a_selected_billing	How active plans look for a selected billing period.
+EN	admin.subscription_plans_view_mode.1_mo	1 mo
+EN	admin.system_activity.time_not_recorded	Time not recorded
+EN	admin.system_activity.view_details	View details
+EN	admin.system_activity.system_activity	System Activity
+EN	admin.system_activity.search_action_actor_entity_or_email	Search action, actor, entity, or email...
+EN	admin.system_activity.panel	Panel
+EN	admin.system_activity.action_type	Action type
+EN	admin.system_activity.entity	Entity
+EN	admin.system_activity.from	From
+EN	admin.system_activity.from_date	From date
+EN	admin.system_activity.to	To
+EN	admin.system_activity.to_date	To date
+EN	admin.system_activity.clear_filters	Clear filters
+EN	admin.system_activity.per_page	Per page
+EN	admin.system_activity.activity_feed	Activity feed
+EN	admin.system_activity.newest_first	Newest first
+EN	admin.system_activity.updating_activity	Updating activity…
+EN	admin.system_activity.no_activity_matches_your_filters	No activity matches your filters
+EN	admin.system_activity.try_another_search_or_clear_your_filters_to	Try another search or clear your filters to see more events.
+EN	admin.system_activity.no_activity_recorded_yet	No activity recorded yet
+EN	admin.system_activity.events_will_appear_here_as_people_use_the	Events will appear here as people use the app and scheduled tasks run.
+EN	admin.system_activity.activity_pagination	Activity pagination
+EN	admin.system_activity.showing	Showing 
+EN	admin.system_activity.to_2	 to 
+EN	admin.system_activity.events	 events
+EN	admin.system_activity.previous_page	Previous page
+EN	admin.system_activity.previous	Previous
+EN	admin.system_activity.next_page	Next page
+EN	admin.system_activity.next	Next
+EN	admin.system_activity.activity_details	Activity details
+EN	admin.system_activity.changes	Changes
+EN	admin.system_activity.field	Field
+EN	admin.system_activity.before	Before
+EN	admin.system_activity.after	After
+EN	admin.system_activity.developer_details	Developer details
+EN	admin.system_activity.actor	Actor
+EN	admin.system_activity.all_time	All time
+EN	admin.system_activity.24_hours	24 hours
+EN	admin.system_activity.7_days	7 days
+EN	admin.system_activity.30_days	30 days
+EN	admin.system_activity.no	No.
+EN	admin.system_activity.time	Time
+EN	admin.system_activity.who	Who
+EN	admin.system_activity.what_happened	What happened
+EN	admin.system_activity.about	About
+EN	admin.system_activity.actions	Actions
+EN	admin.system_activity.readable_business_and_security_events_with_technical_audit	Readable business and security events, with technical audit details one click away.
+EN	admin.system_activity.all_action_types	All action types
+EN	admin.system_activity.no_action_types_match	No action types match.
+EN	admin.system_activity.all_entities	All entities
+EN	admin.system_activity.no_entities_match	No entities match.
+EN	admin.system_activity.more_available	 · more available
+EN	admin.system_activity.showing_0_events	Showing 0 events
+EN	admin.system_activity.a_plain_language_summary_of_this_event	A plain-language summary of this event.
+EN	admin.system_activity.close	Close
+EN	admin.system_activity.raw_action	Raw action
+EN	admin.system_activity.raw_entity	Raw entity
+EN	admin.system_activity.entity_id	Entity ID
+EN	admin.system_activity.filter_by_label	Filter by :label
+EN	admin.system_activity.all_actors	All actors
+EN	admin.system_activity.system	System
+EN	admin.system_activity.patient	Patient
+EN	admin.system_activity.no_actors_match_try_another_name	No actors match. Try another name.
+EN	admin.system_errors.view	View
+EN	admin.system_errors.delete	Delete
+EN	admin.system_errors.system_errors	System Errors
+EN	admin.system_errors.clear_all	Clear all
+EN	admin.system_errors.search_message_or_url	Search message or URL…
+EN	admin.system_errors.errors	errors
+EN	admin.system_errors.error_details	Error details
+EN	admin.system_errors.message_stack_trace	Message & stack trace
+EN	admin.system_errors.delete_this_error	Delete this error?
+EN	admin.system_errors.remove_this_system_error_record_this_cannot	Remove this system error record? This cannot be undone.
+EN	admin.system_errors.clear_all_errors	Clear all errors?
+EN	admin.system_errors.delete_every_system_error_record_scheduled	Delete every system error record? Scheduled prune also removes rows older than the retention window.
+EN	admin.system_errors.delete_failed	Delete failed
+EN	admin.system_errors.error_deleted	Error deleted.
+EN	admin.system_errors.errors_cleared	System errors cleared.
+EN	admin.system_errors.clear_failed	Clear failed
+EN	admin.system_errors.when	When
+EN	admin.system_errors.user	User
+OK	admin.system_errors.url	URL
+EN	admin.system_errors.preview	Preview
+EN	admin.system_errors.actions	Actions
+EN	admin.system_errors.operational_exceptions_and_failure_events_persisted_in_the	Operational exceptions and failure events persisted in the application database.
+EN	admin.system_errors.no_matching_system_errors	No matching system errors
+EN	admin.system_errors.no_system_errors_recorded_yet	No system errors recorded yet
+EN	admin.system_errors.try_a_different_search_term	Try a different search term.
+EN	admin.system_errors.uncaught_exceptions_and_operational_failures_will_appear_here	Uncaught exceptions and operational failures will appear here.
+EN	admin.system_errors.full_exception_message_and_stack_trace_for_this	Full exception message and stack trace for this record.
+EN	admin.system_errors.close	Close
+EN	admin.system_errors.date_time	Date / time
+EN	admin.system_errors.deleting	Deleting…
+EN	admin.system_errors.clearing	Clearing…
+EN	admin.system_settings.settings_sections	Settings sections
+EN	admin.system_settings.appearance	Appearance
+EN	admin.system_settings.appearance_help	The look of your admin portal. It applies right away and is saved to your account.
+EN	admin.system_settings.theme	Theme
+EN	admin.system_settings.theme_colored	Colored
+EN	admin.system_settings.theme_white	White
+EN	admin.system_settings.theme_dark	Dark
+EN	admin.system_settings.general_help	Switches that affect the whole platform.
+EN	admin.system_settings.notifications_help	The reminders the system sends. Only expiry reminders can be changed for now.
+EN	admin.system_settings.activation_limits_help	The most activation messages a therapist can send per hour, and one patient can be sent per 15 minutes.
+EN	admin.system_settings.profile_help	The email and phone number of your admin account.
+EN	admin.system_settings.password	Password
+EN	admin.system_settings.password_help	Change the password you sign in with.
+EN	admin.system_settings.settings	Settings
+EN	admin.system_settings.general_settings	General Settings
+EN	admin.system_settings.maintenance_mode	Maintenance mode
+EN	admin.system_settings.plans_purchasing	Plans purchasing
+EN	admin.system_settings.show_waiting_list_on_homepage	Show waiting list on homepage
+EN	admin.system_settings.whatsapp_reminders_activation_messages	WhatsApp Reminders & Activation Messages
+EN	admin.system_settings.save	Save
+EN	admin.system_settings.profile	Profile
+EN	admin.system_settings.email	Email
+EN	admin.system_settings.phone_number	Phone Number
+EN	admin.system_settings.new_password	New password
+EN	admin.system_settings.confirm_password	Confirm password
+EN	admin.system_settings.change_password	Change password
+EN	admin.system_settings.data_export	Data export
+EN	admin.system_settings.download_an_encrypted_postgresql_backup_to	Download an encrypted PostgreSQL backup to your computer. The file is generated on demand and is not stored on the server or uploaded to R2. You will need the backup encryption passphrase to decrypt it.
+EN	admin.system_settings.download_database_backup	Download database backup
+EN	admin.system_settings.notifications	Notifications
+EN	admin.system_settings.payment_reminders	Payment reminders
+EN	admin.system_settings.expiry_reminders	Expiry reminders
+EN	admin.system_settings.verification_updates	Verification updates
+EN	admin.system_settings.coming_soon	Coming soon
+EN	admin.system_settings.on	On
+EN	admin.system_settings.off	Off
+EN	admin.system_settings.activation_limits	Activation limits
+EN	admin.system_settings.per_therapist_per_hour	Per therapist per hour
+EN	admin.system_settings.per_patient_per_15_minutes	Per patient per 15 minutes
+EN	admin.system_settings.change_password_2	Change password?
+EN	admin.system_settings.your_new_password_will_replace_the_current	Your new password will replace the current one for this account.
+EN	admin.system_settings.you_will_need_to_use_the_new_password_the	You will need to use the new password the next time you sign in.
+EN	admin.system_settings.download_database_backup_2	Download database backup?
+EN	admin.system_settings.generate_an_encrypted_database_backup_and	Generate an encrypted database backup and download it to your computer?
+EN	admin.system_settings.the_file_is_not_stored_on_the_server_or	The file is not stored on the server or uploaded to R2. You will need the backup encryption passphrase to open it.
+EN	admin.system_settings.database_backup_failed	Database backup failed
+EN	admin.system_settings.something_went_wrong_while_generating_the_backup_please	Something went wrong while generating the backup. Please try again.
+EN	admin.system_settings.system_level_configuration_notifications_and_account_security_for	System-level configuration, notifications, and account security for your admin profile.
+EN	admin.system_settings.these_values_will_be_persisted_to_the_admin	These values will be persisted to the admin settings record. You can change them again at any time.
+EN	admin.system_settings.confirm_before_updating_your_account_password	Confirm before updating your account password.
+EN	admin.system_settings.confirm_change	Confirm change
+EN	admin.system_settings.changing	Changing…
+EN	admin.system_settings.download_backup	Download backup
+EN	admin.system_settings.preparing	Preparing…
+EN	admin.system_settings.save_failed	Save failed
+EN	admin.templates.templates	Templates
+EN	admin.templates.create_template	Create template
+EN	admin.templates.no_templates_yet	No templates yet
+EN	admin.templates.click_create_template_to_add_the_first_form	Click Create template to add the first form template.
+EN	admin.templates.template_library	Template library
+EN	admin.templates.default	Default
+EN	admin.templates.edit_template	Edit template
+EN	admin.templates.ownership	Ownership
+EN	admin.templates.therapist	Therapist
+EN	admin.templates.select_an_active_therapist	Select an active therapist
+EN	admin.templates.platform_default	Platform default: 
+EN	admin.templates.details	Details
+EN	admin.templates.name	Name
+EN	admin.templates.description	Description
+EN	admin.templates.type	Type
+EN	admin.templates.select_a_type	Select a type
+EN	admin.templates.case	Case
+EN	admin.templates.session	Session
+EN	admin.templates.toasts.created	Template created
+EN	admin.templates.toasts.updated	Template updated
+EN	admin.templates.toasts.save_failed	Could not save the template
+EN	admin.templates.manage_form_templates_for_admin_and_therapist_workflows	Manage form templates for admin and therapist workflows.
+EN	admin.templates.owner	Owner
+EN	admin.templates.applies_to	Applies to
+EN	admin.templates.fields	Fields
+EN	admin.templates.update_ownership_type_and_where_this_form_template	Update ownership, type, and where this form template applies.
+EN	admin.templates.define_ownership_type_and_where_this_form_template	Define ownership, type, and where this form template applies.
+EN	admin.templates.saving	Saving…
+EN	admin.templates.save_changes	Save changes
+EN	admin.templates.me_administrator	Me (administrator)
+EN	admin.templates.yes_platform_default	Yes (platform default)
+EN	admin.templates.no_owned_by_clinician	No (owned by clinician)
+EN	admin.templates.description_placeholder	What this template is for
+EN	admin.templates.name_placeholder	e.g. Knee intake form
+EN	admin.therapist_create_modal.add_therapist	Add therapist
+EN	admin.therapist_create_modal.first_name	First name
+EN	admin.therapist_create_modal.middle_name	Middle name
+EN	admin.therapist_create_modal.last_name	Last name
+EN	admin.therapist_create_modal.phone_number	Phone number
+EN	admin.therapist_create_modal.date_of_birth	Date of birth
+EN	admin.therapist_create_modal.type	Type
+EN	admin.therapist_create_modal.physical_therapist	Physical Therapist
+EN	admin.therapist_create_modal.license_number	License number
+EN	admin.therapist_create_modal.email	Email
+EN	admin.therapist_create_modal.clinic_address	Clinic address
+EN	admin.therapist_create_modal.password	Password
+EN	admin.therapist_create_modal.confirm_password	Confirm password
+EN	admin.therapist_create_modal.subscription_plan	Subscription plan
+EN	admin.therapist_create_modal.select_a_plan	Select a plan
+EN	admin.therapist_create_modal.duration	Duration
+EN	admin.therapist_create_modal.select_a_duration	Select a duration
+EN	admin.therapist_create_modal.days	 days
+EN	admin.therapist_create_modal.custom	Custom
+EN	admin.therapist_create_modal.custom_months	Custom months
+EN	admin.therapist_create_modal.custom_discount	Custom discount
+EN	admin.therapist_create_modal.therapist_created_successfully	Therapist created successfully
+EN	admin.therapist_create_modal.an_activation_link_will_be_sent_by_whats	An activation link will be sent by WhatsApp so the therapist can set their password.
+EN	admin.therapist_create_modal.could_not_create_therapist	Could not create therapist
+EN	admin.therapist_create_modal.create_a_therapist_account_and_starting_subscription	Create a therapist account and starting subscription.
+EN	admin.therapist_create_modal.create_therapist	Create therapist
+EN	admin.therapist_create_modal.saving	Saving…
+EN	admin.therapist_create_modal.1_month	1 month
+EN	admin.therapist_create_modal.apply_discount_label	Apply discount (:label)
+EN	admin.therapist_create_modal.keep_password_placeholder	Leave blank to keep the current password
+EN	admin.therapist_create_modal.password_placeholder	At least 8 characters
+EN	admin.therapist_create_modal.confirm_password_placeholder	Re-enter the password
+EN	admin.therapist_create_modal.clinic_address_placeholder	Street, building, city
+EN	admin.therapist_create_modal.custom_discount_placeholder	0 to 100
+EN	admin.therapist_create_modal.custom_months_placeholder	1 to 12
+EN	admin.therapist_create_modal.email_placeholder	name@clinic.com
+EN	admin.therapist_create_modal.first_name_placeholder	Jane
+EN	admin.therapist_create_modal.last_name_placeholder	Doe
+EN	admin.therapist_create_modal.license_number_placeholder	e.g. PT-12345
+EN	admin.therapist_create_modal.middle_name_placeholder	Marie
+EN	admin.therapist_details.back_to_therapists	Therapists
+EN	admin.therapist_details.section_identity	Identity
+EN	admin.therapist_details.section_contact	Contact and licence
+EN	admin.therapist_details.section_password	Password
+EN	admin.therapist_details.therapist_not_found	Therapist not found.
+EN	admin.therapist_details.edit_therapist	Edit therapist
+EN	admin.therapist_details.resend_activation_link	Resend activation link
+EN	admin.therapist_details.export_progress	Export progress
+EN	admin.therapist_details.total_patients	Total patients
+EN	admin.therapist_details.current_plan	Current plan
+EN	admin.therapist_details.therapist_detail_sections	Therapist detail sections
+EN	admin.therapist_details.export_therapist_data	Export therapist data?
+EN	admin.therapist_details.export_this_therapist_s_data_you_ll_get_a	Export this therapist's data. You'll get a notification when the file is ready.
+EN	admin.therapist_details.information	Information
+EN	admin.therapist_details.official_email_for_account_and_verification	Official email for account and verification communication.
+EN	admin.therapist_details.subscription	Subscription
+EN	admin.therapist_details.assign_plan	Assign plan
+EN	admin.therapist_details.add_days	Add days
+EN	admin.therapist_details.referral_gift	Referral gift
+EN	admin.therapist_details.history	History
+EN	admin.therapist_details.search	Search
+EN	admin.therapist_details.status	Status
+EN	admin.therapist_details.subscriptions	subscriptions
+EN	admin.therapist_details.remove	Remove
+EN	admin.therapist_details.storage	Storage
+EN	admin.therapist_details.files	 files · 
+EN	admin.therapist_details.remaining	 remaining
+EN	admin.therapist_details.patient_quota	Patient quota
+EN	admin.therapist_details.add_patients	Add patients
+EN	admin.therapist_details.patient_limit	Patient limit
+EN	admin.therapist_details.quota_increases	quota increases
+EN	admin.therapist_details.remove_quota_increase	Remove quota increase?
+EN	admin.therapist_details.remove_the	Remove the 
+EN	admin.therapist_details.increase	 increase?
+EN	admin.therapist_details.whatsapp_usage	WhatsApp usage
+EN	admin.therapist_details.from	From
+EN	admin.therapist_details.to	To
+EN	admin.therapist_details.activation	Activation
+EN	admin.therapist_details.reminders	Reminders
+EN	admin.therapist_details.total	Total
+EN	admin.therapist_details.first_name	First name
+EN	admin.therapist_details.last_name	Last name
+EN	admin.therapist_details.email	Email
+EN	admin.therapist_details.phone	Phone
+EN	admin.therapist_details.license_number	License number
+EN	admin.therapist_details.clinic_address	Clinic address
+EN	admin.therapist_details.new_password	New password
+EN	admin.therapist_details.confirm_password	Confirm password
+EN	admin.therapist_details.plan	Plan
+EN	admin.therapist_details.select_a_plan	Select a plan
+EN	admin.therapist_details.duration	Duration
+EN	admin.therapist_details.select_a_duration	Select a duration
+EN	admin.therapist_details.months	 months
+EN	admin.therapist_details.days	 days
+EN	admin.therapist_details.extra_days	Extra days
+EN	admin.therapist_details.days_2	Days
+EN	admin.therapist_details.notes	Notes
+EN	admin.therapist_details.patients	Patients
+EN	admin.therapist_details.note	Note
+EN	admin.therapist_details.therapist_details	Therapist Details
+EN	admin.therapist_details.therapists	Therapists
+EN	admin.therapist_details.therapist	Therapist
+EN	admin.therapist_details.activation_whats_app_queued_the_therapist_will_receive	Activation WhatsApp queued. The therapist will receive a message to set their password shortly.
+EN	admin.therapist_details.could_not_resend	Could not resend
+EN	admin.therapist_details.export_started_you_ll_be_notified_when_it	Export started — you'll be notified when it's ready.
+EN	admin.therapist_details.sending	Sending…
+EN	admin.therapist_details.export_in_progress	Export in progress…
+EN	admin.therapist_details.export_data	Export data
+EN	admin.therapist_details.active	Active
+EN	admin.therapist_details.inactive	Inactive
+EN	admin.therapist_details.profile	Profile
+EN	admin.therapist_details.quota	Quota
+EN	admin.therapist_details.activity	Activity
+EN	admin.therapist_details.we_ll_email_you_when_the_file_is	We'll email you when the file is ready.
+EN	admin.therapist_details.start_export	Start export
+EN	admin.therapist_details.starting	Starting…
+EN	admin.therapist_details.contact_info	Contact info
+EN	admin.therapist_details.phone_number	Phone number
+EN	admin.therapist_details.registration_date	Registration date
+EN	admin.therapist_details.last_login	Last login
+EN	admin.therapist_details.specialty_category	Specialty / category
+EN	admin.therapist_details.password	Password
+EN	admin.therapist_details.price	Price
+EN	admin.therapist_details.created	Created
+EN	admin.therapist_details.renewal_date	Renewal date
+EN	admin.therapist_details.ends	Ends
+EN	admin.therapist_details.all_statuses	All statuses
+EN	admin.therapist_details.expired	Expired
+EN	admin.therapist_details.cancelled	Cancelled
+EN	admin.therapist_details.quota_increase_removed	Quota increase removed
+EN	admin.therapist_details.could_not_remove_the_quota_increase	Could not remove the quota increase
+EN	admin.therapist_details.type	Type
+EN	admin.therapist_details.amount	Amount
+EN	admin.therapist_details.actions	Actions
+EN	admin.therapist_details.manually_increase_the_therapist_s_patient_limit_each	Manually increase the therapist's patient limit. Each addition is recorded in the quota history below.
+EN	admin.therapist_details.removing	Removing…
+EN	admin.therapist_details.patient_facing_activation_links_and_appointment_reminders_sent	Patient-facing activation links and appointment reminders sent on behalf of this therapist.
+EN	admin.therapist_details.this_month	This month
+EN	admin.therapist_details.reminder_timing	Reminder timing
+EN	admin.therapist_details.reminder_time	Reminder time
+EN	admin.therapist_details.day	Day
+EN	admin.therapist_details.week	Week
+EN	admin.therapist_details.month	Month
+EN	admin.therapist_details.year	Year
+EN	admin.therapist_details.therapist_updated_successfully	Therapist updated successfully
+EN	admin.therapist_details.saving	Saving…
+EN	admin.therapist_details.save_changes	Save changes
+EN	admin.therapist_details.subscription_assigned_but_extra_days_failed	Subscription assigned, but extra days failed
+EN	admin.therapist_details.subscription_assigned_successfully	Subscription assigned successfully
+EN	admin.therapist_details.could_not_assign_the_subscription	Could not assign the subscription
+EN	admin.therapist_details.subscription_days_added_successfully	Subscription days added successfully
+EN	admin.therapist_details.could_not_add_subscription_days	Could not add subscription days
+EN	admin.therapist_details.referral_gift_sent_successfully	Referral gift sent successfully
+EN	admin.therapist_details.could_not_send_the_referral_gift	Could not send the referral gift
+EN	admin.therapist_details.send_gift	Send gift
+EN	admin.therapist_details.quota_increase_recorded	Quota increase recorded
+EN	admin.therapist_details.could_not_add_the_quota_increase	Could not add the quota increase
+EN	admin.therapist_details.could_not_save_the_therapist	Could not save the therapist
+EN	admin.therapist_details.could_not_start_the_export	Could not start the export
+EN	admin.therapist_details.change_note_placeholder	Why this change is made
+EN	admin.therapist_details.clinic_address_placeholder	Street, building, city
+OK	admin.therapist_details.days_placeholder	e.g. 30
+EN	admin.therapist_details.email_placeholder	name@clinic.com
+OK	admin.therapist_details.extra_days_placeholder	e.g. 7
+EN	admin.therapist_details.first_name_placeholder	Jane
+EN	admin.therapist_details.gift_note_placeholder	Why this gift is given
+EN	admin.therapist_details.last_name_placeholder	Doe
+EN	admin.therapist_details.license_number_placeholder	e.g. PT-12345
+OK	admin.therapist_details.patients_placeholder	e.g. 10
+EN	admin.therapist_details.quota_note_placeholder	Why these patients are added
+EN	admin.therapists.view	View
+EN	admin.therapists.filter_status	Account status
+EN	admin.therapists.filter_plan	Plan
+EN	admin.therapists.filter_ending	Subscription ending
+EN	admin.therapists.delete	Delete
+EN	admin.therapists.therapists	Therapists
+EN	admin.therapists.total_therapists	Total Therapists
+EN	admin.therapists.active_therapists	Active Therapists
+EN	admin.therapists.expiring_soon	Expiring Soon
+EN	admin.therapists.search_by_name_or_email	Search by name or email...
+EN	admin.therapists.clear	Clear
+EN	admin.therapists.add_therapist	Add therapist
+EN	admin.therapists.no_therapists_found	No therapists found
+EN	admin.therapists.try_adjusting_your_filters_or_add_a_new	Try adjusting your filters or add a new therapist.
+EN	admin.therapists.therapists_2	therapists
+EN	admin.therapists.delete_therapist	Delete therapist?
+EN	admin.therapists.delete_2	Delete 
+EN	admin.therapists.their_account_and_related_records_that_are	? Their account and related records that are safe to remove will be deleted.
+EN	admin.therapists.therapist_deactivated	Therapist deactivated
+EN	admin.therapists.therapist_activated	Therapist activated
+EN	admin.therapists.therapist_deleted	Therapist deleted
+EN	admin.therapists.cannot_delete_therapist	Cannot delete therapist
+EN	admin.therapists.therapist_name	Therapist Name
+EN	admin.therapists.phone_number	Phone Number
+EN	admin.therapists.email	Email
+EN	admin.therapists.copied	Copied
+EN	admin.therapists.copy_email	Copy email
+EN	admin.therapists.copied_email	Copied :email
+EN	admin.therapists.copy_email_2	Copy :email
+EN	admin.therapists.subscription	Subscription
+EN	admin.therapists.active	Active
+EN	admin.therapists.on	On
+EN	admin.therapists.off	Off
+EN	admin.therapists.actions	Actions
+EN	admin.therapists.manage_therapist_accounts_subscriptions_and_platform_access	Manage therapist accounts, subscriptions, and platform access.
+EN	admin.therapists.subscriptions_expiring_within_30_days	Subscriptions expiring within 30 days
+EN	admin.therapists.all_account_statuses	All account statuses
+EN	admin.therapists.suspended	Suspended
+EN	admin.therapists.all_plans	All plans
+EN	admin.therapists.any_time	Any time
+EN	admin.therapists.ends_today	Ends today
+EN	admin.therapists.ends_this_week	Ends this week
+EN	admin.therapists.ends_this_month	Ends this month
+EN	admin.therapists.this_cannot_be_undone	This cannot be undone.
+EN	admin.therapists.delete_therapist_2	Delete therapist
+EN	admin.therapists.deleting	Deleting…
+EN	admin.therapists.could_not_update_the_account	Could not update the account
+EN	admin.whish_pay.whish_pay	Whish Pay
+EN	admin.whish_pay.configuration	Configuration
+EN	admin.whish_pay.secret_is_never_shown_here_for_local_tests	Secret is never shown here. For local tests, set 
+EN	admin.whish_pay.whish_public_base_url	WHISH_PUBLIC_BASE_URL
+EN	admin.whish_pay.to_a_public_https_tunnel_whish_rejects	 to a public HTTPS tunnel — Whish rejects localhost callbacks.
+EN	admin.whish_pay.pay_1_test	Pay $1 (test)
+EN	admin.whish_pay.check_status	Check status
+EN	admin.whish_pay.recent_intents	Recent intents
+EN	admin.whish_pay.no_whish_intents_yet	No Whish intents yet
+EN	admin.whish_pay.start_with_pay_1_to_create_the_first_intent	Start with Pay $1 to create the first intent.
+EN	admin.whish_pay.recent_whish_intents	Recent Whish intents
+EN	admin.whish_pay.follow_up_detail	Follow-up detail
+EN	admin.whish_pay.select_an_intent	Select an intent
+EN	admin.whish_pay.choose_an_intent_to_inspect_errors_and_the	Choose an intent to inspect errors and the event log.
+EN	admin.whish_pay.open_payment_link	Open payment link
+EN	admin.whish_pay.event_log	Event log
+EN	admin.whish_pay.no_events_recorded	No events recorded.
+EN	admin.whish_pay.last_provider_response	Last provider response
+EN	admin.whish_pay.whish_checkout_failed	Whish checkout failed
+EN	admin.whish_pay.whish_did_not_return_a_collect_url	Whish did not return a collectUrl.
+EN	admin.whish_pay.status_refreshed	Status refreshed
+EN	admin.whish_pay.status_refresh_failed	Status refresh failed
+EN	admin.whish_pay.live_1_test_checkout_and_failure_follow_up	Live $1 test checkout and failure follow-up for Whish integration.
+EN	admin.whish_pay.enabled	Enabled
+EN	admin.whish_pay.credentials_ready	Credentials ready
+EN	admin.whish_pay.api_base	API base
+EN	admin.whish_pay.public_callback_base	Public callback base
+EN	admin.whish_pay.currency	Currency
+EN	admin.whish_pay.example_success_callback	Example success callback
+EN	admin.whish_pay.starting_whish	Starting Whish…
+EN	admin.whish_pay.checking	Checking…
+EN	admin.whish_pay.status	Status
+EN	admin.whish_pay.purpose	Purpose
+EN	admin.whish_pay.amount	Amount
+EN	admin.whish_pay.collect_url	Collect URL
+EN	admin.whish_pay.last_error	Last error
+EN	admin.whish_pay.payer_phone	Payer phone
+EN	admin.whish_pay.payment_subscription	Payment / Subscription
+EN	admin.whish_pay.website_url	websiteUrl
+EN	admin.whish_pay.external_id	externalId
+EN	admin.analytics_charts.subscribed	subscribed
+EN	admin.analytics_charts.mrr	MRR
+EN	admin.analytics_charts.new	New
+EN	admin.analytics_charts.expansion	Expansion
+EN	admin.analytics_charts.reactivation	Reactivation
+EN	admin.analytics_charts.contraction	Contraction
+EN	admin.analytics_charts.churn	Churn
+EN	admin.analytics_charts.net_change	Net change: :value
+EN	admin.analytics_charts.movement	Movement
+EN	admin.analytics_charts.trend	:label trend
+EN	admin.analytics_charts.new_patients	New patients
+EN	admin.analytics_charts.cumulative_therapists	Cumulative therapists
+EN	admin.analytics_charts.cumulative_patients	Cumulative patients
+EN	admin.analytics_charts.cumulative	Cumulative
+EN	admin.analytics_charts.new_patients_per_bucket	New patients per bucket
+EN	admin.analytics_charts.of_previous	:value% of previous
+EN	admin.analytics_charts.of_first	:value% of :first
+EN	admin.analytics_charts.therapists	Therapists
+EN	admin.analytics_charts.active_per_week	Active therapists per week
+EN	admin.analytics_charts.week_of	Week of :label
+EN	admin.analytics_charts.active_therapists	:count active therapists
+EN	admin.analytics_charts.confirmed	Therapist-confirmed
+EN	admin.analytics_charts.auto_completed	Auto-completed
+EN	admin.analytics_charts.missed	Missed
+EN	admin.analytics_charts.cancelled	Cancelled
+EN	admin.analytics_charts.total	Total: :value
+EN	admin.analytics_charts.histogram_one	:count therapist has :bucket :unit
+EN	admin.analytics_charts.histogram_many	:count therapists have :bucket :unit
+EN	admin.analytics_charts.patients	Patients
+EN	admin.analytics_charts.sessions_in_period	Sessions in period
+EN	admin.analytics_charts.sent	Sent
+EN	admin.analytics_charts.delivered	Delivered
+EN	admin.analytics_charts.failed	Failed
+EN	admin.analytics_charts.not_tracked	not tracked
+EN	admin.analytics_charts.successful_requests	Successful requests
+EN	admin.analytics_charts.failed_requests	Failed requests
+EN	admin.analytics_charts.total_tokens	Total tokens
+EN	admin.analytics_charts.requests	Requests
+EN	admin.analytics_charts.tokens	Tokens
+EN	admin.analytics_charts.therapist_hours	Therapist-hours
+EN	admin.analytics_charts.hour_one	:count hour
+EN	admin.analytics_charts.hour_many	:count hours
+EN	admin.analytics_charts.days_active	Days active
+EN	admin.analytics_charts.therapist_days	Therapist-days
+EN	admin.analytics_charts.days_active_count	:count days active
+EN	admin.analytics_charts.therapists_active_summed	:count therapists active (summed over dates)

@@ -1,0 +1,728 @@
+# Physio Arabic parity: Latin text and digit scan
+
+Totals: 674 Latin-text hits, 0 with Arabic-Indic digits (before the two lang-string fixes noted in the report, 1).
+
+Source: `physio-ar-parity-shots.mjs` (Playwright, demo physio, 1440 wide), `docs/najdi/audits/physio-arabic-parity-screens/after/report.json`. Visible text nodes, `placeholder`, `aria-label`, `title`, `alt` and `document.title` with 3+ Latin letters in a row, or any Arabic-Indic digit, per route in Arabic.
+
+## dashboard (18)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` Welcome back, Dr. Demo
+- `text` Testing Test
+- `text` Hsen Test
+- `text` Testttttttt Testttttt
+- `text` Reem Azar
+- `text` Sami Tannous
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `title` Testing Test
+- `title` Hsen Test
+- `title` Testttttttt Testttttt
+- `title` Reem Azar
+- `title` Sami Tannous
+- `aria-label` Notifications alt+T
+- `document.title` لوحة التحكم - TheraLink
+
+## patients (124)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` Sarah Demo
+- `text` patient1@example.com
+- `text` تثبيت Sarah Demo
+- `text` James Demo
+- `text` patient2@example.com
+- `text` تثبيت James Demo
+- `text` Emma Demo
+- `text` patient3@example.com
+- `text` تثبيت Emma Demo
+- `text` Ahmad Khoury
+- `text` demo-analytics-1@example.com
+- `text` تثبيت Ahmad Khoury
+- `text` Layla Haddad
+- `text` demo-analytics-2@example.com
+- `text` تثبيت Layla Haddad
+- `text` Omar Nasr
+- `text` demo-analytics-3@example.com
+- `text` تثبيت Omar Nasr
+- `text` Nour Saad
+- `text` demo-analytics-4@example.com
+- `text` تثبيت Nour Saad
+- `text` Karim Frem
+- `text` demo-analytics-5@example.com
+- `text` تثبيت Karim Frem
+- `text` Rana Gemayel
+- `text` demo-analytics-6@example.com
+- `text` تثبيت Rana Gemayel
+- `text` Fadi Aoun
+- `text` demo-analytics-7@example.com
+- `text` تثبيت Fadi Aoun
+- `text` Maya Berri
+- `text` demo-analytics-8@example.com
+- `text` تثبيت Maya Berri
+- `text` Walid Haroun
+- `text` demo-analytics-9@example.com
+- `text` تثبيت Walid Haroun
+- `text` Sara Nassar
+- `text` demo-analytics-10@example.com
+- `text` تثبيت Sara Nassar
+- `text` Nabil Mansour
+- `text` demo-analytics-11@example.com
+- `text` تثبيت Nabil Mansour
+- `text` Dina Rizk
+- `text` demo-analytics-12@example.com
+- `text` تثبيت Dina Rizk
+- `text` Georges Khoury
+- `text` demo-analytics-13@example.com
+- `text` تثبيت Georges Khoury
+- `text` Rita Haddad
+- `text` demo-analytics-14@example.com
+- `text` تثبيت Rita Haddad
+- `text` ali
+- `text` تثبيت ali
+- `text` Guardain Test
+- `text` تثبيت Guardain Test
+- `text` aaa
+- `text` تثبيت aaa
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `aria-label` عرض تفاصيل Sarah Demo
+- `aria-label` تثبيت Sarah Demo
+- `title` تثبيت Sarah Demo
+- `aria-label` عرض تفاصيل James Demo
+- `aria-label` تثبيت James Demo
+- `title` تثبيت James Demo
+- `aria-label` عرض تفاصيل Emma Demo
+- `aria-label` تثبيت Emma Demo
+- `title` تثبيت Emma Demo
+- `aria-label` عرض تفاصيل Ahmad Khoury
+- `aria-label` تثبيت Ahmad Khoury
+- `title` تثبيت Ahmad Khoury
+- `aria-label` عرض تفاصيل Layla Haddad
+- `aria-label` تثبيت Layla Haddad
+- `title` تثبيت Layla Haddad
+- `aria-label` عرض تفاصيل Omar Nasr
+- `aria-label` تثبيت Omar Nasr
+- `title` تثبيت Omar Nasr
+- `aria-label` عرض تفاصيل Nour Saad
+- `aria-label` تثبيت Nour Saad
+- `title` تثبيت Nour Saad
+- `aria-label` عرض تفاصيل Karim Frem
+- `aria-label` تثبيت Karim Frem
+- `title` تثبيت Karim Frem
+- `aria-label` عرض تفاصيل Rana Gemayel
+- `aria-label` تثبيت Rana Gemayel
+- `title` تثبيت Rana Gemayel
+- `aria-label` عرض تفاصيل Fadi Aoun
+- `aria-label` تثبيت Fadi Aoun
+- `title` تثبيت Fadi Aoun
+- `aria-label` عرض تفاصيل Maya Berri
+- `aria-label` تثبيت Maya Berri
+- `title` تثبيت Maya Berri
+- `aria-label` عرض تفاصيل Walid Haroun
+- `aria-label` تثبيت Walid Haroun
+- `title` تثبيت Walid Haroun
+- `aria-label` عرض تفاصيل Sara Nassar
+- `aria-label` تثبيت Sara Nassar
+- `title` تثبيت Sara Nassar
+- `aria-label` عرض تفاصيل Nabil Mansour
+- `aria-label` تثبيت Nabil Mansour
+- `title` تثبيت Nabil Mansour
+- `aria-label` عرض تفاصيل Dina Rizk
+- `aria-label` تثبيت Dina Rizk
+- `title` تثبيت Dina Rizk
+- `aria-label` عرض تفاصيل Georges Khoury
+- `aria-label` تثبيت Georges Khoury
+- `title` تثبيت Georges Khoury
+- `aria-label` عرض تفاصيل Rita Haddad
+- `aria-label` تثبيت Rita Haddad
+- `title` تثبيت Rita Haddad
+- `aria-label` عرض تفاصيل ali
+- `aria-label` تثبيت ali
+- `title` تثبيت ali
+- `aria-label` عرض تفاصيل Guardain Test
+- `aria-label` تثبيت Guardain Test
+- `title` تثبيت Guardain Test
+- `aria-label` عرض تفاصيل aaa
+- `aria-label` تثبيت aaa
+- `title` تثبيت aaa
+- `aria-label` Notifications alt+T
+- `document.title` المرضى - TheraLink
+
+## appointments (7)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `aria-label` Notifications alt+T
+- `document.title` TheraLink
+
+## exercises (167)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` إلغاء تثبيت التمرين: QA Test Squat
+- `text` QA Test Squat
+- `text` Quadratus Lumborum · Knee
+- `text` عرض QA Test Squat
+- `text` تعديل QA Test Squat
+- `text` 3/4 Sit-Up
+- `text` Abs · Waist
+- `text` عرض 3/4 Sit-Up
+- `text` 45° Side Bend
+- `text` عرض 45° Side Bend
+- `text` Air Bike
+- `text` عرض Air Bike
+- `text` Alternate Heel Touchers
+- `text` عرض Alternate Heel Touchers
+- `text` Alternate Lateral Pulldown
+- `text` Lats · Back
+- `text` عرض Alternate Lateral Pulldown
+- `text` Assisted Chest Dip (kneeling)
+- `text` Pectorals · Chest
+- `text` عرض Assisted Chest Dip (kneeling)
+- `text` Assisted Hanging Knee Raise
+- `text` عرض Assisted Hanging Knee Raise
+- `text` Assisted Hanging Knee Raise With Throw Down
+- `text` عرض Assisted Hanging Knee Raise With Throw Down
+- `text` Assisted Lying Leg Raise With Lateral Throw Down
+- `text` عرض Assisted Lying Leg Raise With Lateral Throw Down
+- `text` Assisted Lying Leg Raise With Throw Down
+- `text` عرض Assisted Lying Leg Raise With Throw Down
+- `text` Assisted Motion Russian Twist
+- `text` عرض Assisted Motion Russian Twist
+- `text` Assisted Parallel Close Grip Pull-Up
+- `text` عرض Assisted Parallel Close Grip Pull-Up
+- `text` Assisted Prone Hamstring
+- `text` Hamstrings · Upper Legs
+- `text` عرض Assisted Prone Hamstring
+- `text` Assisted Pull-Up
+- `text` عرض Assisted Pull-Up
+- `text` Assisted Standing Triceps Extension (with Towel)
+- `text` Triceps · Upper Arms
+- `text` عرض Assisted Standing Triceps Extension (with Towel)
+- `text` Assisted Triceps Dip (kneeling)
+- `text` عرض Assisted Triceps Dip (kneeling)
+- `text` Balance Board
+- `text` Quads · Upper Legs
+- `text` عرض Balance Board
+- `text` Barbell Alternate Biceps Curl
+- `text` Biceps · Upper Arms
+- `text` عرض Barbell Alternate Biceps Curl
+- `text` Barbell Bench Front Squat
+- `text` عرض Barbell Bench Front Squat
+- `text` Barbell Bench Press
+- `text` عرض Barbell Bench Press
+- `text` Barbell Bench Squat
+- `text` عرض Barbell Bench Squat
+- `text` Barbell Bent Over Row
+- `text` Upper Back · Back
+- `text` عرض Barbell Bent Over Row
+- `text` Barbell Clean And Press
+- `text` عرض Barbell Clean And Press
+- `text` Barbell Clean-Grip Front Squat
+- `text` Glutes · Upper Legs
+- `text` عرض Barbell Clean-Grip Front Squat
+- `text` Barbell Close-Grip Bench Press
+- `text` عرض Barbell Close-Grip Bench Press
+- `text` Barbell Curl
+- `text` عرض Barbell Curl
+- `text` Barbell Deadlift
+- `text` عرض Barbell Deadlift
+- `text` Barbell Decline Bench Press
+- `text` عرض Barbell Decline Bench Press
+- `text` Barbell Decline Bent Arm Pullover
+- `text` عرض Barbell Decline Bent Arm Pullover
+- `text` Barbell Decline Close Grip To Skull Press
+- `text` عرض Barbell Decline Close Grip To Skull Press
+- `text` Barbell Decline Wide-Grip Press
+- `text` عرض Barbell Decline Wide-Grip Press
+- `text` Barbell Decline Wide-Grip Pullover
+- `text` عرض Barbell Decline Wide-Grip Pullover
+- `text` Barbell Drag Curl
+- `text` عرض Barbell Drag Curl
+- `text` Barbell Front Chest Squat
+- `text` عرض Barbell Front Chest Squat
+- `text` Barbell Front Raise
+- `text` Delts · Shoulders
+- `text` عرض Barbell Front Raise
+- `text` Barbell Front Raise And Pullover
+- `text` عرض Barbell Front Raise And Pullover
+- `text` Barbell Front Squat
+- `text` عرض Barbell Front Squat
+- `text` Barbell Full Squat
+- `text` عرض Barbell Full Squat
+- `text` Barbell Good Morning
+- `text` عرض Barbell Good Morning
+- `text` Barbell Guillotine Bench Press
+- `text` عرض Barbell Guillotine Bench Press
+- `text` Barbell Hack Squat
+- `text` عرض Barbell Hack Squat
+- `text` Barbell Incline Bench Press
+- `text` عرض Barbell Incline Bench Press
+- `text` Barbell Incline Reverse-Grip Press
+- `text` عرض Barbell Incline Reverse-Grip Press
+- `text` Barbell Incline Row
+- `text` عرض Barbell Incline Row
+- `text` Barbell Incline Shoulder Raise
+- `text` Serratus Anterior · Chest
+- `text` عرض Barbell Incline Shoulder Raise
+- `text` Barbell Jefferson Squat
+- `text` عرض Barbell Jefferson Squat
+- `text` Barbell Jm Bench Press
+- `text` عرض Barbell Jm Bench Press
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `aria-label` إلغاء تثبيت التمرين: QA Test Squat
+- `aria-label` تعديل QA Test Squat
+- `aria-label` إلغاء التفعيل QA Test Squat
+- `aria-label` إلغاء التفعيل 3/4 Sit-Up
+- `aria-label` إلغاء التفعيل 45° Side Bend
+- `aria-label` إلغاء التفعيل Air Bike
+- `aria-label` إلغاء التفعيل Alternate Heel Touchers
+- `aria-label` إلغاء التفعيل Alternate Lateral Pulldown
+- `aria-label` إلغاء التفعيل Assisted Chest Dip (kneeling)
+- `aria-label` إلغاء التفعيل Assisted Hanging Knee Raise
+- `aria-label` إلغاء التفعيل Assisted Hanging Knee Raise With Throw Down
+- `aria-label` إلغاء التفعيل Assisted Lying Leg Raise With Lateral Throw Down
+- `aria-label` إلغاء التفعيل Assisted Lying Leg Raise With Throw Down
+- `aria-label` إلغاء التفعيل Assisted Motion Russian Twist
+- `aria-label` إلغاء التفعيل Assisted Parallel Close Grip Pull-Up
+- `aria-label` إلغاء التفعيل Assisted Prone Hamstring
+- `aria-label` إلغاء التفعيل Assisted Pull-Up
+- `aria-label` إلغاء التفعيل Assisted Standing Triceps Extension (with Towel)
+- `aria-label` إلغاء التفعيل Assisted Triceps Dip (kneeling)
+- `aria-label` إلغاء التفعيل Balance Board
+- `aria-label` إلغاء التفعيل Barbell Alternate Biceps Curl
+- `aria-label` إلغاء التفعيل Barbell Bench Front Squat
+- `aria-label` إلغاء التفعيل Barbell Bench Press
+- `aria-label` إلغاء التفعيل Barbell Bench Squat
+- `aria-label` إلغاء التفعيل Barbell Bent Over Row
+- `aria-label` إلغاء التفعيل Barbell Clean And Press
+- `aria-label` إلغاء التفعيل Barbell Clean-Grip Front Squat
+- `aria-label` إلغاء التفعيل Barbell Close-Grip Bench Press
+- `aria-label` إلغاء التفعيل Barbell Curl
+- `aria-label` إلغاء التفعيل Barbell Deadlift
+- `aria-label` إلغاء التفعيل Barbell Decline Bench Press
+- `aria-label` إلغاء التفعيل Barbell Decline Bent Arm Pullover
+- `aria-label` إلغاء التفعيل Barbell Decline Close Grip To Skull Press
+- `aria-label` إلغاء التفعيل Barbell Decline Wide-Grip Press
+- `aria-label` إلغاء التفعيل Barbell Decline Wide-Grip Pullover
+- `aria-label` إلغاء التفعيل Barbell Drag Curl
+- `aria-label` إلغاء التفعيل Barbell Front Chest Squat
+- `aria-label` إلغاء التفعيل Barbell Front Raise
+- `aria-label` إلغاء التفعيل Barbell Front Raise And Pullover
+- `aria-label` إلغاء التفعيل Barbell Front Squat
+- `aria-label` إلغاء التفعيل Barbell Full Squat
+- `aria-label` إلغاء التفعيل Barbell Good Morning
+- `aria-label` إلغاء التفعيل Barbell Guillotine Bench Press
+- `aria-label` إلغاء التفعيل Barbell Hack Squat
+- `aria-label` إلغاء التفعيل Barbell Incline Bench Press
+- `aria-label` إلغاء التفعيل Barbell Incline Reverse-Grip Press
+- `aria-label` إلغاء التفعيل Barbell Incline Row
+- `aria-label` إلغاء التفعيل Barbell Incline Shoulder Raise
+- `aria-label` إلغاء التفعيل Barbell Jefferson Squat
+- `aria-label` إلغاء التفعيل Barbell Jm Bench Press
+- `aria-label` Notifications alt+T
+- `document.title` التمارين - TheraLink
+
+## templates (23)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` Pain Assessment
+- `text` Pain level, medications, functional limitations, and neuro/gait observations for this case.
+- `text` Inspection & Palpation
+- `text` Visual inspection and palpation findings for this case.
+- `text` ROM & Strength Assessment
+- `text` Range of motion and muscle strength, recorded left/right per joint and muscle group.
+- `text` Lower Back Follow-Up
+- `text` Custom follow-up checklist for lumbar cases.
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `title` Pain Assessment
+- `title` Pain level, medications, functional limitations, and neuro/gait observations for this case.
+- `title` Inspection & Palpation
+- `title` Visual inspection and palpation findings for this case.
+- `title` ROM & Strength Assessment
+- `title` Range of motion and muscle strength, recorded left/right per joint and muscle group.
+- `title` Lower Back Follow-Up
+- `title` Custom follow-up checklist for lumbar cases.
+- `aria-label` Notifications alt+T
+- `document.title` القوالب - TheraLink
+
+## analytics (81)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` تصدير PDF
+- `text` تصدير Excel
+- `text` This month: Sunday is your busiest day, and completed sessions are down 29 vs last month. As of today, 16 mid-treatment patients have nothing booked.
+- `text` Yasmine Fakhoury
+- `text` Oct 22, 2026
+- `text` James Demo
+- `text` Nov 01, 2026
+- `text` Georges Khoury
+- `text` Nov 02, 2026
+- `text` Rita Haddad
+- `text` Dina Rizk
+- `text` Nov 03, 2026
+- `text` Nabil Mansour
+- `text` Nov 04, 2026
+- `text` Sara Nassar
+- `text` Nov 05, 2026
+- `text` Maya Berri
+- `text` Nov 08, 2026
+- `text` Rana Gemayel
+- `text` Nov 09, 2026
+- `text` Fadi Aoun
+- `text` Karim Frem
+- `text` Nov 10, 2026
+- `text` Nour Saad
+- `text` Nov 11, 2026
+- `text` Layla Haddad
+- `text` Nov 12, 2026
+- `text` Omar Nasr
+- `text` Ahmad Khoury
+- `text` Nov 13, 2026
+- `text` Emma Demo
+- `text` Nov 14, 2026
+- `text` تذكيرات WhatsApp المرسلة
+- `text` Nov 1 – Nov 30, 2026
+- `text` -1 vs last month
+- `text` Side Plank
+- `text` Bird Dog
+- `text` Shoulder External Rotation
+- `text` Demo Analytics Core Bridge
+- `text` Cat-Cow Stretch
+- `text` Glute Bridge
+- `text` Clamshell
+- `text` Wall Angels
+- `text` Hamstring Stretch
+- `text` Demo Analytics Heel Raises
+- `text` Shoulder
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `aria-label` حجز موعد لـ Yasmine Fakhoury
+- `aria-label` حجز موعد لـ James Demo
+- `aria-label` حجز موعد لـ Georges Khoury
+- `aria-label` حجز موعد لـ Rita Haddad
+- `aria-label` حجز موعد لـ Dina Rizk
+- `aria-label` حجز موعد لـ Nabil Mansour
+- `aria-label` حجز موعد لـ Sara Nassar
+- `aria-label` حجز موعد لـ Maya Berri
+- `aria-label` حجز موعد لـ Rana Gemayel
+- `aria-label` حجز موعد لـ Fadi Aoun
+- `aria-label` حجز موعد لـ Karim Frem
+- `aria-label` حجز موعد لـ Nour Saad
+- `aria-label` حجز موعد لـ Layla Haddad
+- `aria-label` حجز موعد لـ Omar Nasr
+- `aria-label` حجز موعد لـ Ahmad Khoury
+- `aria-label` حجز موعد لـ Emma Demo
+- `aria-label` حول تذكيرات WhatsApp المرسلة
+- `aria-label` Side Plank
+- `aria-label` Bird Dog
+- `aria-label` Shoulder External Rotation
+- `aria-label` Demo Analytics Core Bridge
+- `aria-label` Cat-Cow Stretch
+- `aria-label` Glute Bridge
+- `aria-label` Clamshell
+- `aria-label` Wall Angels
+- `aria-label` Hamstring Stretch
+- `aria-label` Demo Analytics Heel Raises
+- `aria-label` Shoulder
+- `aria-label` Notifications alt+T
+- `document.title` التحليلات - TheraLink
+
+## income (43)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` تصدير PDF
+- `text` Nov 1 – Nov 30, 2026
+- `text` session
+- `text` Session Fees
+- `text` Session fee — QA Test QAmid DupRenamed — 2026-11-14
+- `text` Session fee — Sarah Demo — 2026-11-01
+- `text` Session fee — James Demo — 2026-11-01
+- `text` Sports team screening
+- `text` Consultation
+- `text` Massage oil and towels
+- `text` Supplies
+- `text` November rent
+- `text` Rent
+- `text` Session: Sami Tannous
+- `text` Session: Charbel Hanna
+- `text` Session: Lina Abboud
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `aria-label` تعديل المعاملة: session
+- `aria-label` حذف المعاملة: session
+- `aria-label` تعديل المعاملة: Session fee — QA Test QAmid DupRenamed — 2026-11-14
+- `aria-label` حذف المعاملة: Session fee — QA Test QAmid DupRenamed — 2026-11-14
+- `aria-label` تعديل المعاملة: Session fee — Sarah Demo — 2026-11-01
+- `aria-label` حذف المعاملة: Session fee — Sarah Demo — 2026-11-01
+- `aria-label` تعديل المعاملة: Session fee — James Demo — 2026-11-01
+- `aria-label` حذف المعاملة: Session fee — James Demo — 2026-11-01
+- `aria-label` تعديل المعاملة: Sports team screening
+- `aria-label` حذف المعاملة: Sports team screening
+- `aria-label` تعديل المعاملة: Massage oil and towels
+- `aria-label` حذف المعاملة: Massage oil and towels
+- `aria-label` تعديل المعاملة: November rent
+- `aria-label` حذف المعاملة: November rent
+- `aria-label` تعديل المعاملة: Session: Sami Tannous
+- `aria-label` حذف المعاملة: Session: Sami Tannous
+- `aria-label` تعديل المعاملة: Session: Charbel Hanna
+- `aria-label` حذف المعاملة: Session: Charbel Hanna
+- `aria-label` تعديل المعاملة: Session: Lina Abboud
+- `aria-label` حذف المعاملة: Session: Lina Abboud
+- `aria-label` Notifications alt+T
+- `document.title` كشف الدخل - TheraLink
+
+## subscription (8)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` Basic
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `aria-label` Notifications alt+T
+- `document.title` الاشتراك - TheraLink
+
+## notifications (102)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` TheraLink
+- `text` Export Ready
+- `text` Your Case report PDF is ready — download before Nov 23, 2026 18:31 Beirut time.
+- `text` test wants to book an appointment on Tue, Nov 24 at 12:30 PM
+- `text` test wants to book an appointment on Tue, Nov 24 at 12:30 PM at Downtown. Contact them to confirm, then accept or reject the request.
+- `text` Sarah Demo booked an appointment on Thu, Nov 26 at 10:00 AM
+- `text` Sarah Demo booked an appointment on Thu, Nov 26 at 10:00 AM at Downtown. It's in your calendar.
+- `text` Your Case report PDF is ready — download before Nov 22, 2026 11:43 Beirut time.
+- `text` New Patient Added
+- `text` Testing Test has been added to your patient list.
+- `text` Hsen Test has been added to your patient list.
+- `text` Your Analytics Excel is ready — download before Nov 16, 2026 09:51 Beirut time.
+- `text` Your Analytics PDF is ready — download before Nov 16, 2026 09:51 Beirut time.
+- `text` Your Income statement PDF is ready — download before Nov 16, 2026 09:51 Beirut time.
+- `text` Your Daily appointments PDF is ready — download before Nov 16, 2026 09:06 Beirut time.
+- `text` Case Closed
+- `text` Case "QA Test Knee Case" has been closed for QA Test QAmid DupRenamed.
+- `text` Your Case report PDF is ready — download before Nov 16, 2026 08:55 Beirut time.
+- `text` New Case Opened
+- `text` A new case "QA Test Knee Case" has been opened for QA Test QAmid DupRenamed.
+- `text` QA Test Dup has been added to your patient list.
+- `text` Testttttttt Testttttt has been added to your patient list.
+- `text` Your Case report PDF is ready — download before Nov 03, 2026 12:58 Beirut time.
+- `text` Emma Demo booked an appointment on Wed, Nov 18 at 2:30 PM
+- `text` Emma Demo booked an appointment on Wed, Nov 18 at 2:30 PM at Tesy. It's in your calendar.
+- `text` test test wants to book an appointment on Wed, Nov 18 at 12:30 PM
+- `text` test test wants to book an appointment on Wed, Nov 18 at 12:30 PM at Downtown. Contact them to confirm, then accept or reject the request.
+- `text` Sarah Demo booked an appointment on Tue, Nov 17 at 1:00 PM
+- `text` Sarah Demo booked an appointment on Tue, Nov 17 at 1:00 PM at Downtown. It's in your calendar.
+- `text` testy wants to book an appointment on Wed, Nov 18 at 3:30 PM
+- `text` testy wants to book an appointment on Wed, Nov 18 at 3:30 PM at Tesy. Contact them to confirm, then accept or reject the request.
+- `text` aaa wants to book an appointment on Tue, Oct 27 at 9:30 AM
+- `text` aaa wants to book an appointment on Tue, Oct 27 at 9:30 AM at Downtown. Contact them to confirm, then accept or reject the request.
+- `text` Sarah Demo booked an appointment on Fri, Oct 30 at 10:30 AM
+- `text` Sarah Demo booked an appointment on Fri, Oct 30 at 10:30 AM at Downtown. It's in your calendar.
+- `text` Sarah Demo booked an appointment on Fri, Oct 30 at 4:00 PM
+- `text` Sarah Demo booked an appointment on Fri, Oct 30 at 4:00 PM at Downtown. It's in your calendar.
+- `text` Your Case report PDF is ready — download before Oct 09, 2026 13:13 UTC.
+- `text` Guardain Test has been added to your patient list.
+- `text` ali wants to book an appointment on Thu, Oct 22 at 1:00 PM
+- `text` ali wants to book an appointment on Thu, Oct 22 at 1:00 PM at Downtown. Contact them to confirm, then accept or reject the request.
+- `text` test wants to book an appointment on Fri, Oct 16 at 10:00 AM
+- `text` test wants to book an appointment on Fri, Oct 16 at 10:00 AM at Downtown. Contact them to confirm, then accept or reject the request.
+- `text` Sarah Demo booked an appointment on Tue, Oct 6 at 11:30 AM
+- `text` Sarah Demo booked an appointment on Tue, Oct 6 at 11:30 AM at Downtown. It's in your calendar.
+- `text` Your Analytics PDF is ready — download before Sep 29, 2026 21:51 UTC.
+- `text` Your Analytics PDF is ready — download before Sep 29, 2026 21:50 UTC.
+- `text` Your Analytics Excel is ready — download before Sep 29, 2026 21:49 UTC.
+- `text` Your Analytics PDF is ready — download before Sep 29, 2026 21:46 UTC.
+- `text` Case "Lower Back Rehabilitation" has been closed for Sarah Demo.
+- `text` A new case "Df" has been opened for Sarah Demo.
+- `text` Your Monthly appointments PDF is ready — download before Sep 29, 2026 12:19 UTC.
+- `text` Your Monthly appointments PDF is ready — download before Sep 29, 2026 12:18 UTC.
+- `text` Export Failed
+- `text` Your Analytics PDF failed: Call to undefined method App\Domains\Analytics\Physio\Repositories\AnalyticsRepository::getAppointmentsByStatus()
+- `text` Admin User
+- `text` test
+- `text` tsst
+- `text` Sarah Demo
+- `text` Appointment reminder
+- `text` Follow-up session with Sarah Demo on Jul 25 at 14:30.
+- `text` Case reassessment due
+- `text` Lower Back Rehabilitation is due for reassessment.
+- `text` Missed appointment
+- `text` Sarah Demo missed their scheduled session on Jun 24.
+- `text` New patient assigned
+- `text` Sarah Demo has been added to your patient list.
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `aria-label` إشعار غير مقروء: Export Ready
+- `title` TheraLink
+- `aria-label` إشعار: test wants to book an appointment on Tue, Nov 24 at 12:30 PM
+- `title` Physio Demo
+- `aria-label` إشعار غير مقروء: Sarah Demo booked an appointment on Thu, Nov 26 at 10:00 AM
+- `aria-label` إشعار: Export Ready
+- `aria-label` إشعار: New Patient Added
+- `aria-label` إشعار غير مقروء: New Patient Added
+- `aria-label` إشعار غير مقروء: Case Closed
+- `aria-label` إشعار غير مقروء: New Case Opened
+- `aria-label` إشعار: Emma Demo booked an appointment on Wed, Nov 18 at 2:30 PM
+- `aria-label` إشعار: test test wants to book an appointment on Wed, Nov 18 at 12:30 PM
+- `aria-label` إشعار غير مقروء: Sarah Demo booked an appointment on Tue, Nov 17 at 1:00 PM
+- `aria-label` إشعار غير مقروء: testy wants to book an appointment on Wed, Nov 18 at 3:30 PM
+- `aria-label` إشعار غير مقروء: aaa wants to book an appointment on Tue, Oct 27 at 9:30 AM
+- `aria-label` إشعار غير مقروء: Sarah Demo booked an appointment on Fri, Oct 30 at 10:30 AM
+- `aria-label` إشعار غير مقروء: Sarah Demo booked an appointment on Fri, Oct 30 at 4:00 PM
+- `aria-label` إشعار غير مقروء: ali wants to book an appointment on Thu, Oct 22 at 1:00 PM
+- `aria-label` إشعار غير مقروء: test wants to book an appointment on Fri, Oct 16 at 10:00 AM
+- `aria-label` إشعار غير مقروء: Sarah Demo booked an appointment on Tue, Oct 6 at 11:30 AM
+- `aria-label` إشعار: Export Failed
+- `aria-label` إشعار: test
+- `title` Admin User
+- `aria-label` إشعار غير مقروء: Appointment reminder
+- `title` Sarah Demo
+- `aria-label` إشعار غير مقروء: Case reassessment due
+- `aria-label` إشعار: Missed appointment
+- `aria-label` إشعار غير مقروء: New patient assigned
+- `aria-label` Notifications alt+T
+- `document.title` الإشعارات - TheraLink
+
+## settings (9)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` JPEG أو PNG أو WebP، بحجم أقصاه 10 ميغابايت. تُحفظ تلقائيًا.
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `alt` Lebanon
+- `aria-label` Notifications alt+T
+- `document.title` الإعدادات - TheraLink
+
+## notfound (7)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `aria-label` Notifications alt+T
+- `document.title` TheraLink
+
+## profile (24)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` Sarah Demo
+- `text` DEMO-P001
+- `text` patient1@example.com
+- `text` Lower Back Rehabilitation
+- `text` Prolonged desk work with poor posture, made worse by long hours seated without breaks and little regular exercise. Symptoms built up gradually over about six mo
+- `text` Lower Back
+- `text` Right Shoulder Recovery
+- `text` Overhead lifting injury
+- `text` Shoulder
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `title` Sarah Demo
+- `title` patient1@example.com
+- `aria-label` عرض الحالة Lower Back Rehabilitation
+- `aria-label` تعديل الحالة: Lower Back Rehabilitation
+- `aria-label` عرض تفاصيل الحالة: Lower Back Rehabilitation
+- `aria-label` عرض الحالة Right Shoulder Recovery
+- `aria-label` تعديل الحالة: Right Shoulder Recovery
+- `aria-label` عرض تفاصيل الحالة: Right Shoulder Recovery
+- `aria-label` Notifications alt+T
+- `document.title` Sarah Demo - TheraLink
+
+## case (15)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` Sarah Demo
+- `text` Lower Back Rehabilitation
+- `text` Chronic
+- `text` Chronic lumbar disc herniation at L4-L5 with mild right-sided L5 radicular irritation. Findings include reduced lumbar flexion, a positive right straight leg ra
+- `text` Prolonged desk work with poor posture, made worse by long hours seated without breaks and little regular exercise. Symptoms built up gradually over about six mo
+- `text` to avoid muscle strength
+- `text` Draft summary: over six months and ten sessions pain before treatment fell from 7 to 1 out of 10 and the last session ended at 0.
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `title` Lower Back Rehabilitation
+- `aria-label` Notifications alt+T
+- `document.title` Lower Back Rehabilitation - TheraLink
+
+## patient-appointments (20)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` Sarah Demo
+- `text` Right Shoulder Recovery
+- `text` Initial shoulder evaluation.
+- `text` Lower Back Rehabilitation
+- `text` End-of-window reassessment slot.
+- `text` August follow-up for lower back progress.
+- `text` Follow-up for lower back progress.
+- `text` Reassess ROM and pain levels.
+- `text` Patient did not attend.
+- `text` Completed session — good compliance.
+- `text` Initial lower-back evaluation.
+- `text` Shoulder case discharge visit.
+- `text` Shoulder follow-up — good compliance.
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `aria-label` Notifications alt+T
+- `document.title` المواعيد - TheraLink
+
+## health-profile (12)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` Sarah Demo
+- `text` Mild hypertension
+- `text` Well controlled with lifestyle changes.
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `aria-label` تعديل: Mild hypertension
+- `aria-label` حذف: Mild hypertension
+- `aria-label` Notifications alt+T
+- `document.title` الملف الصحي - TheraLink
+
+## subjective (14)
+
+- `text` Physio Demo
+- `text` physio@example.com
+- `text` English
+- `text` Sarah Demo
+- `text` DEMO-P001
+- `text` patient1@example.com
+- `text` Lebanese
+- `title` TheraLink · المعالج
+- `alt` TheraLink
+- `title` patient1@example.com
+- `alt` Lebanon
+- `placeholder` مثال: الضمان الاجتماعي، Allianz، AXA
+- `aria-label` Notifications alt+T
+- `document.title` المعلومات الذاتية - TheraLink
+

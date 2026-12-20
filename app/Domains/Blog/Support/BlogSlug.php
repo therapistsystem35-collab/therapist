@@ -16,7 +16,7 @@ final class BlogSlug
         return Str::limit(Str::slug($title, '-', $locale === 'ar' ? 'ar' : 'en'), self::MAX_LENGTH - 6, '');
     }
 
-    /** A slug no other post uses: appends -2, -3 … when needed. */
+    /** A slug no other post (trashed ones included) uses: appends -2, -3 … when needed. */
     public static function unique(string $base, ?int $ignorePostId = null): string
     {
         if ($base === '') {
@@ -33,7 +33,8 @@ final class BlogSlug
 
     private static function taken(string $slug, ?int $ignorePostId): bool
     {
-        return BlogPost::query()->where('slug', $slug)
+        // Trashed posts keep their slug (the unique index covers them), so a restore never collides.
+        return BlogPost::query()->withTrashed()->where('slug', $slug)
             ->when($ignorePostId !== null, fn ($query) => $query->whereKeyNot($ignorePostId))
             ->exists();
     }

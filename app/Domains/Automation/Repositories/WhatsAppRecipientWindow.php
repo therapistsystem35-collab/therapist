@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Repositories;
 
-use App\Domains\Automation\Interface\Repositories\IWhatsAppRecipientWindow;
 use App\Domains\Automation\Models\OutboundMessage;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
-final class WhatsAppRecipientWindow implements IWhatsAppRecipientWindow
+final class WhatsAppRecipientWindow
 {
     private const int WINDOW_HOURS = 24;
 

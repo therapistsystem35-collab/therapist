@@ -35,16 +35,4 @@ final class ExportLogoHelper
 
         return 'data:image/png;base64,'.base64_encode($contents);
     }
-
-    /**
-     * @return array{therapistName: string, subtitle: string, logoDataUri: string}
-     */
-    public static function pdfHeader(string $therapistName, string $subtitle): array
-    {
-        return [
-            'therapistName' => $therapistName !== '' ? $therapistName : '—',
-            'subtitle' => $subtitle,
-            'logoDataUri' => self::logoDataUri(),
-        ];
-    }
 }

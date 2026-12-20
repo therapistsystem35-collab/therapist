@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\Enums\ReminderMessageEventType;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderMessageRepository;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
+use App\Domains\Appointments\Repositories\AppointmentReminderMessageRepository;
 use App\Domains\Appointments\Support\ReminderMessageLogGuard;
 use App\Domains\Appointments\Support\ReminderMessageStatusResolver;
 use App\Domains\Automation\Events\WhatsAppStatusReceived;
@@ -25,7 +25,7 @@ final class ApplyReminderMessageStatusAction
         'failed' => 'failed_at',
     ];
 
-    public function __construct(private readonly IAppointmentReminderMessageRepository $messages) {}
+    public function __construct(private readonly AppointmentReminderMessageRepository $messages) {}
 
     public function execute(WhatsAppStatusReceived $event): void
     {

@@ -6,18 +6,22 @@ namespace App\Domains\Analytics\Admin\Repositories;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsBuckets;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminPatientAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistFactsRepository;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-final class AdminPatientAnalyticsRepository implements IAdminPatientAnalyticsRepository
+final class AdminPatientAnalyticsRepository
 {
     public function __construct(
-        private readonly IAdminTherapistFactsRepository $facts,
+        private readonly AdminTherapistFactsRepository $facts,
     ) {}
 
+    /**
+     * New patient accounts per bucket: an account counts in the bucket of its
+     * first link (platform view). With one therapist selected, rows are counted.
+     *
+     * @return Collection<int, object{bucket_key: string, aggregate: int}>
+     */
     public function newAccountsSeries(AnalyticsPeriod $period): Collection
     {
         return DB::query()->fromSub($this->firstLinks($period), 'first_links')
@@ -37,6 +41,7 @@ final class AdminPatientAnalyticsRepository implements IAdminPatientAnalyticsRep
             ->count();
     }
 
+    /** Accounts (rows for one therapist) first linked before the period start. */
     public function accountsBaseline(AnalyticsPeriod $period): int
     {
         return (int) DB::query()->fromSub($this->firstLinks($period), 'first_links')
@@ -44,6 +49,7 @@ final class AdminPatientAnalyticsRepository implements IAdminPatientAnalyticsRep
             ->count();
     }
 
+    /** @return Collection<int, object{bucket_key: string, aggregate: int}> */
     public function casesOpenedSeries(AnalyticsPeriod $period): Collection
     {
         return $this->cases($period)
@@ -63,6 +69,7 @@ final class AdminPatientAnalyticsRepository implements IAdminPatientAnalyticsRep
             ->count();
     }
 
+    /** @return array<int, int> therapist user id => current patient rows */
     public function patientRowCountsByTherapist(AnalyticsPeriod $period): array
     {
         return $this->patientRows($period)
@@ -73,6 +80,7 @@ final class AdminPatientAnalyticsRepository implements IAdminPatientAnalyticsRep
             ->all();
     }
 
+    /** @return array<int, true> therapist user ids that ever linked a patient */
     public function therapistIdsWithPatients(): array
     {
         return DB::table('patients')
@@ -82,6 +90,7 @@ final class AdminPatientAnalyticsRepository implements IAdminPatientAnalyticsRep
             ->all();
     }
 
+    /** @return array<int, int> therapist user id => patient rows created in the period */
     public function newPatientRowsByTherapist(AnalyticsPeriod $period): array
     {
         return $this->patientRows($period)
@@ -94,6 +103,7 @@ final class AdminPatientAnalyticsRepository implements IAdminPatientAnalyticsRep
             ->all();
     }
 
+    /** @return array<int, int> therapist user id => cases opened in the period */
     public function casesOpenedByTherapist(AnalyticsPeriod $period): array
     {
         return $this->cases($period)

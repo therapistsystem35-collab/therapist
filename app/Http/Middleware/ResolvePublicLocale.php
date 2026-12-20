@@ -68,11 +68,6 @@ final class ResolvePublicLocale
             'physio-dashboard/*',
             'patient-dashboard',
             'patient-dashboard/*',
-            'admin-api',
-            'admin-api/*',
-            'physio-api',
-            'physio-api/*',
-            'livewire/*',
         ]);
     }
 }

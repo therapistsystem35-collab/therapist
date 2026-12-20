@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\PublicIntake\TherapistLeads\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
+use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadAudit;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 final class DeleteTherapistLeadAction
 {
     public function __construct(
-        private readonly ITherapistLeadRepository $repository,
+        private readonly TherapistLeadRepository $repository,
         private readonly AuditLogService $auditLogService,
     ) {}
 

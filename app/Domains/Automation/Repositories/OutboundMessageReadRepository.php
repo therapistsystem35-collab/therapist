@@ -7,7 +7,6 @@ namespace App\Domains\Automation\Repositories;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\WhatsAppMessageFilterData;
-use App\Domains\Automation\Interface\Repositories\IOutboundMessageReadRepository;
 use App\Domains\Automation\Models\OutboundMessage;
 use App\Domains\Automation\Support\WhatsAppErrorExplanation;
 use App\Domains\Automation\Support\WhatsAppRecipientHash;
@@ -16,7 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
-final class OutboundMessageReadRepository implements IOutboundMessageReadRepository
+final class OutboundMessageReadRepository
 {
     /** A send Meta never accepted is matched to its reminder log row within this many seconds. */
     private const int SAME_SEND_SECONDS = 600;

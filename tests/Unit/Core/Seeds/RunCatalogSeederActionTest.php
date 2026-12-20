@@ -16,7 +16,12 @@ it('seeds subscription plans and writes an audit log', function (): void {
 
     app(RunCatalogSeederAction::class)->execute(CatalogSeederKey::SubscriptionPlans, (int) $admin->id);
 
-    expect(SubscriptionPlan::query()->where('name', SubscriptionPlanSeeder::FREE_TRIAL_PLAN_NAME)->exists())->toBeTrue()
+    $freeTrial = SubscriptionPlan::query()
+        ->where('name', SubscriptionPlanSeeder::FREE_TRIAL_PLAN_NAME)
+        ->first();
+
+    expect($freeTrial)->not->toBeNull()
+        ->and($freeTrial?->duration_days)->toBe(SubscriptionPlanSeeder::FREE_TRIAL_DURATION_DAYS)
         ->and(SubscriptionPlan::query()->where('name', 'Starter')->exists())->toBeTrue()
         ->and(SubscriptionPlan::query()->where('name', 'Basic')->exists())->toBeTrue();
 
@@ -34,7 +39,7 @@ it('seeds physical exam templates idempotently', function (): void {
     $action->execute(CatalogSeederKey::PhysicalExamTemplates, (int) $admin->id);
     $action->execute(CatalogSeederKey::PhysicalExamTemplates, (int) $admin->id);
 
-    expect(Template::query()->whereIn('name', PhysicalExamSystemTemplates::names())->count())->toBe(3);
+    expect(Template::query()->whereIn('name', PhysicalExamSystemTemplates::names())->count())->toBe(4);
 });
 
 it('seeds admin accounts including admin@example.com', function (): void {

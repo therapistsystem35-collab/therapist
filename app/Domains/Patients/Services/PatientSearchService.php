@@ -17,10 +17,9 @@ use Illuminate\Support\Collection;
  * Owns the "Add Patient" search workflow for the physio panel.
  *
  * This service is the single source of truth for the modal's
- * candidate-set, score, cap, and result-payload rules. Moving it out
- * of the Filament page removes ~240 lines of business logic from the
- * presentation layer and keeps the page reduced to: validate inputs
- * → call this service → assign results to component state.
+ * candidate-set, score, cap, and result-payload rules, so the
+ * controller only validates inputs, calls this service, and returns
+ * the results.
  *
  * The implementation deliberately matches the previous in-page
  * behaviour byte-for-byte so the existing feature-test coverage

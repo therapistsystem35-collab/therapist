@@ -1,0 +1,664 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+|--------------------------------------------------------------------------
+| Design system contract guard (F2, F3)
+|--------------------------------------------------------------------------
+|
+| Source: .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (rules in 2.7, guards in Progress), deleted when done (git history).
+| Originally 7-real-react-ui-plan.md (section 3.2), retired in 56bc5111 (see git history).
+|
+| Pages and shells: no raw <button>, <input>, <select>, or <textarea>, no
+| fi-btn or tm-btn class, and no className passed to a kit component.
+|
+| Pages: only layout allowlist classNames, no tm-, fi-, laralcn-, or
+| page-only prefix, and no sizing on a Heroicon.
+|
+| Components and shells: no tm-, fi-, or laralcn- class.
+|
+| React-only frontend plan S3.3, strict from the start: resources/js/site keeps the
+| control rules (pages and site components), site/pages keeps the page rules, and
+| site/, mail/ and print/ keep the component rule (no tm-, fi-, laralcn-).
+|
+*/
+
+// Production parity copies, to be removed when the pages move to the kit.
+const DESIGN_SYSTEM_PARITY_EXEMPT_FILES = [
+    // patient parity
+    'resources/js/spa/pages/patient/BookAppointmentPage.tsx',
+    'resources/js/spa/pages/patient/CaseDetailPage.tsx',
+    'resources/js/spa/pages/patient/HomePage.tsx',
+    'resources/js/spa/pages/patient/PatientTrail.test.tsx',
+    'resources/js/spa/pages/patient/components/CaseExercisesModal.tsx',
+    'resources/js/spa/pages/shared/NotificationsPage.tsx',
+    'resources/js/spa/shells/patient/PatientAccountMenu.tsx',
+    'resources/js/spa/shells/patient/PatientLayout.tsx',
+    'resources/js/spa/shells/patient/PatientLocaleToggle.tsx',
+    'resources/js/spa/shells/patient/PatientSidebarBody.tsx',
+    // physio parity
+    'resources/js/spa/components/common/SettingsCard.tsx',
+    'resources/js/spa/components/common/booking-settings/classes.ts',
+    'resources/js/spa/pages/physio/DashboardPage.tsx',
+    'resources/js/spa/pages/physio/Settings.tsx',
+    'resources/js/spa/pages/physio/patients/case/session/ExerciseDetailsModal.tsx',
+    'resources/js/spa/pages/physio/settings/BookingTab.tsx',
+    'resources/js/spa/pages/physio/settings/CategoriesTab.tsx',
+    'resources/js/spa/pages/physio/settings/LocationFormModal.tsx',
+    'resources/js/spa/pages/physio/settings/PracticeTab.tsx',
+    'resources/js/spa/pages/physio/settings/RemindersPreview.tsx',
+    'resources/js/spa/pages/physio/settings/RemindersTab.tsx',
+    'resources/js/spa/pages/physio/settings/SecurityTab.tsx',
+    'resources/js/spa/pages/physio/settings/booking/StatusCard.tsx',
+    'resources/js/spa/pages/physio/settings/booking/WhereWhenCard.tsx',
+    'resources/js/spa/shells/physio/GlobalPopups.tsx',
+    // site parity: no client React, production markup (the one place the site writes raw controls)
+    'resources/js/site/ui/controls.tsx',
+    // baseline 2026-12-20 (from-play staging): the frozen Admin Leads and WhatsApp Messages pages and the case,
+    // appointments and booking-settings pages as they stand; move them to the kit, then drop them from this list.
+    'resources/js/spa/pages/admin/LeadDrawer.tsx',
+    'resources/js/spa/pages/admin/LeadForm.tsx',
+    'resources/js/spa/pages/admin/LeadImport.tsx',
+    'resources/js/spa/pages/admin/Leads.tsx',
+    'resources/js/spa/pages/admin/WhatsAppMessageDrawer.tsx',
+    'resources/js/spa/pages/admin/WhatsAppMessages.tsx',
+    'resources/js/spa/pages/admin/leads/BulkBar.tsx',
+    'resources/js/spa/pages/admin/leads/Filters.tsx',
+    'resources/js/spa/pages/admin/leads/LeadsTable.tsx',
+    'resources/js/spa/pages/admin/leads/StatCards.tsx',
+    'resources/js/spa/pages/admin/whatsapp-messages/Filters.tsx',
+    'resources/js/spa/pages/admin/whatsapp-messages/MessageDetails.tsx',
+    'resources/js/spa/pages/admin/whatsapp-messages/MessagesTable.tsx',
+    'resources/js/spa/pages/admin/whatsapp-messages/PeriodControls.tsx',
+    'resources/js/spa/pages/admin/whatsapp-messages/SummaryCards.tsx',
+    'resources/js/spa/pages/physio/AppointmentsPage.tsx',
+    'resources/js/spa/pages/physio/patients/PatientProfilePage.tsx',
+    'resources/js/spa/pages/physio/patients/case/CaseAssessmentsTab.tsx',
+    'resources/js/spa/pages/physio/patients/case/CaseFilesTab.tsx',
+    'resources/js/spa/pages/physio/patients/case/CaseOverviewTab.tsx',
+    'resources/js/spa/pages/physio/patients/case/CaseSessionsTab.tsx',
+    'resources/js/spa/pages/physio/patients/case/CaseTemplateModals.tsx',
+    'resources/js/spa/pages/physio/patients/case/NewSessionModal.tsx',
+    'resources/js/spa/pages/physio/patients/case/compare/CaseCompare.tsx',
+    'resources/js/spa/pages/physio/patients/case/compare/ComparisonDetails.tsx',
+    'resources/js/spa/pages/physio/patients/case/progress/CaseProgressTab.tsx',
+    'resources/js/spa/pages/physio/patients/case/progress/ProgressLegend.tsx',
+    'resources/js/spa/pages/physio/patients/case/progress/ProgressSeriesCard.tsx',
+    'resources/js/spa/pages/physio/patients/case/session/EditSessionModal.tsx',
+    'resources/js/spa/pages/physio/patients/case/session/SessionHeading.tsx',
+    'resources/js/spa/pages/physio/patients/case/session/TemplateFillModal.tsx',
+    'resources/js/spa/pages/physio/settings/booking/MoreOptionsCard.tsx',
+];
+
+/**
+ * @param  list<string>  $files  absolute paths
+ * @return list<string>
+ */
+function designSystemWithoutParityFiles(array $files): array
+{
+    $root = dirname(__DIR__, 3).'/';
+
+    return array_values(array_filter(
+        $files,
+        static fn (string $file): bool => ! in_array(str_replace($root, '', $file), DESIGN_SYSTEM_PARITY_EXEMPT_FILES, true),
+    ));
+}
+
+/**
+ * @return list<string>
+ */
+function designSystemComponentNames(): array
+{
+    return [
+        'Alert',
+        'Badge',
+        'Button',
+        'Card',
+        'Checkbox',
+        'Cluster',
+        'ConfirmModal',
+        'EmptyState',
+        'Field',
+        'FormModal',
+        'Grid',
+        'Input',
+        'NationalitySelect',
+        'PageHeader',
+        'Pagination',
+        'PhoneCountryInput',
+        'RadioGroup',
+        'SearchableSelect',
+        'Select',
+        'Stack',
+        'Switch',
+        'Table',
+        'Tabs',
+        'Textarea',
+    ];
+}
+
+/**
+ * @return list<string> absolute paths
+ */
+function designSystemSourceFiles(): array
+{
+    $root = dirname(__DIR__, 3);
+    $files = [];
+
+    foreach (['resources/js/spa/pages', 'resources/js/spa/shells', 'resources/js/site'] as $relative) {
+        $directory = $root.'/'.$relative;
+        if (! is_dir($directory)) {
+            continue;
+        }
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+        );
+
+        foreach ($iterator as $file) {
+            if (! $file->isFile()) {
+                continue;
+            }
+
+            $extension = $file->getExtension();
+            if ($extension !== 'tsx' && $extension !== 'ts') {
+                continue;
+            }
+
+            $files[] = $file->getPathname();
+        }
+    }
+
+    sort($files);
+
+    return designSystemWithoutParityFiles($files);
+}
+
+function designSystemOpeningTagEnd(string $source, int $from): int
+{
+    $length = strlen($source);
+    $brace = 0;
+    $quote = null;
+
+    for ($index = $from; $index < $length; $index++) {
+        $character = $source[$index];
+
+        if ($quote !== null) {
+            if ($character === '\\') {
+                $index++;
+
+                continue;
+            }
+
+            if ($character === $quote) {
+                $quote = null;
+            }
+
+            continue;
+        }
+
+        if ($character === '"' || $character === "'" || $character === '`') {
+            $quote = $character;
+
+            continue;
+        }
+
+        if ($character === '{') {
+            $brace++;
+
+            continue;
+        }
+
+        if ($character === '}') {
+            $brace = max(0, $brace - 1);
+
+            continue;
+        }
+
+        if ($character === '>' && $brace === 0) {
+            return $index;
+        }
+    }
+
+    return $length - 1;
+}
+
+function designSystemLineNumber(string $source, int $offset): int
+{
+    return substr_count($source, "\n", 0, $offset) + 1;
+}
+
+/**
+ * Offset of a direct `className` attribute on the opening tag.
+ * A className inside a nested element (`meta={<span className=...>}`) does not count.
+ */
+function designSystemDirectClassNameOffset(string $slice): ?int
+{
+    $length = strlen($slice);
+    $brace = 0;
+    $quote = null;
+
+    for ($index = 0; $index < $length; $index++) {
+        $character = $slice[$index];
+
+        if ($quote !== null) {
+            if ($character === '\\') {
+                $index++;
+
+                continue;
+            }
+
+            if ($character === $quote) {
+                $quote = null;
+            }
+
+            continue;
+        }
+
+        if ($character === '"' || $character === "'" || $character === '`') {
+            $quote = $character;
+
+            continue;
+        }
+
+        if ($character === '{') {
+            $brace++;
+
+            continue;
+        }
+
+        if ($character === '}') {
+            $brace = max(0, $brace - 1);
+
+            continue;
+        }
+
+        if ($brace !== 0 || $character !== 'c') {
+            continue;
+        }
+
+        if (preg_match('/\GclassName\s*=/', $slice, $match, 0, $index) === 1) {
+            return $index;
+        }
+    }
+
+    return null;
+}
+
+/**
+ * @return list<array{file: string, line: int, message: string}>
+ */
+function designSystemViolations(): array
+{
+    $root = dirname(__DIR__, 3);
+    $names = implode('|', designSystemComponentNames());
+    $tagPattern = '/<('.$names.')\b/';
+    $rawPattern = '/<(button|input|select|textarea)\b/';
+    $classPattern = '/\b(fi-btn|tm-btn)\b/';
+    $violations = [];
+
+    foreach (designSystemSourceFiles() as $path) {
+        $source = file_get_contents($path);
+        if ($source === false) {
+            continue;
+        }
+
+        $file = str_replace($root.'/', '', $path);
+
+        $rawMatches = [];
+        if (preg_match_all($rawPattern, $source, $rawMatches, PREG_OFFSET_CAPTURE)) {
+            foreach ($rawMatches[0] as $index => $match) {
+                $tag = $rawMatches[1][$index][0];
+                $violations[] = [
+                    'file' => $file,
+                    'line' => designSystemLineNumber($source, $match[1]),
+                    'message' => 'raw <'.$tag.'>',
+                ];
+            }
+        }
+
+        $classMatches = [];
+        if (preg_match_all($classPattern, $source, $classMatches, PREG_OFFSET_CAPTURE)) {
+            foreach ($classMatches[1] as $match) {
+                $violations[] = [
+                    'file' => $file,
+                    'line' => designSystemLineNumber($source, $match[1]),
+                    'message' => 'class '.$match[0],
+                ];
+            }
+        }
+
+        $tagMatches = [];
+        if (preg_match_all($tagPattern, $source, $tagMatches, PREG_OFFSET_CAPTURE)) {
+            foreach ($tagMatches[0] as $index => $match) {
+                $end = designSystemOpeningTagEnd($source, $match[1]);
+                $slice = substr($source, $match[1], $end - $match[1]);
+                $classNameOffset = designSystemDirectClassNameOffset($slice);
+
+                if ($classNameOffset === null) {
+                    continue;
+                }
+
+                $component = $tagMatches[1][$index][0];
+                $violations[] = [
+                    'file' => $file,
+                    'line' => designSystemLineNumber($source, $match[1] + $classNameOffset),
+                    'message' => '<'.$component.'> passes className',
+                ];
+            }
+        }
+    }
+
+    $seen = [];
+    $unique = [];
+
+    foreach ($violations as $violation) {
+        $key = $violation['file']."\0".$violation['line']."\0".$violation['message'];
+        if (isset($seen[$key])) {
+            continue;
+        }
+
+        $seen[$key] = true;
+        $unique[] = $violation;
+    }
+
+    usort($unique, function (array $left, array $right): int {
+        return [$left['file'], $left['line'], $left['message']] <=> [$right['file'], $right['line'], $right['message']];
+    });
+
+    return $unique;
+}
+
+/**
+ * @return list<string> absolute paths under a repo-relative directory
+ */
+function designSystemPageFilesUnder(string $relativeDirectory): array
+{
+    $directory = dirname(__DIR__, 3).'/'.$relativeDirectory;
+    if (! is_dir($directory)) {
+        return [];
+    }
+
+    $files = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+    );
+
+    foreach ($iterator as $file) {
+        if (! $file->isFile() || ! in_array($file->getExtension(), ['tsx', 'ts'], true)) {
+            continue;
+        }
+
+        $files[] = $file->getPathname();
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+/**
+ * Every page module: the SPA pages and the site pages (marketing, blog, errors).
+ *
+ * @return list<string> absolute paths
+ */
+function designSystemAllPageFiles(): array
+{
+    return designSystemWithoutParityFiles([
+        ...designSystemPageFilesUnder('resources/js/spa/pages'),
+        ...designSystemPageFilesUnder('resources/js/site/pages'),
+    ]);
+}
+
+/**
+ * Layout utilities a migrated page may still write on a plain element.
+ *
+ * @see .cursor/rules/theralink.mdc (SPA UI rules); from the shadcn migration plan (2.7; originally 7-real-react-ui-plan.md §3, retired in 56bc5111), deleted when done (git history)
+ */
+function designSystemPageLayoutClassAllowed(string $token): bool
+{
+    return (bool) preg_match(
+        '/^(?:flex|flex-col|flex-wrap|grid|grid-cols-\S+|md:grid-cols-\S+|lg:grid-cols-\S+|col-span-\S+|gap-\S+|items-\S+|justify-\S+|min-w-0|w-full|hidden|md:block|md:hidden|sr-only)$/',
+        $token,
+    );
+}
+
+/**
+ * Legacy and page-only class prefixes from every portal. A token after "/" is a URL.
+ */
+function designSystemPagePrefixPattern(): string
+{
+    return '/(?<![A-Za-z0-9_\/])(?:tm|fi|laralcn|pt|cd|td|ba|notif|physio|pcd|pp|si|mh|pac|stg|plans|plan|appt|bkset|leg|admin|system|error|therapist|exercises|exercise|strg|analytics|patients|template|assigned|login|tlb|cl)-[A-Za-z0-9_-]+/';
+}
+
+test('pages and shells use the design system controls', function (): void {
+    expect(designSystemViolations())->toBe([]);
+});
+
+test('pages do not use tm-, fi-, laralcn-, or page-only prefixes', function (): void {
+    $hits = [];
+
+    foreach (designSystemAllPageFiles() as $path) {
+        $source = (string) file_get_contents($path);
+        $lines = preg_split("/\r\n|\n|\r/", $source) ?: [];
+        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
+
+        foreach ($lines as $index => $line) {
+            if (preg_match_all(designSystemPagePrefixPattern(), $line, $matches) < 1) {
+                continue;
+            }
+
+            foreach (array_unique($matches[0]) as $token) {
+                if (preg_match('/^pt-(?:[0-9]+(?:\.[0-9]+)?|px)$/', $token) === 1) {
+                    continue;
+                }
+
+                $hits[] = $relative.':'.($index + 1).' '.$token;
+            }
+        }
+    }
+
+    sort($hits);
+
+    expect($hits)->toBe([]);
+});
+
+test('pages only use layout allowlist classNames', function (): void {
+    $hits = [];
+
+    foreach (designSystemAllPageFiles() as $path) {
+        $source = (string) file_get_contents($path);
+        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
+
+        if (preg_match_all('/className\s*=\s*(?:\{`([^`]*)`\}|"([^"]*)"|\'([^\']*)\'|\{"([^"]*)"\})/', $source, $matches, PREG_SET_ORDER) < 1) {
+            continue;
+        }
+
+        foreach ($matches as $match) {
+            $value = implode('', array_slice($match, 1));
+            foreach (preg_split('/\s+/', trim($value)) ?: [] as $token) {
+                if ($token === '' || designSystemPageLayoutClassAllowed($token)) {
+                    continue;
+                }
+
+                $hits[] = $relative.' '.$token;
+            }
+        }
+    }
+
+    sort($hits);
+
+    expect($hits)->toBe([]);
+});
+
+test('pages size icons through the kit, not on the Heroicon', function (): void {
+    $hits = [];
+
+    foreach (designSystemAllPageFiles() as $path) {
+        $source = (string) file_get_contents($path);
+        $relative = str_replace(dirname(__DIR__, 3).'/', '', $path);
+
+        if (preg_match_all('/<([A-Z][A-Za-z0-9]*Icon)\b[^<>]*?\s(className|width|height|style)=/', $source, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE) < 1) {
+            continue;
+        }
+
+        foreach ($matches as $match) {
+            $line = substr_count(substr($source, 0, $match[0][1]), "\n") + 1;
+            $hits[] = $relative.':'.$line.' '.$match[1][0].' '.$match[2][0];
+        }
+    }
+
+    sort($hits);
+
+    expect($hits)->toBe([]);
+});
+
+/**
+ * @return list<string> absolute paths
+ */
+function designSystemComponentFiles(): array
+{
+    $directory = dirname(__DIR__, 3).'/resources/js/spa/components';
+    if (! is_dir($directory)) {
+        return [];
+    }
+
+    $files = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+    );
+
+    foreach ($iterator as $file) {
+        if (! $file->isFile()) {
+            continue;
+        }
+
+        if (! in_array($file->getExtension(), ['tsx', 'ts', 'css'], true)) {
+            continue;
+        }
+
+        $files[] = $file->getPathname();
+    }
+
+    sort($files);
+
+    return designSystemWithoutParityFiles($files);
+}
+
+/**
+ * tm-, fi-, and laralcn- class tokens under components/.
+ *
+ * @return list<string>
+ */
+function designSystemLegacyComponentClasses(): array
+{
+    return designSystemLegacyClassHits(designSystemComponentFiles());
+}
+
+test('components do not use tm-, fi-, or laralcn- classes', function (): void {
+    expect(designSystemLegacyComponentClasses())->toBe([]);
+});
+
+/**
+ * @return list<string> absolute paths
+ */
+function designSystemShellFiles(): array
+{
+    $directory = dirname(__DIR__, 3).'/resources/js/spa/shells';
+    if (! is_dir($directory)) {
+        return [];
+    }
+
+    $files = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+    );
+
+    foreach ($iterator as $file) {
+        if (! $file->isFile()) {
+            continue;
+        }
+
+        if (! in_array($file->getExtension(), ['tsx', 'ts'], true)) {
+            continue;
+        }
+
+        $files[] = $file->getPathname();
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+/**
+ * @param  list<string>  $paths
+ * @return list<string>
+ */
+function designSystemLegacyClassHits(array $paths): array
+{
+    $root = dirname(__DIR__, 3).'/';
+    $pattern = '/\b(?:tm|fi|laralcn)-[A-Za-z0-9_-]+/';
+    $hits = [];
+
+    foreach ($paths as $path) {
+        $source = (string) file_get_contents($path);
+        $lines = preg_split("/\r\n|\n|\r/", $source) ?: [];
+
+        foreach ($lines as $index => $line) {
+            $matches = [];
+            if (preg_match_all($pattern, $line, $matches) < 1) {
+                continue;
+            }
+
+            $relative = str_replace($root, '', $path);
+            foreach (array_unique($matches[0]) as $token) {
+                $hits[] = $relative.':'.($index + 1).' '.$token;
+            }
+        }
+    }
+
+    sort($hits);
+
+    return $hits;
+}
+
+test('shells do not use tm-, fi-, or laralcn- classes', function (): void {
+    expect(designSystemLegacyClassHits(designSystemShellFiles()))->toBe([]);
+});
+
+/**
+ * Every .ts/.tsx/.css file under resources/js/{site,mail,print}.
+ *
+ * @return list<string> absolute paths
+ */
+function designSystemSiteMailPrintFiles(): array
+{
+    $files = [];
+
+    foreach (['site', 'mail', 'print'] as $area) {
+        $directory = dirname(__DIR__, 3).'/resources/js/'.$area;
+        if (! is_dir($directory)) {
+            continue;
+        }
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+        );
+
+        foreach ($iterator as $file) {
+            if ($file->isFile() && in_array($file->getExtension(), ['tsx', 'ts', 'css'], true)) {
+                $files[] = $file->getPathname();
+            }
+        }
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+test('site, mail and print do not use tm-, fi-, or laralcn- classes', function (): void {
+    expect(designSystemLegacyClassHits(designSystemSiteMailPrintFiles()))->toBe([]);
+});

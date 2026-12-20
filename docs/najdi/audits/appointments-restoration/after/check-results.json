@@ -1,0 +1,57 @@
+{
+  "density": [
+    {
+      "date": "2026-11-01",
+      "events": 8,
+      "more": null
+    },
+    {
+      "date": "2026-11-03",
+      "events": 1,
+      "more": null
+    },
+    {
+      "date": "2026-11-05",
+      "events": 3,
+      "more": null
+    },
+    {
+      "date": "2026-11-07",
+      "events": 0,
+      "more": null
+    }
+  ],
+  "exportFeedback": [
+    "",
+    "",
+    "Monthly appointments PDF queued\nWe'll add a Download notification to your bell menu when it's ready."
+  ],
+  "form": {
+    "visible": true,
+    "labels": [
+      "Patient\n*",
+      "Date\n*",
+      "Duration\n*",
+      "Time\n*",
+      "Location\n*",
+      "Appointment type\n*",
+      "Clinic location\n*",
+      "Notes"
+    ]
+  },
+  "requests": [
+    {
+      "url": "http://localhost:8080/api/physio/calendar?start=2026-11-01T00:00:00Z&end=2026-12-13T00:00:00Z&status=all&location=all&source=all&patient=&guest=",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8080/api/physio/calendar/appointments/eyJpdiI6IlByemdJaUx3TE9uK1pEa1huenJYRVE9PSIsInZhbHVlIjoiWnk2SElCbEVlbXJsNmJDalJGSkYwQT09IiwibWFjIjoiM2VkZmNjY2Q5ZjE4YjM4MTRiZjI4NDc1Mjk2ODhmMzIyYjU0NDgxMWI2YzY2YzczNWMwMjlhZDFiNzVjOTM0MiIsInRhZyI6IiJ9/context",
+      "status": 200
+    },
+    {
+      "url": "http://localhost:8080/physio-dashboard/exports/appointments/month",
+      "status": 200
+    }
+  ],
+  "errors": []
+}

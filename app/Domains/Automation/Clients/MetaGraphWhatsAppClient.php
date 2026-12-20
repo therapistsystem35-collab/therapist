@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Automation\Clients;
 
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
-use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -16,15 +15,27 @@ use Illuminate\Support\Facades\Http;
  * and GET /{version}/{phone_number_id}?fields=quality_rating for the quality rating. The token
  * never reaches a log or an exception message.
  */
-final class MetaGraphWhatsAppClient implements IMetaWhatsAppClient
+final class MetaGraphWhatsAppClient
 {
     private const int MAX_TEMPLATE_PAGES = 20;
 
+    /**
+     * Posts a prepared /messages payload and returns the WhatsApp message id (wamid).
+     *
+     * @param  array<string, mixed>  $payload
+     *
+     * @throws MetaWhatsAppApiException
+     */
     public function sendTemplate(array $payload): string
     {
         return $this->post($payload);
     }
 
+    /**
+     * Free-form text. Only allowed inside the 24 hour window the recipient opened.
+     *
+     * @throws MetaWhatsAppApiException
+     */
     public function sendText(string $toDigits, string $body): string
     {
         return $this->post([

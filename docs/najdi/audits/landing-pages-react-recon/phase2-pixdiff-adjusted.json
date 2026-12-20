@@ -1,0 +1,362 @@
+[
+ {
+  "shot": "ar_about-1024-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.136
+ },
+ {
+  "shot": "ar_about-1024.png",
+  "prod_h": 4215,
+  "branch_h": 4215,
+  "changed_pct": 0.091
+ },
+ {
+  "shot": "ar_about-1080-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "ar_about-1080.png",
+  "prod_h": 4266,
+  "branch_h": 4266,
+  "changed_pct": 0.015
+ },
+ {
+  "shot": "ar_about-1081.png",
+  "prod_h": 3023,
+  "branch_h": 3023,
+  "changed_pct": 0.021
+ },
+ {
+  "shot": "ar_about-1440.png",
+  "prod_h": 2996,
+  "branch_h": 2996,
+  "changed_pct": 0.016
+ },
+ {
+  "shot": "ar_about-390-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "ar_about-390.png",
+  "prod_h": 5341,
+  "branch_h": 5341,
+  "changed_pct": 0.074
+ },
+ {
+  "shot": "ar_about-768-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "ar_about-768.png",
+  "prod_h": 5060,
+  "branch_h": 5060,
+  "changed_pct": 0.017
+ },
+ {
+  "shot": "ar_home-1024-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.014
+ },
+ {
+  "shot": "ar_home-1024.png",
+  "prod_h": 3800,
+  "branch_h": 3800,
+  "changed_pct": 0.086
+ },
+ {
+  "shot": "ar_home-1080-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.011
+ },
+ {
+  "shot": "ar_home-1080.png",
+  "prod_h": 3804,
+  "branch_h": 3804,
+  "changed_pct": 0.083
+ },
+ {
+  "shot": "ar_home-1081.png",
+  "prod_h": 3808,
+  "branch_h": 3808,
+  "changed_pct": 0.083
+ },
+ {
+  "shot": "ar_home-1440.png",
+  "prod_h": 3851,
+  "branch_h": 3851,
+  "changed_pct": 0.061
+ },
+ {
+  "shot": "ar_home-390-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.053
+ },
+ {
+  "shot": "ar_home-390.png",
+  "prod_h": 5883,
+  "branch_h": 5883,
+  "changed_pct": 0.101
+ },
+ {
+  "shot": "ar_home-768-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.017
+ },
+ {
+  "shot": "ar_home-768.png",
+  "prod_h": 5098,
+  "branch_h": 5098,
+  "changed_pct": 0.06
+ },
+ {
+  "shot": "ar_policies-1024-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "ar_policies-1024.png",
+  "prod_h": 2711,
+  "branch_h": 2711,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "ar_policies-1080-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "ar_policies-1080.png",
+  "prod_h": 2731,
+  "branch_h": 2731,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "ar_policies-1081.png",
+  "prod_h": 2645,
+  "branch_h": 2645,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "ar_policies-1440.png",
+  "prod_h": 2663,
+  "branch_h": 2663,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "ar_policies-390-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "ar_policies-390.png",
+  "prod_h": 3901,
+  "branch_h": 3901,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "ar_policies-768-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "ar_policies-768.png",
+  "prod_h": 3139,
+  "branch_h": 3139,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_about-1024-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_about-1024.png",
+  "prod_h": 4434,
+  "branch_h": 4434,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_about-1080-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_about-1080.png",
+  "prod_h": 4483,
+  "branch_h": 4483,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_about-1081.png",
+  "prod_h": 3342,
+  "branch_h": 3342,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_about-1440.png",
+  "prod_h": 3236,
+  "branch_h": 3236,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_about-390-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.144
+ },
+ {
+  "shot": "en_about-390.png",
+  "prod_h": 5730,
+  "branch_h": 5730,
+  "changed_pct": 0.053
+ },
+ {
+  "shot": "en_about-768-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.111
+ },
+ {
+  "shot": "en_about-768.png",
+  "prod_h": 5267,
+  "branch_h": 5267,
+  "changed_pct": 0.03
+ },
+ {
+  "shot": "en_home-1024-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.396
+ },
+ {
+  "shot": "en_home-1024.png",
+  "prod_h": 3977,
+  "branch_h": 3977,
+  "changed_pct": 0.856
+ },
+ {
+  "shot": "en_home-1080-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.412
+ },
+ {
+  "shot": "en_home-1080.png",
+  "prod_h": 3970,
+  "branch_h": 3970,
+  "changed_pct": 0.816
+ },
+ {
+  "shot": "en_home-1081.png",
+  "prod_h": 3974,
+  "branch_h": 3974,
+  "changed_pct": 0.821
+ },
+ {
+  "shot": "en_home-1440.png",
+  "prod_h": 4018,
+  "branch_h": 4018,
+  "changed_pct": 0.652
+ },
+ {
+  "shot": "en_home-390-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.73
+ },
+ {
+  "shot": "en_home-390.png",
+  "prod_h": 6191,
+  "branch_h": 6191,
+  "changed_pct": 1.267
+ },
+ {
+  "shot": "en_home-768-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.222
+ },
+ {
+  "shot": "en_home-768.png",
+  "prod_h": 5252,
+  "branch_h": 5252,
+  "changed_pct": 0.714
+ },
+ {
+  "shot": "en_policies-1024-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_policies-1024.png",
+  "prod_h": 2859,
+  "branch_h": 2859,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_policies-1080-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_policies-1080.png",
+  "prod_h": 2879,
+  "branch_h": 2879,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_policies-1081.png",
+  "prod_h": 2774,
+  "branch_h": 2774,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_policies-1440.png",
+  "prod_h": 2765,
+  "branch_h": 2765,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_policies-390-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_policies-390.png",
+  "prod_h": 4355,
+  "branch_h": 4355,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_policies-768-menu.png",
+  "prod_h": 900,
+  "branch_h": 900,
+  "changed_pct": 0.0
+ },
+ {
+  "shot": "en_policies-768.png",
+  "prod_h": 3221,
+  "branch_h": 3221,
+  "changed_pct": 0.0
+ }
+]

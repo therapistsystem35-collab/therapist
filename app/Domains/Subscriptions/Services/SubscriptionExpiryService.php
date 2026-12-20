@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
@@ -13,44 +14,37 @@ use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Notifications\DTO\CreateNotificationData;
-use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Settings\Services\AdminSettingService;
-use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\SubscriptionExpiryNotificationRunResult;
-use App\Domains\Subscriptions\Enums\AddValidityDaySource;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Jobs\SendSubscriptionExpiryWhatsAppJob;
-use App\Domains\Subscriptions\Models\AddValidityDay;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Throwable;
 
 /**
- * Subscription expiry lifecycle: in-app notices, auto-grace, WhatsApp queue/send.
+ * Subscription expiry lifecycle: in-app notices, WhatsApp queue/send.
  */
 final class SubscriptionExpiryService
 {
-    public const GRACE_DAYS = 3;
-
+    /** Note on the validity days the retired auto grace job wrote; history rows still carry it. */
     public const GRACE_NOTES = 'Auto grace: subscription expiry approaching (scheduled job)';
 
     public function __construct(
-        private readonly TherapistSubscriptionAssignmentService $assignmentService,
-        private readonly NotificationService $notificationService,
+        private readonly TherapistRepository $therapistRepository,
         private readonly SubscriptionRepository $subscriptionRepository,
         private readonly AuditLogService $auditLogService,
         private readonly FeatureAccessService $featureAccessService,
@@ -84,8 +78,13 @@ final class SubscriptionExpiryService
             );
         }
 
+        // Only profiles whose end date is in a notification window (past/today
+        // through +7 days). Far-future renewals stay out of memory.
+        $windowEnd = now()->startOfDay()->addDays(7)->endOfDay();
+
         $profiles = TherapistProfile::query()
             ->whereNotNull('subscription_ends_at')
+            ->where('subscription_ends_at', '<=', $windowEnd)
             ->whereHas('user', fn ($query) => $query->whereNull('blocked_at'))
             ->with('user')
             ->get();
@@ -106,12 +105,31 @@ final class SubscriptionExpiryService
             }
 
             if ($type === SubscriptionExpiryNotificationWindow::TYPE_EXPIRED) {
-                $this->markPlanExpiredIfNeeded($user);
+                $this->markPlanExpiredIfNeeded($user, $profile);
             }
 
             $therapistName = $this->resolveTherapistName($user);
             $expiryDate = $profile->subscription_ends_at->format('Y-m-d');
-            $messages = $this->buildExpiryWindowMessages($type, $therapistName, $expiryDate, $profile->subscription_ends_at);
+            $expired = $type === SubscriptionExpiryNotificationWindow::TYPE_EXPIRED;
+
+            // The expiring soon and expired notices go out once per end date, to the therapist and the admin.
+            $onceAction = match (true) {
+                $expired => 'therapist.subscription_expired_notified',
+                $type === SubscriptionExpiryNotificationWindow::TYPE_EXPIRY_7D => 'therapist.subscription_expiring_notified',
+                default => null,
+            };
+
+            if ($onceAction !== null && $this->wasNoticeSent($user, $onceAction, $expiryDate)) {
+                continue;
+            }
+
+            $messages = $this->buildExpiryWindowMessages(
+                $type,
+                $therapistName,
+                $expiryDate,
+                $profile->subscription_ends_at,
+                $user->locale ?: (string) config('app.locale'),
+            );
 
             if ($this->createExpiryNotificationIfNotDuplicate(
                 toUserId: (int) $user->id,
@@ -133,6 +151,17 @@ final class SubscriptionExpiryService
             )) {
                 $notified++;
             }
+
+            if ($onceAction !== null) {
+                // The audit log remembers it: the notification itself can be deleted from the inbox.
+                $this->auditLogService->log(
+                    $onceAction,
+                    $user,
+                    null,
+                    [],
+                    ['subscription_ends_at' => $expiryDate],
+                );
+            }
         }
 
         return new SubscriptionExpiryNotificationRunResult(
@@ -140,97 +169,6 @@ final class SubscriptionExpiryService
             skipReason: null,
             notified: $notified,
         );
-    }
-
-    // -------------------------------------------------------------------------
-    // Auto grace (today / tomorrow expiry)
-    // -------------------------------------------------------------------------
-
-    /**
-     * Auto grace is granted once per plan subscription, enforced by a partial unique index
-     * on add_validity_days (therapist_id, subscription_id) WHERE source = 'auto_grace'.
-     *
-     * @return array{processed: int, skipped: int}
-     */
-    public function processGrace(int $adminUserId): array
-    {
-        $profiles = TherapistProfile::query()
-            ->whereNotNull('subscription_ends_at')
-            ->where(function ($query): void {
-                $query->whereDate('subscription_ends_at', today())
-                    ->orWhereDate('subscription_ends_at', today()->addDay());
-            })
-            ->whereHas('user', fn ($q) => $q->whereNull('blocked_at'))
-            ->with('user')
-            ->get();
-
-        $processed = 0;
-        $skipped = 0;
-
-        foreach ($profiles as $profile) {
-            $user = $profile->user;
-
-            if ($user === null || $profile->subscription_ends_at === null) {
-                $skipped++;
-
-                continue;
-            }
-
-            $planSubscription = $this->resolveGraceEligiblePlanSubscription((int) $user->id);
-
-            if ($planSubscription === null || $this->graceAlreadyGranted((int) $user->id, (int) $planSubscription->id)) {
-                $skipped++;
-
-                continue;
-            }
-
-            $expiryDate = $profile->subscription_ends_at->copy();
-            $therapistName = $this->resolveTherapistName($user);
-
-            try {
-                $this->assignmentService->assignManualDays(new AssignManualDaysSubscriptionData(
-                    therapistProfileId: (int) $profile->id,
-                    therapistUserId: (int) $profile->user_id,
-                    days: self::GRACE_DAYS,
-                    notes: self::GRACE_NOTES,
-                    isGrace: true,
-                    source: AddValidityDaySource::AutoGrace,
-                    subscriptionId: (int) $planSubscription->id,
-                ));
-            } catch (UniqueConstraintViolationException) {
-                // A concurrent run granted this subscription between the check and the write.
-                // assignManualDays runs in a transaction, so nothing from this attempt persisted.
-                $skipped++;
-
-                continue;
-            }
-
-            $messages = $this->buildGraceMessages($expiryDate, $therapistName);
-
-            if (! $this->graceNotificationAlreadySentToday((int) $user->id)) {
-                $this->notificationService->create(new CreateNotificationData(
-                    type: SystemNotificationType::SUB_RENEWAL_GRACE,
-                    toUserId: (int) $user->id,
-                    fromUserId: $adminUserId,
-                    title: $messages['therapist']['title'],
-                    message: $messages['therapist']['message'],
-                ));
-            }
-
-            if (! $this->adminGraceNotificationAlreadySentToday($adminUserId, $messages['admin']['message'])) {
-                $this->notificationService->create(new CreateNotificationData(
-                    type: SystemNotificationType::SUB_RENEWAL_GRACE,
-                    toUserId: $adminUserId,
-                    fromUserId: $adminUserId,
-                    title: $messages['admin']['title'],
-                    message: $messages['admin']['message'],
-                ));
-            }
-
-            $processed++;
-        }
-
-        return ['processed' => $processed, 'skipped' => $skipped];
     }
 
     // -------------------------------------------------------------------------
@@ -258,6 +196,7 @@ final class SubscriptionExpiryService
             ->where('subscription_ends_at', '<', $now->copy()->addHours(24))
             ->whereDate('subscription_ends_at', $now->copy()->addDay()->toDateString())
             ->whereHas('user', fn ($query) => $query->whereNull('blocked_at'))
+            ->with('user')
             ->get();
 
         $queued = 0;
@@ -335,7 +274,7 @@ final class SubscriptionExpiryService
         $capturedEndsAt = $delivery?->captured_subscription_ends_at;
         $now = now();
 
-        // Re-read the live profile end date. A grace extension or renewal after
+        // Re-read the live profile end date. Added days or a renewal after
         // queueing must skip — never send from the stale captured timestamp alone.
 
         if ($delivery === null
@@ -415,7 +354,30 @@ final class SubscriptionExpiryService
     // Private helpers
     // -------------------------------------------------------------------------
 
-    private function markPlanExpiredIfNeeded(User $user): void
+    private function wasNoticeSent(User $user, string $action, string $expiryDate): bool
+    {
+        return AuditLog::query()
+            ->where('action', $action)
+            ->where('entity_type', $user->getMorphClass())
+            ->where('entity_id', (int) $user->id)
+            ->where('new_values->subscription_ends_at', $expiryDate)
+            ->exists();
+    }
+
+    /** Skips a therapist whose end date moved since the job read it: they just renewed. */
+    private function markPlanExpiredIfNeeded(User $user, TherapistProfile $profile): void
+    {
+        DB::transaction(function () use ($user, $profile): void {
+            $seen = $profile->subscription_ends_at?->copy();
+            $this->therapistRepository->lockForUpdate($profile);
+
+            if ($seen !== null && $profile->subscription_ends_at?->equalTo($seen) === true) {
+                $this->markLatestPlanExpired($user);
+            }
+        });
+    }
+
+    private function markLatestPlanExpired(User $user): void
     {
         $planId = Subscription::query()
             ->where('therapist_id', (int) $user->id)
@@ -454,15 +416,15 @@ final class SubscriptionExpiryService
      *     admin: array{title: string, message: string}
      * }
      */
-    private function buildExpiryWindowMessages(string $type, string $therapistName, string $expiryDate, Carbon $endsAt): array
+    private function buildExpiryWindowMessages(string $type, string $therapistName, string $expiryDate, Carbon $endsAt, string $locale): array
     {
         if ($type === 'subscription_expiry_7d') {
             $daysUntilExpiry = SubscriptionExpiryNotificationWindow::daysUntilExpiry($endsAt);
 
             return [
                 'therapist' => [
-                    'title' => "Subscription Expiring in {$daysUntilExpiry} Days",
-                    'message' => "Your subscription expires in {$daysUntilExpiry} days on {$expiryDate}.",
+                    'title' => trans_choice('subscription.notice.expiring.title', $daysUntilExpiry, ['days' => $daysUntilExpiry], $locale),
+                    'message' => trans_choice('subscription.notice.expiring.message', $daysUntilExpiry, ['days' => $daysUntilExpiry, 'date' => $expiryDate], $locale),
                 ],
                 'admin' => [
                     'title' => 'Therapist Should Renew Plan',
@@ -474,8 +436,8 @@ final class SubscriptionExpiryService
         return match ($type) {
             'subscription_expiry_1d' => [
                 'therapist' => [
-                    'title' => 'Subscription Expiring Tomorrow',
-                    'message' => "Your subscription expires tomorrow ({$expiryDate}). Renew now to avoid losing access.",
+                    'title' => __('subscription.notice.expiring_tomorrow.title', [], $locale),
+                    'message' => __('subscription.notice.expiring_tomorrow.message', ['date' => $expiryDate], $locale),
                 ],
                 'admin' => [
                     'title' => 'Therapist Should Renew Plan',
@@ -484,8 +446,8 @@ final class SubscriptionExpiryService
             ],
             'subscription_expired' => [
                 'therapist' => [
-                    'title' => 'Subscription Expired',
-                    'message' => "Your subscription expired on {$expiryDate}. Contact your administrator.",
+                    'title' => __('subscription.notice.expired.title', [], $locale),
+                    'message' => __('subscription.notice.expired.message', ['date' => $expiryDate], $locale),
                 ],
                 'admin' => [
                     'title' => 'Therapist Plan Expired',
@@ -527,87 +489,6 @@ final class SubscriptionExpiryService
         ]);
 
         return true;
-    }
-
-    /**
-     * The therapist's latest plan subscription when it may receive auto grace: a paid plan
-     * (not the free trial) that has not been cancelled. Null means no auto grace.
-     */
-    private function resolveGraceEligiblePlanSubscription(int $therapistUserId): ?Subscription
-    {
-        $subscription = $this->subscriptionRepository->findLatestPlanSubscriptionForTherapist($therapistUserId);
-
-        if ($subscription === null
-            || $subscription->plan === null
-            || $subscription->plan->is_free_trial
-            || $subscription->status === SubscriptionStatus::Cancelled) {
-            return null;
-        }
-
-        return $subscription;
-    }
-
-    private function graceAlreadyGranted(int $therapistUserId, int $subscriptionId): bool
-    {
-        return AddValidityDay::query()
-            ->where('therapist_id', $therapistUserId)
-            ->where('source', AddValidityDaySource::AutoGrace->value)
-            ->where('subscription_id', $subscriptionId)
-            ->exists();
-    }
-
-    private function graceNotificationAlreadySentToday(int $therapistUserId): bool
-    {
-        return Notification::query()
-            ->where('to_user_id', $therapistUserId)
-            ->where('type', SystemNotificationType::SUB_RENEWAL_GRACE->value)
-            ->where('created_at', '>=', today())
-            ->exists();
-    }
-
-    private function adminGraceNotificationAlreadySentToday(int $adminUserId, string $message): bool
-    {
-        return Notification::query()
-            ->where('to_user_id', $adminUserId)
-            ->where('type', SystemNotificationType::SUB_RENEWAL_GRACE->value)
-            ->where('message', $message)
-            ->where('created_at', '>=', today())
-            ->exists();
-    }
-
-    /**
-     * @return array{
-     *     therapist: array{title: string, message: string},
-     *     admin: array{title: string, message: string}
-     * }
-     */
-    private function buildGraceMessages(Carbon $endsAt, string $therapistName): array
-    {
-        $expiryDate = $endsAt->format('Y-m-d');
-
-        if ($endsAt->isToday()) {
-            return [
-                'therapist' => [
-                    'title' => 'Subscription Expiring Today',
-                    'message' => "Your subscription expires today ({$expiryDate}). We added 3 grace days — please renew to keep access.",
-                ],
-                'admin' => [
-                    'title' => 'Therapist Should Renew Plan',
-                    'message' => "{$therapistName} should renew their subscription plan — it expires today ({$expiryDate}). 3 grace days were added automatically.",
-                ],
-            ];
-        }
-
-        return [
-            'therapist' => [
-                'title' => 'Subscription Expiring Tomorrow',
-                'message' => "Your subscription expires tomorrow ({$expiryDate}). We added 3 grace days — please renew to keep access.",
-            ],
-            'admin' => [
-                'title' => 'Therapist Should Renew Plan',
-                'message' => "{$therapistName} should renew their subscription plan — it expires tomorrow ({$expiryDate}). 3 grace days were added automatically.",
-            ],
-        ];
     }
 
     private function resolveTherapistName(User $user): string

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Therapists\Models\TherapistProfile;
 
 /**
@@ -27,7 +27,7 @@ final class CancelTherapistUpcomingRemindersAction
         private readonly AppointmentReminderRepository $reminderRepository,
         private readonly CloseReminderMessageAction $closeMessage,
         private readonly AuditLogService $auditLogService,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
     ) {}
 
     /**

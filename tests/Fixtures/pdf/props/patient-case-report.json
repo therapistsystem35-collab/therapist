@@ -1,0 +1,47 @@
+{
+    "template": "patient-case-report",
+    "locale": "en",
+    "props": {
+        "logo": "data:sha1:15c76fff9ecf9032f90780a809022456b4a270e6",
+        "therapist": {
+            "name": "Maya Haddad",
+            "clinicAddress": "Hamra Street, Beirut",
+            "license": "PT-4410",
+            "email": "maya.haddad@example.test"
+        },
+        "generatedAt": null,
+        "caseTitle": "Left knee rehabilitation",
+        "patientName": "Rana علي Saleh",
+        "dateOfBirth": "1990-03-04",
+        "casePeriod": {
+            "start": "2026-07-01",
+            "end": null
+        },
+        "facts": {
+            "diagnosis": "التواء في الركبة اليسرى",
+            "severity": "moderate",
+            "status": "open",
+            "referredBy": null
+        },
+        "referral": {
+            "date": null,
+            "complaint": null,
+            "medicalHistory": null,
+            "healthStatus": null,
+            "medication": null,
+            "activities": {
+                "personal": null,
+                "work": null,
+                "devices": null
+            }
+        },
+        "notes": "Quadriceps weakness after the sprain",
+        "sessions": [
+            {
+                "date": "2026-07-20",
+                "durationMinutes": 45,
+                "exercises": "Wall squat hold"
+            }
+        ]
+    }
+}

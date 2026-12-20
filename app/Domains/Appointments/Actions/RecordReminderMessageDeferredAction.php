@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\Enums\ReminderMessageEventType;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderMessageRepository;
+use App\Domains\Appointments\Repositories\AppointmentReminderMessageRepository;
 use App\Domains\Appointments\Support\ReminderMessageLogGuard;
 use App\Domains\Appointments\Support\ReminderMessageStatusResolver;
 use Carbon\CarbonImmutable;
@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
  */
 final class RecordReminderMessageDeferredAction
 {
-    public function __construct(private readonly IAppointmentReminderMessageRepository $messages) {}
+    public function __construct(private readonly AppointmentReminderMessageRepository $messages) {}
 
     public function execute(int $appointmentId, string $jobId, string $reason, int $retryInSeconds): void
     {

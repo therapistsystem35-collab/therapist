@@ -1,0 +1,216 @@
+@import './app.css';
+@import './panel-theme.css';
+
+/* The site, mail and print templates build their own sheets (site.css, print.css). */
+@source not '../../site';
+@source not '../../mail';
+@source not '../../print';
+@source not '../../renderer';
+
+/*
+ * Per-portal scan (CSS → Tailwind track, batch 0). This sheet only serves the admin shell and routes, and
+ * lib/navigation/documentHost.ts reloads the document when a route leaves its panel, so folders outside
+ * that import closure cannot render here. portalSources.test.ts recomputes the closure and fails when a
+ * file this portal imports sits in one of these folders.
+ */
+@source not '../test';
+@source not '../**/*.test.{ts,tsx}';
+@source not '../../../../docs';
+@source not '../../../../tests';
+@source not '../components/auth';
+@source not '../components/booking';
+@source not '../components/common/appointments';
+@source not '../components/common/booking-settings';
+@source not '../components/common/canvas/calendar';
+@source not '../components/common/canvas/pain-map';
+@source not '../components/common/canvas/survey';
+@source not '../components/common/casepage';
+@source not '../components/common/icons/custom';
+@source not '../components/common/insights';
+@source not '../components/common/location';
+@source not '../components/common/photo';
+@source not '../components/common/practice';
+@source not '../components/common/session';
+@source not '../components/common/settings';
+@source not '../components/patient';
+@source not '../components/physio';
+@source not '../lib/api/patient';
+@source not '../lib/booking';
+@source not '../lib/format';
+@source not '../pages/_dev';
+@source not '../pages/auth';
+@source not '../pages/booking';
+@source not '../pages/patient';
+@source not '../pages/physio';
+@source not '../pages/public';
+@source not '../shells/booking';
+@source not '../shells/patient';
+@source not '../shells/physio';
+
+/* Files outside this portal's import closure (recomputed on s0): their classes cannot render here. */
+@source not '../components/common/AppointmentChain.tsx';
+@source not '../components/common/AppointmentLegend.tsx';
+@source not '../components/common/BookingButton.tsx';
+@source not '../components/common/BookingCountryButton.tsx';
+@source not '../components/common/BookingLocaleTrigger.tsx';
+@source not '../components/common/BoxList.tsx';
+@source not '../components/common/CheckList.tsx';
+@source not '../components/common/ChoiceCards.tsx';
+@source not '../components/common/Collapsible.tsx';
+@source not '../components/common/ComparisonTable.tsx';
+@source not '../components/common/CoverImage.tsx';
+@source not '../components/common/DocumentTree.tsx';
+@source not '../components/common/FeatureLock.tsx';
+@source not '../components/common/Fieldset.tsx';
+@source not '../components/common/FilePreviewPanel.tsx';
+@source not '../components/common/FileTypeMark.tsx';
+@source not '../components/common/FilesBrowser.tsx';
+@source not '../components/common/FilterMenuButton.tsx';
+@source not '../components/common/FolderTile.tsx';
+@source not '../components/common/IconCircleButton.tsx';
+@source not '../components/common/InfoChip.tsx';
+@source not '../components/common/InfoGroup.tsx';
+@source not '../components/common/InlineFormRow.tsx';
+@source not '../components/common/LabelledRowCard.tsx';
+@source not '../components/common/LegendGroup.tsx';
+@source not '../components/common/LockedValue.tsx';
+@source not '../components/common/PeriodRangeToolbar.tsx';
+@source not '../components/common/Pill.tsx';
+@source not '../components/common/PlanBanner.tsx';
+@source not '../components/common/RecordCard.tsx';
+@source not '../components/common/RecordForm.tsx';
+@source not '../components/common/RecordTable.tsx';
+@source not '../components/common/SectionCard.tsx';
+@source not '../components/common/SectionLabel.tsx';
+@source not '../components/common/SegmentedChoice.tsx';
+@source not '../components/common/SettingsCard.tsx';
+@source not '../components/common/StatTile.tsx';
+@source not '../components/common/StatePill.tsx';
+@source not '../components/common/TabPanelFade.tsx';
+@source not '../components/common/TimeField.tsx';
+@source not '../components/common/ToggleChip.tsx';
+@source not '../components/common/canvas/charts/DonutPanel.tsx';
+@source not '../components/common/canvas/charts/PeakBarChart.tsx';
+@source not '../components/common/exercises/ExerciseCard.tsx';
+@source not '../components/common/exercises/ExerciseGrid.tsx';
+@source not '../components/common/exercises/ExerciseSelectBar.tsx';
+@source not '../components/common/filterBarTypes.ts';
+@source not '../components/common/layout/ContainerLayout.tsx';
+@source not '../components/common/layout/PageIdentityHeader.tsx';
+@source not '../components/common/layout/RecordTitle.tsx';
+@source not '../components/common/layout/ToolbarHeader.tsx';
+@source not '../components/common/layout/Viewport.tsx';
+@source not '../components/common/loading/HeartbeatLoader.tsx';
+@source not '../components/common/modal/DetailSheet.tsx';
+@source not '../components/common/modal/ModalDraftRestored.tsx';
+@source not '../components/common/modal/ModalKebabMenu.tsx';
+@source not '../components/common/modal/PhysioModalForm.tsx';
+@source not '../components/common/paginationTypes.ts';
+@source not '../components/common/rowActionTypes.ts';
+@source not '../components/ui/radio-card.tsx';
+@source not '../components/ui/radio-pill-group.tsx';
+@source not '../globals.d.ts';
+@source not '../lib/api/physio/analysis.ts';
+@source not '../lib/api/physio/appointments.ts';
+@source not '../lib/api/physio/caseSession.ts';
+@source not '../lib/api/physio/cases.ts';
+@source not '../lib/api/physio/dashboard.ts';
+@source not '../lib/api/physio/income.ts';
+@source not '../lib/api/physio/patientRecord.ts';
+@source not '../lib/api/physio/reminders.ts';
+@source not '../lib/api/physio/settings.ts';
+@source not '../lib/api/physio/subscription.ts';
+@source not '../lib/api/shared/locale.ts';
+@source not '../lib/api/types.ts';
+@source not '../lib/auth/login.ts';
+@source not '../lib/auth/postAuth.ts';
+@source not '../lib/auth/turnstileOptions.ts';
+@source not '../lib/auth/useTurnstile.ts';
+@source not '../lib/hooks/useModalDraft.ts';
+@source not '../lib/i18n/server.ts';
+@source not '../lib/shell/localizeShell.ts';
+@source not '../lib/shell/types.ts';
+@source not '../lib/uiPrefs/firstLetterCapitalize.ts';
+@source not '../shells/AuthLayout.tsx';
+@source not '../shells/BookingLayout.tsx';
+@source not '../shells/PatientShell.tsx';
+@source not '../shells/PhysioShell.tsx';
+@source not '../shells/PublicLayout.tsx';
+@source not '../shells/shared/ThemeSelector.tsx';
+
+/* Themes (colored, white, dark) live in panel-theme.css, shared with Physio. */
+[data-portal="admin"] {
+    --primary: var(--brand-admin);
+}
+
+[data-portal="admin"][data-theme="dark"] {
+    /* The Physio dark accent: white text on it 4.52:1, and it reads as text on the dark page. */
+    --primary: var(--dark-primary-physio);
+}
+
+/* On the colored rail a primary fill is white, so its text is the admin blue, not the default white. */
+[data-portal="admin"][data-theme="colored"] [data-sidebar="sidebar"] {
+    --primary: #ffffff;
+    --primary-foreground: var(--brand-admin);
+}
+
+/* Avatar letters sit on a 15% primary tint; admin blue there is 4.38:1, so light themes use the deeper step (5.4:1). */
+[data-portal="admin"]:not([data-theme="dark"]) [data-slot="avatar-fallback"] {
+    --primary: var(--brand-admin-deep);
+}
+
+/*
+ * Admin building-block tokens. Everything here is scoped to the admin document so Physio and Patient keep
+ * their own values: the shared components read these variables, they never hard-code the admin numbers.
+ *
+ * Type scale: page title 20/600, section title 16/600, card title 14/600, body 14, meta 12 (label and error
+ * text were 12.48px and 11.68px; the admin has one meta size).
+ * Radii: control 10 (md), card 12 (lg), pill full. The 16px step (xl, the SectionNav) joins the card step.
+ * Colour: success #4CAF93 and danger #DC2626 are fills, dots, icons and borders in light themes; text on a soft
+ * tint keeps the deeper -soft-foreground tokens, so it stays at 4.5:1. Dark keeps the dark-theme steps.
+ */
+:root[data-portal="admin"] {
+    --text-label: 0.75rem;
+    --text-label--line-height: 1rem;
+    --text-error: 0.75rem;
+    --text-error--line-height: 1rem;
+    --radius-xl: var(--radius-lg);
+}
+
+:root[data-portal="admin"]:not([data-theme="dark"]) {
+    --success: #4caf93;
+    --destructive: #dc2626;
+    --destructive-soft-foreground: #991b1b;
+}
+
+/*
+ * The Admin kit looks are utilities now: 44px touch targets, hit areas, the placeholder colour, focus rings and the tab and stat
+ * card tweaks (lib/kit/adminKit.tsx, components/ui/adminLooks.ts). Only the variables they read, and the keyframes, stay here.
+ */
+
+/* Placeholders (dialogs, filters, forms): one step lighter than the value, so a hint never reads as an entered value. */
+:root[data-portal="admin"] {
+    --placeholder: #98a2b3;
+}
+
+:root[data-portal="admin"][data-theme="dark"] {
+    --placeholder: rgba(255, 255, 255, 0.5);
+}
+
+/*
+ * A tab strip that scrolls sideways fades out on the edge that has more tabs. The fade follows the scroll position and only
+ * exists while the strip overflows (with no overflow the scroll timeline is inactive, so no mask applies).
+ */
+@supports (animation-timeline: scroll(self inline)) {
+    @keyframes admin-tabs-fade {
+        0%, 0.4% {
+            mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+        }
+        0.5%, 99.5% {
+            mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+        }
+        99.6%, 100% {
+            mask-image: linear-gradient(to right, transparent, #000 2.5rem);
+        }
+    }
+}

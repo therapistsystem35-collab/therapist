@@ -1,0 +1,107 @@
+/*
+ * The Colored / White / Dark shell themes shared by Physio and Admin. Each portal sheet imports this,
+ * sets its own --primary, and sets the colored rail's --primary / --primary-foreground pair.
+ */
+@import './dark-theme.css';
+
+:is([data-portal="physio"], [data-portal="admin"]) {
+    --sidebar: #ffffff;
+    --sidebar-border: #e5e7eb;
+    --sidebar-foreground: #0f172a;
+    --tl-panel-frame-gradient: #ffffff;
+    --tl-panel-sidebar-bg: #ffffff;
+}
+
+/* Colored: brand gradient on the sidebar only; the body stays white. */
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] {
+    --background: #ffffff;
+    --foreground: #0f172a;
+    --border: #e5e7eb;
+    --muted-foreground: #667085;
+    --sidebar: var(--brand-rail);
+    --sidebar-border: rgba(255, 255, 255, 0.18);
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #ffffff;
+    /* Declared on the portal root, so it resolves to the portal accent, not the rail's white --primary. */
+    --sidebar-primary-foreground: var(--primary);
+    --sidebar-accent: rgba(255, 255, 255, 0.12);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-ring: #ffffff;
+    --tl-panel-frame-gradient: linear-gradient(
+        to bottom left,
+        var(--brand-rail-accent) 0%,
+        color-mix(in srgb, var(--brand-rail) 50%, var(--brand-rail-accent)) 52%,
+        var(--brand-rail) 100%
+    );
+    --tl-panel-sidebar-bg: var(--brand-rail);
+    /* The selected nav row's lift on the colored rail (components/common/layout/sidebarLooks.ts). */
+    --tl-panel-active-row-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="white"] {
+    --background: #ffffff;
+    --foreground: #0f172a;
+    --border: #e5e7eb;
+    --muted-foreground: #667085;
+    --sidebar: #ffffff;
+    --sidebar-border: #e5e7eb;
+    --sidebar-foreground: #0f172a;
+    --tl-panel-frame-gradient: #ffffff;
+    --tl-panel-sidebar-bg: #ffffff;
+}
+
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="dark"] {
+    --tl-panel-frame-gradient: var(--dark-rail);
+    --tl-panel-sidebar-bg: var(--dark-rail);
+}
+
+/*
+ * The sidebar fill, text and border colours, the colored rail gradient, and the inset shell frame are utilities and the critical
+ * documents/critical/physio-theme.css (components/common/layout/sidebarLooks.ts INSET_FRAME, components/ui/sidebar.tsx). Only the
+ * colored rail's remap of the kit text tokens stays here: it is a variable block, scoped to the painted panel.
+ *
+ * [data-sidebar="sidebar"] is the painted panel: the inner div on desktop and the sheet on mobile,
+ * which is portaled into <body>, outside [data-shell].
+ */
+:is([data-portal="physio"], [data-portal="admin"])[data-theme="colored"] [data-sidebar="sidebar"] {
+    /* Remap kit text tokens so kit parts in the header and footer stay readable on the brand fill. */
+    --foreground: #ffffff;
+    --background: var(--brand-rail);
+    --muted-foreground: rgba(255, 255, 255, 0.85);
+    --border: rgba(255, 255, 255, 0.18);
+}
+
+/*
+ * Physio sidebar, as production (laralcn-sidebar.css, theme-tokens.css, laralcn-sidebar-account.css).
+ * Hover and group-trigger fills use --sidebar-accent: the translucent brand blue on colored, the soft blue on white.
+ * --signout-bg / --signout-fg are read at the portal root, before the colored sidebar remaps --background and
+ * --muted-foreground, so the sign-out button stays a white button with grey text.
+ */
+[data-portal="physio"] {
+    --signout-bg: var(--background);
+    --signout-fg: var(--muted-foreground);
+    /* Case briefs meter (shells/physio/BriefUsageMeter.tsx): plain text on the white and dark rails. */
+    --brief-meter-label: color-mix(in srgb, var(--sidebar-foreground) 72%, transparent);
+    --brief-meter-count: color-mix(in srgb, var(--sidebar-foreground) 72%, transparent);
+    --brief-meter-track: color-mix(in srgb, var(--sidebar-foreground) 16%, transparent);
+}
+
+[data-portal="physio"][data-theme="colored"] {
+    --sidebar-accent: color-mix(in srgb, var(--brand-rail) 42%, transparent);
+    /* Case briefs meter (shells/physio/BriefUsageMeter.tsx): a white card on the brand rail. */
+    --brief-meter-card: #ffffff;
+    --brief-meter-label: #64748b;
+    --brief-meter-count: #0f172a;
+    --brief-meter-track: #e5e7eb;
+    --brief-meter-fill: #4caf93;
+}
+
+[data-portal="physio"][data-theme="white"] {
+    --sidebar-accent: var(--brand-soft);
+    --sidebar-accent-foreground: var(--brand-deep);
+}
+
+[data-portal="physio"][data-theme="dark"] {
+    --sidebar-accent: color-mix(in srgb, var(--dark-primary-physio) 24%, transparent);
+    --sidebar-accent-foreground: #f8fafc;
+}

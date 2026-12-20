@@ -6,19 +6,23 @@ namespace App\Domains\Analytics\Admin\Repositories;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsBuckets;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminSessionAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistFactsRepository;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions as Rules;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-final class AdminSessionAnalyticsRepository implements IAdminSessionAnalyticsRepository
+final class AdminSessionAnalyticsRepository
 {
     public function __construct(
-        private readonly IAdminTherapistFactsRepository $facts,
+        private readonly AdminTherapistFactsRepository $facts,
     ) {}
 
+    /**
+     * Per bucket: confirmed (completed by a therapist), auto (completed by the
+     * end-time job), missed, cancelled.
+     *
+     * @return Collection<int, object{bucket_key: string, confirmed: int, auto: int, missed: int, cancelled: int}>
+     */
     public function sessionSeries(AnalyticsPeriod $period): Collection
     {
         $confirmed = Rules::SOURCE_CONFIRMED;
@@ -34,6 +38,7 @@ final class AdminSessionAnalyticsRepository implements IAdminSessionAnalyticsRep
             ->get();
     }
 
+    /** Completed sessions (confirmed plus auto) in the window. */
     public function completedCount(AnalyticsPeriod $period, bool $previous = false): int
     {
         return (int) $this->appointments($period, $previous)
@@ -41,6 +46,11 @@ final class AdminSessionAnalyticsRepository implements IAdminSessionAnalyticsRep
             ->count();
     }
 
+    /**
+     * Sessions by ISO weekday (1 = Monday) and practice wall-clock hour, cancelled excluded.
+     *
+     * @return list<array{dow: int, hour: int, total: int}>
+     */
     public function heatmapCells(AnalyticsPeriod $period): array
     {
         return $this->appointments($period)
@@ -58,6 +68,7 @@ final class AdminSessionAnalyticsRepository implements IAdminSessionAnalyticsRep
             ->all();
     }
 
+    /** @return array<int, int> therapist user id => completed sessions in the period */
     public function completedByTherapist(AnalyticsPeriod $period): array
     {
         return $this->appointments($period)
@@ -69,6 +80,7 @@ final class AdminSessionAnalyticsRepository implements IAdminSessionAnalyticsRep
             ->all();
     }
 
+    /** @return array<int, true> therapist user ids that ever had an appointment */
     public function therapistIdsWithAppointments(): array
     {
         return DB::table('appointment_schedules')

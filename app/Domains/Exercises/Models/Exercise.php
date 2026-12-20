@@ -8,6 +8,7 @@ use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Users\Models\User;
+use Database\Factories\ExerciseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +19,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Exercise extends Model
 {
     use HasFactory;
+
+    protected static function newFactory(): ExerciseFactory
+    {
+        return ExerciseFactory::new();
+    }
 
     protected $table = 'exercise';
 

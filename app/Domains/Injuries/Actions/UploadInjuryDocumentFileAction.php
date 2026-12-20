@@ -22,7 +22,7 @@ use RuntimeException;
 
 /**
  * Owns the full "therapist uploads a case document" workflow.
- * PatientCaseDetail delegates here so Storage I/O never leaks into Filament.
+ * PatientCaseDetail delegates here so Storage I/O never leaks into controllers.
  */
 final class UploadInjuryDocumentFileAction
 {

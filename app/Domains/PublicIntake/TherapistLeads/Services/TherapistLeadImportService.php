@@ -7,12 +7,11 @@ namespace App\Domains\PublicIntake\TherapistLeads\Services;
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportDuplicateData;
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportPreviewData;
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportRowData;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Services\ITherapistLeadImportService;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Support\ITherapistLeadImportReader;
+use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadImportBatch;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadPhone;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadRowNormalizer;
+use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadXlsxReader;
 
 /**
  * Builds the import preview. Rows are checked in file order:
@@ -21,12 +20,12 @@ use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadRowNormalizer;
  * row in the file -> new.
  * external_id is never used for matching. Lookups run in bulk: one query per key type.
  */
-final class TherapistLeadImportService implements ITherapistLeadImportService
+final class TherapistLeadImportService
 {
     public function __construct(
-        private readonly ITherapistLeadImportReader $reader,
+        private readonly TherapistLeadXlsxReader $reader,
         private readonly TherapistLeadRowNormalizer $normalizer,
-        private readonly ITherapistLeadRepository $repository,
+        private readonly TherapistLeadRepository $repository,
         private readonly TherapistLeadPhone $leadPhone,
     ) {}
 

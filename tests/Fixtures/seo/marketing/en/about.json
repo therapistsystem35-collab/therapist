@@ -1,0 +1,37 @@
+{
+    "url": "/en/about",
+    "status": 200,
+    "title": "About TheraLink | Physiotherapy Practice Management Software",
+    "description": "Physiotherapy practice management for clinics in Lebanon. Learn why TheraLink organises records, appointments, sessions, and progress in one workspace.",
+    "robots": null,
+    "canonical": "https://theralink.test/en/about",
+    "hreflang": {
+        "ar": "https://theralink.test/ar/about",
+        "en": "https://theralink.test/en/about",
+        "x-default": "https://theralink.test/en/about"
+    },
+    "og": {
+        "og:description": "Physiotherapy practice management for clinics in Lebanon. Learn why TheraLink organises records, appointments, sessions, and progress in one workspace.",
+        "og:image": "https://theralink.test/Images/homepage.webp",
+        "og:image:height": "941",
+        "og:image:width": "1672",
+        "og:locale": "en_US",
+        "og:locale:alternate": "ar_SA",
+        "og:site_name": "TheraLink",
+        "og:title": "About TheraLink | Physiotherapy Practice Management Software",
+        "og:type": "website",
+        "og:url": "https://theralink.test/en/about"
+    },
+    "twitter": {
+        "twitter:card": "summary_large_image",
+        "twitter:description": "Physiotherapy practice management for clinics in Lebanon. Learn why TheraLink organises records, appointments, sessions, and progress in one workspace.",
+        "twitter:image": "https://theralink.test/Images/homepage.webp",
+        "twitter:title": "About TheraLink | Physiotherapy Practice Management Software"
+    },
+    "jsonld_types": [
+        "FAQPage",
+        "Organization"
+    ],
+    "h1": "Care works better when everything stays connected.",
+    "body_sentence": "Physiotherapy practice management in Lebanon"
+}

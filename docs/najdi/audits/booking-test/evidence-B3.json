@@ -1,0 +1,56 @@
+{
+  "providerRequests": [],
+  "consoleErrors": [],
+  "failedRequests": [],
+  "pages": {
+    "B3-expired-code": {
+      "url": "http://localhost:8080/book/DMXP-7K2R/details",
+      "lang": "en",
+      "dir": "ltr",
+      "text": "EN\n\nBD\n\nDr. Booking Demo\n\nDemo Clinic Hamra\n\nBack\n\nStep 3 of 5: Your details\n\nWed 23 Dec, 11:00 AM\n\n60 min, Demo Clinic Hamra\n\nChange\nYour details\n\nThe clinic uses these to contact you and confirm the time.\n\nThat code has expired. Please ask for a new code.\nFull name\n\nBooking for a child? Enter the child's name.\n\nMobile number\n+961\n\nWe'll send a code on WhatsApp.\n\nSend code\nTerms\nPrivacy\n\n© 2026\nPowered by",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "width": 1440,
+      "buttons": [
+        {
+          "text": "EN",
+          "disabled": false
+        },
+        {
+          "text": "+961",
+          "disabled": false
+        },
+        {
+          "text": "Send code",
+          "disabled": false
+        }
+      ],
+      "inputs": [
+        {
+          "name": "full_name",
+          "id": "full_name",
+          "type": "text",
+          "value": "Test Bthree Expired",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "",
+          "id": "phone-local",
+          "type": "tel",
+          "value": "70 000 003",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "phone",
+          "id": "phone",
+          "type": "hidden",
+          "value": "+96170000003",
+          "checked": false,
+          "disabled": false
+        }
+      ]
+    }
+  }
+}

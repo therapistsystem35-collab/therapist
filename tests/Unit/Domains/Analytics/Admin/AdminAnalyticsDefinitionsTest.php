@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminTherapistAnalyticsRepository;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\Subscriptions\Models\Subscription;
 use Carbon\Carbon;
@@ -15,10 +15,10 @@ function aaRoster(): array
 {
     $period = app(AdminAnalyticsService::class)->buildFilter('30_days');
 
-    return collect(app(IAdminTherapistAnalyticsRepository::class)->roster($period))->keyBy('user_id')->all();
+    return collect(app(AdminTherapistAnalyticsRepository::class)->roster($period))->keyBy('user_id')->all();
 }
 
-it('subscribed means an enabled account with an unexpired active subscription', function (): void {
+it('subscribed means an enabled account with paid-up time left, cancelled or not', function (): void {
     [$ok] = aaTherapist();
     [$expired] = aaTherapist(['ends' => now()->subMinute()]);
     [$disabled] = aaTherapist(['user' => ['is_active' => false]]);
@@ -32,7 +32,8 @@ it('subscribed means an enabled account with an unexpired active subscription', 
     expect($roster[$ok->id]['subscribed'])->toBeTrue()
         ->and($roster[$expired->id]['subscribed'])->toBeFalse()
         ->and($roster[$disabled->id]['subscribed'])->toBeFalse()
-        ->and($roster[$cancelled->id]['subscribed'])->toBeFalse()
+        // A cancelled plan keeps access until its end date, so it still counts.
+        ->and($roster[$cancelled->id]['subscribed'])->toBeTrue()
         ->and($roster[$none->id]['subscribed'])->toBeFalse()
         ->and($roster)->not->toHaveKey($deleted->id);
 });
@@ -90,8 +91,8 @@ it('applies the plan and therapist filters to the roster', function (): void {
     aaTherapist();
     $service = app(AdminAnalyticsService::class);
 
-    $byPlan = app(IAdminTherapistAnalyticsRepository::class)->roster($service->buildFilter('30_days', planId: $planA->id));
-    $byTherapist = app(IAdminTherapistAnalyticsRepository::class)->roster($service->buildFilter('30_days', therapistId: $a->id));
+    $byPlan = app(AdminTherapistAnalyticsRepository::class)->roster($service->buildFilter('30_days', planId: $planA->id));
+    $byTherapist = app(AdminTherapistAnalyticsRepository::class)->roster($service->buildFilter('30_days', therapistId: $a->id));
 
     expect(array_column($byPlan, 'user_id'))->toBe([$a->id])
         ->and(array_column($byTherapist, 'user_id'))->toBe([$a->id]);

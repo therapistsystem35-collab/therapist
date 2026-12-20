@@ -5,10 +5,7 @@ declare(strict_types=1);
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\Therapists;
-use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 /**
  * Independent pgsql sessions for delete-lock concurrency proofs.
@@ -84,27 +81,4 @@ describe('therapist delete concurrency', function (): void {
             )->toBeFalse();
     });
 
-    it('returns a clean error on a concurrent second delete attempt', function (): void {
-        $admin = User::factory()->admin()->create();
-        $profile = TherapistProfile::factory()->create();
-        $profileId = (int) $profile->id;
-
-        $this->actingAs($admin);
-
-        app(TherapistService::class)->deleteTherapist($profileId);
-
-        expect(User::query()->find($profile->user_id))->toBeNull();
-
-        expect(fn () => app(TherapistService::class)->deleteTherapist($profileId))
-            ->toThrow(DomainException::class, 'This therapist could not be found or has already been deleted.');
-
-        Livewire::test(Therapists::class)
-            ->call('confirmDeleteTherapist', $profileId)
-            ->assertNotified(
-                FilamentNotification::make()
-                    ->title('Cannot delete therapist')
-                    ->body('This therapist could not be found or has already been deleted.')
-                    ->danger(),
-            );
-    });
 });

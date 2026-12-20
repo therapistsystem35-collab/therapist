@@ -5,14 +5,22 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Repositories;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistFactsRepository;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions as Rules;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
-final class AdminTherapistFactsRepository implements IAdminTherapistFactsRepository
+/**
+ * The one place that turns the product definitions into SQL. One row per
+ * therapist user, with the subscription and plan facts needed by every metric.
+ */
+final class AdminTherapistFactsRepository
 {
+    /**
+     * Base query: users (therapists, not deleted) joined to profile, latest
+     * subscription (`es`), latest plan-bearing subscription (`ps`), its plan
+     * (`sp`) and its real (paid, non-demo) payments (`rp`).
+     */
     public function stateQuery(): Builder
     {
         $overall = DB::query()
@@ -41,6 +49,12 @@ final class AdminTherapistFactsRepository implements IAdminTherapistFactsReposit
             ->whereNull('users.deleted_at');
     }
 
+    /**
+     * SQL boolean expressions keyed by flag name, evaluated at $asOf:
+     * subscribed, trial, paying, complimentary, in_grace, expiring_7, expiring_8_30, expiring_30.
+     *
+     * @return array<string, string>
+     */
     public function flags(CarbonImmutable $asOf): array
     {
         $now = $this->literal($asOf);
@@ -48,9 +62,9 @@ final class AdminTherapistFactsRepository implements IAdminTherapistFactsReposit
         $in30 = $this->literal($asOf->addDays(Rules::EXPIRING_DAYS));
         $graceStart = $this->literal($asOf->subDays(Rules::GRACE_DAYS));
         $ends = 'therapist_profiles.subscription_ends_at';
-        $status = Rules::ACTIVE_SUBSCRIPTION_STATUS;
 
-        $subscribed = "(users.is_active AND es.status = '{$status}' AND {$ends} > {$now})";
+        // The end date decides: a cancelled plan stays subscribed until it.
+        $subscribed = "(users.is_active AND es.therapist_id IS NOT NULL AND {$ends} > {$now})";
         $trial = '(sp.is_free_trial IS TRUE)';
         $autoGrace = '(es.is_grace IS TRUE)';
 
@@ -66,6 +80,7 @@ final class AdminTherapistFactsRepository implements IAdminTherapistFactsReposit
         ];
     }
 
+    /** Applies the period's plan and therapist filters to a stateQuery() builder. */
     public function scopeState(Builder $query, AnalyticsPeriod $period): Builder
     {
         return $query
@@ -73,6 +88,7 @@ final class AdminTherapistFactsRepository implements IAdminTherapistFactsReposit
             ->when($period->therapistId !== null, static fn (Builder $builder): Builder => $builder->where('users.id', $period->therapistId));
     }
 
+    /** Restricts a fact query to the period's therapist and current-plan filters. */
     public function scopeOwnedFact(Builder $query, string $therapistColumn, AnalyticsPeriod $period): Builder
     {
         if ($period->therapistId !== null) {
@@ -86,6 +102,7 @@ final class AdminTherapistFactsRepository implements IAdminTherapistFactsReposit
         return $query;
     }
 
+    /** Therapist ids whose current plan is $planId (any subscription state). */
     public function currentPlanTherapistIds(int $planId): Builder
     {
         return $this->stateQuery()
@@ -93,6 +110,13 @@ final class AdminTherapistFactsRepository implements IAdminTherapistFactsReposit
             ->select('users.id');
     }
 
+    /**
+     * Correlated subquery (use with leftJoinLateral) giving the source
+     * (therapist, system, import) of the latest "completed" transition of
+     * appointment_schedules.id. appointment_schedules.status_source was
+     * removed from the schema, so the status events table is the only record.
+     * Appointments without an event (history starts 2026-09-27) have none.
+     */
     public function completionSource(): Builder
     {
         return DB::table('appointment_status_events as completion_event')

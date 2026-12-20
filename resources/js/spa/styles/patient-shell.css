@@ -1,0 +1,10 @@
+/*
+ * Exact-match CSS (stays): an unlayered selector, so it keeps beating the kit's own outline utilities.
+ * Patient shell: the one rule left after the CSS → Tailwind port. The focus ring must stay unlayered: the kit's inputs and
+ * the searchable pickers carry their own `outline` utilities, which a layered utility cannot override as this rule did
+ * (profile picker shots differ by the ring on the search field). Everything else of the shell is utilities in shells/patient/classes.ts.
+ */
+[data-portal="patient"] .pshell :is(a, button, summary, input, select, textarea):focus-visible {
+    outline: 3px solid var(--pt-primary);
+    outline-offset: 3px;
+}

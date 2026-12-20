@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Core\Export\ArabicTextShaper;
 use App\Domains\Exports\Actions\RenderTherapistExportCaseReportAction;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Actions\ExportCaseReportAction;
@@ -16,9 +15,11 @@ use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use Database\Seeders\PhysicalExamTemplateSeeder;
 
+require_once __DIR__.'/Support/PdfContractCases.php';
+
 function fillSeededPhysicalExamTemplatesForCase(Injury $case, int $therapistUserId): void
 {
-    $romTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::ROM_STRENGTH_NAME)->firstOrFail();
+    $romTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::ROM_NAME)->firstOrFail();
     $painTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::PAIN_ASSESSMENT_NAME)->firstOrFail();
     $inspectionTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::INSPECTION_PALPATION_NAME)->firstOrFail();
 
@@ -108,52 +109,31 @@ it('renders the case detail sections only in the case report export', function (
     fillSeededPhysicalExamTemplatesForCase($case, (int) $therapist->user_id);
 
     app(ExportCaseReportAction::class)->execute($patient, $case, ['cases']);
-    $case->load([
-        'workoutSessions',
-        'formEntries.template',
-        'formEntries.answers.templateField',
-        'therapist',
-    ]);
+    $render = pdfLastRender();
+    $props = $render['props'];
 
-    $html = view('exports.case-report', [
-        'patient' => $patient,
-        'case' => $case,
-        'therapist' => $case->therapist,
-        'sessions' => $case->workoutSessions,
-        'sections' => ['cases'],
-        'logoDataUri' => null,
-    ])->render();
+    // The labels ("Case info", "Timeline:", "Moderate", "7 → 4" …) are written by resources/js/print/CaseReport.tsx
+    // (print-case-report.test.ts); the Arabic name prints as typed, shaped by Chromium.
+    expect($render['template'])->toBe('case-report')
+        ->and($props['patient']['name'])->toBe('Sarah علي Demo')
+        ->and($props['case'])->toMatchArray(['title' => 'Lower Back Rehabilitation', 'status' => 'Active', 'start' => 'Jul 01, 2026', 'end' => null])
+        ->and($props['info'])->toMatchArray([
+            'bodyArea' => 'Lower back',
+            'severity' => 'moderate',
+            'type' => 'Chronic',
+            'cause' => 'Desk work',
+            'diagnosis' => 'Lumbar strain',
+            'notes' => 'Core weakness',
+            'discharge' => null,
+        ])
+        ->and($props['sessions'][0])->toMatchArray(['painBefore' => 7, 'painAfter' => 4, 'progression' => 'Improving'])
+        ->and($props['templates'])->not->toBeEmpty();
 
-    expect($html)->toContain("font-family: 'Amiri'")
-        ->and($html)->toContain(ArabicTextShaper::renderMixedAware('Sarah علي Demo'))
-        ->and($html)->toContain('Lower Back Rehabilitation')
-        ->and($html)->toContain('Active')
-        ->and($html)->toContain('Timeline:')
-        ->and($html)->toContain('Case info')
-        ->and($html)->toContain('Lower back')
-        ->and($html)->toContain('Moderate')
-        ->and($html)->toContain('Chronic')
-        ->and($html)->toContain('Desk work')
-        ->and($html)->toContain('Lumbar strain')
-        ->and($html)->toContain('Core weakness')
-        ->and($html)->toContain('<div class="field-label">Discharge Summary</div>')
-        ->and($html)->toContain('Sessions')
-        ->and($html)->toContain('7 → 4')
-        ->and($html)->toContain('Improving')
-        ->and($html)->toContain('Assigned templates')
-        ->and($html)->toContain('Last filled')
-        ->not->toContain('Personal information')
-        ->not->toContain('Referral &amp; diagnosis')
-        ->not->toContain('Physical assessment')
-        ->not->toContain('Lifestyle')
-        ->not->toContain('Psychological')
-        ->not->toContain('Pain map')
-        ->not->toContain('Position (from left)')
-        ->not->toContain('Position (from top)')
-        ->not->toContain('Case notes')
-        ->not->toContain('Visible swelling over lateral malleolus')
+    // The physical exam answers stay out of the case report.
+    $sent = json_encode($props, JSON_UNESCAPED_UNICODE);
+    expect($sent)->not->toContain('Visible swelling over lateral malleolus')
         ->not->toContain('Ibuprofen PRN')
-        ->not->toContain('ROM &amp; strength recorded');
+        ->not->toContain('ROM & strength recorded');
 });
 
 it('renders seeded physical exam template data in the therapist bulk export case report', function (): void {
@@ -168,19 +148,20 @@ it('renders seeded physical exam template data in the therapist bulk export case
     $case->setRelation('patient', $patient);
 
     fillSeededPhysicalExamTemplatesForCase($case, (int) $therapist->user_id);
+    // The action's contract: the caller eager loads these, as GenerateTherapistExportAction does.
+    $case->load(['formEntries.template', 'formEntries.answers.templateField']);
 
     app(RenderTherapistExportCaseReportAction::class)->execute($case, 'Demo Therapist');
+    $render = pdfLastRender();
 
-    $html = view('exports.therapist-export-case-report', [
-        'patient' => $case->patient,
-        'case' => $case,
-        'generatedBy' => 'Demo Therapist',
-        'logoDataUri' => null,
-    ])->render();
-
-    expect($html)->toContain('<td>6</td>')
-        ->and($html)->toContain('Visible swelling over lateral malleolus')
-        ->and($html)->toContain('Ibuprofen PRN');
+    // The physical assessment table itself: print-therapist-export-case-report.test.ts.
+    expect($render['template'])->toBe('therapist-export-case-report')
+        ->and($render['props']['generatedBy'])->toBe('Demo Therapist')
+        ->and($render['props']['physical'])->toMatchArray([
+            'painLevel' => '6',
+            'inspection' => 'Visible swelling over lateral malleolus',
+            'medications' => 'Ibuprofen PRN',
+        ]);
 });
 
 it('renders seeded physical exam template data in the patient record export', function (): void {
@@ -196,12 +177,14 @@ it('renders seeded physical exam template data in the patient record export', fu
     fillSeededPhysicalExamTemplatesForCase($case, (int) $therapist->user_id);
 
     app(ExportPatientRecordAction::class)->execute($patient, ['cases'], 'Demo Therapist');
+    $render = pdfLastRender();
 
-    $viewData = app(ExportPatientRecordAction::class)->buildViewData($patient, ['cases'], 'Demo Therapist');
-    $html = view('exports.patient-record', $viewData)->render();
-
-    expect($html)->toContain('Visible swelling over lateral malleolus')
-        ->and($html)->toContain('Ibuprofen PRN')
-        ->and($html)->toContain('ROM &amp; strength recorded')
-        ->and($html)->toContain('>6<');
+    // The physical examination rows themselves: print-patient-record.test.ts.
+    expect($render['template'])->toBe('patient-record')
+        ->and($render['props']['cases'][0]['physical'])->toMatchArray([
+            'painLevel' => '6',
+            'inspection' => 'Visible swelling over lateral malleolus',
+            'medications' => 'Ibuprofen PRN',
+            'romRecorded' => true,
+        ]);
 });

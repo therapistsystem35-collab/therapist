@@ -148,15 +148,6 @@ final class SubscriptionPlanPricing
         return round(max($total, 0.0) / $months, 0);
     }
 
-    public static function formatMoney(float $amount): string
-    {
-        $formatted = $amount === floor($amount)
-            ? number_format($amount, 0)
-            : number_format($amount, 2);
-
-        return '$'.$formatted;
-    }
-
     public static function formatDiscountLabel(DiscountSubscriptionPlan $discount): string
     {
         $value = (float) $discount->discount_value;
@@ -168,7 +159,7 @@ final class SubscriptionPlanPricing
             return rtrim(rtrim(number_format($value, 2), '0'), '.').'% off';
         }
 
-        return self::formatMoney($value).' off';
+        return PlatformMoney::format($value).' off';
     }
 
     public static function formatStorage(int $mb): string

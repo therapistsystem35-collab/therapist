@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\Enums\ReminderMessageEventType;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderMessageRepository;
+use App\Domains\Appointments\Repositories\AppointmentReminderMessageRepository;
 use App\Domains\Appointments\Support\ReminderMessageLogGuard;
 use App\Domains\Appointments\Support\ReminderMessageStatusResolver;
 use Carbon\CarbonImmutable;
@@ -20,7 +20,7 @@ final class CloseReminderMessageAction
     /** The therapist's plan no longer included reminders, or the subscription was hard-locked. */
     public const string REASON_PLAN_NO_REMINDERS = 'plan_no_reminders';
 
-    public function __construct(private readonly IAppointmentReminderMessageRepository $messages) {}
+    public function __construct(private readonly AppointmentReminderMessageRepository $messages) {}
 
     public function execute(
         int $appointmentId,

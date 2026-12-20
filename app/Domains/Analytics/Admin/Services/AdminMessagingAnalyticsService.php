@@ -6,8 +6,8 @@ namespace App\Domains\Analytics\Admin\Services;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsBuckets;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAiAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminMessagingAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminAiAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminMessagingAnalyticsRepository;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions as Rules;
 
 /** WhatsApp and AI usage over time (row 7). */
@@ -22,8 +22,8 @@ final class AdminMessagingAnalyticsService
     ];
 
     public function __construct(
-        private readonly IAdminMessagingAnalyticsRepository $messaging,
-        private readonly IAdminAiAnalyticsRepository $ai,
+        private readonly AdminMessagingAnalyticsRepository $messaging,
+        private readonly AdminAiAnalyticsRepository $ai,
     ) {}
 
     /** @return array{view: array<string, mixed>, export: list<array<string, mixed>>} */

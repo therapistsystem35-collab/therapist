@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Automation\Enums\WhatsAppDeferralReason;
 use App\Domains\Automation\Enums\WhatsAppSendClass;
-use App\Domains\Automation\Interface\Repositories\IWhatsAppRecipientWindow;
 use App\Domains\Automation\Models\OutboundMessage;
+use App\Domains\Automation\Repositories\WhatsAppRecipientWindow;
 use App\Domains\Automation\Services\WhatsAppSendBudget;
 use App\Domains\Automation\Support\WhatsAppRecipientHash;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
@@ -40,7 +40,7 @@ it('counts distinct numbers in the last 24 hours, leaving out failed sends, auto
     OutboundMessage::query()->create(['provider' => 'meta', 'template_key' => 'otp', 'recipient_hash' => hash('sha256', 'failed'), 'status' => OutboundMessage::STATUS_FAILED]);
     OutboundMessage::query()->create(['provider' => 'meta', 'template_key' => 'auto_reply', 'recipient_hash' => null, 'status' => OutboundMessage::STATUS_SENT]);
 
-    $window = app(IWhatsAppRecipientWindow::class);
+    $window = app(WhatsAppRecipientWindow::class);
 
     expect($window->count())->toBe(3)
         ->and($window->contains($hashes[1]))->toBeTrue()

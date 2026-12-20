@@ -12,9 +12,4 @@ final readonly class ExpiryNoticeData
         public string $subscriptionPath,
         public string $billingPath,
     ) {}
-
-    public function shouldShowModal(): bool
-    {
-        return $this->showPlanGrace;
-    }
 }

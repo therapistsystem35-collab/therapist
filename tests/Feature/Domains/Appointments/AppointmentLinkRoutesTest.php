@@ -61,10 +61,18 @@ function linkCode(AppointmentSchedule $appointment, AppointmentLinkPurpose $purp
 it('redirects the map button to the pasted map link', function (): void {
     [$appointment, $location] = linkAppointment();
 
-    $this->get('/map/'.linkCode($appointment, AppointmentLinkPurpose::Map, $location))
+    $code = linkCode($appointment, AppointmentLinkPurpose::Map, $location);
+
+    $this->get('/map/'.$code)
         ->assertRedirect('https://maps.app.goo.gl/abc123')
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
         ->assertHeader('Referrer-Policy', 'no-referrer');
+
+    $json = $this->getJson('/map/'.$code)
+        ->assertOk()
+        ->assertJsonPath('redirect', 'https://maps.app.goo.gl/abc123');
+
+    expect($json->getContent())->not->toContain('Hamra Street');
 });
 
 it('redirects the map button to coordinates when no link is pasted', function (): void {
@@ -79,112 +87,21 @@ it('shows the address and phone when the clinic has no map', function (): void {
 
     $response = $this->get('/map/'.linkCode($appointment, AppointmentLinkPurpose::Map, $location))
         ->assertOk()
-        ->assertSee('Hamra Street, Beirut')
-        ->assertSee('01 234 567')
-        ->assertSee('Clinic location');
+        ->assertSee('<div id="root"></div>', false);
 
     expect($response->getContent())->not->toContain('appointment_schedule')
         ->and($response->getContent())->not->toContain('/'.$appointment->id.'/');
-});
 
-// ─── The fallback page ─────────────────────────────────────────────────────
-
-it('gives the map fallback page its heading, a Google Maps search, call, WhatsApp and copy, never a missing map link', function (): void {
-    [$appointment, $location] = linkAppointment(['maps_url' => null, 'address' => '123 Hamra Street, Beirut', 'phone' => '+96170111111']);
-
-    $html = $this->get('/map/'.linkCode($appointment, AppointmentLinkPurpose::Map, $location))->assertOk()->getContent();
-
-    expect($html)->toContain('<html lang="en" dir="ltr">')
-        ->toContain('Clinic location')
-        ->toContain('href="https://www.google.com/maps/search/?api=1&amp;query=123%20Hamra%20Street%2C%20Beirut"')
-        ->toContain('href="tel:+96170111111"')
-        ->toContain('href="https://wa.me/96170111111"')
-        ->toContain('data-copy-address="123 Hamra Street, Beirut"')
-        ->toContain('Address copied')
-        ->toContain('<footer class="al-foot al-gutter">TheraLink</footer>')
-        ->not->toContain('map link')
-        ->not->toContain('رابط الخريطة')
-        ->not->toContain('العنوان');
-
-    // Every script runs under the CSP nonce, and no handler sits in an attribute.
-    preg_match_all('/<script\b[^>]*>/', $html, $scripts);
-    expect($scripts[0])->not->toBeEmpty();
-    foreach ($scripts[0] as $tag) {
-        expect($tag)->toMatch('/nonce="[^"]+"/');
-    }
-    expect($html)->not->toMatch('/\son[a-z]+="/');
-});
-
-it('gives each page one main button and puts call, WhatsApp and copy on the rows as icon buttons', function (): void {
-    [$appointment, $location] = linkAppointment(['maps_url' => null, 'address' => '123 Hamra Street, Beirut', 'phone' => '+96170111111']);
-
-    $html = $this->get('/map/'.linkCode($appointment, AppointmentLinkPurpose::Map, $location))->assertOk()->getContent();
-
-    expect(substr_count($html, 'class="al-btn '))->toBe(1)
-        ->and($html)->toMatch('#class="al-btn al-btn--primary" href="https://www.google.com/maps/search/#')
-        ->toMatch('#class="al-icon-btn" href="tel:\\+96170111111" aria-label="Call the clinic"#')
-        ->toMatch('#class="al-icon-btn al-icon-btn--whatsapp" href="https://wa.me/96170111111"[^>]*aria-label="WhatsApp"#')
-        ->toMatch('#<button class="al-icon-btn" type="button" hidden aria-label="Copy address"#');
-});
-
-it('shows the page in Arabic, right to left, with the phone and address isolated', function (): void {
-    [$appointment, $location] = linkAppointment(['maps_url' => null, 'address' => '123 Hamra Street, Beirut', 'phone' => '+96170111111']);
-
-    $html = $this->get('/map/'.linkCode($appointment, AppointmentLinkPurpose::Map, $location).'?lang=ar')->assertOk()->getContent();
-
-    expect($html)->toContain('<html lang="ar" dir="rtl">')
-        ->toContain('موقع العيادة')
-        ->toContain('افتح في خرائط Google')
-        ->toContain('<bdi class="al-fact__value" data-address>123 Hamra Street, Beirut</bdi>')
-        ->toContain('<bdi class="al-fact__value" dir="ltr">+961 70 111 111</bdi>')
-        ->toContain('<bdi class="al-fact__value al-fact__value--name">Hamra</bdi>')
-        ->not->toContain('Clinic location');
-});
-
-it('picks the language from ?lang, then the tl_locale cookie, then Accept-Language, then English', function (): void {
-    [$appointment, $location] = linkAppointment(['maps_url' => null]);
-    $url = '/map/'.linkCode($appointment, AppointmentLinkPurpose::Map, $location);
-
-    $this->get($url)->assertSee('lang="en"', false);
-    $this->withHeader('Accept-Language', 'ar-LB,ar;q=0.9,en;q=0.5')->get($url)->assertSee('lang="ar" dir="rtl"', false);
-    $this->withCookie('tl_locale', 'en')->withHeader('Accept-Language', 'ar')->get($url)->assertSee('lang="en" dir="ltr"', false);
-    $this->withCookie('tl_locale', 'ar')->get($url)->assertSee('lang="ar" dir="rtl"', false);
-    $this->withCookie('tl_locale', 'ar')->get($url.'?lang=en')->assertSee('lang="en" dir="ltr"', false);
-});
-
-it('switches language with relative links, sets no locale cookie, and keeps the private headers', function (): void {
-    [$appointment, $location] = linkAppointment(['maps_url' => null]);
-
-    $response = $this->get('/map/'.linkCode($appointment, AppointmentLinkPurpose::Map, $location).'?lang=ar')
-        ->assertSee('href="?lang=en"', false)
-        ->assertSee('href="?lang=ar"', false);
-
-    // The public site's switcher: globe pill with the current code, English and العربية in the menu.
-    expect($response->getContent())
-        ->toMatch('#<a\\s+href="\\?lang=ar"\\s+class="tl-nav__locale-option is-active"#')
-        ->toContain('data-locale-trigger')
-        ->toContain('العربية')
-        ->toContain('js/filament/public/public-nav.js');
-    linkPrivate($response);
-    expect(collect($response->headers->getCookies())->map->getName())->not->toContain('tl_locale');
-});
-
-it('gives the contact fallback page its own heading and no map actions', function (): void {
-    [$appointment, $location] = linkAppointment(['phone' => null], therapistPhone: null);
-
-    $this->get('/contact/'.linkCode($appointment, AppointmentLinkPurpose::Contact, $location))
+    $json = $this->getJson('/map/'.linkCode($appointment, AppointmentLinkPurpose::Map, $location))
         ->assertOk()
-        ->assertSee('Contact your therapist')
-        ->assertSee('Hamra Street, Beirut')
-        ->assertDontSee('Open in Google Maps')
-        ->assertDontSee('google.com/maps', false);
-});
+        ->assertJsonPath('found', true)
+        ->assertJsonPath('address', 'Hamra Street, Beirut')
+        ->assertJsonPath('phone_display', '01 234 567')
+        ->assertJsonPath('copy.en.map_lead', 'The clinic has not added a map link yet. Here is the address.')
+        ->assertJsonPath('copy.ar.address', 'العنوان');
 
-it('shows the gone page in the chosen language', function (): void {
-    $this->get('/map/'.str_repeat('a', 22).'?lang=ar')
-        ->assertNotFound()
-        ->assertSee('هذا الرابط لم يعد متاحاً')
-        ->assertSee('dir="rtl"', false);
+    expect($json->json())->not->toHaveKey('redirect')
+        ->and($json->getContent())->not->toContain('appointment_schedule');
 });
 
 // ─── /contact ──────────────────────────────────────────────────────────────
@@ -208,7 +125,12 @@ it('shows a page when neither phone can take a chat', function (): void {
 
     $this->get('/contact/'.linkCode($appointment, AppointmentLinkPurpose::Contact, $location))
         ->assertOk()
-        ->assertSee('Hamra Street, Beirut');
+        ->assertSee('<div id="root"></div>', false);
+
+    $this->getJson('/contact/'.linkCode($appointment, AppointmentLinkPurpose::Contact, $location))
+        ->assertOk()
+        ->assertJsonPath('found', true)
+        ->assertJsonPath('address', 'Hamra Street, Beirut');
 });
 
 // ─── Codes ─────────────────────────────────────────────────────────────────
@@ -217,14 +139,18 @@ it('answers unknown, wrong purpose and expired codes with the same 404', functio
     [$appointment, $location] = linkAppointment();
     $map = linkCode($appointment, AppointmentLinkPurpose::Map, $location);
 
-    // Compared without the CSP nonce, which every response draws fresh.
-    $unknown = linkBody($this->get('/map/'.str_repeat('a', 22))->assertNotFound());
+    $unknown = $this->get('/map/'.str_repeat('a', 22))->assertNotFound();
     $this->get('/contact/'.$map)->assertNotFound();
 
     Carbon::setTestNow(Carbon::create(2026, 8, 9, 0, 0, 1));
-    $expired = linkBody($this->get('/map/'.$map)->assertNotFound());
+    $expired = $this->get('/map/'.$map)->assertNotFound();
 
-    expect($expired)->toBe($unknown)->toContain('This link is no longer available');
+    expect(linkBody($expired))->toBe(linkBody($unknown))
+        ->and($unknown->getContent())->toContain('<div id="root"></div>');
+
+    $this->getJson('/map/'.str_repeat('a', 22))
+        ->assertNotFound()
+        ->assertJsonPath('found', false);
 });
 
 it('stores only the hash of a code and keeps links working until 7 days after the appointment', function (): void {
@@ -278,7 +204,10 @@ function linkHeaders(Illuminate\Testing\TestResponse $response): array
 
 function linkBody(Illuminate\Testing\TestResponse $response): string
 {
-    return (string) preg_replace('/nonce="[^"]*"/', 'nonce=""', (string) $response->getContent());
+    $body = (string) preg_replace('/nonce="[^"]*"/', 'nonce=""', (string) $response->getContent());
+    $body = (string) preg_replace("/nonce: '[^']*'/", "nonce: ''", $body);
+
+    return (string) preg_replace('/content="[^"]*" id="theralink-csp-nonce"/', 'content="" id="theralink-csp-nonce"', $body);
 }
 
 function linkPrivate(Illuminate\Testing\TestResponse $response): void

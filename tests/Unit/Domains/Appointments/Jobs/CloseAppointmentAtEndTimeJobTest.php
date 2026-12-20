@@ -240,7 +240,7 @@ describe('service integration', function () {
             app(AppointmentReminderService::class),
             app(AuditLogService::class),
             app(\App\Domains\Patients\Repositories\PhysioPatientListRepository::class),
-            app(\App\Domains\Appointments\Interface\Services\IAppointmentClock::class),
+            app(\App\Domains\Appointments\Services\AppointmentClock::class),
         );
     });
 

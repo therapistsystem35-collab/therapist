@@ -7,8 +7,10 @@ namespace App\Domains\Notifications\Services;
 use App\Domains\Notifications\Contracts\NotifiableEvent;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\DTO\NotificationFilterData;
+use App\Domains\Notifications\DTO\NotificationInboxPageData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Notifications\Presenters\NotificationPresenter;
 use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Notifications\Routing\NotificationRouter;
 use App\Domains\Notifications\Support\NotificationInboxRealtime;
@@ -191,39 +193,6 @@ final class NotificationService
             ->all();
     }
 
-    public function findBroadcastSelectableUser(int $userId): ?array
-    {
-        if ($userId <= 0) {
-            return null;
-        }
-
-        $user = User::query()
-            ->whereKey($userId)
-            ->where('is_active', true)
-            ->whereNull('blocked_at')
-            ->first(['id', 'first_name', 'last_name', 'phone', 'email', 'role']);
-
-        if ($user === null) {
-            return null;
-        }
-
-        $name = trim($user?->fullName() ?? '');
-        $role = $user->role instanceof UserRole ? $user->role->value : (string) $user->role;
-        $phone = $user->phone !== null && $user->phone !== '' ? (string) $user->phone : null;
-        $email = $user->email !== null && $user->email !== '' ? (string) $user->email : null;
-        $meta = array_values(array_filter([$role, $phone, $email]));
-
-        return [
-            'id' => (int) $user->id,
-            'name' => $name !== '' ? $name : 'User #'.$user->id,
-            'role' => $role,
-            'phone' => $phone,
-            'email' => $email,
-            'label' => ($name !== '' ? $name : 'User #'.$user->id)
-                .($meta !== [] ? ' · '.implode(' · ', $meta) : ''),
-        ];
-    }
-
     public function visibleUserIdsFor(int $userId): array
     {
         return $this->visibleUserResolver->resolveForUser($userId);
@@ -244,6 +213,60 @@ final class NotificationService
     public function findForUser(int $notificationId, int $userId): ?Notification
     {
         return $this->repository->findForUsers($notificationId, $this->visibleUserIdsFor($userId));
+    }
+
+    /**
+     * The notification as the user opens it: marked read first when it was unread. Null when it is not in the user's inbox.
+     */
+    public function openForUser(int $notificationId, int $userId): ?Notification
+    {
+        $record = $this->findForUser($notificationId, $userId);
+
+        if ($record === null || ! NotificationPresenter::isUnread($record)) {
+            return $record;
+        }
+
+        $this->markAsRead($notificationId, $userId);
+
+        return $this->findForUser($notificationId, $userId) ?? $record;
+    }
+
+    /**
+     * One inbox page; a page past the end shows the last one. `$filters` limit and offset are ignored.
+     */
+    public function inboxPage(int $userId, NotificationFilterData $filters, int $page, int $perPage): NotificationInboxPageData
+    {
+        $total = $this->countFiltered($userId, $filters);
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, $page), $lastPage);
+
+        $rows = $this->listForUser($userId, new NotificationFilterData(
+            tab: $filters->tab,
+            dateRange: $filters->dateRange,
+            customFrom: $filters->customFrom,
+            customTo: $filters->customTo,
+            search: $filters->search,
+            limit: $perPage,
+            offset: ($page - 1) * $perPage,
+        ));
+
+        $counts = $this->countsByTab($userId, new NotificationFilterData(
+            tab: 'all',
+            dateRange: $filters->dateRange,
+            customFrom: $filters->customFrom,
+            customTo: $filters->customTo,
+            search: $filters->search,
+        ));
+
+        return new NotificationInboxPageData(
+            rows: $rows,
+            total: $total,
+            page: $page,
+            perPage: $perPage,
+            lastPage: $lastPage,
+            counts: $counts,
+            globalUnread: $this->unreadCount($userId),
+        );
     }
 
     public function markAllAsRead(int $userId): void

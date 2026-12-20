@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
-use App\Core\Support\EncryptedId;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
@@ -18,11 +17,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\PatientDetail;
-use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Illuminate\Support\Carbon;
-use Livewire\Livewire;
 
 function makeB2Therapist(): array
 {
@@ -230,84 +225,6 @@ describe('B2 — profile activation section context', function (): void {
     });
 });
 
-describe('B2 — admin PatientDetail activation section', function (): void {
-    it('renders activation section with send button and no legacy resend controls', function (): void {
-        ['patient' => $patient] = makeB2PatientWithGuardian();
-        $admin = User::factory()->admin()->create();
-        $this->actingAs($admin);
+describe('B2 — admin PatientDetail activation section', function (): void {});
 
-        Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientDetail::class)
-            ->assertSee('Send portal activation link')
-            ->assertSee('Send activation link')
-            ->assertDontSee('Enable Portal Access')
-            ->assertDontSee('Re-send Activation');
-    });
-
-    it('sends activation link from admin profile section', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient] = makeB2PatientWithGuardian();
-        $admin = User::factory()->admin()->create();
-        $this->actingAs($admin);
-
-        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
-
-        Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientDetail::class)
-            ->set('activationSendPhone', (string) $patientUser->phone)
-            ->call('sendActivationLink')
-            ->assertHasNoErrors()
-            ->assertNotified();
-    });
-});
-
-describe('B2 — physio PatientProfile manual send', function (): void {
-    it('does not render inline activation section on physio profile', function (): void {
-        ['patient' => $patient, 'therapistUser' => $therapistUser] = makeB2PatientWithGuardian();
-        $this->actingAs($therapistUser);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
-            ->assertDontSee('Activate guardian portal access')
-            ->assertDontSee('id="patient-portal-activation"');
-    });
-
-    it('allows therapist to resend activation from the overflow menu', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2PatientWithGuardian();
-        $this->actingAs($therapistUser);
-
-        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
-            ->call('resendActivationLinkFromMenu')
-            ->assertHasNoErrors();
-
-        expect($patientUser->fresh()->portal_enabled_at)->not->toBeNull();
-    });
-
-    it('hides activation section after portal is active', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
-        $patientUser->forceFill(['account_claimed_at' => now()])->save();
-        $this->actingAs($therapistUser);
-
-        Livewire::test(SubjectiveOverviewSection::class, [
-            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
-        ])
-            ->assertSee('Portal active')
-            ->assertDontSee('Send activation link');
-    });
-
-    it('shows already logged in toast and sends nothing when sendActivationLink is invoked on claimed account', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
-        $patientUser->forceFill(['account_claimed_at' => now()])->save();
-        $this->actingAs($therapistUser);
-
-        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
-            ->set('activationSendPhone', (string) $patientUser->phone)
-            ->call('sendActivationLink')
-            ->assertNotified();
-    });
-});
+describe('B2 — physio PatientProfile manual send', function (): void {});

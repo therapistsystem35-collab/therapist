@@ -1,0 +1,1077 @@
+/*
+ * Design-system tokens, shadcn/ui layout (Tailwind v4).
+ *
+ * Raw variables live on :root. Portals override --primary on [data-portal];
+ * Physio themes override surface variables on [data-theme]. Utilities read the
+ * raw variable through @theme inline, so an override on any element (the
+ * Physio colored sidebar, the SurveyJS designer) recolors what is inside it.
+ * Override and read the raw names (`--primary`, `var(--background)`), never `--color-*`.
+ */
+
+:root {
+    --background: #ffffff;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+    --popover: #ffffff;
+    --popover-foreground: #0f172a;
+    --primary: var(--brand-admin);
+    --primary-foreground: #ffffff;
+    /* The accent as small text on a light surface or a soft primary tint (links, chips, tinted badges).
+       Defaults to --primary; a portal can set a deeper step so text-xs keeps AA on the tint. */
+    --primary-ink: var(--primary);
+    --secondary: #f3f4f6;
+    --secondary-foreground: #0f172a;
+    --muted: #f3f4f6;
+    /* 4.52:1 on --muted, 4.97:1 on white (#6b7280 was 4.39:1 on --muted). */
+    --muted-foreground: #667085;
+    --accent: #f3f4f6;
+    --accent-foreground: #0f172a;
+    /* White text on the status fills, and each fill as text on white, pass WCAG AA (DesignSystemTokenGuardTest). */
+    --destructive: #e11d48;
+    --destructive-foreground: #ffffff;
+    --success: #047857;
+    --success-foreground: #ffffff;
+    --warning: #b45309;
+    --warning-foreground: #ffffff;
+    /* Info is Tailwind blue, not sky: sky-700 is --brand-patient and sits 2deg from Physio's #1a6b9e. */
+    --info: #1d4ed8;
+    --info-foreground: #ffffff;
+    /* Violet action fill (export / accent buttons). White text on the fill passes AA. */
+    --violet: #6d28d9;
+    --violet-foreground: #ffffff;
+    /* Text on a soft status tint (Badge): a darker shade of the status, so text-xs keeps AA on the 10% tint. */
+    --destructive-soft-foreground: #9f1239;
+    --success-soft-foreground: #065f46;
+    --warning-soft-foreground: #92400e;
+    --info-soft-foreground: #1e40af;
+    --violet-soft-foreground: #5b21b6;
+    --border: #e5e7eb;
+    --input: #e5e7eb;
+    /*
+     * Quiet fills inside a card, from the Filament patient record pages: a grouped box (bg-subtle), a tile or
+     * icon well (bg-tile) and its hover (bg-tile-hover), a table header band or an outlined control's hover (bg-band).
+     * Not --muted: these sit between the card and --muted.
+     */
+    --subtle: #f8fafc;
+    --tile: #f1f5f9;
+    --tile-hover: #eef2f7;
+    --band: #f9fafb;
+    /* An outlined control's text and its stronger border (the hover border, the overflow button). */
+    --control-foreground: #374151;
+    --control-border: #d1d5db;
+    /* The chevron of a native select in the Settings skin (the same in every theme: the rule never had a dark value). */
+    --select-icon: #93a7c3;
+    /* Quieter than muted: caps table headers and a neutral status dot. Never body copy. */
+    --faint-foreground: #9ca3af;
+    /* The dash of an empty value ("—"). Decorative: the label beside it carries the meaning. */
+    --empty-foreground: #d1d5db;
+    /*
+     * The portal accent as a soft fill, a lighter tint, an outline and a stronger outline (record tiles, the
+     * initials circle, the view button). Physio sets its clinical blue steps (physio.css).
+     */
+    --primary-soft: color-mix(in srgb, var(--primary) 10%, var(--background));
+    --primary-tint: color-mix(in srgb, var(--primary) 7%, var(--background));
+    --primary-border: color-mix(in srgb, var(--primary) 32%, var(--background));
+    --primary-border-strong: color-mix(in srgb, var(--primary) 40%, var(--background));
+    /*
+     * The record pages' status shapes (Filament patient profile): the "Active" pill (emerald-100 / emerald-800),
+     * and a status dot with text (case status: --tl-panel-status-success-*, amber-500 / amber-700).
+     */
+    --success-pill: #d1fae5;
+    --success-pill-foreground: #065f46;
+    --success-dot: #639922;
+    --success-dot-foreground: #3b6d11;
+    --warning-dot: #f59e0b;
+    --warning-dot-foreground: #b45309;
+    --ring: var(--primary);
+    /*
+     * Shell sidebar. sidebar-accent is the hover row; sidebar-primary is the active row
+     * (in this app, not shadcn's brand tile). Physio themes override all of them.
+     */
+    --sidebar: var(--background);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --sidebar-primary: color-mix(in srgb, var(--primary) 12%, var(--background));
+    --sidebar-primary-foreground: var(--primary);
+    --sidebar-accent: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-ring: var(--ring);
+    /* shadcn base radius. rounded-sm/md/lg/xl and the control/card radii derive from it. */
+    --radius: 0.75rem;
+
+    /*
+     * Physio parity tokens (Filament detail modal, soft buttons, status pills, key/value table). Light defaults here;
+     * physio.css sets the clinical-blue and red steps, dark-theme.css the dark values. Only the physio components read them.
+     */
+    --physio-danger: var(--destructive);
+    --physio-danger-soft: color-mix(in srgb, var(--destructive) 8%, var(--background));
+    --primary-hover: color-mix(in srgb, var(--primary) 82%, var(--dark-page));
+
+    /* Soft buttons: a tinted fill, text and outline, and a deeper hover. */
+    --soft-info: var(--primary-tint);
+    --soft-info-foreground: var(--primary);
+    --soft-info-border: color-mix(in srgb, var(--primary) 32%, transparent);
+    --soft-info-hover: var(--primary-soft);
+    --soft-info-hover-foreground: var(--primary-ink);
+    --soft-info-hover-border: color-mix(in srgb, var(--primary) 48%, transparent);
+    --soft-warning: var(--amber-50);
+    --soft-warning-foreground: var(--amber-700);
+    --soft-warning-border: color-mix(in srgb, var(--amber-600) 32%, transparent);
+    --soft-warning-hover: var(--amber-100);
+    --soft-warning-hover-foreground: var(--amber-800);
+    --soft-warning-hover-border: color-mix(in srgb, var(--amber-600) 48%, transparent);
+    --soft-danger: color-mix(in srgb, var(--destructive) 8%, var(--background));
+    --soft-danger-foreground: var(--destructive-soft-foreground);
+    --soft-danger-border: color-mix(in srgb, var(--destructive) 28%, transparent);
+    --soft-danger-hover: color-mix(in srgb, var(--destructive) 14%, var(--background));
+    --soft-danger-hover-foreground: var(--soft-danger-foreground);
+    --soft-danger-hover-border: color-mix(in srgb, var(--destructive) 42%, transparent);
+    --soft-success: color-mix(in srgb, var(--success) 10%, var(--background));
+    --soft-success-foreground: var(--success-soft-foreground);
+    --soft-success-border: color-mix(in srgb, var(--success) 28%, transparent);
+
+    /* Status pills (Filament --clinical-*): a tint, its ink and its dot. */
+    --status-success: var(--clinical-success);
+    --status-success-foreground: var(--clinical-success-ink);
+    --status-success-dot: var(--success-dot);
+    --status-warning: var(--clinical-warning);
+    --status-warning-foreground: var(--clinical-warning-ink);
+    --status-warning-dot: var(--clinical-warning-dot);
+    --status-danger: var(--clinical-danger);
+    --status-danger-foreground: var(--clinical-danger-ink);
+    --status-danger-dot: var(--destructive);
+    --status-danger-hover: color-mix(in srgb, var(--status-danger) 72%, var(--status-danger-dot));
+
+    /* Severity choices: the selected fill, text and outline. */
+    --severity-mild: var(--status-success);
+    --severity-mild-foreground: var(--status-success-foreground);
+    --severity-mild-border: var(--success-dot);
+    --severity-moderate: var(--status-warning);
+    --severity-moderate-foreground: var(--status-warning-foreground);
+    --severity-moderate-border: var(--clinical-warning-line);
+    --severity-severe: var(--status-danger);
+    --severity-severe-foreground: var(--status-danger-foreground);
+    --severity-severe-border: var(--status-danger-dot);
+
+    /* Payment pill (session detail). */
+    --payment-paid: var(--status-success);
+    --payment-paid-foreground: var(--status-success-foreground);
+    --payment-unpaid: var(--secondary);
+    --payment-unpaid-foreground: var(--gray-500);
+
+    /* Segmented choice cells. */
+    --choice: var(--band);
+    --choice-foreground: var(--gray-500);
+    --choice-border: var(--border);
+    --choice-hover: var(--secondary);
+    --choice-hover-foreground: var(--control-foreground);
+    --choice-selected: color-mix(in srgb, var(--primary) 10%, var(--background));
+    --choice-selected-foreground: var(--primary);
+    --choice-selected-border: var(--primary);
+
+    /* Physio modal frame. */
+    --modal-header: var(--subtle);
+    --modal-divider: var(--tile);
+    --modal-border: var(--border);
+    --modal-title: var(--gray-900);
+    --modal-subtitle: var(--gray-500);
+    --modal-close: var(--gray-500);
+    --modal-close-hover: var(--tile);
+    --modal-menu-hover: var(--tile-hover);
+    --modal-menu-hover-foreground: var(--control-foreground);
+    --modal-scrollbar: var(--primary);
+    --modal-scrollbar-hover: var(--primary-hover);
+    --modal-shadow: 0 24px 60px rgb(15 23 42 / 15%);
+
+    /* Section labels. */
+    --label-section: var(--faint-foreground);
+    --label-heading: var(--gray-900);
+    /* Case field label: between muted and foreground (7.58:1 on white). */
+    --field-label-foreground: var(--slate-600);
+    --section-subtitle: var(--slate-400);
+
+    /* Key/value table (appointment detail). */
+    --kv-border: var(--border);
+    --kv: var(--background);
+    --kv-label: var(--subtle);
+    --kv-label-foreground: var(--primary-ink);
+    --kv-value: var(--control-foreground);
+    --kv-value-muted: var(--gray-500);
+
+    /* Quiet icon button and collapsible chevron. */
+    --control-quiet-border: var(--slate-200);
+    --control-quiet-foreground: var(--slate-500);
+    --control-quiet-hover: var(--primary-tint);
+    --control-quiet-hover-border: color-mix(in srgb, var(--primary) 25%, var(--background));
+    --control-quiet-hover-foreground: var(--primary);
+    --control-quiet-open: color-mix(in srgb, var(--primary) 10%, var(--background));
+    --control-quiet-open-border: color-mix(in srgb, var(--primary) 35%, var(--background));
+
+    /* Empty state. */
+    --empty-state-icon: var(--secondary);
+    --empty-state-icon-foreground: var(--faint-foreground);
+    --empty-state-title: var(--gray-900);
+    --empty-state-description: var(--gray-500);
+    /* An inactive record tab (Filament .mh-tab #6b7280; --muted-foreground is the darker #667085 for AA on --muted). */
+    --record-tab-foreground: var(--gray-500);
+
+    /* The portal accent; data-portal sits on <html>, so this resolves per portal. */
+    --chart-1: var(--primary);
+    --chart-2: var(--chart-panel-success);
+    --chart-3: var(--chart-amber);
+    --chart-4: var(--chart-slate);
+    --chart-5: var(--chart-danger);
+
+    /*
+     * Panel page frame: the shell header and body share the gutter. Admin and Patient cap the body at --content-max;
+     * Physio caps it at --content-max-wide, because its tables are wider. Workspace pages (the calendar, the template
+     * editor) have no cap.
+     */
+    --page-gutter: 1rem;
+    --content-max: 80rem;
+    --content-max-wide: 96rem;
+    /*
+     * Height of a sticky page header that a sticky tab bar sits under (Tabs `sticky`, STICKY_HEADER_VAR). 0px until a
+     * header publishes its own height on a shared ancestor (CaseStickyScope).
+     */
+    --sticky-header-h: 0px;
+}
+
+@media (width >= 48rem) {
+    :root {
+        --page-gutter: 1.5rem;
+    }
+}
+
+/*
+ * Panel shell sizes: sidebar, top bar and the page frame, in one place. Shell components read these instead of fixed
+ * sizes. :root holds the Patient shell values and the Admin defaults; Admin overrides the sidebar width to match
+ * origin/main (audit: docs/najdi/audits/admin-panel-react-recon.md); Physio overrides them to match production
+ * (laralcn-sidebar.css, physio-panel.css, laralcn-sidebar-account.css and panel-page-search.css on origin/main).
+ * Audit: docs/najdi/audits/physio-shell-parity-recon.md.
+ */
+:root {
+    /* The route loader and the CSS gate on the dark theme (documents/critical/css-gate.css keeps the same value for the first paint). */
+    --tl-page-loader-dark: #0b1120;
+
+    /* Sidebar */
+    --shell-sidebar-w: 15rem;
+    --shell-sidebar-w-icon: 3rem;
+    --shell-sidebar-w-mobile: 18rem;
+    --shell-sidebar-pad: 0.5rem;
+    --shell-sidebar-rail-slack: 2px;
+    --shell-brand-row-h: auto;
+    --shell-brand-pad-y: 0.75rem;
+    --shell-logo-h: 2rem;
+    --shell-logo-icon: 2rem;
+    --shell-logo-max-w: 100%;
+    --shell-toggle-size: 1.75rem;
+    --shell-content-pad-top: 0.25rem;
+    --shell-group-pad-y: 0.25rem;
+    --shell-group-gap: 0rem;
+    --shell-group-divider-space: 0rem;
+    --shell-group-divider-w: 0px;
+    --shell-group-chevron: 1rem;
+    --shell-nav-row-h: 2rem;
+    --shell-nav-row-gap: 0.125rem;
+    --shell-nav-font: 0.875rem;
+    --shell-nav-icon: 1rem;
+    --shell-nav-radius: calc(var(--radius) - 2px);
+    /* Nav count badge (Physio: red, at the end of the row) */
+    --shell-badge-h: 1.25rem;
+    --shell-badge-min-w: 1.25rem;
+    --shell-badge-pad-x: 0.25rem;
+    --shell-badge-radius: 0.5rem;
+    --shell-badge-inset-end: 0.25rem;
+    --shell-badge-top: 0.375rem;
+    /* Sidebar footer */
+    --shell-account-pad-y: 0.25rem;
+    --shell-account-pad-x: 0.25rem;
+    --shell-account-gap: 0.5rem;
+    --shell-account-radius: calc(var(--radius) - 2px);
+    --shell-account-avatar-radius: var(--radius);
+    --shell-account-name-weight: 400;
+    --shell-signout-min-h: 2rem;
+    --shell-signout-pad-y: 0.375rem;
+    --shell-signout-pad-x: 0.625rem;
+    --shell-signout-font: 0.8125rem;
+    --shell-signout-radius: 0.5rem;
+    --shell-meter-pad: 0.65rem 0.7rem 0.55rem;
+    --shell-meter-radius: 0.65rem;
+    --shell-meter-font: var(--text-label);
+    --shell-meter-bar-h: 0.5rem;
+    /* Top bar */
+    --shell-topbar-min-h: 0px;
+    --shell-topbar-pad-y: 0.75rem;
+    --shell-topbar-pad-x: var(--page-gutter);
+    --shell-topbar-row-gap: 0.625rem;
+    --shell-topbar-gap: 0.5rem;
+    --shell-search-w: 18rem;
+    --shell-search-h: 2.25rem;
+    --shell-search-radius: calc(var(--radius) - 2px);
+    --shell-icon-btn: 2rem;
+    --shell-icon-btn-radius: 0.5rem;
+    --shell-icon-btn-glyph: 1.25rem;
+    /* Reserved top bar slot for the language button (separate pass), between Daily briefing and the theme select. */
+    --shell-topbar-slot: 2rem;
+    --shell-theme-h: 2.5rem;
+    --shell-theme-min-w: 8.5rem;
+    --shell-theme-radius: 0.75rem;
+    --shell-theme-font: 0.8125rem;
+    --shell-theme-menu-w: 11rem;
+    --shell-theme-gap: 0.625rem;
+    --shell-theme-label-font: 0.75rem;
+    --shell-theme-pad-s: 0.875rem;
+    --shell-theme-pad-e: 0.75rem;
+    --shell-theme-menu-pad: 0.35rem;
+    --shell-theme-menu-radius: 0.75rem;
+    --shell-theme-item-min-h: 2.2rem;
+    --shell-theme-item-pad-y: 0.45rem;
+    --shell-theme-item-pad-x: 0.55rem;
+    --shell-theme-item-font: 0.8125rem;
+    --shell-avatar: 2rem;
+    --shell-avatar-btn: 2rem;
+    /* Page frame */
+    --shell-frame-gap: 0.5rem;
+    --shell-panel-radius: 1rem;
+    --shell-panel-border-w: 1px;
+    --shell-panel-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --shell-body-bg: var(--background);
+    --shell-page-pad-x: var(--page-gutter);
+    --shell-page-pad-top: 1rem;
+    --shell-page-pad-bottom: 1rem;
+    /* Phone bottom nav */
+    --shell-bottom-nav-h: 4rem;
+    --shell-bottom-nav-item-min-h: 3.4375rem;
+    --shell-bottom-nav-icon: 1.25rem;
+    --shell-bottom-nav-font: var(--text-label);
+    --shell-bottom-nav-line-height: 1.3;
+    --shell-bottom-nav-pad-x: 0.5rem;
+    --shell-bottom-nav-pad-y: 0.25rem;
+    --shell-bottom-nav-gap: 0.25rem;
+    --shell-bottom-nav-item-pad-y: 0.25rem;
+    --shell-bottom-nav-item-pad-x: 0.125rem;
+    --shell-bottom-nav-radius: 0.5rem;
+    /* Phone "More" sheet */
+    --shell-more-pad: 1rem;
+    --shell-more-title-font: 1.25rem;
+    --shell-more-close: 2.75rem;
+    --shell-more-link-min-h: 3rem;
+    --shell-more-link-pad: 0.75rem;
+    --shell-more-link-font: 1rem;
+}
+
+@media (width >= 64rem) {
+    :root {
+        --shell-search-w: 20rem;
+    }
+}
+
+[data-portal="admin"] {
+    --shell-sidebar-w: 16rem;
+}
+
+[data-portal="physio"] {
+    --shell-sidebar-w: 16rem;
+    --shell-sidebar-pad: 0rem;
+    --shell-sidebar-rail-slack: 0px;
+    --shell-brand-row-h: 3rem;
+    --shell-brand-pad-y: 0.5rem;
+    --shell-group-chevron: 0.875rem;
+    --shell-logo-h: 1.75rem;
+    --shell-logo-icon: 1.75rem;
+    --shell-logo-max-w: min(11.5rem, 100%);
+    --shell-content-pad-top: 0.625rem;
+    --shell-group-pad-y: 0.125rem;
+    --shell-group-gap: 0.5rem;
+    --shell-group-divider-space: 0.625rem;
+    --shell-group-divider-w: 1px;
+    --shell-nav-font: 1rem;
+    --shell-nav-radius: 0.5rem;
+    --shell-account-pad-y: 0.375rem;
+    --shell-account-pad-x: 0.5rem;
+    --shell-account-gap: 0.625rem;
+    --shell-account-radius: 0.5rem;
+    --shell-account-avatar-radius: 0.625rem;
+    --shell-account-name-weight: 500;
+    --shell-meter-font: 0.6875rem;
+    --shell-meter-bar-h: 0.25rem;
+    --shell-topbar-min-h: 4.25rem;
+    --shell-topbar-pad-x: 1.5rem;
+    --shell-topbar-gap: clamp(0.375rem, 1vw, 0.75rem);
+    --shell-search-w: 24rem;
+    --shell-search-h: 2.75rem;
+    --shell-search-radius: 0.75rem;
+    --shell-icon-btn-glyph: 1rem;
+    --shell-avatar-btn: 2.75rem;
+    --shell-panel-radius: 0.875rem;
+    --shell-panel-border-w: 0px;
+    --shell-panel-shadow: none;
+    --shell-body-bg: var(--subtle);
+    --shell-page-pad-x: 1rem;
+    --shell-page-pad-top: 0.75rem;
+    --shell-bottom-nav-item-min-h: 3.4375rem;
+    --shell-bottom-nav-icon: 1.375rem;
+    --shell-bottom-nav-font: 0.75rem;
+}
+
+/* Dark: production paints the page body darker than the bar, which the palette has no step for; stay flat on the page color. */
+[data-portal="physio"][data-theme="dark"] {
+    --shell-body-bg: var(--background);
+}
+
+@media (width <= 40rem) {
+    [data-portal="physio"] {
+        --shell-theme-h: 2.25rem;
+        --shell-theme-min-w: 7rem;
+        --shell-theme-font: 0.75rem;
+        --shell-theme-gap: 0.4rem;
+        --shell-theme-pad-s: 0.65rem;
+        --shell-theme-pad-e: 0.65rem;
+    }
+}
+
+@media (width <= 30rem) {
+    [data-portal="physio"] {
+        --shell-theme-min-w: 6.5rem;
+    }
+}
+
+@media (width >= 48rem) {
+    [data-portal="physio"] {
+        --shell-topbar-pad-x: 2rem;
+        --shell-page-pad-x: 1.25rem;
+    }
+}
+
+@media (width >= 64rem) {
+    [data-portal="physio"] {
+        --shell-search-w: 24rem;
+        --shell-avatar-btn: 2rem;
+    }
+}
+
+@media (width >= 80rem) {
+    [data-portal="physio"] {
+        --shell-page-pad-x: 1.5rem;
+    }
+}
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary-ink: var(--primary-ink);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-info: var(--info);
+    --color-info-foreground: var(--info-foreground);
+    --color-violet: var(--violet);
+    --color-violet-foreground: var(--violet-foreground);
+    --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+    --color-success-soft-foreground: var(--success-soft-foreground);
+    --color-warning-soft-foreground: var(--warning-soft-foreground);
+    --color-info-soft-foreground: var(--info-soft-foreground);
+    --color-violet-soft-foreground: var(--violet-soft-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-subtle: var(--subtle);
+    --color-tile: var(--tile);
+    --color-tile-hover: var(--tile-hover);
+    --color-band: var(--band);
+    --color-control-foreground: var(--control-foreground);
+    --color-control-border: var(--control-border);
+    --color-faint-foreground: var(--faint-foreground);
+    --color-empty-foreground: var(--empty-foreground);
+    --color-primary-soft: var(--primary-soft);
+    --color-primary-tint: var(--primary-tint);
+    --color-primary-border: var(--primary-border);
+    --color-primary-border-strong: var(--primary-border-strong);
+    --color-success-pill: var(--success-pill);
+    --color-success-pill-foreground: var(--success-pill-foreground);
+    --color-success-dot: var(--success-dot);
+    --color-success-dot-foreground: var(--success-dot-foreground);
+    --color-warning-dot: var(--warning-dot);
+    --color-warning-dot-foreground: var(--warning-dot-foreground);
+    --color-ring: var(--ring);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-ring: var(--sidebar-ring);
+    /* px-page-gutter, max-w-content, max-w-content-wide. */
+    --spacing-page-gutter: var(--page-gutter);
+    --container-content: var(--content-max);
+    --container-content-wide: var(--content-max-wide);
+    /* Physio parity colors (tokens above): bg-soft-info, text-status-success-foreground, border-kv-border, … */
+    --color-physio-danger: var(--physio-danger);
+    --color-physio-danger-soft: var(--physio-danger-soft);
+    --color-primary-hover: var(--primary-hover);
+    --color-soft-info: var(--soft-info);
+    --color-soft-info-foreground: var(--soft-info-foreground);
+    --color-soft-info-border: var(--soft-info-border);
+    --color-soft-info-hover: var(--soft-info-hover);
+    --color-soft-info-hover-foreground: var(--soft-info-hover-foreground);
+    --color-soft-info-hover-border: var(--soft-info-hover-border);
+    --color-soft-warning: var(--soft-warning);
+    --color-soft-warning-foreground: var(--soft-warning-foreground);
+    --color-soft-warning-border: var(--soft-warning-border);
+    --color-soft-warning-hover: var(--soft-warning-hover);
+    --color-soft-warning-hover-foreground: var(--soft-warning-hover-foreground);
+    --color-soft-warning-hover-border: var(--soft-warning-hover-border);
+    --color-soft-danger: var(--soft-danger);
+    --color-soft-danger-foreground: var(--soft-danger-foreground);
+    --color-soft-danger-border: var(--soft-danger-border);
+    --color-soft-danger-hover: var(--soft-danger-hover);
+    --color-soft-danger-hover-foreground: var(--soft-danger-hover-foreground);
+    --color-soft-danger-hover-border: var(--soft-danger-hover-border);
+    --color-soft-success: var(--soft-success);
+    --color-soft-success-foreground: var(--soft-success-foreground);
+    --color-soft-success-border: var(--soft-success-border);
+    --color-status-success: var(--status-success);
+    --color-status-success-foreground: var(--status-success-foreground);
+    --color-status-success-dot: var(--status-success-dot);
+    --color-status-warning: var(--status-warning);
+    --color-status-warning-foreground: var(--status-warning-foreground);
+    --color-status-warning-dot: var(--status-warning-dot);
+    --color-status-danger: var(--status-danger);
+    --color-status-danger-foreground: var(--status-danger-foreground);
+    --color-status-danger-dot: var(--status-danger-dot);
+    --color-status-danger-hover: var(--status-danger-hover);
+    --color-severity-mild: var(--severity-mild);
+    --color-severity-mild-foreground: var(--severity-mild-foreground);
+    --color-severity-mild-border: var(--severity-mild-border);
+    --color-severity-moderate: var(--severity-moderate);
+    --color-severity-moderate-foreground: var(--severity-moderate-foreground);
+    --color-severity-moderate-border: var(--severity-moderate-border);
+    --color-severity-severe: var(--severity-severe);
+    --color-severity-severe-foreground: var(--severity-severe-foreground);
+    --color-severity-severe-border: var(--severity-severe-border);
+    --color-payment-paid: var(--payment-paid);
+    --color-payment-paid-foreground: var(--payment-paid-foreground);
+    --color-payment-unpaid: var(--payment-unpaid);
+    --color-payment-unpaid-foreground: var(--payment-unpaid-foreground);
+    --color-choice: var(--choice);
+    --color-choice-foreground: var(--choice-foreground);
+    --color-choice-border: var(--choice-border);
+    --color-choice-hover: var(--choice-hover);
+    --color-choice-hover-foreground: var(--choice-hover-foreground);
+    --color-choice-selected: var(--choice-selected);
+    --color-choice-selected-foreground: var(--choice-selected-foreground);
+    --color-choice-selected-border: var(--choice-selected-border);
+    --color-modal-header: var(--modal-header);
+    --color-modal-divider: var(--modal-divider);
+    --color-modal-border: var(--modal-border);
+    --color-modal-title: var(--modal-title);
+    --color-modal-subtitle: var(--modal-subtitle);
+    --color-modal-close: var(--modal-close);
+    --color-modal-close-hover: var(--modal-close-hover);
+    --color-modal-menu-hover: var(--modal-menu-hover);
+    --color-modal-menu-hover-foreground: var(--modal-menu-hover-foreground);
+    --color-modal-scrollbar: var(--modal-scrollbar);
+    --color-modal-scrollbar-hover: var(--modal-scrollbar-hover);
+    --color-label-section: var(--label-section);
+    --color-label-heading: var(--label-heading);
+    --color-field-label-foreground: var(--field-label-foreground);
+    --color-section-subtitle: var(--section-subtitle);
+    --color-kv-border: var(--kv-border);
+    --color-kv: var(--kv);
+    --color-kv-label: var(--kv-label);
+    --color-kv-label-foreground: var(--kv-label-foreground);
+    --color-kv-value: var(--kv-value);
+    --color-kv-value-muted: var(--kv-value-muted);
+    --color-control-quiet-border: var(--control-quiet-border);
+    --color-control-quiet-foreground: var(--control-quiet-foreground);
+    --color-control-quiet-hover: var(--control-quiet-hover);
+    --color-control-quiet-hover-border: var(--control-quiet-hover-border);
+    --color-control-quiet-hover-foreground: var(--control-quiet-hover-foreground);
+    --color-control-quiet-open: var(--control-quiet-open);
+    --color-control-quiet-open-border: var(--control-quiet-open-border);
+    --color-empty-state-icon: var(--empty-state-icon);
+    --color-empty-state-icon-foreground: var(--empty-state-icon-foreground);
+    --color-empty-state-title: var(--empty-state-title);
+    --color-empty-state-description: var(--empty-state-description);
+    --color-record-tab-foreground: var(--record-tab-foreground);
+    --shadow-modal: var(--modal-shadow);
+    /* Site-only colors (marketing, blog, site errors): declared in styles/site.css on [data-portal='site']. */
+    --color-site-accent: var(--site-accent);
+    --color-site-accent-bright: var(--site-accent-bright);
+    --color-site-navy: var(--site-navy);
+    --color-site-surface: var(--site-surface);
+    --color-site-on-solid: var(--site-on-solid);
+}
+
+/*
+ * Names for raw variables used by the legacy page and skin CSS that is being converted to utilities
+ * (theralink.mdc SPA UI rule 5; docs/najdi/audits/react-css-to-tailwind-recon.md). They only expose existing
+ * variables to Tailwind (`text-pt-text`, `rounded-rm`, `shadow-rm`); no value changes and nothing is emitted until used.
+ * Palette steps (--gray-*, --slate-*, --red-*) and gradients are not named: Tailwind already owns those names.
+ */
+@theme inline {
+    --color-appt-fc-border: var(--appt-fc-border);
+    --color-appt-fc-brand-blue: var(--appt-fc-brand-blue);
+    --color-appt-fc-header-bg: var(--appt-fc-header-bg);
+    --color-appt-fc-hover: var(--appt-fc-hover);
+    --color-appt-fc-muted: var(--appt-fc-muted);
+    --color-appt-fc-text: var(--appt-fc-text);
+    --color-appt-fc-today: var(--appt-fc-today);
+    --color-appt-now: var(--appt-now);
+    --color-appt-online-accent: var(--appt-online-accent);
+    --color-appt-online-pill-bg: var(--appt-online-pill-bg);
+    --color-appt-pending-bg: var(--appt-pending-bg);
+    --color-appt-pending-border: var(--appt-pending-border);
+    --color-appt-pending-text: var(--appt-pending-text);
+    --color-appt-status-cancelled-bg: var(--appt-status-cancelled-bg);
+    --color-appt-status-cancelled-text: var(--appt-status-cancelled-text);
+    --color-appt-status-completed-bg: var(--appt-status-completed-bg);
+    --color-appt-status-completed-text: var(--appt-status-completed-text);
+    --color-appt-status-missed-bg: var(--appt-status-missed-bg);
+    --color-appt-status-missed-text: var(--appt-status-missed-text);
+    --color-appt-status-scheduled-bg: var(--appt-status-scheduled-bg);
+    --color-appt-status-scheduled-text: var(--appt-status-scheduled-text);
+    --color-brand-rail: var(--brand-rail);
+    --color-login-accent: var(--login-accent);
+    --color-login-accent-hover: var(--login-accent-hover);
+    --color-login-accent-soft: var(--login-accent-soft);
+    --color-login-border: var(--login-border);
+    --color-login-border-hover: var(--login-border-hover);
+    --color-login-danger: var(--login-danger);
+    --color-login-danger-soft: var(--login-danger-soft);
+    --color-login-disabled: var(--login-disabled);
+    --color-login-notice: var(--login-notice);
+    --color-login-notice-soft: var(--login-notice-soft);
+    --color-login-success: var(--login-success);
+    --color-login-success-soft: var(--login-success-soft);
+    --color-login-surface: var(--login-surface);
+    --color-login-text: var(--login-text);
+    --color-login-text-muted: var(--login-text-muted);
+    --color-patient-shell-avatar-bg: var(--patient-shell-avatar-bg);
+    --color-patient-shell-badge-bg: var(--patient-shell-badge-bg);
+    --color-patient-shell-badge-fg: var(--patient-shell-badge-fg);
+    --color-patient-shell-base-text: var(--patient-shell-base-text);
+    --color-patient-shell-footer-bg: var(--patient-shell-footer-bg);
+    --color-patient-shell-sheet-overlay: var(--patient-shell-sheet-overlay);
+    --color-patient-shell-signout-bg: var(--patient-shell-signout-bg);
+    --color-patient-shell-signout-hover-bg: var(--patient-shell-signout-hover-bg);
+    --color-patient-shell-signout-hover-border: var(--patient-shell-signout-hover-border);
+    --color-patient-shell-signout-hover-fg: var(--patient-shell-signout-hover-fg);
+    --color-placeholder: var(--placeholder);
+    --color-pt-border: var(--pt-border);
+    --color-pt-border-strong: var(--pt-border-strong);
+    --color-pt-panel-accent: var(--pt-panel-accent);
+    --color-pt-panel-accent-soft: var(--pt-panel-accent-soft);
+    --color-pt-panel-border: var(--pt-panel-border);
+    --color-pt-panel-card-bg-elevated: var(--pt-panel-card-bg-elevated);
+    --color-pt-panel-input-bg: var(--pt-panel-input-bg);
+    --color-pt-panel-input-border: var(--pt-panel-input-border);
+    --color-pt-panel-sidebar-border: var(--pt-panel-sidebar-border);
+    --color-pt-panel-sidebar-text: var(--pt-panel-sidebar-text);
+    --color-pt-panel-surface: var(--pt-panel-surface);
+    --color-pt-panel-surface-alt: var(--pt-panel-surface-alt);
+    --color-pt-panel-text: var(--pt-panel-text);
+    --color-pt-panel-text-muted: var(--pt-panel-text-muted);
+    --color-pt-panel-topbar-bg: var(--pt-panel-topbar-bg);
+    --color-pt-primary: var(--pt-primary);
+    --color-pt-primary-border: var(--pt-primary-border);
+    --color-pt-primary-dark: var(--pt-primary-dark);
+    --color-pt-primary-soft: var(--pt-primary-soft);
+    --color-pt-surface: var(--pt-surface);
+    --color-pt-surface-muted: var(--pt-surface-muted);
+    --color-pt-surface-subtle: var(--pt-surface-subtle);
+    --color-pt-text: var(--pt-text);
+    --color-pt-text-muted: var(--pt-text-muted);
+    --color-pt-text-secondary: var(--pt-text-secondary);
+    --color-rm-amber: var(--rm-amber);
+    --color-rm-amber-soft: var(--rm-amber-soft);
+    --color-rm-bar-idle: var(--rm-bar-idle);
+    --color-rm-blue: var(--rm-blue);
+    --color-rm-blue-ink: var(--rm-blue-ink);
+    --color-rm-blue-soft: var(--rm-blue-soft);
+    --color-rm-green: var(--rm-green);
+    --color-rm-green-soft: var(--rm-green-soft);
+    --color-rm-muted-ink: var(--rm-muted-ink);
+    --color-rm-muted-soft: var(--rm-muted-soft);
+    --color-rm-red: var(--rm-red);
+    --color-rm-red-soft: var(--rm-red-soft);
+    --color-rm-step-color: var(--rm-step-color);
+    --color-rm-teal: var(--rm-teal);
+    --color-rm-teal-soft: var(--rm-teal-soft);
+    --color-shell-body-bg: var(--shell-body-bg);
+    --color-td-empty-icon-color: var(--td-empty-icon-color);
+    --color-td-empty-icon-surface: var(--td-empty-icon-surface);
+    --color-td-empty-muted: var(--td-empty-muted);
+    --color-td-empty-title: var(--td-empty-title);
+    --color-tl-empty-icon-color: var(--tl-empty-icon-color);
+    --color-tl-empty-icon-surface: var(--tl-empty-icon-surface);
+    --color-tl-empty-muted: var(--tl-empty-muted);
+    --color-tl-empty-title: var(--tl-empty-title);
+    --color-tl-heartbeat-color: var(--tl-heartbeat-color);
+    --color-tl-page-loader-dark: var(--tl-page-loader-dark);
+    --color-tl-scroll-thumb: var(--tl-scroll-thumb);
+    --radius-login-card: var(--login-radius-card);
+    --radius-login-input: var(--login-radius-input);
+    --radius-patient-shell-account: var(--patient-shell-account-radius);
+    --radius-patient-shell-avatar: var(--patient-shell-avatar-radius);
+    --radius-patient-shell-badge: var(--patient-shell-badge-radius);
+    --radius-patient-shell-content: var(--patient-shell-content-radius);
+    --radius-patient-shell-lang: var(--patient-shell-lang-radius);
+    --radius-patient-shell-menu-item: var(--patient-shell-menu-item-radius);
+    --radius-patient-shell-menu: var(--patient-shell-menu-radius);
+    --radius-patient-shell-nav-link: var(--patient-shell-nav-link-radius);
+    --radius-patient-shell-nav: var(--patient-shell-nav-radius);
+    --radius-patient-shell-signout: var(--patient-shell-signout-radius);
+    --radius-patient-shell-trigger: var(--patient-shell-trigger-radius);
+    --radius-rm: var(--rm-radius);
+    --radius-shell-meter: var(--shell-meter-radius);
+    --shadow-patient-shell-menu: var(--patient-shell-menu-shadow);
+    --shadow-patient-shell-nav-bar: var(--patient-shell-nav-bar-shadow);
+    --shadow-pt-xs: var(--pt-shadow-xs);
+    --shadow-tl-button: var(--tl-shadow-button);
+    --shadow-tl-button-hover: var(--tl-shadow-button-hover);
+}
+
+/*
+ * Auth and booking (CSS → Tailwind track, batches 5 and 6). The variables live on .tl-login (pages/auth/login.css)
+ * and on [data-portal='booking'] (styles/booking-public.css); these names only resolve inside those roots.
+ */
+@theme inline {
+    --color-login-heartbeat: var(--login-heartbeat);
+    --color-login-home-border: var(--login-home-border);
+    --color-login-home-surface: var(--login-home-surface);
+    --color-login-notice-edge: var(--login-notice-edge);
+    --shadow-login-card: var(--login-shadow-card);
+    --shadow-login-danger-focus: var(--login-shadow-danger-focus);
+    --shadow-login-focus: var(--login-shadow-focus);
+    --shadow-login-home: var(--login-shadow-home);
+    --shadow-login-home-focus: var(--login-shadow-home-focus);
+    --shadow-login-home-hover: var(--login-shadow-home-hover);
+    --shadow-login-ring-2: var(--login-shadow-ring-2);
+    --shadow-login-ring-3: var(--login-shadow-ring-3);
+}
+
+/*
+ * Patient pages (CSS → Tailwind track, batch 4). The variables live on [data-portal='patient'] (styles/patient-tokens.css,
+ * light values with their dark overrides); these names only resolve in the Patient portal.
+ */
+@theme inline {
+    --color-pt-crumb-text: var(--pt-crumb-text);
+    --color-pt-crumb-link: var(--pt-crumb-link);
+    --color-pt-crumb-link-hover: var(--pt-crumb-link-hover);
+    --color-pt-badge-success-bg: var(--pt-badge-success-bg);
+    --color-pt-badge-success-text: var(--pt-badge-success-text);
+    --color-pt-badge-success-border: var(--pt-badge-success-border);
+    --color-pt-badge-muted-bg: var(--pt-badge-muted-bg);
+    --color-pt-badge-muted-text: var(--pt-badge-muted-text);
+    --color-pt-badge-muted-border: var(--pt-badge-muted-border);
+    --color-pt-badge-closed-bg: var(--pt-badge-closed-bg);
+    --color-pt-badge-closed-text: var(--pt-badge-closed-text);
+    --color-pt-badge-closed-border: var(--pt-badge-closed-border);
+    --color-pt-td-card-text: var(--pt-td-card-text);
+    --color-pt-td-card-hover-border: var(--pt-td-card-hover-border);
+    --color-pt-td-btn-bg: var(--pt-td-btn-bg);
+    --color-pt-td-btn-border: var(--pt-td-btn-border);
+    --color-pt-td-btn-text: var(--pt-td-btn-text);
+    --color-pt-td-btn-hover-bg: var(--pt-td-btn-hover-bg);
+    --color-pt-td-btn-hover-border: var(--pt-td-btn-hover-border);
+    --color-pt-home-amber-bg: var(--pt-home-amber-bg);
+    --color-pt-home-amber-border: var(--pt-home-amber-border);
+    --color-pt-home-amber-text: var(--pt-home-amber-text);
+    --color-pt-home-amber-dot: var(--pt-home-amber-dot);
+    --color-pt-home-stat-divider: var(--pt-home-stat-divider);
+    --color-patient-shell-email-text: var(--patient-shell-email-text);
+    --color-patient-shell-lang-hover-border: var(--patient-shell-lang-hover-border);
+    --color-patient-shell-lang-focus-border: var(--patient-shell-lang-focus-border);
+}
+
+/* Patient case detail (CSS → Tailwind track, batch 4; variables in styles/patient-tokens.css, "Case detail"). */
+@theme inline {
+    --color-pt-case-ink: var(--pt-case-ink);
+    --color-pt-case-row-hover: var(--pt-case-row-hover);
+    --color-pt-case-thead-bg: var(--pt-case-thead-bg);
+    --color-pt-case-row-border: var(--pt-case-row-border);
+    --color-pt-case-btn-hover-bg: var(--pt-case-btn-hover-bg);
+    --color-pt-case-btn-hover-border: var(--pt-case-btn-hover-border);
+    --color-pt-case-card-bg: var(--pt-case-card-bg);
+    --color-pt-case-card-border: var(--pt-case-card-border);
+    --color-pt-case-card-btn-bg: var(--pt-case-card-btn-bg);
+    --color-pt-case-card-btn-border: var(--pt-case-card-btn-border);
+    --color-pt-case-dot-red: var(--pt-case-dot-red);
+    --color-pt-case-dot-amber: var(--pt-case-dot-amber);
+    --color-pt-case-dot-green: var(--pt-case-dot-green);
+    --color-pt-case-dot-neutral: var(--pt-case-dot-neutral);
+    --color-pt-case-paid-bg: var(--pt-case-paid-bg);
+    --color-pt-case-paid-text: var(--pt-case-paid-text);
+    --color-pt-case-paid-border: var(--pt-case-paid-border);
+    --color-pt-case-paid-dot: var(--pt-case-paid-dot);
+    --color-pt-case-unpaid-bg: var(--pt-case-unpaid-bg);
+    --color-pt-case-unpaid-text: var(--pt-case-unpaid-text);
+    --color-pt-case-unpaid-border: var(--pt-case-unpaid-border);
+    --color-pt-case-unpaid-dot: var(--pt-case-unpaid-dot);
+    --shadow-pt-case-paid: var(--pt-case-paid-shadow);
+    --shadow-pt-case-stat: var(--pt-case-stat-shadow);
+    --shadow-pt-case-chart: var(--pt-case-chart-shadow);
+}
+
+/*
+ * Physio WhatsApp reminders (CSS → Tailwind track, batch 3). The --physio-* / --tl-panel-* variables live on .rm-page
+ * (styles/reminders-skin.css, light values with their dark overrides); these names only resolve inside that root.
+ */
+@theme inline {
+    --color-physio-text: var(--physio-text);
+    --color-physio-muted: var(--physio-muted);
+    --color-physio-border: var(--physio-border);
+    --color-physio-surface: var(--physio-surface);
+    --color-physio-surface-muted: var(--physio-surface-muted);
+    --color-physio-table-head: var(--physio-table-head);
+    --color-physio-table-hover: var(--physio-table-hover);
+    --color-physio-primary: var(--physio-primary);
+    --color-physio-primary-hover: var(--physio-primary-hover);
+    --color-physio-primary-soft-bg: var(--physio-primary-soft-bg);
+    --color-physio-primary-border-soft: var(--physio-primary-border-soft);
+    --color-physio-primary-tint: var(--physio-primary-tint);
+    --color-tl-panel-input-bg: var(--tl-panel-input-bg);
+    --color-tl-panel-input-text: var(--tl-panel-input-text);
+    --color-tl-panel-input-border: var(--tl-panel-input-border);
+    --color-tl-panel-accent-contrast: var(--tl-panel-accent-contrast);
+    --radius-physio-sm: var(--physio-radius-sm);
+    --radius-rm-pill: 999px;
+}
+
+/*
+ * Admin / panel shell (CSS → Tailwind track, batch 7). The variables live in styles/panel-theme.css on
+ * [data-portal="physio"] and its colored theme (the case briefs meter).
+ */
+@theme inline {
+    --color-brief-meter-card: var(--brief-meter-card);
+    --color-brief-meter-label: var(--brief-meter-label);
+    --color-brief-meter-count: var(--brief-meter-count);
+    --color-brief-meter-track: var(--brief-meter-track);
+    --color-brief-meter-fill: var(--brief-meter-fill);
+}
+
+/* Patient profile (CSS → Tailwind track, batch 4; variables in styles/patient-tokens.css, "Profile"). */
+@theme inline {
+    --color-pt-prof-card-bg: var(--pt-prof-card-bg);
+    --color-pt-prof-card-border: var(--pt-prof-card-border);
+    --color-pt-prof-card-hover: var(--pt-prof-card-hover);
+    --color-pt-prof-divider: var(--pt-prof-divider);
+    --color-pt-prof-icon: var(--pt-prof-icon);
+    --color-pt-prof-icon-bg: var(--pt-prof-icon-bg);
+    --color-pt-prof-icon-border: var(--pt-prof-icon-border);
+    --color-pt-prof-title: var(--pt-prof-title);
+    --color-pt-prof-text-muted: var(--pt-prof-text-muted);
+    --color-pt-prof-text-faint: var(--pt-prof-text-faint);
+    --color-pt-prof-chevron-open: var(--pt-prof-chevron-open);
+    --color-pt-prof-label: var(--pt-prof-label);
+    --color-pt-prof-error: var(--pt-prof-error);
+    --color-pt-prof-invalid: var(--pt-prof-invalid);
+    --color-pt-prof-input-text: var(--pt-prof-input-text);
+    --color-pt-prof-input-bg: var(--pt-prof-input-bg);
+    --color-pt-prof-input-border: var(--pt-prof-input-border);
+    --color-pt-prof-input-border-hover: var(--pt-prof-input-border-hover);
+    --color-pt-prof-input-border-focus: var(--pt-prof-input-border-focus);
+    --color-pt-prof-placeholder: var(--pt-prof-placeholder);
+    --color-pt-prof-select-empty: var(--pt-prof-select-empty);
+    --color-pt-prof-option-text: var(--pt-prof-option-text);
+    --color-pt-prof-flag-bg: var(--pt-prof-flag-bg);
+    --color-pt-prof-phone-flag-bg: var(--pt-prof-phone-flag-bg);
+    --color-pt-prof-phone-error: var(--pt-prof-phone-error);
+    --color-pt-prof-select-chevron: var(--pt-prof-select-chevron);
+    --color-pt-prof-btn-bg: var(--pt-prof-btn-bg);
+    --color-pt-prof-btn-border: var(--pt-prof-btn-border);
+    --color-pt-prof-btn-hover-bg: var(--pt-prof-btn-hover-bg);
+    --color-pt-prof-btn-hover-border: var(--pt-prof-btn-hover-border);
+    --color-pt-prof-switch-off: var(--pt-prof-switch-off);
+    --color-pt-prof-section-title: var(--pt-prof-section-title);
+    --color-pt-prof-theme-muted: var(--pt-prof-theme-muted);
+    --color-pt-prof-theme-text: var(--pt-prof-theme-text);
+    --color-pt-prof-theme-trigger-border-hover: var(--pt-prof-theme-trigger-border-hover);
+    --color-pt-prof-theme-trigger-border-active: var(--pt-prof-theme-trigger-border-active);
+    --shadow-pt-prof-theme-trigger: var(--pt-prof-theme-trigger-shadow);
+    --shadow-pt-prof-theme-trigger-hover: var(--pt-prof-theme-trigger-shadow-hover);
+    --shadow-pt-prof-theme-trigger-ring: var(--pt-prof-theme-trigger-ring);
+}
+
+@theme {
+    /* Manrope has no Arabic glyphs; IBM Plex Sans Arabic covers the Arabic range only (app.css). */
+    --font-sans: "Manrope", "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --radius-modal: 1.25rem;
+
+    /* The shared small steps (SettingsCard, Subsection, booking settings, photo field); site.css declares the same for the marketing bundle. */
+    --text-micro: 0.625rem;
+    --text-caption: 0.6875rem;
+    --text-small: 0.8125rem;
+    --text-body-sm: 0.9375rem;
+    --text-body-lg: 1.0625rem;
+
+    --text-label: 0.78rem;
+    --text-label--line-height: 1.1rem;
+    --text-error: 0.73rem;
+    --text-error--line-height: 1rem;
+
+    /* Portal headings: the page title (PageHeader, DetailHeader) and a section title (Card, ChartCard, SettingsSection). */
+    --text-page-title: 1.25rem;
+    --text-page-title--line-height: 1.75rem;
+    --text-section-title: 1rem;
+    --text-section-title--line-height: 1.5rem;
+
+    /* Marketing and blog type scale. */
+    --text-display: clamp(2.2rem, 4vw, 3.6rem);
+    --text-display--line-height: 1.05;
+    --text-display-sm: clamp(2rem, 4vw, 3rem);
+    --text-display-sm--line-height: 1.1;
+    --text-title: clamp(1.9rem, 3vw, 2.35rem);
+    --text-title--line-height: 1.2;
+    --text-lead: clamp(1.06rem, 1.9vw, 1.22rem);
+    --text-lead--line-height: 1.52;
+
+    /* Vertical rhythm of a marketing section (py-section) and of a card inside one (p-section-sm). */
+    --spacing-section: clamp(74px, 10vw, 116px);
+    --spacing-section-sm: clamp(28px, 5vw, 42px);
+
+    --shadow-card: 0 1px 3px rgb(15 23 42 / 6%), 0 1px 2px rgb(15 23 42 / 4%);
+    --shadow-overlay: 0 8px 24px rgb(15 23 42 / 12%);
+    --shadow-elevated: 0 28px 80px rgb(31 42 55 / 14%);
+    --shadow-elevated-soft: 0 18px 40px rgb(31 42 55 / 10%);
+    /* Same ring as shadcn's focus-visible:ring-[3px] ring-ring/50, for kit parts not yet on ui/. */
+    --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+    /* A record tile lifting on hover (Filament .pp-folder--compact), and its folder glyph's drop shadow at rest and on hover. */
+    --shadow-chevron: 0 1px 2px rgb(15 23 42 / 4%);
+    --shadow-lift: 0 4px 10px rgb(15 23 42 / 6%);
+    --drop-shadow-folder: 0 1px 2px rgb(15 23 42 / 10%);
+    --drop-shadow-folder-hover: 0 2px 4px rgb(15 23 42 / 14%);
+    /* The Settings page switch's thumb (production's .switch; Switch variant="settings"). */
+    --shadow-switch-thumb: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+/* The marketing hero fill; --hero-gradient is declared in styles/site.css. */
+@utility bg-hero-gradient {
+    background-image: var(--hero-gradient);
+}
+
+/* DataTable's sticky actions header: the muted band over an opaque page background, so rows never show through. */
+@utility bg-table-sticky-head {
+    background-color: color-mix(in srgb, var(--muted) 40%, var(--background));
+}
+
+@keyframes heartbeat-draw {
+    0% { stroke-dashoffset: 100; opacity: 0.45; }
+    12% { opacity: 1; }
+    78% { stroke-dashoffset: 0; opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 0.35; }
+}
+
+@keyframes loading-table-slide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(350%); }
+}
+
+/* The physio modal's body scrollbar (Filament form-modal.css): a thin primary thumb. */
+@utility modal-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--modal-scrollbar) transparent;
+
+    &::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        border: 2px solid transparent;
+        border-radius: 9999px;
+        background-color: var(--modal-scrollbar);
+        background-clip: content-box;
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+        background-color: var(--modal-scrollbar-hover);
+    }
+}
+
+/*
+ * Physio Templates (CSS → Tailwind track, batch 3; was styles/templates-skin.css). Light-only colors of the list, its
+ * cards and its confirm dialog (Filament templates.css, physio-pcd-components.css, form-modal.css). Inline, so the
+ * color-mix steps read --primary on the element itself.
+ */
+@theme inline {
+    --color-tpl-title: #0f172a;
+    --color-tpl-line: #e5e7eb;
+    --color-tpl-soft: #f8fafc;
+    --color-tpl-divider: #eef2f7;
+    --color-tpl-muted: var(--gray-500);
+    --color-tpl-subtle: var(--slate-500);
+    --color-tpl-faint: var(--slate-400);
+    --color-tpl-edge: var(--slate-200);
+    --color-tpl-edge-strong: var(--slate-300);
+    --color-tpl-corner-ink: #334155;
+    --color-tpl-card-hover-line: color-mix(in srgb, var(--primary) 28%, var(--slate-200));
+    --color-tpl-primary-tint: color-mix(in srgb, var(--primary) 12%, transparent);
+    --color-tpl-primary-line: color-mix(in srgb, var(--primary) 42%, transparent);
+    --color-tpl-active: var(--clinical-success);
+    --color-tpl-active-ink: var(--clinical-success-ink);
+    --color-tpl-danger: var(--red-600);
+    --color-tpl-danger-deep: var(--red-700);
+    --color-tpl-danger-soft: var(--red-50);
+    --color-tpl-danger-tint: var(--red-100);
+    --color-tpl-danger-line: rgba(220, 38, 38, 0.22);
+    --color-tpl-danger-line-strong: rgba(220, 38, 38, 0.4);
+    --color-tpl-overlay: rgba(15, 23, 42, 0.55);
+    --color-sk-gray-500: var(--gray-500);
+    --color-sk-gray-900: var(--gray-900);
+    --color-sk-neutral-bg: color-mix(in srgb, var(--primary) 8%, #fff);
+    --color-sk-neutral-line: color-mix(in srgb, var(--primary) 32%, #fff);
+    --color-sk-danger-ink: #a32d2d;
+    --color-sk-danger-line: #f09595;
+    --color-sk-dial-line: rgb(148 163 184 / 0.55);
+    --color-sk-pill-line: #dbe8f1;
+    --color-sk-pill-bg: #f8fbfd;
+    --color-sk-pill-ink: #64748b;
+    --color-sk-pill-on-ink: #155a7f;
+    --color-sk-pill-on-bg: #e8f2f8;
+    --color-sk-rule: #e5e7eb;
+    --color-sk-rule-body: #f3f4f6;
+    --color-sk-faint-bg: #f9fafb;
+    --color-sk-faint-ink: #9ca3af;
+    --color-tpl-overlay-dark: rgba(2, 6, 23, 0.72);
+    --color-tpl-dialog-text: #374151;
+    --color-tpl-dialog-danger-edge: #fecaca;
+    --color-tpl-dialog-danger-title: var(--red-800);
+    --radius-tpl-button: 0.5rem;
+    --shadow-tpl-toolbar: 0 10px 28px rgba(15, 23, 42, 0.04);
+    --shadow-tpl-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+    --shadow-tpl-card-hover: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 32px rgba(15, 23, 42, 0.08);
+    --shadow-tpl-corner-hover: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow-tpl-icon: inset 0 0 0 1px #e5e7eb;
+}

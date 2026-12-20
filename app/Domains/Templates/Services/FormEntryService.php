@@ -23,9 +23,9 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Repositories\FormEntryRepository;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
+use App\Domains\Templates\Support\SystemTemplateText;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Str;
 
 class FormEntryService
 {
@@ -177,6 +177,19 @@ class FormEntryService
             ->values();
     }
 
+    /** A timestamp records the first save. Unanswered questions still need a Fill action. */
+    public function isComplete(FormEntry $entry): bool
+    {
+        if ($entry->filled_at === null) {
+            return false;
+        }
+
+        $answered = $this->answeredFieldIdsOnEntry($entry);
+
+        // The extra fields visibleAnswerableFields() adds over answerableFields() are already answered, so the result is the same.
+        return $this->visibleAnswerableFields($entry)->every(static fn (TemplateField $field): bool => isset($answered[(int) $field->id]));
+    }
+
     public function fieldIsReadOnlyOnEntry(FormEntry $entry, TemplateField $field): bool
     {
         return $field->archived_at !== null;
@@ -210,12 +223,6 @@ class FormEntryService
         $type = TemplateFieldType::tryFrom($field->type);
 
         return $type !== null && $type->isAnswerable();
-    }
-
-    public function fieldByKey(FormEntry $entry, string $fieldKey): ?TemplateField
-    {
-        return $this->visibleFields($entry)
-            ->first(static fn (TemplateField $field): bool => (string) $field->field_key === $fieldKey);
     }
 
     /**
@@ -258,34 +265,6 @@ class FormEntryService
         return $answers;
     }
 
-    public function serializeFillAnswerValue(FormEntry $entry, int $fieldId, mixed $value): string
-    {
-        $field = $entry->template?->fields->firstWhere('id', $fieldId);
-
-        if ($field !== null && $field->type === TemplateFieldType::Multiselect->value) {
-            if (! is_array($value)) {
-                return (string) ($value ?? '');
-            }
-
-            $selected = array_values(array_filter(
-                array_map(static fn ($item): string => (string) $item, $value),
-                static fn (string $item): bool => $item !== '',
-            ));
-
-            return json_encode($selected, JSON_THROW_ON_ERROR);
-        }
-
-        if ($field !== null && $field->type === TemplateFieldType::Grid->value) {
-            if (! is_array($value)) {
-                return (string) ($value ?? '');
-            }
-
-            return json_encode($value, JSON_THROW_ON_ERROR);
-        }
-
-        return (string) ($value ?? '');
-    }
-
     /**
      * @return list<array{id: int, label: string, type: string, required: bool, option_json: array<string, mixed>|null}>
      */
@@ -310,39 +289,6 @@ class FormEntryService
         return $name !== '' ? $name : 'Deleted template';
     }
 
-    public function entryStatusLabel(FormEntry $entry): string
-    {
-        return $entry->filled_at === null
-            ? 'Not yet filled'
-            : 'Last filled '.$entry->filled_at->format('M d, Y g:i A');
-    }
-
-    public function entryPreviewText(FormEntry $entry): string
-    {
-        if ($entry->filled_at === null) {
-            return 'Not yet filled';
-        }
-
-        $firstAnswer = $entry->answers
-            ->first(static fn ($answer): bool => filled($answer->value));
-
-        if ($firstAnswer === null) {
-            return 'Filled '.$entry->filled_at->format('M d, Y');
-        }
-
-        $label = trim((string) ($firstAnswer->templateField?->label ?? ''));
-        $field = $entry->template?->fields->firstWhere('id', (int) $firstAnswer->template_field_id);
-        $value = $field !== null
-            ? $this->previewAnswerSnippet($field, (string) $firstAnswer->value)
-            : (string) $firstAnswer->value;
-
-        if ($label === '') {
-            return $value;
-        }
-
-        return Str::limit($label.': '.$value, 60);
-    }
-
     /**
      * @return array<int, true>
      */
@@ -359,21 +305,6 @@ class FormEntryService
         }
 
         return $lookup;
-    }
-
-    private function previewAnswerSnippet(TemplateField $field, string $rawValue): string
-    {
-        if ($rawValue === '') {
-            return $rawValue;
-        }
-
-        $fieldType = TemplateFieldType::tryFrom((string) $field->type);
-
-        return match ($fieldType) {
-            TemplateFieldType::Boolean => $rawValue === '1' ? 'Yes' : ($rawValue === '0' ? 'No' : $rawValue),
-            TemplateFieldType::Multiselect => implode(', ', $this->decodeMultiselectValue($rawValue)),
-            default => $rawValue,
-        };
     }
 
     public function assignToCase(AssignTemplateToCaseData $data): FormEntry
@@ -637,7 +568,8 @@ class FormEntryService
             return '—';
         }
 
-        $config = $this->normalizeGridConfig($field);
+        // Row, column and suffix text of a system template in the request's locale.
+        $config = $this->normalizeGridConfig(SystemTemplateText::field($field));
         $rowLabels = array_column($config['rows'], 'label', 'key');
         $columnLabels = array_column($config['columns'], 'label', 'key');
         $suffix = $config['input']['suffix'] ?? '';

@@ -7,12 +7,12 @@ namespace App\Domains\Exercises\Actions;
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\DTO\ExerciseVisibilityChangeData;
 use App\Domains\Exercises\DTO\SetExerciseVisibilityForFilterData;
-use App\Domains\Exercises\Interface\Services\IExerciseVisibilityService;
+use App\Domains\Exercises\Services\ExerciseVisibilityService;
 
 final class SetExerciseVisibilityForFilterAction
 {
     public function __construct(
-        private readonly IExerciseVisibilityService $visibilityService,
+        private readonly ExerciseVisibilityService $visibilityService,
     ) {}
 
     /**

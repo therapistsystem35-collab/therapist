@@ -84,8 +84,7 @@ it('opens the activation page for a token the activation message carries', funct
     $suffix = ActivationWhatsAppVariables::metaMessage($token)->buttonParameters[0];
 
     $this->get(buttonPath(WhatsAppTemplate::AccountActivation, 0, $suffix))
-        ->assertOk()
-        ->assertSee('Create a password to activate your account');
+        ->assertOk();
 });
 
 it('opens the login page from login_ready', function (): void {

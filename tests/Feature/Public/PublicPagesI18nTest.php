@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Render\Interface\IRenderer;
 use App\Support\Localization\PublicLocale;
 use App\Support\Localization\PublicTranslator;
 
@@ -48,18 +49,19 @@ it('redirects locale-less paths using the locale cookie', function (): void {
 });
 
 it('localizes numeric contact validation placeholders for arabic locale', function (): void {
-    $message = PublicTranslator::trans('public/contact.validation_name_max', ['max' => 120], 'ar');
+    $message = PublicTranslator::trans('marketing.contact.validation_name_max', ['max' => 120], 'ar');
 
     expect($message)->toContain('١٢٠')
         ->and($message)->not->toContain('120');
 });
 
 it('keeps english and arabic public translation keys in parity for all public sections', function (): void {
-    $sections = ['nav', 'seo', 'hero', 'features', 'waitlist', 'footer', 'about', 'contact', 'policies'];
+    $sections = ['nav', 'seo', 'hero', 'features', 'footer', 'about', 'contact', 'policies'];
 
     foreach ($sections as $section) {
-        $englishKeys = array_keys(require lang_path("en/public/{$section}.php"));
-        $arabicKeys = array_keys(require lang_path("ar/public/{$section}.php"));
+        $file = in_array($section, ['nav', 'seo', 'footer'], true) ? 'site' : 'marketing';
+        $englishKeys = array_keys((require lang_path("en/{$file}.php"))[$section]);
+        $arabicKeys = array_keys((require lang_path("ar/{$file}.php"))[$section]);
 
         sort($englishKeys);
         sort($arabicKeys);
@@ -68,45 +70,11 @@ it('keeps english and arabic public translation keys in parity for all public se
     }
 });
 
-it('preserves the current page when building the nav locale toggle url', function (): void {
-    $this->get('/en/about')
-        ->assertOk()
-        ->assertSee('href="'.url('/ar/about').'"', false);
-});
+it('builds the nav locale toggle url like production (view defaults, then the query after a second question mark)', function (): void {
+    $this->get('/en/about?ref=nav')->assertOk();
 
-it('keeps the locale toggle grouped away from the logo in nav markup', function (): void {
-    $html = $this->get('/ar/home')->assertOk()->getContent();
-
-    $actionsStart = strpos($html, '<div class="tl-nav__actions">');
-    $mobileMenuStart = strpos($html, 'tl-nav__mobile-menu');
-
-    expect($actionsStart)->not->toBeFalse()
-        ->and($mobileMenuStart)->not->toBeFalse()
-        ->and($mobileMenuStart)->toBeGreaterThan($actionsStart);
-
-    $actionsChunk = substr($html, (int) $actionsStart, (int) $mobileMenuStart - (int) $actionsStart);
-
-    expect($actionsChunk)->toContain('tl-nav__locale')
-        ->and($actionsChunk)->toContain('tl-nav__signin');
-});
-
-it('isolates phone dial codes for rtl rendering on the contact page', function (): void {
-    $this->get('/ar/contact')
-        ->assertOk()
-        ->assertSee('data-static-dial dir="ltr"', false)
-        ->assertSee('+961', false);
-});
-
-it('renders verified arabic copy on localized about contact and policies pages', function (): void {
-    $this->get('/ar/about')
-        ->assertOk()
-        ->assertSee('الرعاية تكون أفضل عندما يبقى كل شيء مترابطاً.', false);
-
-    $this->get('/ar/contact')
-        ->assertOk()
-        ->assertSee('كيف يمكننا المساعدة؟', false);
-
-    $this->get('/ar/policies')
-        ->assertOk()
-        ->assertSee('الالتزامات الأكثر أهمية.', false);
+    app(IRenderer::class)->assertRendered('marketing.about', fn (array $props): bool => $props['chrome']['links']['locales'] === [
+        'en' => url('/en/about').'?view=public.about&status=200?ref=nav',
+        'ar' => url('/ar/about').'?view=public.about&status=200?ref=nav',
+    ]);
 });

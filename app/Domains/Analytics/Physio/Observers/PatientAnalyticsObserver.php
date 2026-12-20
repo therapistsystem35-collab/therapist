@@ -50,7 +50,7 @@ final class PatientAnalyticsObserver
         }
 
         AnalyticsRepository::bustAnalyticsCache($therapistId);
-        // Case status / start and patient links feed the lapsed-patient list too.
-        AnalyticsRepository::forgetUnbookedPatientsCache($therapistId);
+        // Case status / start and patient links feed unbooked + pending follow-ups.
+        AnalyticsRepository::forgetPatientActivityListCaches($therapistId);
     }
 }

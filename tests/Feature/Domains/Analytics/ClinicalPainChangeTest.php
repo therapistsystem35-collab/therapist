@@ -7,14 +7,8 @@ use App\Domains\Analytics\Physio\Services\AnalyticsService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Subscriptions\Models\Subscription;
-use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Analysis;
 use Carbon\Carbon;
-use Livewire\Livewire;
 
 /*
  * Clinical insights slot: "Pain relief vs lasting change".
@@ -279,35 +273,4 @@ it('reads pain returning between visits when the two figures are close', functio
     expect($pain['relief'])->toBe(3.0)
         ->and($pain['lasting'])->toBe(3.0)
         ->and($pain['reading'])->toContain('return between visits');
-});
-
-it('renders the pain card in the Clinical insights slot on a plan that grants it', function (): void {
-    TherapistProfile::factory()->physicalTherapist()->for($this->therapist)->create();
-    $plan = SubscriptionPlan::factory()->create(['features' => SubscriptionPlanFeatureCatalog::basicFeatures()]);
-    Subscription::factory()->create(['therapist_id' => $this->therapist->id, 'plan_id' => $plan->id]);
-
-    $this->actingAs($this->therapist);
-
-    Livewire::test(Analysis::class)
-        ->assertSuccessful()
-        ->assertSee('Clinical insights')
-        ->assertSee('Pain relief vs lasting change')
-        ->assertSee('No scored sessions in this period')
-        // Case completion moved out of the slot, into the caseload row.
-        ->assertSee('Case completion rate');
-});
-
-it('locks the pain card on a plan that does not grant it', function (): void {
-    TherapistProfile::factory()->physicalTherapist()->for($this->therapist)->create();
-    $plan = SubscriptionPlan::factory()->create(['features' => SubscriptionPlanFeatureCatalog::starterFeatures()]);
-    Subscription::factory()->create(['therapist_id' => $this->therapist->id, 'plan_id' => $plan->id]);
-
-    $this->actingAs($this->therapist);
-
-    $page = Livewire::test(Analysis::class)
-        ->assertSee('Pain relief vs lasting change')
-        ->assertDontSee('Within a session')
-        ->instance();
-
-    expect($page->resolvedClinicalPainChange())->toBeNull();
 });

@@ -123,7 +123,8 @@ it('generates a ready export with the expected zip structure', function (): void
         ->and($decoded['referral']['chief_complaint'])->toBe('Export patient chief complaint')
         ->and($decoded['cases'])->toHaveCount(1)
         ->and($decoded['cases'][0]['activities_personal'])->toBe('Export personal activities')
-        ->and($decoded['cases'][0])->toHaveKeys(['referred_by_dr', 'date_of_referral', 'referral_diagnosis', 'chief_complaint', 'past_medical_history', 'family_history', 'general_health_status', 'referral_medication'])
+        ->and($decoded['cases'][0])->not->toHaveKey('referred_by_dr')
+        ->and($decoded['cases'][0])->not->toHaveKey('chief_complaint')
         ->and($decoded['cases'][0]['sessions'])->toHaveCount(1);
 
     $zip->close();

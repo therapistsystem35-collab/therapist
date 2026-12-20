@@ -6,10 +6,10 @@ namespace App\Domains\Appointments\Actions;
 
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\DTO\ReminderMessageBackfillResult;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderMessageRepository;
-use App\Domains\Appointments\Interface\Repositories\IReminderBackfillSourceRepository;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\AppointmentReminderMessageRepository;
+use App\Domains\Appointments\Repositories\ReminderBackfillSourceRepository;
 use App\Domains\Appointments\Support\ReminderMessageSnapshot;
 use App\Domains\Appointments\Support\ReminderMessageStatusResolver;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
@@ -39,8 +39,8 @@ final class BackfillReminderMessageLogAction
     private const int SAME_SEND_SECONDS = 600;
 
     public function __construct(
-        private readonly IReminderBackfillSourceRepository $sources,
-        private readonly IAppointmentReminderMessageRepository $messages,
+        private readonly ReminderBackfillSourceRepository $sources,
+        private readonly AppointmentReminderMessageRepository $messages,
     ) {}
 
     public function execute(CarbonImmutable $from, CarbonImmutable $to, bool $write, ?CarbonImmutable $metaCutover): ReminderMessageBackfillResult

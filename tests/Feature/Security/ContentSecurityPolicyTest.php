@@ -55,8 +55,9 @@ it('builds CSP directives with nonce, Turnstile, Tabler, bunny fonts, and interi
         ->and($policy)->toContain("font-src 'self' data: https://cdn.jsdelivr.net https://fonts.bunny.net")
         ->and($policy)->toContain('https://ui-avatars.com')
         ->and($policy)->toContain('https://flagcdn.com')
+        ->and(config('csp.img_src'))->toContain('https://flagcdn.com')
         ->and($policy)->toContain("script-src-attr 'none'")
-        ->and($policy)->toContain("'unsafe-eval'");
+        ->and($policy)->not->toContain("'unsafe-eval'");
 });
 
 it('includes the Vite dev origin only in the local environment', function (): void {
@@ -90,7 +91,7 @@ it('includes the Vite dev origin only in the local environment', function (): vo
         ->and($productionPolicy)->not->toContain('ws://localhost:5173');
 });
 
-it('nonces plain inline script tags on filament pages', function (): void {
+it('nonces plain inline script tags on portal pages', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 

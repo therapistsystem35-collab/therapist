@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Actions;
 
-use App\Domains\Automation\Interface\Repositories\IWhatsAppOrphanEventRepository;
+use App\Domains\Automation\Repositories\WhatsAppOrphanEventRepository;
 use Carbon\CarbonImmutable;
 
 /**
@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
  */
 final class PruneWhatsAppOrphanEventsAction
 {
-    public function __construct(private readonly IWhatsAppOrphanEventRepository $orphans) {}
+    public function __construct(private readonly WhatsAppOrphanEventRepository $orphans) {}
 
     public function execute(?CarbonImmutable $now = null): int
     {

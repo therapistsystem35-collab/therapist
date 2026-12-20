@@ -36,6 +36,18 @@ interface IOutboundMessageRepository
         ?string $recipientHash = null,
     ): void;
 
+    /**
+     * A message the app held back, merged or never sent on purpose (a limit, a duplicate, a stopped number). Written as a
+     * failed row without a provider id, so it shows as "not sent" in the admin WhatsApp page; `$reason` is the error code.
+     */
+    public function recordNotSent(
+        string $templateKey,
+        ?int $therapistId,
+        string $reason,
+        ?MessageContext $context = null,
+        ?string $recipientHash = null,
+    ): void;
+
     public function existsForProviderSid(string $providerSid): bool;
 
     /**

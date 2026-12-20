@@ -35,8 +35,10 @@ final class BlogArticleImporter
         $values = [];
         $map = [
             'title' => 'title', 'slug' => 'slug', 'language' => 'locale', 'excerpt' => 'excerpt',
-            'summary' => 'summary', 'meta_title' => 'meta_title', 'meta_description' => 'meta_description',
+            // `summary` is the older front-matter name of the TL;DR and still imports.
+            'summary' => 'tldr', 'tldr' => 'tldr', 'meta_title' => 'meta_title', 'meta_description' => 'meta_description',
             'reviewer_name' => 'reviewer_name', 'reviewer_credentials' => 'reviewer_credentials',
+            'reviewed_at' => 'reviewed_at', 'canonical_url' => 'canonical_url', 'primary_keyword' => 'primary_keyword',
         ];
         if (! config('blog.arabic_enabled')) {
             unset($map['language']);
@@ -48,6 +50,11 @@ final class BlogArticleImporter
             if (array_key_exists($source, $front) && filled($front[$source])) {
                 $values[$target] = trim((string) $front[$source]);
             }
+        }
+
+        // YAML reads an unquoted 2026-12-01 as a Unix timestamp.
+        if (isset($values['reviewed_at']) && ctype_digit($values['reviewed_at'])) {
+            $values['reviewed_at'] = gmdate('Y-m-d', (int) $values['reviewed_at']);
         }
 
         if (isset($values['locale']) && ! in_array($values['locale'], ['en', 'ar'], true)) {

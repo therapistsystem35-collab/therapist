@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Domains\Patients\DTO\Patient\RecentPatientData;
-use App\Domains\Patients\Interface\IRecentPatientsRepository;
-use App\Domains\Patients\Interface\IRecentPatientsService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\RecentPatientsRepository;
 use Illuminate\Contracts\Session\Session;
 
 /**
@@ -15,15 +14,15 @@ use Illuminate\Contracts\Session\Session;
  *
  * Session only (key scoped to the therapist's user id), patient ids only,
  * newest first. Dedupe is on the real id: EncryptedId gives a new token on
- * every encode, so tokens are never stored. Returned DTOs carry no profile
- * URL; the Action layer adds it (no Filament dependency here).
+ * every encode, so tokens are never stored. The API resource encrypts the id
+ * for the client on every answer.
  */
-final class RecentPatientsService implements IRecentPatientsService
+final class RecentPatientsService
 {
     private const SESSION_KEY_PREFIX = 'physio.recent_patients.';
 
     public function __construct(
-        private readonly IRecentPatientsRepository $repository,
+        private readonly RecentPatientsRepository $repository,
         private readonly Session $session,
     ) {}
 

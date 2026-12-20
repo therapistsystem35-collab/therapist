@@ -1,0 +1,10 @@
+{
+    "export": "appointments-schedule",
+    "pages": 1,
+    "strings": [
+        "Daily Schedule",
+        "Maya Haddad",
+        "No appointments scheduled"
+    ],
+    "arabic": []
+}

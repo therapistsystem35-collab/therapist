@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsSnapshotRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminAnalyticsSnapshotRepository;
 use App\Domains\Analytics\Admin\Services\TherapistWhatsAppUsageService;
 use App\Domains\Automation\Models\OutboundMessage;
 use Carbon\Carbon;
@@ -72,7 +72,7 @@ it('leaves auto replies out of the daily snapshot counts and template breakdown'
     [$t] = aaTherapist();
     autoReplySeed((int) $t->id);
 
-    $rows = collect(app(IAdminAnalyticsSnapshotRepository::class)->buildRows(CarbonImmutable::now()->subDays(2), eventsOnly: true))
+    $rows = collect(app(AdminAnalyticsSnapshotRepository::class)->buildRows(CarbonImmutable::now()->subDays(2), eventsOnly: true))
         ->keyBy('therapist_id');
     $row = $rows->get((int) $t->id);
 

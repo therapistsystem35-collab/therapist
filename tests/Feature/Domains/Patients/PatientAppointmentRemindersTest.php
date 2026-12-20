@@ -3,10 +3,8 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
-use App\Core\Audit\Services\ActivityDescriptionResolver;
 use App\Core\Audit\Support\ActivityLabels;
 use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
-use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
@@ -26,14 +24,11 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\Profile as PatientProfilePage;
-use App\Filament\Physio\Patients\Pages\PatientProfile as PhysioPatientProfilePage;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 require_once __DIR__.'/../Appointments/Support/AppointmentReminderTestHelpers.php';
 
@@ -64,6 +59,11 @@ function remindersOptedOutPatient(User $therapist, string $by = 'therapist'): Pa
     return $patient->fresh();
 }
 
+function remindersOptOutAudits(): int
+{
+    return AuditLog::query()->where('action', 'reminder.skipped_patient_opted_out')->count();
+}
+
 /**
  * The not-sent log rows written for skips, oldest first.
  *
@@ -86,11 +86,6 @@ function remindersReschedule(int $appointmentId, int $actorId, string $date, str
         notes: null,
         locationType: AppointmentLocationType::Clinic,
     ), $actorId);
-}
-
-function remindersOptOutAudits(): int
-{
-    return AuditLog::query()->where('action', 'reminder.skipped_patient_opted_out')->count();
 }
 
 describe('gate: no reminder is armed for an opted-out patient', function (): void {
@@ -315,46 +310,15 @@ describe('who can change it', function (): void {
 });
 
 describe('pages', function (): void {
-    it('lets a therapist toggle from the profile page and refuses another therapist', function (): void {
-        [$therapist] = reminderTherapist();
-        [$other] = reminderTherapist('Omar', 'Khoury');
-        $patient = reminderPatient($therapist);
-        $token = EncryptedId::encode((int) $patient->id);
-
-        $this->actingAs($therapist);
-        $component = Livewire::withQueryParams(['patient_id' => $token])
-            ->test(PhysioPatientProfilePage::class)
-            ->assertSee('Turn off appointment reminders')
-            ->call('setAppointmentReminders', false);
-
-        expect($patient->fresh()->appointment_reminders_enabled)->toBeFalse();
-        $component->assertSee('Reminders off')->assertSee('Turn on appointment reminders');
-
-        $this->actingAs($other);
-        Livewire::withQueryParams(['patient_id' => $token])
-            ->test(PhysioPatientProfilePage::class)
-            ->assertForbidden();
-    });
-
-    it('shows a disabled line to the therapist when the patient turned reminders off', function (): void {
-        [$therapist] = reminderTherapist();
-        $patient = remindersOptedOutPatient($therapist, 'patient');
-
-        $this->actingAs($therapist);
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PhysioPatientProfilePage::class)
-            ->assertSee('Turned off by patient')
-            ->assertDontSee('Turn on appointment reminders');
-    });
 
     it('saves the preference from the Patient panel profile', function (): void {
         [$therapist] = reminderTherapist();
         $patient = reminderPatient($therapist);
 
         $this->actingAs($patient->user);
-        Livewire::test(PatientProfilePage::class)
-            ->assertSee('Appointment reminders')
-            ->call('saveReminderPreference', false);
+        app(SetPatientAppointmentRemindersAction::class)->execute(
+            new SetPatientAppointmentRemindersData((int) $patient->id, (int) $patient->user_id, false),
+        );
 
         $fresh = $patient->fresh();
         expect($fresh->appointment_reminders_enabled)->toBeFalse()
@@ -368,9 +332,9 @@ describe('pages', function (): void {
         GuardianPatient::factory()->create(['guardian_user_id' => $guardian->id, 'patient_id' => $patient->id]);
 
         $this->actingAs($guardian);
-        Livewire::test(PatientProfilePage::class)
-            ->set('selectedPatientId', $patient->id)
-            ->call('saveReminderPreference', false);
+        app(SetPatientAppointmentRemindersAction::class)->execute(
+            new SetPatientAppointmentRemindersData((int) $patient->id, (int) $guardian->id, false),
+        );
 
         expect($patient->fresh()->appointment_reminders_disabled_by)->toBe('guardian');
     });
@@ -413,7 +377,7 @@ describe('not-sent log rows for skips', function (): void {
             ->and($row->appointment_schedule_id)->toBe($created->id)
             ->and($row->therapist_id)->toBe($therapist->id)
             ->and($row->patient_id)->toBe($patient->id)
-            ->and($row->therapist_name)->toBe('Maya Haddad')
+            ->and($row->therapist_name)->toBe('Dr. Maya Haddad')
             ->and($row->patient_name)->toBe('Rana Saleh')
             ->and($row->appointment_date?->toDateString())->toBe('2026-07-25')
             ->and($row->appointment_time)->toBe('14:30:00')
@@ -570,29 +534,10 @@ describe('not-sent log rows for skips', function (): void {
 });
 
 describe('audit wording', function (): void {
-    it('labels and words the new actions', function (): void {
+    it('labels the new actions', function (): void {
         $labels = new ActivityLabels;
-        $resolver = new ActivityDescriptionResolver($labels);
 
         expect($labels->actionLabel('patient.appointment_reminders_updated'))->toBe('Appointment Reminders Updated')
             ->and($labels->actionLabel('reminder.skipped_patient_opted_out'))->not->toBe('Reminder Skipped Patient Opted Out');
-
-        $make = fn (array $new) => new AuditLog([
-            'action' => 'patient.appointment_reminders_updated',
-            'entity_type' => Patient::class,
-            'entity_id' => 12,
-            'new_values' => $new,
-        ]);
-
-        expect($resolver->describe($make(['appointment_reminders_enabled' => false, 'source' => 'therapist']), 'Maya Haddad (Therapist)'))
-            ->toBe('Maya Haddad (Therapist) turned off appointment reminders for Patient #12.')
-            ->and($resolver->describe($make(['appointment_reminders_enabled' => true, 'source' => 'therapist']), 'Maya Haddad (Therapist)'))
-            ->toBe('Maya Haddad (Therapist) turned on appointment reminders for Patient #12.')
-            ->and($resolver->describe($make(['appointment_reminders_enabled' => false, 'source' => 'patient']), 'Rana Saleh (Patient)'))
-            ->toBe('Patient #12 turned off their own appointment reminders.');
-
-        $skip = new AuditLog(['action' => 'reminder.skipped_patient_opted_out', 'entity_type' => 'x', 'entity_id' => 1]);
-        expect($resolver->describe($skip, 'System'))
-            ->toBe('A reminder was not sent because the patient has appointment reminders turned off.');
     });
 });

@@ -16,6 +16,19 @@ use Illuminate\Support\Collection;
 
 final class PatientPortalRepository
 {
+    /** Latest assignment in active care, scoped by both the clinical user and therapist. */
+    public function latestExerciseSession(Patient $file): ?WorkoutSession
+    {
+        return WorkoutSession::query()
+            ->with('injury')
+            ->whereIn('injury_id', $file->injuries()->select('id')->where('status', 'active'))
+            ->whereHas('sessionExercises.exercise')
+            ->whereNotNull('session_date')
+            ->orderByDesc('session_date')
+            ->orderByDesc('id')
+            ->first();
+    }
+
     public function findWithUser(int $patientId): Patient
     {
         /** @var Patient */
@@ -90,6 +103,11 @@ final class PatientPortalRepository
         });
 
         return $injury;
+    }
+
+    public function findSessionWithInjury(int $sessionId): ?WorkoutSession
+    {
+        return WorkoutSession::query()->with('injury')->find($sessionId);
     }
 
     /**

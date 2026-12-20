@@ -5,10 +5,7 @@ declare(strict_types=1);
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Dashboard;
-use App\Filament\Physio\Pages\Subscription;
 use Illuminate\Support\Carbon;
-use Livewire\Livewire;
 
 it('allows therapist login when subscription_ends_at is in the future', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');
@@ -100,15 +97,12 @@ it('allows grace-window therapists to use the dashboard without redirect', funct
 
     $this->get('/physio-dashboard')->assertOk();
 
-    expect(Dashboard::canAccess())->toBeTrue()
-        ->and(Dashboard::shouldRegisterNavigation())->toBeTrue();
-
     $this->assertAuthenticatedAs($therapist);
 
     Carbon::setTestNow();
 });
 
-it('redirects locked-out therapists from the dashboard to subscription without logging them out', function (): void {
+it('lets a therapist past the grace view the dashboard but not write, without logging them out', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');
 
     $therapist = User::factory()->therapist()->create([
@@ -117,46 +111,20 @@ it('redirects locked-out therapists from the dashboard to subscription without l
         'is_active' => true,
     ]);
 
+    // Just past the grace period: the lock starts exactly when grace ends.
     TherapistProfile::factory()->physicalTherapist()->create([
         'user_id' => $therapist->id,
-        'subscription_ends_at' => now()->subDays(5),
+        'subscription_ends_at' => now()->subDays(TherapistSubscriptionGuard::POST_EXPIRY_GRACE_DAYS)->subHour(),
     ]);
 
     $this->actingAs($therapist);
 
-    $this->get('/physio-dashboard')
-        ->assertRedirect(TherapistSubscriptionGuard::subscriptionPath())
-        ->assertSessionHas('error', TherapistSubscriptionGuard::blockedMessage());
+    $this->get('/physio-dashboard')->assertOk();
+    $this->postJson('/api/physio/exercises', [])
+        ->assertForbidden()
+        ->assertJson(['message' => TherapistSubscriptionGuard::blockedMessage()]);
 
     $this->assertAuthenticatedAs($therapist);
-
-    Carbon::setTestNow();
-});
-
-it('allows locked-out therapists to open the subscription page', function (): void {
-    Carbon::setTestNow('2026-06-22 10:00:00');
-
-    $therapist = User::factory()->therapist()->create([
-        'email' => 'renew.therapist@theralink.test',
-        'password' => bcrypt('password'),
-        'is_active' => true,
-    ]);
-
-    TherapistProfile::factory()->physicalTherapist()->create([
-        'user_id' => $therapist->id,
-        'subscription_ends_at' => now()->subDays(5),
-    ]);
-
-    $this->actingAs($therapist);
-
-    $this->get(TherapistSubscriptionGuard::subscriptionPath())->assertOk();
-
-    Livewire::test(Subscription::class)->assertSuccessful();
-
-    expect(Subscription::canAccess())->toBeTrue()
-        ->and(Dashboard::canAccess())->toBeFalse()
-        ->and(Dashboard::shouldRegisterNavigation())->toBeFalse()
-        ->and(Subscription::shouldRegisterNavigation())->toBeTrue();
 
     Carbon::setTestNow();
 });
@@ -177,13 +145,33 @@ it('returns 403 json for locked-out therapists on physio api routes', function (
 
     $this->actingAs($therapist);
 
-    $this->getJson(route('physio.api.exercises'))
+    $this->getJson(route('api.physio.exercises.index'))->assertOk();
+    $this->postJson('/api/physio/exercises', [])
         ->assertForbidden()
         ->assertJson([
             'message' => TherapistSubscriptionGuard::blockedMessage(),
         ]);
 
     $this->assertAuthenticatedAs($therapist);
+
+    Carbon::setTestNow();
+});
+
+it('allows physio api routes during post-expiry grace', function (): void {
+    Carbon::setTestNow('2026-06-22 10:00:00');
+
+    $therapist = User::factory()->therapist()->create([
+        'email' => 'api.grace@theralink.test',
+        'password' => bcrypt('password'),
+        'is_active' => true,
+    ]);
+
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $therapist->id,
+        'subscription_ends_at' => now()->subDay(),
+    ]);
+
+    $this->actingAs($therapist)->getJson(route('api.physio.exercises.index'))->assertOk();
 
     Carbon::setTestNow();
 });

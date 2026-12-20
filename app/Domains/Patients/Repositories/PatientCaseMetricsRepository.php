@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\Concerns\ConstrainsPatientOpenCases;
@@ -93,7 +94,7 @@ class PatientCaseMetricsRepository
     /**
      * Lapsed cases for the monthly neglected-cases mail job only.
      *
-     * Do not call from Filament / Livewire / HTTP controllers — use
+     * Do not call from HTTP controllers — use
      * {@see findPendingFollowUpsForTherapist()} with an explicit limit for UI.
      * Soft-capped so a pathological therapist caseload cannot blow mail/Excel memory.
      *
@@ -145,19 +146,15 @@ class PatientCaseMetricsRepository
 
     private function unbookedPatientsQuery(int $therapistUserId): QueryBuilder
     {
-        $today = Carbon::today()->toDateString();
-
         $cases = DB::query()
             ->fromSub($this->openCaseActivityQuery($therapistUserId), 'open_case_activity')
             ->select('open_case_activity.*')
-            ->whereNotExists(function ($query) use ($therapistUserId, $today): void {
-                $query->selectRaw('1')
-                    ->from('appointment_schedules AS upcoming')
-                    ->whereColumn('upcoming.patient_id', 'open_case_activity.patient_id')
-                    ->where('upcoming.therapist_id', $therapistUserId)
-                    ->where('upcoming.status', AppointmentStatus::Scheduled->value)
-                    ->where('upcoming.date', '>=', $today);
-            });
+            ->whereNotExists(AppointmentSchedule::query()
+                ->selectRaw('1')
+                ->whereColumn('appointment_schedules.patient_id', 'open_case_activity.patient_id')
+                ->where('appointment_schedules.therapist_id', $therapistUserId)
+                ->upcoming()
+                ->reorder());
 
         return $this->patientRollupQuery($cases);
     }
@@ -282,11 +279,28 @@ class PatientCaseMetricsRepository
      */
     private function openCaseActivityQuery(int $therapistUserId): QueryBuilder
     {
+        // Pre-aggregate once per injury / patient, then left-join — avoids
+        // correlated selectSub(MAX(...)) per open-case row on hot paths.
+        $lastSessions = DB::table('workout_sessions')
+            ->select('injury_id')
+            ->selectRaw('MAX(session_date) AS last_session_date')
+            ->where('therapist_id', $therapistUserId)
+            ->groupBy('injury_id');
+
+        $lastAppointments = DB::table('appointment_schedules')
+            ->select('patient_id')
+            ->selectRaw('MAX(date) AS last_appointment_date')
+            ->where('therapist_id', $therapistUserId)
+            ->where('status', AppointmentStatus::Completed->value)
+            ->groupBy('patient_id');
+
         $openCases = DB::table('patients')
             ->join('injuries', function ($join): void {
                 $join->on('injuries.user_id', '=', 'patients.user_id')
                     ->on('injuries.therapist_id', '=', 'patients.therapist_id');
             })
+            ->leftJoinSub($lastSessions, 'last_sessions', 'last_sessions.injury_id', '=', 'injuries.id')
+            ->leftJoinSub($lastAppointments, 'last_appointments', 'last_appointments.patient_id', '=', 'patients.id')
             ->where('patients.therapist_id', $therapistUserId)
             ->whereNull('patients.deleted_at')
             ->whereIn('injuries.status', $this->openInjuryStatuses())
@@ -295,22 +309,9 @@ class PatientCaseMetricsRepository
                 'injuries.id AS case_id',
                 'injuries.title AS case_title',
                 'injuries.status AS case_status',
+                'last_sessions.last_session_date',
+                'last_appointments.last_appointment_date',
             ])
-            ->selectSub(
-                DB::table('workout_sessions')
-                    ->selectRaw('MAX(workout_sessions.session_date)')
-                    ->whereColumn('workout_sessions.injury_id', 'injuries.id')
-                    ->where('workout_sessions.therapist_id', $therapistUserId),
-                'last_session_date',
-            )
-            ->selectSub(
-                DB::table('appointment_schedules')
-                    ->selectRaw('MAX(appointment_schedules.date)')
-                    ->whereColumn('appointment_schedules.patient_id', 'patients.id')
-                    ->where('appointment_schedules.therapist_id', $therapistUserId)
-                    ->where('appointment_schedules.status', AppointmentStatus::Completed->value),
-                'last_appointment_date',
-            )
             ->selectRaw('COALESCE(injuries.injury_date, injuries.created_at::date) AS case_start_date');
 
         $withActivity = DB::query()
@@ -342,10 +343,12 @@ class PatientCaseMetricsRepository
      */
     private function mapLapsedCases(SupportCollection $rows): SupportCollection
     {
+        // Same narrow select discipline as {@see mapPatientRollup()} — only id +
+        // name parts; skip encrypted Patient columns and unused User fields.
         $patients = Patient::query()
-            ->with('user')
+            ->with('user:id,first_name,middle_name,last_name')
             ->whereIn('id', $rows->pluck('patient_id')->unique()->all())
-            ->get()
+            ->get(['id', 'user_id'])
             ->keyBy('id');
 
         $today = CarbonImmutable::today();

@@ -12,6 +12,7 @@ use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Repositories\TemplateResponseRepository;
+use App\Domains\Templates\Support\SystemTemplateText;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -69,14 +70,6 @@ class TemplateResponseService
     public function firstSubmissionId(int $templateId, int $therapistId): ?int
     {
         return $this->responses->firstSubmissionId($templateId, $therapistId);
-    }
-
-    /**
-     * @return Collection<int, FormEntry>
-     */
-    public function submissionsForPicker(int $templateId, int $therapistId): Collection
-    {
-        return $this->responses->listSubmissionsForPicker($templateId, $therapistId);
     }
 
     public function submissionCursor(
@@ -140,7 +133,7 @@ class TemplateResponseService
                 if ($field->archived_at === null) {
                     $lines[] = [
                         'kind' => 'section',
-                        'label' => (string) $field->label,
+                        'label' => SystemTemplateText::fieldLabel($field),
                         'value' => '',
                         'deactivated' => false,
                         'fieldId' => (int) $field->id,
@@ -158,7 +151,7 @@ class TemplateResponseService
 
             $lines[] = [
                 'kind' => 'answer',
-                'label' => (string) $field->label,
+                'label' => SystemTemplateText::fieldLabel($field),
                 'value' => $this->formEntryService->displayValue($field, (string) $answer->value),
                 'deactivated' => $field->archived_at !== null,
                 'fieldId' => (int) $field->id,
@@ -224,23 +217,6 @@ class TemplateResponseService
             filled: $counts['filled'],
             questions: $questions,
         );
-    }
-
-    /**
-     * @return list<array{id: int, label: string}>
-     */
-    public function questionChoices(int $templateId, int $therapistId): array
-    {
-        $choices = [];
-
-        foreach ($this->includedFields($templateId, $therapistId) as $field) {
-            $choices[] = [
-                'id' => (int) $field->id,
-                'label' => (string) ($field->label !== '' ? $field->label : 'Untitled question'),
-            ];
-        }
-
-        return $choices;
     }
 
     public function question(
@@ -472,7 +448,7 @@ class TemplateResponseService
         return new TemplateQuestionSummaryData(
             fieldId: (int) $field->id,
             number: $number,
-            label: (string) ($field->label !== '' ? $field->label : 'Untitled question'),
+            label: SystemTemplateText::fieldLabel($field) !== '' ? SystemTemplateText::fieldLabel($field) : 'Untitled question',
             typeLabel: $type?->builderMenuLabel() ?? 'Question',
             responseCount: $tally['total'],
             deactivated: $field->archived_at !== null,
@@ -532,7 +508,7 @@ class TemplateResponseService
         return new TemplateQuestionSummaryData(
             fieldId: (int) $field->id,
             number: $number,
-            label: (string) ($field->label !== '' ? $field->label : 'Untitled question'),
+            label: SystemTemplateText::fieldLabel($field) !== '' ? SystemTemplateText::fieldLabel($field) : 'Untitled question',
             typeLabel: $type?->builderMenuLabel() ?? 'Question',
             responseCount: $total,
             deactivated: $field->archived_at !== null,

@@ -80,14 +80,14 @@ it('makes the donut slices add up exactly to the subscribed total and reports ca
     aaTherapist(['ends' => now()->addDays(10)]);                   // expiring
     aaTherapist(['grace' => true]);                                // auto grace (still subscribed)
     aaTherapist(['ends' => now()->subDay()]);                      // post-expiry grace: not subscribed
-    aaTherapist(['status' => 'cancelled']);                        // cancelled: not subscribed
+    aaTherapist(['status' => 'cancelled']);                        // cancelled with time left: still subscribed
 
     $status = aaSection('growth')['status'];
     $keys = array_column($status['slices'], 'key');
 
     expect($keys)->not->toContain('cancelled')
         ->and(array_sum(array_column($status['slices'], 'value')))->toBe($status['total'])
-        ->and($status['total'])->toBe(5)
+        ->and($status['total'])->toBe(6)
         ->and(array_sum(array_column($status['slices'], 'percent')))->toEqualWithDelta(100.0, 0.2)
         ->and($status)->toHaveKey('cancelled');
 });

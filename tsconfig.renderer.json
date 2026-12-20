@@ -1,0 +1,14 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "types": ["node", "vite/client"],
+        "paths": {
+            "@/*": ["./resources/js/spa/*"],
+            "@site/*": ["./resources/js/site/*"],
+            "@mail/*": ["./resources/js/mail/*"],
+            "@print/*": ["./resources/js/print/*"],
+            "@renderer/*": ["./resources/js/renderer/*"]
+        }
+    },
+    "include": ["resources/js/renderer", "resources/js/spa/globals.d.ts", "vitest.config.ts"]
+}

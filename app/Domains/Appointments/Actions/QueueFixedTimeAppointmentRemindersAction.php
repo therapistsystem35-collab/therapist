@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Actions;
 
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,7 +32,7 @@ final class QueueFixedTimeAppointmentRemindersAction
         private readonly AppointmentReminderRepository $reminderRepository,
         private readonly AppointmentReminderService $reminderService,
         private readonly FeatureAccessService $featureAccessService,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
     ) {}
 
     /**
@@ -59,27 +58,49 @@ final class QueueFixedTimeAppointmentRemindersAction
                 ->where('timezone', $storedZone);
 
             $this->constrainReminderTimeToCurrentMinute($profilesQuery, $localNow);
+            $this->constrainNotSubscriptionLockedOut($profilesQuery);
 
             $profiles = $profilesQuery
                 ->whereHas('user', fn ($query) => $query->whereNull('blocked_at'))
-                ->with('user')
-                ->get();
+                ->get(['id', 'user_id', 'timezone', 'reminder_mode', 'reminder_time', 'subscription_ends_at']);
 
-            foreach ($profiles as $profile) {
-                $therapistUserId = (int) $profile->user_id;
-                $user = $profile->user;
+            if ($profiles->isEmpty()) {
+                continue;
+            }
 
-                if ($user instanceof User && TherapistSubscriptionGuard::isLockedOut($user)) {
-                    continue;
+            $therapistUserIds = $profiles
+                ->map(static fn (TherapistProfile $profile): int => (int) $profile->user_id)
+                ->filter(static fn (int $id): bool => $id > 0)
+                ->values()
+                ->all();
+
+            $this->featureAccessService->preloadSubscriptions($therapistUserIds);
+
+            $eligibleUserIds = [];
+
+            foreach ($therapistUserIds as $therapistUserId) {
+                if ($this->featureAccessService->hasAutomation($therapistUserId)) {
+                    $eligibleUserIds[] = $therapistUserId;
                 }
+            }
 
-                if (! $this->featureAccessService->hasAutomation($therapistUserId)) {
-                    continue;
-                }
+            if ($eligibleUserIds === []) {
+                continue;
+            }
 
-                $therapistsMatched++;
+            $windowEnd = $instant->addHours(self::WINDOW_HOURS);
+            $candidatesByTherapist = $this->reminderRepository->findUnsentScheduledBetweenDatesForTherapists(
+                $eligibleUserIds,
+                $instant->utc()->subDay()->toDateString(),
+                $windowEnd->utc()->addDay()->toDateString(),
+            );
 
-                foreach ($this->appointmentsInWindow($therapistUserId, $zone, $instant) as $appointment) {
+            $therapistsMatched += count($eligibleUserIds);
+
+            foreach ($eligibleUserIds as $therapistUserId) {
+                $candidates = $candidatesByTherapist->get($therapistUserId, new Collection);
+
+                foreach ($this->filterAppointmentsInWindow($candidates, $zone, $instant, $windowEnd) as $appointment) {
                     try {
                         $this->reminderService->queueForFixedTimeBatch($appointment);
                         $queued++;
@@ -125,19 +146,15 @@ final class QueueFixedTimeAppointmentRemindersAction
      * Unsent scheduled rows whose start, read in the practice zone, is in
      * (now, now + 24h], ordered by start instant.
      *
+     * @param  Collection<int, AppointmentSchedule>  $candidates
      * @return Collection<int, AppointmentSchedule>
      */
-    private function appointmentsInWindow(int $therapistUserId, string $practiceZone, CarbonImmutable $instant): Collection
-    {
-        $windowEnd = $instant->addHours(self::WINDOW_HOURS);
-
-        // A day of slack either side covers every zone offset; the filter is exact.
-        $candidates = $this->reminderRepository->findUnsentScheduledBetweenDates(
-            $therapistUserId,
-            $instant->utc()->subDay()->toDateString(),
-            $windowEnd->utc()->addDay()->toDateString(),
-        );
-
+    private function filterAppointmentsInWindow(
+        Collection $candidates,
+        string $practiceZone,
+        CarbonImmutable $instant,
+        CarbonImmutable $windowEnd,
+    ): Collection {
         return $candidates
             ->filter(static fn (mixed $appointment): bool => $appointment instanceof AppointmentSchedule)
             ->map(fn (AppointmentSchedule $appointment): array => [
@@ -171,5 +188,21 @@ final class QueueFixedTimeAppointmentRemindersAction
         if ($minuteEnd->isSameDay($minuteStart)) {
             $query->where('reminder_time', '<', $minuteEnd->format('H:i:s'));
         }
+    }
+
+    /**
+     * Hard lockout = subscription_ends_at older than the post-expiry grace window
+     * (TherapistSubscriptionGuard::POST_EXPIRY_GRACE_DAYS). Null ends_at is not locked.
+     *
+     * @param  Builder<TherapistProfile>  $query
+     */
+    private function constrainNotSubscriptionLockedOut(Builder $query): void
+    {
+        $lockoutBefore = now()->subDays(TherapistSubscriptionGuard::POST_EXPIRY_GRACE_DAYS);
+
+        $query->where(static function (Builder $inner) use ($lockoutBefore): void {
+            $inner->whereNull('subscription_ends_at')
+                ->orWhere('subscription_ends_at', '>=', $lockoutBefore);
+        });
     }
 }

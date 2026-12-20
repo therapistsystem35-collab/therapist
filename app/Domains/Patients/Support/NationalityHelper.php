@@ -119,7 +119,7 @@ final class NationalityHelper
     {
         return static function (string $attribute, mixed $value, Closure $fail): void {
             if (! self::isValid(is_string($value) ? $value : null)) {
-                $fail('Please select a valid nationality.');
+                $fail(__('account.validation.nationality_invalid'));
             }
         };
     }

@@ -6,7 +6,7 @@ namespace App\Domains\CompanyExpenses\Actions;
 
 use App\Domains\CompanyExpenses\DTO\CompanyExpenseData;
 use App\Domains\CompanyExpenses\Models\CompanyExpense;
-use App\Domains\CompanyExpenses\Repositories\Contracts\IExpenseCategoryRepository;
+use App\Domains\CompanyExpenses\Repositories\ExpenseCategoryRepository;
 use App\Domains\CompanyExpenses\Services\CompanyExpenseService;
 use InvalidArgumentException;
 
@@ -14,7 +14,7 @@ final class CreateCompanyExpenseAction
 {
     public function __construct(
         private readonly CompanyExpenseService $expenseService,
-        private readonly IExpenseCategoryRepository $categoryRepository,
+        private readonly ExpenseCategoryRepository $categoryRepository,
     ) {}
 
     public function execute(CompanyExpenseData $data, ?int $createdBy): CompanyExpense

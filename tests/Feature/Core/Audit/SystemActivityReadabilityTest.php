@@ -118,7 +118,7 @@ it('keeps mixed-type resolution query count constant from 20 to 500 rows', funct
     $countFor = function (int $perPage) use ($service): int {
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $service->paginate(1, $perPage, null, 'all', 'all', 'all', 'all', 'all', null, null);
+        $service->paginate($perPage, null, null, 'all', 'all', 'all', 'all', 'all', null, null);
         $count = count(DB::getQueryLog());
         DB::disableQueryLog();
 
@@ -158,8 +158,19 @@ it('searches resolved entity fields in the database with correct totals beyond p
 
     $service = app(SystemActivityAdminService::class);
     foreach (['PatientNeedle', 'TherapistNeedle', 'InjuryNeedle', 'PlanNeedle'] as $term) {
-        $results = $service->paginate(1, 100, $term, 'all', 'all', 'all', 'all', 'all', null, null);
-        expect($results->total())->toBe(1)
-            ->and($results->count())->toBe(1);
+        $results = $service->paginate(
+            perPage: 100,
+            cursor: null,
+            search: $term,
+            panelCategory: 'all',
+            action: 'all',
+            actorId: 'all',
+            entityType: 'all',
+            datePreset: 'all',
+            dateFrom: null,
+            dateTo: null,
+        );
+        expect($results->count())->toBe(1)
+            ->and($results->hasMorePages())->toBeFalse();
     }
 });

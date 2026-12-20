@@ -8,6 +8,7 @@ use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
+use App\Domains\Subscriptions\Support\PlatformMoney;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -80,7 +81,7 @@ class SubscriptionPlanPreviewService
             'name' => (string) $plan->name,
             'desc' => (string) ($plan->desc ?? ''),
             'monthly_price' => (float) $plan->price,
-            'monthly_price_label' => SubscriptionPlanPricing::formatMoney((float) $plan->price),
+            'monthly_price_label' => PlatformMoney::format((float) $plan->price),
             'max_patients' => (int) $plan->max_patients,
             'max_storage_mb' => (int) $plan->max_storage_mb,
             'max_storage_label' => SubscriptionPlanPricing::formatStorage((int) $plan->max_storage_mb),
@@ -191,15 +192,15 @@ class SubscriptionPlanPreviewService
             'months' => $months,
             'period_label' => SubscriptionPlanPricing::periodLabel($months),
             'base_total' => $baseTotal,
-            'base_total_label' => SubscriptionPlanPricing::formatMoney($baseTotal),
+            'base_total_label' => PlatformMoney::format($baseTotal),
             'base_display_total' => $baseDisplayTotal,
-            'base_display_label' => SubscriptionPlanPricing::formatMoney($baseDisplayTotal),
+            'base_display_label' => PlatformMoney::format($baseDisplayTotal),
             'discounted_total' => $discountedTotal,
-            'discounted_total_label' => SubscriptionPlanPricing::formatMoney($discountedTotal),
+            'discounted_total_label' => PlatformMoney::format($discountedTotal),
             'discounted_display_total' => $discountedDisplayTotal,
-            'discounted_display_label' => SubscriptionPlanPricing::formatMoney($discountedDisplayTotal),
+            'discounted_display_label' => PlatformMoney::format($discountedDisplayTotal),
             'supporting_price_label' => $months === 12
-                ? 'billed annually · '.SubscriptionPlanPricing::formatMoney($discountedTotal)
+                ? 'billed annually · '.PlatformMoney::format($discountedTotal)
                 : '',
             'has_discount' => $hasDiscount,
             'discount' => $discountPayload,

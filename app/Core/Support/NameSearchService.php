@@ -6,8 +6,16 @@ namespace App\Core\Support;
 
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * Name search over users, in tiers: contains (1), trigram similarity (2), phonetic (3).
+ *
+ * Tiers 1 and 2 are written so the users trigram indexes can answer them (see the migrations
+ * 2026_07_15_000001 and 2026_12_19_000001): ILIKE on the bare column instead of LOWER(column) LIKE,
+ * the "%" operator next to similarity(), and the full names built with "||" exactly as indexed.
+ */
 class NameSearchService
 {
+    /** Equal to the pg_trgm.similarity_threshold default (0.3) that the "%" operator uses. */
     private const float SIMILARITY_THRESHOLD = 0.3;
 
     public function apply(
@@ -104,24 +112,17 @@ class NameSearchService
         string $term,
         bool $includeMiddleName,
     ): void {
-        $like = '%'.$term.'%';
+        $like = Like::contains($term);
 
-        $q->whereRaw("LOWER({$prefix}first_name) LIKE LOWER(?)", [$like])
-            ->orWhereRaw("LOWER({$prefix}last_name) LIKE LOWER(?)", [$like])
-            ->orWhereRaw(
-                "LOWER(CONCAT({$prefix}first_name, ' ', {$prefix}last_name)) LIKE LOWER(?)",
-                [$like],
-            );
-
-        if ($includeMiddleName) {
-            $q->orWhereRaw("LOWER(COALESCE({$prefix}middle_name, '')) LIKE LOWER(?)", [$like])
-                ->orWhereRaw(
-                    "LOWER(CONCAT({$prefix}first_name, ' ', COALESCE({$prefix}middle_name, ''), ' ', {$prefix}last_name)) LIKE LOWER(?)",
-                    [$like],
-                );
+        foreach ($this->nameExpressions($prefix, $includeMiddleName) as $i => $expression) {
+            $q->{$i === 0 ? 'whereRaw' : 'orWhereRaw'}("{$expression} ILIKE ?", [$like]);
         }
     }
 
+    /**
+     * "%" lets the trigram index find the candidates; similarity() keeps the threshold exact even if
+     * the database's pg_trgm.similarity_threshold were set lower.
+     */
     private function addTrigramPredicates(
         Builder $q,
         string $prefix,
@@ -130,20 +131,10 @@ class NameSearchService
     ): void {
         $threshold = self::SIMILARITY_THRESHOLD;
 
-        $q->whereRaw("similarity({$prefix}first_name, ?) > ?", [$term, $threshold])
-            ->orWhereRaw("similarity({$prefix}last_name, ?) > ?", [$term, $threshold])
-            ->orWhereRaw(
-                "similarity(CONCAT({$prefix}first_name, ' ', {$prefix}last_name), ?) > ?",
-                [$term, $threshold],
-            );
-
-        if ($includeMiddleName) {
-            $q->orWhereRaw(
-                "similarity(COALESCE({$prefix}middle_name, ''), ?) > ?",
-                [$term, $threshold],
-            )->orWhereRaw(
-                "similarity(CONCAT({$prefix}first_name, ' ', COALESCE({$prefix}middle_name, ''), ' ', {$prefix}last_name), ?) > ?",
-                [$term, $threshold],
+        foreach ($this->nameExpressions($prefix, $includeMiddleName) as $i => $expression) {
+            $q->{$i === 0 ? 'whereRaw' : 'orWhereRaw'}(
+                "({$expression} % ? AND similarity({$expression}, ?) > ?)",
+                [$term, $term, $threshold],
             );
         }
     }
@@ -183,17 +174,33 @@ class NameSearchService
 
     private function greatestSimilarityExpression(string $prefix, bool $includeMiddleName): string
     {
-        $parts = [
-            "similarity({$prefix}first_name, ?)",
-            "similarity({$prefix}last_name, ?)",
-            "similarity(CONCAT({$prefix}first_name, ' ', {$prefix}last_name), ?)",
+        $parts = array_map(
+            static fn (string $expression): string => "similarity({$expression}, ?)",
+            $this->nameExpressions($prefix, $includeMiddleName),
+        );
+
+        return 'GREATEST('.implode(', ', $parts).')';
+    }
+
+    /**
+     * The searched name expressions. Keep them in step with the users trigram indexes: an expression
+     * that differs from the indexed one by a single character is not served by its index.
+     *
+     * @return list<string>
+     */
+    private function nameExpressions(string $prefix, bool $includeMiddleName): array
+    {
+        $expressions = [
+            "{$prefix}first_name",
+            "{$prefix}last_name",
+            "({$prefix}first_name || ' ' || {$prefix}last_name)",
         ];
 
         if ($includeMiddleName) {
-            $parts[] = "similarity(COALESCE({$prefix}middle_name, ''), ?)";
-            $parts[] = "similarity(CONCAT({$prefix}first_name, ' ', COALESCE({$prefix}middle_name, ''), ' ', {$prefix}last_name), ?)";
+            $expressions[] = "{$prefix}middle_name";
+            $expressions[] = "({$prefix}first_name || ' ' || COALESCE({$prefix}middle_name, '') || ' ' || {$prefix}last_name)";
         }
 
-        return 'GREATEST('.implode(', ', $parts).')';
+        return $expressions;
     }
 }

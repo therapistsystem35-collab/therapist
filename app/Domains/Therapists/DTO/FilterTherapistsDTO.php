@@ -11,5 +11,6 @@ class FilterTherapistsDTO
         public readonly ?string $status = null,
         public readonly ?int $planId = null,
         public readonly ?string $endingWithin = null,
+        public readonly ?string $planState = null,
     ) {}
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\Enums\AppointmentLinkPurpose;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentLinkClickRepository;
+use App\Domains\Appointments\Repositories\AppointmentLinkClickRepository;
 use App\Domains\Appointments\Support\ReminderMessageLogGuard;
 use Carbon\CarbonImmutable;
 
@@ -20,7 +20,7 @@ final class RecordAppointmentLinkClickAction
     /** Link preview fetchers and crawlers, so the admin can tell them from a person. */
     private const string BOT_PATTERN = '/bot|crawl|spider|preview|facebookexternalhit|whatsapp\/|telegrambot|slackbot|curl|wget|python|headless/i';
 
-    public function __construct(private readonly IAppointmentLinkClickRepository $clicks) {}
+    public function __construct(private readonly AppointmentLinkClickRepository $clicks) {}
 
     public function execute(int $appointmentId, AppointmentLinkPurpose $purpose, ?string $ip, ?string $userAgent): void
     {

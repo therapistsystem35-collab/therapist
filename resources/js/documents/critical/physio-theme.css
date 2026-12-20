@@ -1,0 +1,92 @@
+    /*
+     * Critical Physio / Admin theme tokens, ahead of the Vite CSS. boot.ts inlines styles/palette.css first.
+     * Colored: only the sidebar takes the brand gradient; header and body stay white.
+     * White / dark: sidebar, header and body share the surface.
+     * Attribute selectors, so a runtime theme switch updates them.
+     */
+    :root,
+    html[data-theme='colored'] {
+        --tl-panel-frame-gradient: linear-gradient(to bottom left, var(--brand-rail-accent) 0%, color-mix(in srgb, var(--brand-rail) 50%, var(--brand-rail-accent)) 52%, var(--brand-rail) 100%);
+        --tl-panel-sidebar-bg: var(--brand-rail);
+        --sidebar: var(--brand-rail);
+        --sidebar-border: rgba(255, 255, 255, 0.18);
+        --sidebar-foreground: #ffffff;
+        --sidebar-primary: #ffffff;
+        --sidebar-primary-foreground: var(--brand);
+        --sidebar-accent: rgba(255, 255, 255, 0.12);
+        --sidebar-accent-foreground: #ffffff;
+        --sidebar-ring: #ffffff;
+        --background: #ffffff;
+    }
+
+    html[data-theme='white'] {
+        --tl-panel-frame-gradient: #ffffff;
+        --tl-panel-sidebar-bg: #ffffff;
+        --sidebar: #ffffff;
+        --sidebar-border: #e5e7eb;
+        --sidebar-foreground: #0f172a;
+        --sidebar-primary: color-mix(in srgb, var(--brand) 12%, #ffffff);
+        --sidebar-primary-foreground: var(--brand);
+        --sidebar-accent: color-mix(in srgb, #667085 12%, transparent);
+        --sidebar-accent-foreground: #0f172a;
+        --sidebar-ring: var(--brand);
+        --background: #ffffff;
+    }
+
+    html[data-theme='dark'] {
+        --tl-panel-frame-gradient: var(--dark-rail);
+        --tl-panel-sidebar-bg: var(--dark-rail);
+        --sidebar: var(--dark-rail);
+        --sidebar-border: var(--dark-rail-line);
+        --sidebar-foreground: var(--dark-text);
+        --sidebar-primary: color-mix(in srgb, var(--dark-primary-physio) 12%, var(--dark-page));
+        --sidebar-primary-foreground: var(--dark-primary-physio);
+        --sidebar-accent: color-mix(in srgb, var(--dark-muted) 12%, transparent);
+        --sidebar-accent-foreground: var(--dark-text);
+        --sidebar-ring: var(--dark-primary-physio);
+        --background: var(--dark-page);
+    }
+
+    html[data-portal="physio"],
+    html[data-portal="admin"],
+    body {
+        background-color: var(--background, var(--white));
+        color-scheme: light;
+    }
+
+    html[data-portal="physio"][data-theme='dark'],
+    html[data-portal="admin"][data-theme='dark'],
+    html[data-theme='dark'] body {
+        color-scheme: dark;
+    }
+
+    /*
+     * The painting rules below sit in the `tl-critical` layer, between Tailwind's `base` and `components`: they still beat the
+     * preflight reset, but a utility on the same element (a panel's frame, a sidebar paint option) can now override them.
+     * The variable blocks above and the html / body rules stay unlayered. The order statement must come before any layered rule.
+     */
+    @layer theme, base, tl-critical, components, utilities;
+
+    @layer tl-critical {
+        /* Shell canvas = surface (header + main column). Never paint the brand gradient here. */
+        [data-shell] {
+            background: var(--background, var(--white));
+        }
+
+        /* Only the sidebar takes the theme chrome. [data-sidebar="sidebar"] is the painted panel (desktop inner div, mobile sheet). */
+        [data-sidebar="sidebar"] {
+            background-color: var(--sidebar);
+            background-image: none;
+            color: var(--sidebar-foreground);
+            border-color: var(--sidebar-border);
+        }
+
+        html[data-theme='colored'] [data-sidebar="sidebar"] {
+            background-image: var(--tl-panel-frame-gradient);
+        }
+
+        [data-shell-main],
+        [data-shell-header] {
+            background: var(--background, var(--white));
+        }
+    }

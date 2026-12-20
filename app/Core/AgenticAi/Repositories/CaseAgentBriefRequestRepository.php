@@ -178,15 +178,6 @@ class CaseAgentBriefRequestRepository
         return CaseAgentBriefRequest::query()->exists();
     }
 
-    public function hasSuccessfulLabel(int $briefId, string $label): bool
-    {
-        return CaseAgentBriefRequest::query()
-            ->where('case_agent_brief_id', $briefId)
-            ->where('label', $label)
-            ->where('status', CaseAgentBriefRequestStatus::Success)
-            ->exists();
-    }
-
     /**
      * @return Builder<CaseAgentBriefRequest>
      */

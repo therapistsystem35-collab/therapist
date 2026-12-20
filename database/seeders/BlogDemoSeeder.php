@@ -77,7 +77,7 @@ final class BlogDemoSeeder extends Seeder
                 'title' => $definition['title'],
                 'slug' => $definition['slug'],
                 'excerpt' => $definition['excerpt'],
-                'summary' => $definition['summary'] ?? '',
+                'tldr' => $definition['summary'] ?? '',
                 'body' => $definition['body'],
                 'faqs' => $definition['faqs'] ?? null,
                 'reviewer_name' => $definition['reviewer_name'] ?? null,

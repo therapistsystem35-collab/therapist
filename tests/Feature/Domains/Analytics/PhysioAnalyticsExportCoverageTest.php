@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Analytics\Physio\Actions\ExportPhysioAnalyticsExcelAction;
 use App\Domains\Analytics\Physio\Actions\ExportPhysioAnalyticsPdfAction;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
+use App\Domains\Analytics\Physio\Support\AnalyticsReportPrintProps;
 use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -110,37 +111,17 @@ it('nulls every declared payload key when the plan grants no metric', function (
     expect($data['appointmentsByStatus'])->toBeArray();
 });
 
-it('renders a PDF section for each newly covered metric', function (): void {
+it('gives the PDF a section for each newly covered metric', function (): void {
     $user = exportCoverageTherapist();
     $data = app(ExportPhysioAnalyticsPdfAction::class)->buildExportData(exportCoverageFilter($user));
+    $props = AnalyticsReportPrintProps::from($data);
 
-    $html = view('exports.analytics-report', [
-        'data' => $data,
-        'therapistName' => 'Test Therapist',
-        'generatedAt' => 'Jun 16, 2026',
-        'statCards' => $data['statCards'],
-        'appointmentsByStatus' => $data['appointmentsByStatus'],
-        'casesOpenedVsClosed' => $data['casesOpenedVsClosed'],
-        'caseCompletionRate' => $data['caseCompletionRate'],
-        'busiestDays' => $data['busiestDays'],
-        'peakHours' => $data['peakHours'],
-        'unbookedPatients' => $data['unbookedPatients']['patients'] ?? [],
-        'exerciseUsage' => $data['exerciseUsage'],
-        'bodyAreas' => $data['bodyAreas'],
-        'remindersSentStat' => $data['remindersSentStat'],
-        'remindersSent' => $data['remindersSent'],
-        'noShowBySlot' => $data['noShowBySlot'],
-        'bookingLeadTime' => $data['bookingLeadTime'],
-        'logoDataUri' => '',
-    ])->render();
-
-    expect($html)
-        ->toContain('WhatsApp reminders sent')
-        ->toContain('No-show rate by weekday and hour')
-        ->toContain('Booking lead time')
-        // The reminders section must not overclaim: sending is tracked, delivery is not.
-        ->toContain('Delivery to the patient')
-        ->toContain('not tracked');
+    // The sections and their wording (sending is tracked, delivery is not):
+    // resources/js/renderer/registry/print-analytics-report.test.ts.
+    expect($props['reminders'])->not->toBeNull()
+        ->and($props['noShow'])->not->toBeNull()
+        ->and($props['leadTime'])->not->toBeNull()
+        ->and($props['painChange'])->not->toBeNull();
 });
 
 it('writes a workbook sheet for each newly covered metric', function (): void {

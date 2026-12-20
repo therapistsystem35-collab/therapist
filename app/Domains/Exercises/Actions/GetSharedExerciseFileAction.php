@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Actions;
 
 use App\Domains\Exercises\DTO\SharedExerciseFile;
-use App\Domains\Exercises\Interface\Services\IExerciseShareMediaService;
-use App\Domains\Exercises\Interface\Services\IExerciseShareService;
 use App\Domains\Exercises\Models\ExerciseDocument;
+use App\Domains\Exercises\Services\ExerciseShareMediaService;
+use App\Domains\Exercises\Services\ExerciseShareService;
 use Illuminate\Support\Str;
 
 /**
@@ -17,8 +17,8 @@ use Illuminate\Support\Str;
 final class GetSharedExerciseFileAction
 {
     public function __construct(
-        private readonly IExerciseShareService $shareService,
-        private readonly IExerciseShareMediaService $mediaService,
+        private readonly ExerciseShareService $shareService,
+        private readonly ExerciseShareMediaService $mediaService,
     ) {}
 
     /**

@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Services;
 
 use App\Domains\Exercises\DTO\SharedExerciseFile;
-use App\Domains\Exercises\Interface\Repositories\IExerciseProgramRepository;
-use App\Domains\Exercises\Interface\Repositories\IExerciseShareRepository;
 use App\Domains\Exercises\Interface\Services\IExerciseGifConverter;
-use App\Domains\Exercises\Interface\Services\IExerciseShareMediaService;
 use App\Domains\Exercises\Models\ExerciseDocument;
+use App\Domains\Exercises\Repositories\ExerciseProgramRepository;
+use App\Domains\Exercises\Repositories\ExerciseShareRepository;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -22,7 +21,7 @@ use Throwable;
  * bucket; the GIF made from a webp is written to the local disk once per
  * document id and updated_at and served from there afterwards.
  */
-class ExerciseShareMediaService implements IExerciseShareMediaService
+class ExerciseShareMediaService
 {
     public const string GIF_DISK = 'local';
 
@@ -41,11 +40,12 @@ class ExerciseShareMediaService implements IExerciseShareMediaService
     ];
 
     public function __construct(
-        private readonly IExerciseShareRepository $shareRepository,
-        private readonly IExerciseProgramRepository $programRepository,
+        private readonly ExerciseShareRepository $shareRepository,
+        private readonly ExerciseProgramRepository $programRepository,
         private readonly IExerciseGifConverter $converter,
     ) {}
 
+    /** The stored original, to show inline. Null when it cannot be read. */
     public function original(ExerciseDocument $document): ?SharedExerciseFile
     {
         $extension = $this->extension($document);
@@ -67,6 +67,10 @@ class ExerciseShareMediaService implements IExerciseShareMediaService
         return new SharedExerciseFile($stream, self::MIME_TYPES[$extension], $extension, $size > 0 ? $size : null);
     }
 
+    /**
+     * The file a patient saves: an animated GIF for webp (converted once, then served
+     * from the local cache), the original for jpg and png. Null when it cannot be produced.
+     */
     public function download(ExerciseDocument $document): ?SharedExerciseFile
     {
         $extension = $this->extension($document);

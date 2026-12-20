@@ -36,7 +36,7 @@ return [
             'secret' => env('REVERB_APP_SECRET'),
             'app_id' => env('REVERB_APP_ID'),
             'options' => [
-                // Server-side publish target. Browser Echo uses REVERB_HOST/PORT via filament.php.
+                // Server-side publish target. Browser Echo uses the echo block below.
                 // Local Docker: REVERB_BROADCAST_HOST=reverb, REVERB_BROADCAST_PORT=8080.
                 'host' => env('REVERB_BROADCAST_HOST', env('REVERB_HOST')),
                 'port' => env('REVERB_BROADCAST_PORT', env('REVERB_PORT', 443)),
@@ -79,6 +79,22 @@ return [
             'driver' => 'null',
         ],
 
+    ],
+
+    /*
+    | Browser Echo/Reverb options. The SPA reads this at request time.
+    */
+    'echo' => [
+        'broadcaster' => 'reverb',
+        'key' => env('REVERB_APP_KEY'),
+        'wsHost' => env('REVERB_HOST'),
+        'wsPort' => env('REVERB_PORT', 80),
+        'wssPort' => env('REVERB_PORT', 443),
+        'authEndpoint' => '/broadcasting/auth',
+        'disableStats' => true,
+        'encrypted' => env('REVERB_SCHEME', 'https') === 'https',
+        'forceTLS' => env('REVERB_SCHEME', 'https') === 'https',
+        'enabledTransports' => ['ws', 'wss'],
     ],
 
 ];

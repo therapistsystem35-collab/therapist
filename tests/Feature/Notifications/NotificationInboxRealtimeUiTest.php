@@ -7,9 +7,6 @@ use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Notifications as PhysioNotifications;
-use App\Livewire\NotificationBadge;
-use Livewire\Livewire;
 
 function inboxRealtimeUiTherapist(): User
 {
@@ -30,45 +27,6 @@ function inboxRealtimeUiNotification(int $toUserId, array $overrides = []): void
         metadata: ['source' => 'test'],
     ));
 }
-
-it('refreshes the sidebar badge unread count via refresh-sidebar', function (): void {
-    $therapist = inboxRealtimeUiTherapist();
-    inboxRealtimeUiNotification((int) $therapist->id);
-
-    $this->actingAs($therapist);
-
-    Livewire::test(NotificationBadge::class)
-        ->assertSet('count', 1)
-        ->dispatch('refresh-sidebar')
-        ->assertSet('count', 1);
-
-    app(NotificationService::class)->create(new CreateNotificationData(
-        type: SystemNotificationType::AdminBroadcast,
-        toUserId: (int) $therapist->id,
-        fromUserId: (int) User::factory()->admin()->create()->id,
-        title: 'Second',
-        message: 'Another',
-        metadata: ['source' => 'test'],
-    ));
-
-    Livewire::test(NotificationBadge::class)
-        ->dispatch('refresh-sidebar')
-        ->assertSet('count', 2);
-});
-
-it('refreshes the notifications page on notification-inbox-updated', function (): void {
-    $therapist = inboxRealtimeUiTherapist();
-    assignTherapistStarterPlan($therapist);
-    inboxRealtimeUiNotification((int) $therapist->id, ['title' => 'Before realtime']);
-
-    $this->actingAs($therapist);
-
-    Livewire::test(PhysioNotifications::class)
-        ->assertSee('Before realtime')
-        ->call('onNotificationInboxUpdated')
-        ->assertOk()
-        ->assertSee('Before realtime');
-});
 
 it('registers private user channel ownership rules and exposes broadcasting auth', function (): void {
     $owner = inboxRealtimeUiTherapist();

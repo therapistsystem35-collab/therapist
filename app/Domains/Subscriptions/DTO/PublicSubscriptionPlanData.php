@@ -8,6 +8,7 @@ use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Gateways\DemoSubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\PlatformMoney;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 
 final readonly class PublicSubscriptionPlanData
@@ -42,7 +43,7 @@ final readonly class PublicSubscriptionPlanData
             name: trim((string) $plan->name),
             description: self::nullableTrimmedString($plan->desc),
             monthlyPriceLabel: $monthlyPrice > 0
-                ? SubscriptionPlanPricing::formatMoney($monthlyPrice).' '.$currency
+                ? PlatformMoney::format($monthlyPrice, $currency)
                 : null,
             monthlyPriceAccessibleLabel: $monthlyPrice > 0
                 ? self::plainAmount($monthlyPrice).' '.$currency.' per month'
@@ -78,7 +79,7 @@ final readonly class PublicSubscriptionPlanData
             return rtrim(rtrim(number_format((float) $discount->discount_value, 2), '0'), '.').'% off';
         }
 
-        return SubscriptionPlanPricing::formatMoney((float) $discount->discount_value).' '.$currency.' off';
+        return PlatformMoney::format((float) $discount->discount_value, $currency).' off';
     }
 
     /**

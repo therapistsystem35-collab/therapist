@@ -1,0 +1,26 @@
+{
+    "status": 404,
+    "json": {
+        "screen": "manage-gone",
+        "locale": "ar",
+        "dir": "rtl",
+        "nav": {
+            "logo_alt": "TheraLink",
+            "locale_en": "English",
+            "locale_ar": "العربية",
+            "locale_menu": "اختر اللغة"
+        },
+        "turnstile_enabled": true,
+        "turnstile_site_key": "1x00000000000000000000AA",
+        "props": {
+            "header": {
+                "mode": "auto",
+                "photoUrl": null,
+                "location": null,
+                "locationCount": 0,
+                "directions": null,
+                "changeUrl": null
+            }
+        }
+    }
+}

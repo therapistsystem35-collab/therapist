@@ -72,7 +72,11 @@ class PatientDocumentService
         $this->patientDocumentRepository->delete($document);
     }
 
-    public function temporaryDownloadUrl(PatientDocument $document, ?DateTimeInterface $expiresAt = null): string
+    /**
+     * A short-lived link to the stored file (five minutes unless `$expiresAt`). `$inline` asks the browser to show
+     * it in the tab (PDF viewer or image, by file extension) instead of saving it; other types stay a download.
+     */
+    public function temporaryDownloadUrl(PatientDocument $document, ?DateTimeInterface $expiresAt = null, bool $inline = false): string
     {
         $path = PatientDocumentStorage::normalizePath($document->file_path);
 
@@ -85,9 +89,7 @@ class PatientDocumentService
         return PatientDocumentStorage::disk()->temporaryUrl(
             $path,
             $expiresAt,
-            [
-                'ResponseContentDisposition' => ContentDispositionFilename::attachment((string) $document->file_name),
-            ],
+            ContentDispositionFilename::responseOverrides((string) $document->file_name, $path, $inline),
         );
     }
 }

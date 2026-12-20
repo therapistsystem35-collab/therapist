@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\Exceptions\InvalidExerciseDataException;
-use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Actions\CreateCaseAction;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
@@ -22,58 +21,48 @@ use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Services\SessionExerciseService;
 use App\Domains\Sessions\Services\SessionService;
-use App\Filament\Admin\Pages\Exercises as AdminExercises;
 use Illuminate\Support\Facades\Validator;
-use Livewire\Livewire;
 
 describe('Batch 2 — Case validation', function (): void {
     it('rejects a future injury date in StoreCaseRules', function (): void {
         $validator = Validator::make([
-            'caseForm' => [
-                'title' => 'Future case',
-                'body_area' => 'Knee',
-                'injury_date' => now()->addDay()->format('Y-m-d'),
-            ],
+            'title' => 'Future case',
+            'body_area' => 'Knee',
+            'injury_date' => now()->addDay()->format('Y-m-d'),
         ], StoreCaseRules::rules());
 
         expect($validator->fails())->toBeTrue()
-            ->and($validator->errors()->has('caseForm.injury_date'))->toBeTrue();
+            ->and($validator->errors()->has('injury_date'))->toBeTrue();
     });
 
     it('rejects end_date before injury_date in UpdateCaseRules', function (): void {
         $validator = Validator::make([
-            'caseForm' => [
-                'title' => 'Case',
-                'body_area' => 'Knee',
-                'injury_date' => '2026-06-01',
-                'status' => 'closed',
-                'end_date' => '2026-05-01',
-            ],
+            'title' => 'Case',
+            'body_area' => 'Knee',
+            'injury_date' => '2026-06-01',
+            'status' => 'closed',
+            'end_date' => '2026-05-01',
         ], UpdateCaseRules::rules());
 
         expect($validator->fails())->toBeTrue()
-            ->and($validator->errors()->has('caseForm.end_date'))->toBeTrue();
+            ->and($validator->errors()->has('end_date'))->toBeTrue();
     });
 
     it('requires end_date when status is closed and prohibits it otherwise', function (): void {
         $closedMissingEnd = Validator::make([
-            'caseForm' => [
-                'title' => 'Case',
-                'body_area' => 'Knee',
-                'injury_date' => '2026-06-01',
-                'status' => 'closed',
-                'end_date' => null,
-            ],
+            'title' => 'Case',
+            'body_area' => 'Knee',
+            'injury_date' => '2026-06-01',
+            'status' => 'closed',
+            'end_date' => null,
         ], UpdateCaseRules::rules());
 
         $activeWithEnd = Validator::make([
-            'caseForm' => [
-                'title' => 'Case',
-                'body_area' => 'Knee',
-                'injury_date' => '2026-06-01',
-                'status' => 'active',
-                'end_date' => '2026-06-10',
-            ],
+            'title' => 'Case',
+            'body_area' => 'Knee',
+            'injury_date' => '2026-06-01',
+            'status' => 'active',
+            'end_date' => '2026-06-10',
         ], UpdateCaseRules::rules());
 
         expect($closedMissingEnd->fails())->toBeTrue()
@@ -275,19 +264,6 @@ describe('Batch 2 — Session exercise validation', function (): void {
 });
 
 describe('Batch 2 — Exercise validation', function (): void {
-    it('rejects admin exercise create with an invalid difficulety_klevel value', function (): void {
-        $admin = \App\Domains\Users\Models\User::factory()->admin()->create();
-        $this->actingAs($admin);
-
-        Livewire::test(AdminExercises::class)
-            ->set('createData', adminExerciseFormPayload([
-                'name' => 'Invalid Difficulty Row',
-                'difficulety_klevel' => 'Ultra Hard',
-            ]))
-            ->call('createExercise');
-
-        expect(Exercise::query()->where('name', 'Invalid Difficulty Row')->exists())->toBeFalse();
-    });
 
     it('rejects direct exercise create with blank name via domain guard', function (): void {
         expect(fn () => app(CreateExerciseAction::class)->execute(new CreateExerciseData(

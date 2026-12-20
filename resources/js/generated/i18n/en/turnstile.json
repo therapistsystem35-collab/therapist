@@ -1,8 +1,0 @@
-{
-    "checking": "Checking…",
-    "expired": "The check ran out. Checking again…",
-    "failed": "We could not check that you are a person. Press Try again. If it keeps happening, check your connection and reload the page.",
-    "held": "One moment. Your details will be sent as soon as the check is done.",
-    "interactive": "Please complete the check above to continue.",
-    "try_again": "Try again"
-}

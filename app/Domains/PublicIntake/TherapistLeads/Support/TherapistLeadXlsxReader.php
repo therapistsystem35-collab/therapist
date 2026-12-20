@@ -6,7 +6,6 @@ namespace App\Domains\PublicIntake\TherapistLeads\Support;
 
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportRawRowData;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\TherapistLeadImportException;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Support\ITherapistLeadImportReader;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
@@ -34,7 +33,7 @@ use Throwable;
  * Every cell is treated as untrusted text: cast to string, control characters removed, trimmed
  * and cut to therapist_leads.import.cell_max_length.
  */
-final class TherapistLeadXlsxReader implements ITherapistLeadImportReader
+final class TherapistLeadXlsxReader
 {
     /** Header text (lowercase) => column key. */
     public const array COLUMNS = [

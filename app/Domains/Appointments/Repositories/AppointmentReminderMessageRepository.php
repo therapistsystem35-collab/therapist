@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Repositories;
 
 use App\Domains\Appointments\Enums\ReminderMessageStatus;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderMessageRepository;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Models\AppointmentReminderMessageEvent;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
-final class AppointmentReminderMessageRepository implements IAppointmentReminderMessageRepository
+final class AppointmentReminderMessageRepository
 {
     public function findOpenForJob(int $appointmentId, string $jobId): ?AppointmentReminderMessage
     {

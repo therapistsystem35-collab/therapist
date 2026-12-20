@@ -10,8 +10,8 @@ use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadSource;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadStatus;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadType;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\TherapistLeadImportException;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Services\ITherapistLeadImportService;
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
+use App\Domains\PublicIntake\TherapistLeads\Services\TherapistLeadImportService;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadImportBatch;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadRowNormalizer;
 use App\Domains\Users\Models\User;
@@ -155,7 +155,7 @@ function tlImport(string $path, string $fileName = 'theralink_leads_2026-11-15.x
 
 function tlPreview(string $path, string $fileName = 'theralink_leads_2026-11-15.xlsx'): \App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportPreviewData
 {
-    return app(ITherapistLeadImportService::class)->preview($path, $fileName);
+    return app(TherapistLeadImportService::class)->preview($path, $fileName);
 }
 
 it('imports only the New leads sheet with not contacted status and the file batch', function (): void {

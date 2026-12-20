@@ -35,11 +35,6 @@ class TemplateField extends Model
         ];
     }
 
-    public function isArchived(): bool
-    {
-        return $this->archived_at !== null;
-    }
-
     /**
      * @param  Builder<TemplateField>  $query
      * @return Builder<TemplateField>

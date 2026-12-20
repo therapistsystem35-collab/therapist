@@ -47,7 +47,7 @@ it('redirects the therapist to a signed url when ready and not expired', functio
     );
 
     $response = $this->actingAs($therapist)
-        ->get(route('filament.physio.exports.download', $request));
+        ->get(route('physio.exports.download', $request));
 
     $response->assertRedirect();
     expect($response->headers->get('Location'))->toContain('physio-exports/1/fixture.xlsx');
@@ -68,7 +68,7 @@ it('rejects downloads for non-ready or expired physio exports', function (string
     );
 
     $this->actingAs($therapist)
-        ->get(route('filament.physio.exports.download', $request))
+        ->get(route('physio.exports.download', $request))
         ->assertStatus(409);
 
     expect(AuditLog::query()->where('action', 'physio.export_downloaded')->exists())->toBeFalse();
@@ -97,6 +97,6 @@ it('forbids another therapist from downloading a physio export', function (): vo
     );
 
     $this->actingAs($intruder)
-        ->get(route('filament.physio.exports.download', $request))
+        ->get(route('physio.exports.download', $request))
         ->assertForbidden();
 });

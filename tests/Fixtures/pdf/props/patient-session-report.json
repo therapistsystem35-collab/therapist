@@ -1,0 +1,33 @@
+{
+    "template": "patient-session-report",
+    "locale": "en",
+    "props": {
+        "logo": "data:sha1:15c76fff9ecf9032f90780a809022456b4a270e6",
+        "therapist": {
+            "name": "Maya Haddad",
+            "clinicAddress": "Hamra Street, Beirut",
+            "license": "PT-4410",
+            "email": "maya.haddad@example.test"
+        },
+        "sessionNumber": 1,
+        "totalSessions": 1,
+        "caseTitle": "Left knee rehabilitation",
+        "patientName": "Rana علي Saleh",
+        "dateOfBirth": "1990-03-04",
+        "date": "2026-07-20",
+        "durationMinutes": 45,
+        "painBefore": 6,
+        "painAfter": 3,
+        "exercises": [
+            {
+                "name": "Wall squat hold",
+                "sets": null,
+                "reps": null,
+                "durationSeconds": null,
+                "equipment": null,
+                "notes": null
+            }
+        ],
+        "note": "Tolerated the loading well"
+    }
+}

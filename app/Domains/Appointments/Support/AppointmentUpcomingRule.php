@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Support;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentClock;
 
 /**
  * "Upcoming": still Scheduled and starting after now, both read as wall clocks in the
@@ -17,7 +17,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 final class AppointmentUpcomingRule
 {
     /** Now in the practice zone, in the `Y-m-d H:i:s` form `date + time` compares against. */
-    public static function localNow(IAppointmentClock $clock, int $therapistId): string
+    public static function localNow(AppointmentClock $clock, int $therapistId): string
     {
         return $clock->nowFor($therapistId)->format('Y-m-d H:i:s');
     }

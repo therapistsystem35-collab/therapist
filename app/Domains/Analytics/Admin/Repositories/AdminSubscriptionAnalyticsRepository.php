@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Repositories;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminSubscriptionAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistFactsRepository;
 use Illuminate\Support\Facades\DB;
 
-final class AdminSubscriptionAnalyticsRepository implements IAdminSubscriptionAnalyticsRepository
+final class AdminSubscriptionAnalyticsRepository
 {
     public function __construct(
-        private readonly IAdminTherapistFactsRepository $facts,
+        private readonly AdminTherapistFactsRepository $facts,
     ) {}
 
+    /** Therapists with a subscription cancelled inside the window. */
     public function cancelledCount(AnalyticsPeriod $period, bool $previous = false): int
     {
         $query = DB::table('subscriptions')
@@ -27,6 +26,11 @@ final class AdminSubscriptionAnalyticsRepository implements IAdminSubscriptionAn
             ->count('subscriptions.therapist_id');
     }
 
+    /**
+     * Paid revenue per currency; payers = distinct therapists who paid in the window.
+     *
+     * @return list<array{currency: string, amount: float, payers: int}>
+     */
     public function revenue(AnalyticsPeriod $period, bool $previous = false): array
     {
         $query = DB::table('payments')
@@ -50,6 +54,7 @@ final class AdminSubscriptionAnalyticsRepository implements IAdminSubscriptionAn
             ->all();
     }
 
+    /** @return list<array{currency: string, amount: float}> */
     public function refunds(AnalyticsPeriod $period, bool $previous = false): array
     {
         $query = DB::table('payments')

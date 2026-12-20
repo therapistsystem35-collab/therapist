@@ -33,6 +33,13 @@ enum SystemNotificationType: string implements NotificationType
     case WHATSAPP_LIMIT_CHANGED = 'whatsapp_limit_changed';
     case WHATSAPP_ACCOUNT_UPDATE = 'whatsapp_account_update';
     case AdminBroadcast = 'admin_broadcast';
+    case BOOKING_REQUEST = 'booking_request';
+    case BOOKING_CONFIRMED = 'booking_confirmed';
+    case BOOKING_CANCELLED = 'booking_cancelled';
+    case BOOKING_LINK_PAUSED = 'booking_link_paused';
+    case BOOKING_CONFIRMATION_FAILED = 'booking_confirmation_failed';
+    case BOOKING_REQUEST_EXPIRING = 'booking_request_expiring';
+    case BOOKING_REQUEST_EXPIRED = 'booking_request_expired';
 
     public function value(): string
     {
@@ -67,6 +74,13 @@ enum SystemNotificationType: string implements NotificationType
             self::WHATSAPP_LIMIT_CHANGED => 'WhatsApp Messaging Limit Changed',
             self::WHATSAPP_ACCOUNT_UPDATE => 'WhatsApp Account Update',
             self::AdminBroadcast => 'Admin Broadcast',
+            self::BOOKING_REQUEST => 'Booking Request',
+            self::BOOKING_CONFIRMED => 'Online Booking',
+            self::BOOKING_CANCELLED => 'Booking Cancelled',
+            self::BOOKING_LINK_PAUSED => 'Booking Link Paused',
+            self::BOOKING_CONFIRMATION_FAILED => 'Booking Confirmation Not Delivered',
+            self::BOOKING_REQUEST_EXPIRING => 'Booking Request Expiring',
+            self::BOOKING_REQUEST_EXPIRED => 'Booking Request Expired',
         };
     }
 

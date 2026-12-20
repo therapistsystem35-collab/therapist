@@ -1,0 +1,39 @@
+{
+    "template": "exercise-program",
+    "locale": "en",
+    "props": {
+        "logo": "data:sha1:15c76fff9ecf9032f90780a809022456b4a270e6",
+        "therapistName": "Dr. Maya Haddad",
+        "clinic": {
+            "name": "Haddad Physio Clinic",
+            "phone": "+961 71 555 555",
+            "address": "Hamra Street, Beirut"
+        },
+        "patientName": "Rana علي Saleh",
+        "sessionDate": "Jul 20, 2026",
+        "footer": {
+            "contact": "Questions? Contact Dr. Maya Haddad · +961 71 555 555",
+            "address": "Hamra Street, Beirut",
+            "confidential": "Confidential. Prepared for Rana علي Saleh. Generated Oct 15, 2026.",
+            "pageOf": "Page {page} of {pages}"
+        },
+        "exercises": [
+            {
+                "number": 1,
+                "name": "Wall squat hold",
+                "media": null,
+                "doseLines": [],
+                "equipment": null,
+                "notes": null,
+                "description": "Slide down the wall to a comfortable depth and hold.",
+                "steps": [
+                    "Keep the knees over the toes."
+                ],
+                "videoUrl": null,
+                "playUrl": null,
+                "isEmpty": false,
+                "keepTogether": true
+            }
+        ]
+    }
+}

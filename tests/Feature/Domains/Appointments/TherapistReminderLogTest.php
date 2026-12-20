@@ -5,9 +5,9 @@ declare(strict_types=1);
 use App\Domains\Appointments\DTO\TherapistReminderRowData;
 use App\Domains\Appointments\Enums\ReminderMessageStatus;
 use App\Domains\Appointments\Enums\TherapistReminderLabel;
-use App\Domains\Appointments\Interface\Repositories\ITherapistReminderReadRepository;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\TherapistReminderReadRepository;
 use App\Domains\Appointments\Services\TherapistReminderLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -95,7 +95,7 @@ function logRow(?User $therapist, array $overrides = []): AppointmentReminderMes
  */
 function logPastIds(User $therapist, string $search = ''): array
 {
-    return app(ITherapistReminderReadRepository::class)
+    return app(TherapistReminderReadRepository::class)
         ->paginatePast((int) $therapist->id, '2026-07-22', '10:00:00', $search, 1, 50)
         ->getCollection()
         ->map(static fn (AppointmentReminderMessage $message): int => (int) $message->id)
@@ -109,7 +109,7 @@ function logPastIds(User $therapist, string $search = ''): array
  */
 function logUpcomingIds(User $therapist, string $search = ''): array
 {
-    return app(ITherapistReminderReadRepository::class)
+    return app(TherapistReminderReadRepository::class)
         ->paginateUpcoming((int) $therapist->id, '2026-07-22', '10:00:00', $search, 1, 50)
         ->getCollection()
         ->map(static fn (AppointmentSchedule $appointment): int => (int) $appointment->id)
@@ -371,7 +371,7 @@ describe('status filters and counts', function (): void {
      */
     function logPastIdsWithLabel(User $therapist, TherapistReminderLabel $label, string $search = ''): array
     {
-        return app(ITherapistReminderReadRepository::class)
+        return app(TherapistReminderReadRepository::class)
             ->paginatePast((int) $therapist->id, '2026-07-22', '10:00:00', $search, 1, 50, $label, now()->subHours(3))
             ->getCollection()
             ->map(static fn (AppointmentReminderMessage $message): int => (int) $message->id)
@@ -414,7 +414,7 @@ describe('status filters and counts', function (): void {
         $rows = logRowsByLabel($a);
         $cutoffInNewYork = now()->subHours(3)->setTimezone('America/New_York');
 
-        $ids = app(ITherapistReminderReadRepository::class)
+        $ids = app(TherapistReminderReadRepository::class)
             ->paginatePast((int) $a->id, '2026-07-22', '10:00:00', '', 1, 50, TherapistReminderLabel::NoConfirmation, $cutoffInNewYork)
             ->getCollection()
             ->map(static fn (AppointmentReminderMessage $message): int => (int) $message->id)
@@ -426,7 +426,7 @@ describe('status filters and counts', function (): void {
     it('needs a cutoff to filter by status', function (): void {
         $a = logTherapist();
 
-        app(ITherapistReminderReadRepository::class)->paginatePast((int) $a->id, '2026-07-22', '10:00:00', '', 1, 50, TherapistReminderLabel::Sent);
+        app(TherapistReminderReadRepository::class)->paginatePast((int) $a->id, '2026-07-22', '10:00:00', '', 1, 50, TherapistReminderLabel::Sent);
     })->throws(InvalidArgumentException::class);
 
     it('counts Past per label in one query, with the search, for the owner only', function (): void {
@@ -437,7 +437,7 @@ describe('status filters and counts', function (): void {
         // Not Past: not started yet, or no reminder went.
         logRow($a, ['appointment_date' => '2026-07-23']);
         logRow($a, ['appointment_date' => '2026-07-16', 'status' => ReminderMessageStatus::Rejected, 'accepted_at' => null, 'rejected_at' => now()]);
-        $repository = app(ITherapistReminderReadRepository::class);
+        $repository = app(TherapistReminderReadRepository::class);
 
         DB::flushQueryLog();
         DB::enableQueryLog();
@@ -460,7 +460,7 @@ describe('status filters and counts', function (): void {
         $inside = logRow($a, ['patient_name' => 'Inside One', 'appointment_date' => '2026-07-15', 'appointment_time' => '10:00:00']);
         $outside = logRow($a, ['patient_name' => 'Outside One', 'appointment_date' => '2026-07-15', 'appointment_time' => '09:59:00', 'status' => ReminderMessageStatus::Failed, 'delivered_at' => null, 'failed_at' => now()]);
         $noDate = logRow($a, ['patient_name' => 'Undated One', 'appointment_date' => null, 'appointment_time' => null]);
-        $repository = app(ITherapistReminderReadRepository::class);
+        $repository = app(TherapistReminderReadRepository::class);
         $since = now()->subDays(7)->toImmutable();
         $ids = static fn (?CarbonInterface $from, ?TherapistReminderLabel $label = null): array => $repository
             ->paginatePast((int) $a->id, '2026-07-22', '10:00:00', '', 1, 50, $label, now()->subHours(3), $from)
@@ -492,12 +492,12 @@ describe('status filters and counts', function (): void {
 
         $service = app(TherapistReminderLogService::class);
         $labels = $service->upcoming((int) $a->id, '', 1)->getCollection()->map(static fn (TherapistReminderRowData $row): string => $row->label->value)->all();
-        $ids = static fn (TherapistReminderLabel $label): array => app(ITherapistReminderReadRepository::class)
+        $ids = static fn (TherapistReminderLabel $label): array => app(TherapistReminderReadRepository::class)
             ->paginateUpcoming((int) $a->id, '2026-07-22', '10:00:00', '', 1, 50, $label, now()->subHours(3))
             ->getCollection()
             ->map(static fn (AppointmentSchedule $appointment): int => (int) $appointment->id)
             ->all();
-        $repository = app(ITherapistReminderReadRepository::class);
+        $repository = app(TherapistReminderReadRepository::class);
 
         DB::flushQueryLog();
         DB::enableQueryLog();
@@ -538,7 +538,7 @@ describe('patient link', function (): void {
             'foreign' => logAppointment($a, ['patient_id' => $foreign->id, 'time' => '11:00:00', 'reminder_sent_at' => now()->subHour()]),
         ];
         $removed->delete();
-        $repository = app(ITherapistReminderReadRepository::class);
+        $repository = app(TherapistReminderReadRepository::class);
 
         $pastLinks = $repository->paginatePast((int) $a->id, '2026-07-22', '10:00:00', '', 1, 50)->getCollection()
             ->mapWithKeys(static fn (AppointmentReminderMessage $message): array => [(int) $message->id => $message->getAttribute('linkable_patient_id')])->all();
@@ -553,11 +553,11 @@ describe('patient link', function (): void {
             ->and($upcomingLinks[$upcoming['removed']->id])->toBeNull()
             ->and($upcomingLinks[$upcoming['foreign']->id])->toBeNull();
 
-        // The row DTO carries only an encrypted profile link, never the id.
+        // The row DTO carries only an encrypted patient id, never the raw id.
         $row = app(TherapistReminderLogService::class)->past((int) $a->id, '', 1)->getCollection()->first();
         $json = (string) json_encode($row);
 
-        expect($row->patientUrl)->toContain('patient_id=')
+        expect($row->patientId)->not->toBeNull()->not->toBe((string) $owned->id)
             ->and($json)->not->toContain('"patient_id":')
             ->and($json)->not->toContain('linkable');
     });

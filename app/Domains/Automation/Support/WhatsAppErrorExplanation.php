@@ -55,6 +55,12 @@ final class WhatsAppErrorExplanation
         '100' => ['bad_request', 'Request not accepted', 'WhatsApp did not accept the request as sent.', 'Report it with the details below.'],
         WhatsAppFailedSend::DEFERRAL_EXPIRED => ['deferral_expired', 'Held back too long', 'The message waited for the send limits and was dropped at its deadline: the code expired, the appointment started, or the notice was no longer useful.', 'No action is needed. If this happens often, check the send limits and Meta quality rating.'],
         WhatsAppFailedSend::INVALID_NUMBER => ['invalid_number', 'Phone number not valid', 'The number on file can\'t receive WhatsApp (invalid format or landline), so nothing was sent.', 'Correct the phone number on the profile.'],
+        'held_phone_cap' => ['held_by_app', 'Held: too many to this number', 'This number already got the most booking messages allowed in one hour, so this one waits and is sent when the hour allows.', 'No action is needed.'],
+        'held_therapist_cap' => ['held_by_app', 'Held: daily limit for this therapist', 'The therapist reached the daily limit of booking messages, so this one waits for the next day.', 'No action is needed. The admin was alerted.'],
+        'suppressed_duplicate' => ['suppressed_by_app', 'Not sent: already sent', 'The same booking message had already gone out, so it was not sent twice.', 'No action is needed.'],
+        'suppressed_permanent_failure' => ['suppressed_by_app', 'Not sent: number refused earlier', 'WhatsApp refused this number for good earlier in the same booking request, so no more messages were tried.', 'Call the patient and correct the phone number.'],
+        'suppressed_changed_back' => ['suppressed_by_app', 'Not sent: time changed back', 'The time was changed back to what the patient already knew, so nothing was sent.', 'No action is needed.'],
+        'suppressed_hold_expired' => ['suppressed_by_app', 'Not sent: waited too long', 'The message would have gone out after the proposal expired or the appointment started, so it was not sent. The therapist was told to call the patient.', 'The therapist calls the patient.'],
         WhatsAppFailedSend::NO_TEMPLATE => ['no_template', 'No template for this message', 'The app had no approved WhatsApp template for this message, so nothing was sent.', 'Report it: this is a bug in the app.'],
     ];
 

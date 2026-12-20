@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Repositories;
 
+use App\Core\Support\Like;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
@@ -52,6 +53,63 @@ final class StorageRepository
         $therapistUserId = $this->therapistUserIdForProfile($therapistProfileId);
 
         return $this->fileUsageRepository->sumBytesForTherapist($therapistUserId);
+    }
+
+    /**
+     * Actual file_usage totals vs recorded storage_used_bytes for every profile.
+     *
+     * @return Collection<int, object{id: int, recorded_bytes: int, actual_bytes: int}>
+     */
+    public function listActualVsRecordedBytes(): Collection
+    {
+        return $this->therapistUsageBaseQuery()
+            ->select([
+                'therapist_profiles.id',
+                DB::raw('COALESCE(therapist_profiles.storage_used_bytes, 0) AS recorded_bytes'),
+                DB::raw('COALESCE(file_usage_totals.used_bytes, 0) AS actual_bytes'),
+            ])
+            ->orderBy('therapist_profiles.id')
+            ->get()
+            ->map(static function (object $row): object {
+                return (object) [
+                    'id' => (int) $row->id,
+                    'recorded_bytes' => (int) $row->recorded_bytes,
+                    'actual_bytes' => (int) $row->actual_bytes,
+                ];
+            });
+    }
+
+    /**
+     * @param  array<int, int>  $bytesByProfileId  therapist_profile.id => storage_used_bytes
+     */
+    public function batchUpdateUsedBytes(array $bytesByProfileId): void
+    {
+        if ($bytesByProfileId === []) {
+            return;
+        }
+
+        $ids = [];
+        $cases = [];
+        $bindings = [];
+
+        foreach ($bytesByProfileId as $profileId => $bytes) {
+            $id = (int) $profileId;
+            $ids[] = $id;
+            $cases[] = 'WHEN ? THEN ?::bigint';
+            $bindings[] = $id;
+            $bindings[] = (int) $bytes;
+        }
+
+        $idPlaceholders = implode(',', array_fill(0, count($ids), '?'));
+        $bindings = array_merge($bindings, $ids);
+
+        DB::update(
+            'UPDATE therapist_profiles
+             SET storage_used_bytes = CASE id '.implode(' ', $cases).' ELSE storage_used_bytes END,
+                 updated_at = NOW()
+             WHERE id IN ('.$idPlaceholders.')',
+            $bindings,
+        );
     }
 
     public function updateQuotaMb(int $therapistProfileId, int $quotaMb): void
@@ -140,7 +198,7 @@ final class StorageRepository
                 "),
             ])
             ->when(! blank($search), function (Builder $query) use ($search): void {
-                $term = '%'.mb_strtolower($search).'%';
+                $term = Like::contains(mb_strtolower($search));
                 $query->where(function (Builder $inner) use ($term): void {
                     $inner->whereRaw('LOWER(users.first_name) LIKE ?', [$term])
                         ->orWhereRaw('LOWER(users.last_name) LIKE ?', [$term])

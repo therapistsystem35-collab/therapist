@@ -20,7 +20,7 @@
 
 ## ⚡ Performance
 
-- Quick Entry Livewire round-trips re-query transactions/categories on every field change (documented, accepted tech debt for Phase 1) — confirm this doesn't degrade into a genuinely sluggish typing experience as a therapist's transaction history grows large over time, since "acceptable at small scale" can quietly become "not acceptable" at real scale.
+- Quick Entry must not re-query transactions/categories on every field change — confirm it doesn't degrade into a genuinely sluggish typing experience as a therapist's transaction history grows large over time, since "acceptable at small scale" can quietly become "not acceptable" at real scale.
 - Cursor-paginated transaction list — confirm no N+1 per row (e.g. a separate query per transaction to resolve its category name, rather than an eager-loaded join).
 - Stat-card-only cache with mutation bust — confirm this cache invalidates correctly on every transaction create/edit/delete without over-invalidating unrelated cached data (e.g. Dashboard's unrelated stat cards) on every single Income Statement edit.
 - PDF export for a therapist with years of transaction history and a wide custom date range — confirm generation doesn't time out or load the entire all-time transaction set into memory when only a specific period was requested.

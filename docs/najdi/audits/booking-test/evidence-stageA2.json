@@ -1,0 +1,182 @@
+{
+  "providerRequests": [],
+  "consoleErrors": [],
+  "failedRequests": [],
+  "pages": {
+    "A7-review": {
+      "url": "http://localhost:8080/book/DMXP-7K2R/review",
+      "lang": "en",
+      "dir": "ltr",
+      "text": "EN\n\nBD\n\nDr. Booking Demo\n\nDemo Clinic Hamra\n\nBack\n\nStep 5 of 5: Review\n\nCheck your booking\nWith\nDr. Booking Demo\nWhen\nTuesday 22 December 2026\n3:00 PM (Beirut time)\nChange\nLength\n60 min\nWhere\nDemo Clinic Hamra\nHamra Street, Beirut\nGet directions\nChange\nPatient\nTest Aseven Review\nChange\n\nYou can cancel up to 12 hours before the appointment from your booking link. After that, please call the clinic.\n\nI agree to the cancellation policy and to share these details with the clinic.\nSend request\nTerms\nPrivacy\n\n© 2026\nPowered by",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "width": 1440,
+      "buttons": [
+        {
+          "text": "EN",
+          "disabled": false
+        },
+        {
+          "text": "Send request",
+          "disabled": false
+        }
+      ],
+      "inputs": [
+        {
+          "name": "consent",
+          "id": "consent",
+          "type": "checkbox",
+          "value": "1",
+          "checked": false,
+          "disabled": false
+        }
+      ]
+    },
+    "A7-back-from-review": {
+      "url": "http://localhost:8080/book/DMXP-7K2R/review",
+      "lang": "en",
+      "dir": "ltr",
+      "text": "EN\n\nBD\n\nDr. Booking Demo\n\nDemo Clinic Hamra\n\nBack\n\nStep 5 of 5: Review\n\nCheck your booking\nWith\nDr. Booking Demo\nWhen\nTuesday 22 December 2026\n3:00 PM (Beirut time)\nChange\nLength\n60 min\nWhere\nDemo Clinic Hamra\nHamra Street, Beirut\nGet directions\nChange\nPatient\nTest Aseven Review\nChange\n\nYou can cancel up to 12 hours before the appointment from your booking link. After that, please call the clinic.\n\nI agree to the cancellation policy and to share these details with the clinic.\nSend request\nTerms\nPrivacy\n\n© 2026\nPowered by",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "width": 1440,
+      "buttons": [
+        {
+          "text": "EN",
+          "disabled": false
+        },
+        {
+          "text": "Send request",
+          "disabled": false
+        }
+      ],
+      "inputs": [
+        {
+          "name": "consent",
+          "id": "consent",
+          "type": "checkbox",
+          "value": "1",
+          "checked": false,
+          "disabled": false
+        }
+      ]
+    },
+    "A6-public-after": {
+      "url": "http://localhost:8080/book/DMXP-7K2R/time?date=2026-12-17&month=2026-12",
+      "lang": "en",
+      "dir": "ltr",
+      "text": "EN\n\nBD\n\nDr. Booking Demo\n\nDemo Clinic Hamra\nChange location\n\nBack\n\nStep 2 of 5: Day and time\n\nPick a day and time\n\nDecember 2026\n\nMo\tTu\tWe\tTh\tFr\tSa\tSu\n\n7\n, no times\n\t\n8\n, no times\n\t\n9\n, no times\n\t\n10\n, no times\n\t\n11\n, no times\n\t\n12\n, no times\n\t\n13\n\n\n14\n\t\n15\n\t\n16\n\t\n17\n\t\n18\n\t\n19\n, no times\n\t\n20\n\n\n21\n\t\n22\n\t\n23\n\t\n24\n\t\n25\n\t\n26\n\t\n27\n\n\n28\n\t\n29\n\t\n30\n\t\n31\n\t\n\t\n\t\n\nDays with free times\nToday\n\nAvailable times, Thursday 17 December\n\nAvailable times, Thursday 17 December\n\nSession length: 60 min\nTimes are in Beirut time.\n\nMorning\n9:00 AM\n11:00 AM\n11:30 AM\nAfternoon\n12:00 PM\n12:30 PM\n1:00 PM\n1:30 PM\n2:00 PM\n2:30 PM\n3:00 PM\n3:30 PM\n4:00 PM\n\nPick a time to continue\n\nContinue\nTerms\nPrivacy\n\n© 2026\nPowered by",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "width": 1440,
+      "buttons": [
+        {
+          "text": "EN",
+          "disabled": false
+        },
+        {
+          "text": "Continue",
+          "disabled": true
+        }
+      ],
+      "inputs": [
+        {
+          "name": "time",
+          "id": "",
+          "type": "radio",
+          "value": "09:00",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "time",
+          "id": "",
+          "type": "radio",
+          "value": "11:00",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "time",
+          "id": "",
+          "type": "radio",
+          "value": "11:30",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "time",
+          "id": "",
+          "type": "radio",
+          "value": "12:00",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "time",
+          "id": "",
+          "type": "radio",
+          "value": "12:30",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "time",
+          "id": "",
+          "type": "radio",
+          "value": "13:00",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "time",
+          "id": "",
+          "type": "radio",
+          "value": "13:30",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "time",
+          "id": "",
+          "type": "radio",
+          "value": "14:00",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "time",
+          "id": "",
+          "type": "radio",
+          "value": "14:30",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "time",
+          "id": "",
+          "type": "radio",
+          "value": "15:00",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "time",
+          "id": "",
+          "type": "radio",
+          "value": "15:30",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "time",
+          "id": "",
+          "type": "radio",
+          "value": "16:00",
+          "checked": false,
+          "disabled": false
+        }
+      ]
+    }
+  }
+}

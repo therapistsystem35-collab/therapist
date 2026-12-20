@@ -7,42 +7,27 @@ use App\Domains\Therapists\Requests\TherapistLocationRules;
 use App\Domains\Therapists\Requests\TherapistReminderSettingsRules;
 
 it('provides therapist location rules with correct constraints', function (): void {
-    $rules = TherapistLocationRules::locationRules();
+    $rules = TherapistLocationRules::rules();
 
-    expect($rules)->toHaveKeys([
-        'formLocation.name',
-        'formLocation.address',
-        'formLocation.phone',
-        'formLocation.maps_url',
-        'formLocation.latitude',
-        'formLocation.longitude',
-        'formLocation.is_default',
-    ]);
+    expect($rules)->toHaveKeys(['name', 'address', 'phone', 'maps_url', 'latitude', 'longitude', 'is_default']);
 
-    expect($rules['formLocation.name'])->toContain('required', 'string', 'min:2', 'max:120');
-    expect($rules['formLocation.address'])->toContain('nullable', 'string', 'max:500');
-    expect($rules['formLocation.phone'])->toContain('nullable', 'string', 'max:40');
-    expect($rules['formLocation.maps_url'])->toContain('nullable', 'url', 'max:2048');
-    expect($rules['formLocation.latitude'])->toContain('nullable', 'numeric', 'between:-90,90', 'required_with:formLocation.longitude');
-    expect($rules['formLocation.longitude'])->toContain('nullable', 'numeric', 'between:-180,180', 'required_with:formLocation.latitude');
-
-    $previewRules = TherapistLocationRules::previewLocationRules();
-    expect($previewRules)->toHaveKeys([
-        'formPreviewLocation.address',
-        'formPreviewLocation.phone',
-        'formPreviewLocation.maps_url',
-    ]);
+    expect($rules['name'])->toContain('required', 'string', 'min:2', 'max:120');
+    expect($rules['address'])->toContain('nullable', 'string', 'max:500');
+    expect($rules['phone'])->toContain('nullable', 'string', 'max:40');
+    expect($rules['maps_url'])->toContain('nullable', 'url', 'max:2048');
+    expect($rules['latitude'])->toContain('nullable', 'numeric', 'between:-90,90');
+    expect($rules['longitude'])->toContain('nullable', 'numeric', 'between:-180,180');
 });
 
 it('provides reminder settings rules and messages', function (): void {
     $displayNameRules = TherapistReminderSettingsRules::displayNameRules();
-    expect($displayNameRules)->toHaveKey('formReminderDisplayName')
-        ->and($displayNameRules['formReminderDisplayName'])->toContain('nullable', 'string', 'max:255');
+    expect($displayNameRules)->toHaveKey('reminder_display_name')
+        ->and($displayNameRules['reminder_display_name'])->toContain('nullable', 'string', 'max:255');
 
     $timingRules = TherapistReminderSettingsRules::timingRules();
-    expect($timingRules)->toHaveKeys(['formReminderMode', 'formReminderTime']);
-    expect($timingRules['formReminderTime'])->toContain(
-        'required_if:formReminderMode,'.ReminderMode::FixedTime->value,
+    expect($timingRules)->toHaveKeys(['reminder_mode', 'reminder_time']);
+    expect($timingRules['reminder_time'])->toContain(
+        'required_if:reminder_mode,'.ReminderMode::FixedTime->value,
         'nullable',
         'string',
         'regex:'.TherapistReminderSettingsRules::TIME_REGEX,
@@ -50,14 +35,14 @@ it('provides reminder settings rules and messages', function (): void {
 
     $combined = TherapistReminderSettingsRules::settingsRules();
     expect($combined)->toHaveKeys([
-        'formReminderDisplayName',
-        'formReminderMode',
-        'formReminderTime',
+        'reminder_display_name',
+        'reminder_mode',
+        'reminder_time',
     ]);
 
     $messages = TherapistReminderSettingsRules::messages();
     expect($messages)->toHaveKeys([
-        'formReminderTime.required_if',
-        'formReminderTime.regex',
+        'reminder_time.required_if',
+        'reminder_time.regex',
     ]);
 });

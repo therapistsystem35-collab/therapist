@@ -35,7 +35,7 @@ final class ContactPageData
         return [
             'contactEmail' => (string) config('contact.to_email'),
             'contactError' => $contactError,
-            'enquiryTypes' => ContactEnquiryType::options(),
+            'enquiryTypes' => ContactEnquiryType::publicOptions(),
             'formToken' => $this->protection->issue($request),
             'formValues' => $safeFormValues,
         ];

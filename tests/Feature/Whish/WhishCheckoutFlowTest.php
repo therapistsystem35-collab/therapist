@@ -92,6 +92,8 @@ it('fulfills a subscription intent after success callback', function (): void {
             'data' => [
                 'collectStatus' => 'success',
                 'payerPhoneNumber' => '96170123456',
+                'amount' => 15.0,
+                'currency' => 'USD',
             ],
         ], 200),
     ]);
@@ -171,4 +173,96 @@ it('records create payment errors on the intent', function (): void {
     expect($intent)->not->toBeNull()
         ->and($intent->status)->toBe(WhishPaymentIntentStatus::Error)
         ->and($intent->last_error)->toContain('400');
+});
+
+it('adds a paid Whish period to the end date for the same plan and restarts for another', function (bool $samePlan, string $expectedEndsAt): void {
+    $this->travelTo('2026-07-04 12:00:00');
+
+    $user = User::factory()->therapist()->create();
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => '2026-07-09 12:00:00',
+    ]);
+    $plan = SubscriptionPlan::factory()->create(['price' => 15.0, 'is_active' => true, 'has_1_month' => true]);
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $samePlan ? $plan->id : SubscriptionPlan::factory()->create()->id,
+    ]);
+
+    $intent = WhishPaymentIntent::query()->create([
+        'external_id' => 'tl_sub_extend',
+        'purpose' => WhishPaymentPurpose::Subscription,
+        'amount' => 15.0,
+        'currency' => 'USD',
+        'status' => WhishPaymentIntentStatus::Pending,
+        'collect_url' => 'https://whish.money/pay/x',
+        'initiated_by_user_id' => $user->id,
+        'context' => [
+            'therapist_profile_id' => (int) $profile->id,
+            'therapist_user_id' => (int) $user->id,
+            'plan_id' => (int) $plan->id,
+            'duration_months' => 1,
+        ],
+        'event_log' => [],
+    ]);
+
+    Http::fake([
+        'https://whish.test/itel-service/api/payment/collect/status' => Http::response([
+            'status' => true,
+            'code' => null,
+            'data' => ['collectStatus' => 'success', 'payerPhoneNumber' => '96170123456', 'amount' => 15.0, 'currency' => 'USD'],
+        ], 200),
+    ]);
+
+    app(WhishCheckoutService::class)->handleSuccessCallback($intent->external_id);
+    app(WhishCheckoutService::class)->handleSuccessCallback($intent->external_id);
+
+    expect($profile->refresh()->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt);
+})->with([
+    'same plan' => [true, '2026-08-08 12:00:00'],
+    'different plan' => [false, '2026-08-03 12:00:00'],
+]);
+
+it('keeps only the newest entries of an intent event log', function (): void {
+    $intent = WhishPaymentIntent::query()->create([
+        'external_id' => 'tl_log_cap_1',
+        'purpose' => WhishPaymentPurpose::AdminTest,
+        'amount' => 1.0,
+        'currency' => 'USD',
+        'status' => WhishPaymentIntentStatus::Pending,
+        'event_log' => [],
+    ]);
+
+    foreach (range(1, WhishPaymentIntent::EVENT_LOG_MAX + 5) as $n) {
+        $intent->appendEvent('test.event', ['n' => $n]);
+    }
+
+    $log = $intent->fresh()->event_log;
+    expect($log)->toHaveCount(WhishPaymentIntent::EVENT_LOG_MAX)
+        ->and($log[0]['payload']['n'])->toBe(6)
+        ->and(end($log)['payload']['n'])->toBe(WhishPaymentIntent::EVENT_LOG_MAX + 5);
+});
+
+it('asks Whish about one payment at most six times a minute from public callbacks', function (): void {
+    WhishPaymentIntent::query()->create([
+        'external_id' => 'tl_cb_limit_1',
+        'purpose' => WhishPaymentPurpose::AdminTest,
+        'amount' => 1.0,
+        'currency' => 'USD',
+        'status' => WhishPaymentIntentStatus::Pending,
+        'event_log' => [],
+    ]);
+
+    Http::fake([
+        'https://whish.test/itel-service/api/payment/collect/status' => Http::response([
+            'status' => true,
+            'code' => null,
+            'data' => ['collectStatus' => 'pending'],
+        ], 200),
+    ]);
+
+    foreach (range(1, 8) as $ignored) {
+        $this->get('/whish/callback/success?externalId=tl_cb_limit_1')->assertOk();
+    }
+
+    Http::assertSentCount(6);
 });

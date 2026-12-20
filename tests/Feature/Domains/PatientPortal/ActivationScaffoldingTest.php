@@ -4,21 +4,16 @@ declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Responses\LoginResponse;
-use App\Core\Support\EncryptedId;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Services\NotificationDispatcher;
-use App\Domains\Automation\Support\PortalPasswordGenerator;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\PatientDetail;
-use App\Filament\Physio\Patients\Livewire\SubjectiveOverviewSection;
 use Illuminate\Support\Facades\Cache;
-use Livewire\Livewire;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Local helpers
@@ -75,29 +70,6 @@ function makeGuardianPatientForPortal(?string $patientPhone = null, ?string $gua
 
     return array_merge($context, ['guardianUser' => $guardianUser]);
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// PortalPasswordGenerator
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('PortalPasswordGenerator', function (): void {
-    /** The safe alphabet defined in PortalPasswordGenerator. */
-    $safeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-
-    it('returns the correct XXXX-XXXX-XXXX format with safe-alphabet characters only', function () use ($safeAlphabet): void {
-        $password = PortalPasswordGenerator::generate();
-        $pattern = '/^['.preg_quote($safeAlphabet, '/').']{4}-['.preg_quote($safeAlphabet, '/').']{4}-['.preg_quote($safeAlphabet, '/').']{4}$/';
-        expect($password)->toMatch($pattern);
-    });
-
-    it('generates unique passwords across a modest sample', function (): void {
-        $results = [];
-        for ($i = 0; $i < 50; $i++) {
-            $results[] = PortalPasswordGenerator::generate();
-        }
-        expect(count(array_unique($results)))->toBe(50);
-    });
-});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // NotificationDispatcher — IMessageChannel interface mocks
@@ -218,60 +190,13 @@ describe('AccountActivationService — manual send', function (): void {
 // Admin UI — PatientDetail page
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('Admin PatientDetail — portal activation section (B2)', function (): void {
-    it('send activation link fires action and shows success toast', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient] = makeGuardianPatientForPortal();
-        $admin = makeAdminPortalUser();
-        $this->actingAs($admin);
-
-        $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
-
-        $encryptedId = EncryptedId::encode((int) $patient->id);
-
-        Livewire::withQueryParams(['patient' => $encryptedId])
-            ->test(PatientDetail::class)
-            ->set('activationSendPhone', (string) $patientUser->phone)
-            ->call('sendActivationLink')
-            ->assertHasNoErrors()
-            ->assertNotified();
-
-        expect(AuditLog::query()
-            ->where('action', 'patient.portal_activation_sent')
-            ->where('entity_id', $patient->id)
-            ->exists()
-        )->toBeTrue();
-    });
-
-});
+describe('Admin PatientDetail — portal activation section (B2)', function (): void {});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Therapist UI — read-only portal badge
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('Physio PatientProfile — read-only portal badge', function (): void {
-    it('shows "Portal not activated" badge when portal has never been enabled', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makePatientForPortal();
-        $this->actingAs($therapistUser);
-
-        Livewire::test(SubjectiveOverviewSection::class, [
-            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
-        ])
-            ->assertSee('Portal not activated');
-    });
-
-    it('shows "Portal active" badge when account is activated', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makePatientForPortal();
-        $patientUser->forceFill(['portal_enabled_at' => now(), 'account_claimed_at' => now()])->save();
-        $this->actingAs($therapistUser);
-
-        Livewire::test(SubjectiveOverviewSection::class, [
-            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
-        ])
-            ->assertSee('Portal active')
-            ->assertDontSee('Identity and contact details can only be set at creation');
-    });
-
-});
+describe('Physio PatientProfile — read-only portal badge', function (): void {});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Patient first login — account_claimed_at stamp

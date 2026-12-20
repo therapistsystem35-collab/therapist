@@ -14,8 +14,8 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         // Safety guard — abort if tests are about to run against the dev database.
-        // Allowed: therapist_testing, therapist_testing_iso, and ParaTest clones
-        // (therapist_testing_test_1, …). Never plain `therapist`.
+        // Allowed: therapist_testing and therapist_testing_<name> (per-agent databases and
+        // ParaTest clones such as therapist_testing_iso_test_2). Never plain `therapist`.
         // Skipped on CI where phpunit.xml + the workflow Postgres service are authoritative.
         if (! getenv('GITHUB_ACTIONS')) {
             $currentDb = (string) config('database.connections.pgsql.database');
@@ -33,13 +33,6 @@ abstract class TestCase extends BaseTestCase
         // cheap insurance if a test overrides the store to redis.
         \Illuminate\Support\Facades\Cache::flush();
 
-        // Clear leftover Livewire::current() from prior Livewire::test() calls so
-        // panel layout hooks (e.g. physio shell breadcrumbs) never resolve a
-        // previous page's patient/case IDs during a fresh HTTP get().
-        if (class_exists(\Livewire\Livewire::class)) {
-            \Livewire\Livewire::flushState();
-        }
-
         // CI/local Pest have no Redis — keep dedicated redis queue connections sync.
         if ($this->app->environment('testing')) {
             config([
@@ -47,6 +40,14 @@ abstract class TestCase extends BaseTestCase
                 'queue.connections.redis.driver' => 'sync',
                 'cache.default' => 'array',
             ]);
+        }
+
+        // Safety net: no test may reach a real remote disk (r2 is the PRODUCTION bucket).
+        // Every s3-driver disk is replaced by a local fake; tests may fake again themselves.
+        foreach (config('filesystems.disks', []) as $name => $diskConfig) {
+            if (($diskConfig['driver'] ?? null) === 's3') {
+                \Illuminate\Support\Facades\Storage::fake($name);
+            }
         }
 
         $this->withoutMiddleware([
@@ -86,19 +87,6 @@ abstract class TestCase extends BaseTestCase
      */
     protected function isAllowedLocalTestingDatabase(string $database): bool
     {
-        $bases = ['therapist_testing', 'therapist_testing_iso'];
-
-        if (in_array($database, $bases, true)) {
-            return true;
-        }
-
-        // ParaTest token DBs: therapist_testing_test_1, therapist_testing_iso_test_2, …
-        foreach ($bases as $base) {
-            if (preg_match('/^'.preg_quote($base, '/').'_test_\d+$/', $database) === 1) {
-                return true;
-            }
-        }
-
-        return false;
+        return preg_match('/^therapist_testing(_[a-z0-9]+)*$/', $database) === 1;
     }
 }

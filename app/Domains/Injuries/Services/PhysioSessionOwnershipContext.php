@@ -11,8 +11,8 @@ use App\Domains\Sessions\Repositories\SessionRepository;
 
 /**
  * Request-scoped authorize+load for patient → case → session.
- * CaseSessionPanel and its nested islands call resolve() so the ownership
- * waterfall runs once per HTTP request, not once per Livewire child.
+ * Nested section loads call resolve() so the ownership waterfall runs once
+ * per HTTP request, not once per nested section.
  */
 final class PhysioSessionOwnershipContext
 {
@@ -41,7 +41,7 @@ final class PhysioSessionOwnershipContext
                     abort(404);
                 }
 
-                $this->guard->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
+                $this->guard->authorizeCaseOwnership($caseId, (int) $patient->user_id, $therapistUserId);
 
                 $case = $this->injuryService->findForPatient($caseId, (int) $patient->user_id);
                 if ($case === null) {

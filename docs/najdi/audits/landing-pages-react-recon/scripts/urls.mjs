@@ -1,0 +1,11 @@
+import { chromium } from '/home/user/playwright-verify/node_modules/playwright/index.mjs';
+const [url] = process.argv.slice(2);
+const b = await chromium.launch(); const ctx = await b.newContext(); const page = await ctx.newPage();
+const cdp = await ctx.newCDPSession(page); await cdp.send('Network.enable');
+const m = new Map();
+cdp.on('Network.requestWillBeSent', e=>m.set(e.requestId,{url:e.request.url}));
+cdp.on('Network.responseReceived', e=>{const r=m.get(e.requestId); if(r) r.type=e.type;});
+cdp.on('Network.loadingFinished', e=>{const r=m.get(e.requestId); if(r) r.kb=+(e.encodedDataLength/1024).toFixed(1);});
+await page.goto(url,{waitUntil:'load'}); await page.waitForTimeout(2500);
+for (const r of m.values()) console.log(String(r.kb).padStart(7), (r.type||'').padEnd(10), r.url.replace(/^https?:\/\/[^/]+/,''));
+await b.close();

@@ -80,7 +80,7 @@ final class AppointmentFieldGuard
      * NOT the reverse (Clinic without a location id is allowed at this layer
      * so direct service callers / legacy data aren't broken). The Clinic ⇒
      * location-required rule is enforced where the therapist actually picks
-     * one: the Livewire form validation on each booking surface.
+     * one: the form validation on each booking surface.
      */
     public static function assertLocationTypeConsistency(
         AppointmentLocationType $locationType,

@@ -12,6 +12,8 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
+require_once __DIR__.'/Support/PdfContractCases.php';
+
 function patientRecordExportFixture(): array
 {
     $therapist = User::factory()->therapist()->create();
@@ -91,11 +93,12 @@ it('soft-caps sessions per case and still renders the patient-record PDF', funct
         ->create();
 
     $data = app(ExportPatientRecordAction::class)->buildViewData($patient, ['cases'], 'Tester');
-    $pdf = app(ExportPatientRecordAction::class)->execute($patient, ['cases'], 'Tester');
+    $bytes = app(ExportPatientRecordAction::class)->execute($patient, ['cases'], 'Tester');
 
     expect($data['cases'])->toHaveCount(1)
         ->and($data['cases']->first()->workoutSessions)->toHaveCount(PatientRecordExportLimits::MAX_SESSIONS_PER_CASE)
-        ->and($pdf->output())->not->toBe('');
+        ->and($bytes)->not->toBe('')
+        ->and(pdfLastRender()['props']['cases'][0]['sessions'])->toHaveCount(PatientRecordExportLimits::MAX_SESSIONS_PER_CASE);
 });
 
 it('soft-caps global notes form entries', function (): void {

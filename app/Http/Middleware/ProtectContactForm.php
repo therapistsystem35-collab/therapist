@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Domains\PublicIntake\Submissions\Support\ContactFormProtection;
 use App\Support\Localization\PublicLocale;
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,8 +35,13 @@ final class ProtectContactForm
         return $next($request);
     }
 
-    private function neutralResponse(Request $request): RedirectResponse
+    /** The same answer for a bot and an expired token: reload the form (JSON clients reload it themselves). */
+    private function neutralResponse(Request $request): RedirectResponse|JsonResponse
     {
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => false, 'reload' => true]);
+        }
+
         return redirect()->route('contact.show', [
             'locale' => PublicLocale::normalize((string) $request->route('locale')),
         ], status: 303);

@@ -10,16 +10,19 @@ use App\Domains\Exercises\DTO\SetDefaultLibraryModeData;
 use App\Domains\Exercises\DTO\SetExerciseVisibilityData;
 use App\Domains\Exercises\DTO\SetExerciseVisibilityForFilterData;
 use App\Domains\Exercises\DTO\SetExerciseVisibilityForManyData;
-use App\Domains\Exercises\Interface\Repositories\IExerciseVisibilityRepository;
-use App\Domains\Exercises\Interface\Services\IExerciseVisibilityService;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Exercises\Repositories\ExerciseVisibilityRepository;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
+ * Per-therapist exercise visibility. Physios never write is_active on default
+ * exercises; defaults are hidden or shown per therapist through the library
+ * mode and exception-only overrides.
+ *
  * Write rules:
  * - Custom exercises: the owner's own is_active.
  * - Default exercises, single write: store an override only when the target
@@ -31,15 +34,18 @@ use InvalidArgumentException;
  *   writing a row per exercise, removing only the contradicting overrides.
  * - Library mode switch: one column update; overrides are never touched.
  */
-final class ExerciseVisibilityService implements IExerciseVisibilityService
+final class ExerciseVisibilityService
 {
     public const int MAX_SELECTED_IDS = 1000;
 
     public function __construct(
         private readonly ExerciseRepository $exerciseRepository,
-        private readonly IExerciseVisibilityRepository $visibilityRepository,
+        private readonly ExerciseVisibilityRepository $visibilityRepository,
     ) {}
 
+    /**
+     * Whether the therapist may newly assign this exercise to a session.
+     */
     public function isAssignable(int $therapistUserId, int $exerciseId): bool
     {
         if ($therapistUserId < 1 || $exerciseId < 1) {
@@ -112,6 +118,9 @@ final class ExerciseVisibilityService implements IExerciseVisibilityService
         });
     }
 
+    /**
+     * Counts what setVisibilityForFilter() would change, without writing.
+     */
     public function previewForFilter(int $therapistUserId, ExerciseLibraryQueryData $query, bool $isActive): ExerciseVisibilityChangeData
     {
         $scope = $this->exerciseRepository->physioFilteredQuery($therapistUserId, $query);

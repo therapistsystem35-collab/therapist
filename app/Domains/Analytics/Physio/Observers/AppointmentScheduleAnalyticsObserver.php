@@ -36,6 +36,6 @@ final class AppointmentScheduleAnalyticsObserver
         }
 
         AnalyticsRepository::bustAnalyticsCache($therapistId);
-        AnalyticsRepository::forgetUnbookedPatientsCache($therapistId);
+        AnalyticsRepository::forgetPatientActivityListCaches($therapistId);
     }
 }

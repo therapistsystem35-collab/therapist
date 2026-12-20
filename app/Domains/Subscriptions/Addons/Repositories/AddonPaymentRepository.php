@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Addons\Repositories;
 
 use App\Domains\Subscriptions\Addons\Models\AddonPayment;
-use App\Domains\Subscriptions\Enums\PaymentStatus;
 
 final class AddonPaymentRepository
 {
@@ -26,13 +25,5 @@ final class AddonPaymentRepository
         return AddonPayment::query()
             ->with('therapistAddon')
             ->find($paymentId);
-    }
-
-    public function hasPaidPaymentForAddon(int $therapistAddonId): bool
-    {
-        return AddonPayment::query()
-            ->where('therapist_addon_id', $therapistAddonId)
-            ->where('status', PaymentStatus::Paid)
-            ->exists();
     }
 }

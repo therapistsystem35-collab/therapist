@@ -77,7 +77,9 @@ it('bumps analytics version on workout session writes and clears the mid-treatme
     $versionBefore = (int) Cache::get(AnalyticsRepository::cacheVersionKey((int) $therapist->user_id), 0);
 
     $unbookedKey = AnalyticsRepository::unbookedPatientsCacheKey((int) $therapist->user_id);
+    $pendingKey = AnalyticsRepository::pendingFollowUpsCacheKey((int) $therapist->user_id);
     Cache::put($unbookedKey, ['rows' => []], 300);
+    Cache::put($pendingKey, [], 300);
 
     $session = WorkoutSession::factory()->create([
         'injury_id' => $injury->id,
@@ -86,7 +88,8 @@ it('bumps analytics version on workout session writes and clears the mid-treatme
 
     expect((int) Cache::get(AnalyticsRepository::cacheVersionKey((int) $therapist->user_id), 0))
         ->toBeGreaterThan($versionBefore)
-        ->and(Cache::has($unbookedKey))->toBeFalse();
+        ->and(Cache::has($unbookedKey))->toBeFalse()
+        ->and(Cache::has($pendingKey))->toBeFalse();
 
     // Updating and deleting a session must invalidate too, not only creating one.
     $afterCreate = (int) Cache::get(AnalyticsRepository::cacheVersionKey((int) $therapist->user_id), 0);
@@ -140,14 +143,17 @@ it('clears the mid-treatment list cache when an appointment is saved', function 
     $patient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
 
     $unbookedKey = AnalyticsRepository::unbookedPatientsCacheKey((int) $therapist->user_id);
+    $pendingKey = AnalyticsRepository::pendingFollowUpsCacheKey((int) $therapist->user_id);
     Cache::put($unbookedKey, ['rows' => []], 300);
+    Cache::put($pendingKey, [], 300);
 
     AppointmentSchedule::factory()->create([
         'therapist_id' => $therapist->user_id,
         'patient_id' => $patient->id,
     ]);
 
-    expect(Cache::has($unbookedKey))->toBeFalse();
+    expect(Cache::has($unbookedKey))->toBeFalse()
+        ->and(Cache::has($pendingKey))->toBeFalse();
 });
 
 /*
@@ -179,13 +185,16 @@ it('invalidates both analytics caches on every status and delete path', function
     AnalyticsRepository::bustAnalyticsCache($therapistId);
     $versionBefore = (int) Cache::get(AnalyticsRepository::cacheVersionKey($therapistId), 0);
     $unbookedKey = AnalyticsRepository::unbookedPatientsCacheKey($therapistId);
+    $pendingKey = AnalyticsRepository::pendingFollowUpsCacheKey($therapistId);
     Cache::put($unbookedKey, ['patients' => [], 'flagged_count' => 0], 300);
+    Cache::put($pendingKey, [], 300);
 
     $mutate($appointment, $therapistId);
 
     expect((int) Cache::get(AnalyticsRepository::cacheVersionKey($therapistId), 0))
         ->toBeGreaterThan($versionBefore)
-        ->and(Cache::has($unbookedKey))->toBeFalse();
+        ->and(Cache::has($unbookedKey))->toBeFalse()
+        ->and(Cache::has($pendingKey))->toBeFalse();
 })->with([
     'complete' => [
         AppointmentStatus::Scheduled->value,

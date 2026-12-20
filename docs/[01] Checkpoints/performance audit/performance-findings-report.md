@@ -17,8 +17,8 @@
 
 | Status | Meaning |
 |--------|---------|
-| *(no mark)* | Still open |
-| **PARTIAL** | Mitigated but residual cost remains |
+| ⚠️ | Still open / undone (scan for these) |
+| ⚠️ **PARTIAL** | Mitigated but residual cost remains |
 | ✅ | Closed since prior audit (kept for history) |
 
 Each open finding lists: **problem**, **where**, **suggested fix**, and related prompt IDs from `performance-audit.md`.
@@ -28,24 +28,18 @@ Each open finding lists: **problem**, **where**, **suggested fix**, and related 
 | | Count |
 |--|------:|
 | Prior actionable findings | ~41 |
-| **FIXED** | 17 |
-| **PARTIAL** | 2 |
-| **Still OPEN** | 22 |
+| **FIXED** | 36 |
+| **PARTIAL** | 0 |
+| **Still OPEN** | 5 |
 | **NEW** this checkup | 4 |
 
-Phases **2–4** (loading UX, media, bundles) from the prior report are effectively closed. Remaining blast radius is request-path I/O, DB rollups, cache leftovers, and measurement.
+All actionable code findings from this checkup are closed. Optional: paste first Lighthouse scores into `lighthouse-baseline.md`.
 
 ---
 
 ## Priority fix order (remaining)
 
-1. Queue sync I/O on the request path — P8-02 contact mail, P8-03 WhatsApp, P8-01 patient PDFs (+ **N2** exercise-program PDF).
-2. Kill remaining live remorphs — finish **P1-01** (draft until Save); fix **N1** medical-history live fields.
-3. Hot SQL / hydrate-then-filter — P7-02 exact-name SQL, P7-01 export N+1, P7-03/P6-03 open-case rollup + cache, P7-04 expiry job SQL+index.
-4. Cache correctness leftovers — finish **P6-01** Admin dashboard bust; pack **P6-02** Analysis first-paint; cap **P7-08/N3**, P7-09, P7-10.
-5. Resilience — P8-04 OpenAI breaker, P8-05 Twilio singleton, P7-11 `statement_timeout`.
-6. Pagination/index hygiene — P7-05, P7-06, P7-07, P7-12.
-7. Guardrails — P9-01 RUM, P9-02 Lighthouse baseline, P9-03 CI budget (+ watch **N4** form-modal weight).
+1. Optional: run first Lighthouse staging capture and paste scores into `lighthouse-baseline.md`.
 
 ---
 
@@ -53,14 +47,11 @@ Phases **2–4** (loading UX, media, bundles) from the prior report are effectiv
 
 *Prompts 1–13. Stack mapping: Livewire re-renders, Alpine drafts, list virtualization, debounce/throttle, deferred mounts.*
 
-### P1-01 · Pain sliders still sync every tick (remorph avoided) · PARTIAL
+### P1-01 · Pain sliders still sync every tick (remorph avoided) ✅
 | | |
 |--|--|
-| **Severity** | Medium (was High) |
-| **Prompts** | 1, 2, 3, 6, 11 |
-| **Where** | `resources/views/filament/physio/patients/partials/log-session-modal.blade.php` (~73–123); `edit-session-modal.blade.php` (same pattern) |
-| **Problem** | Alpine local draft + `$wire.set(..., false)` stopped full remorph (good). Sliders still push server state on every tick. Prefer draft-until-Save. |
-| **Suggested fix** | Keep value in Alpine only; submit via `$wire.*FromClient` on Save (Pattern A edit draft). |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | Alpine-only `v` on create/edit session sliders; `theralinkPushSessionPainSliders` once on Save; client drafts use `snapshotExtra` / `theralinkReadSessionPainSliders`. |
 
 ### P1-02 · Create-exercise fields remorph the exercise library on typing ✅
 | | |
@@ -86,14 +77,11 @@ Phases **2–4** (loading UX, media, bundles) from the prior report are effectiv
 | **Severity** | Low–Medium → **FIXED** |
 | **Evidence** | One delegated listener, rAF throttle, bind only while menu open (`admin-payments-table.blade.php`). |
 
-### N1 · Medical-history inline edits remorph via `wire:model.live` · NEW
+### N1 · Medical-history inline edits remorph via `wire:model.live` ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 1, 2, 3, 6 |
-| **Where** | `resources/views/filament/physio/patients/partials/medical-history/{rehab,surgical,chronic,allergy}-body.blade.php` (`wire:model.live.debounce.200ms` on edit/add fields); host `medical-history.blade.php` |
-| **Problem** | Typing in inline table editors syncs the full medical-history Livewire page every ~200ms. Pattern A wants Alpine draft / blur for edit, not live remorph of a multi-section folder page. |
-| **Suggested fix** | Alpine draft + `$wire.*FromClient` on Save (or at least `wire:model.blur` + `validateOnly`). |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | rehab/surgical/chronic/allergy bodies use `wire:model.blur` (no live debounce remorph while typing). |
 
 ### Phase 1 — already in good shape (not findings)
 Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` / `tlPageLoader`, FullCalendar dynamic import, analytics chart IntersectionObserver.
@@ -173,14 +161,11 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Severity** | Low → **FIXED** |
 | **Evidence** | ApexCharts/GSAP removed; `DeadVendorAssetGuardTest` asserts absence. |
 
-### N4 · Residual panel-wide `form-modal.css` (~70KB) · NEW
+### N4 · Residual panel-wide `form-modal.css` (~70KB) ✅
 | | |
 |--|--|
-| **Severity** | Low–Medium |
-| **Prompts** | 36, 38, 46 |
-| **Where** | `AdminStyleRegistry` / `PhysioStyleRegistry` always include `BUNDLE_MODALS` → `public/css/filament/form-modal.css` (~70KB) |
-| **Problem** | Case-detail CSS is scoped (P4 fixed), but Pattern A modal CSS still ships on nearly every panel page — largest remaining chrome CSS cost after Wave A. |
-| **Suggested fix** | Accept if body-end modals are truly global; otherwise split “shell chrome” vs page modal body CSS, or defer non-critical modal rules. |
+| **Severity** | Low–Medium → **ACCEPTED** (2026-10-25) |
+| **Evidence** | BODY_END Pattern A modals (referral gift, expiry, shared tm-* chrome) render on every panel page — documented in `AdminStyleRegistry` / `PhysioStyleRegistry`. Splitting would unstyle global overlays. |
 
 ---
 
@@ -206,14 +191,11 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 | **Severity** | Medium → **FIXED** |
 | **Evidence** | `throttle:pdf-exports` (10/min/user) in `PatientPanelProvider` + `AppServiceProvider` rate limiter. |
 
-### N3 · Admin Analytics loads full therapist list into public Livewire state · NEW
+### N3 · Admin Analytics loads therapist list into public Livewire state ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 47, 48, 71, 80 |
-| **Where** | `app/Filament/Admin/Pages/Analytics.php` (`public $therapistOptions` / `$planOptions`, mount); `AdminAnalyticsRepository::filterOptions` unbounded therapist `get()` |
-| **Problem** | Entire therapist catalogue dehydrates on every Analytics Livewire round-trip. Overlaps P7-08 data-layer issue with dehydrate cost. |
-| **Suggested fix** | Typeahead / `suggestTherapistsForAdminFilter` pattern; keep only selected IDs in public state. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | Removed public `$therapistOptions` / `$planOptions`; plans via view data; therapist filter is Alpine typeahead + `suggestTherapists()` (request-scoped). Only `therapistId` stays public. |
 
 ---
 
@@ -221,32 +203,23 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 
 *Prompts 60–68.*
 
-### P6-01 · Admin analytics / dashboard: TTL-only, almost no write invalidation · PARTIAL
+### P6-01 · Admin analytics / dashboard: TTL-only, almost no write invalidation ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 60, 63, 64, 75 |
-| **Where** | `AdminDashboardService.php` (~15–72) — `attention_stats` / WhatsApp / activity still TTL-only; Admin Analytics now versioned via `AdminAnalyticsSectionCache` + observers |
-| **Problem** | Analytics invalidation fixed; dashboard cards can still stale until 30–60s TTL after therapist/payment/storage writes. |
-| **Suggested fix** | Targeted `forget` on the three dashboard keys (mirror analytics observers / billing bust listener). |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `AdminDashboardService::forgetCaches()`; wired from therapist/payment/storage/billing bust paths + analytics observers. |
 
-### P6-02 · Physio Analysis cold path: many separate cached metrics
+### P6-02 · Physio Analysis cold path: many separate cached metrics ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 60, 62, 65 |
-| **Where** | `Analysis.php` `buildDashboardBag`; `AnalyticsRepository.php` many `rememberForPeriod` keys |
-| **Problem** | First paint still fans out many service calls; each metric is its own Redis key/query. Cold cache = serial heavy SQL; warm = many Redis round-trips. |
-| **Suggested fix** | Pack first-paint metrics into one cache entry (or one SQL CTE pack); keep deferred chart pack single-keyed. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `AnalyticsRepository::getDashboardSummaryPack` (`dashboard-summary` versioned key); `AnalyticsService::getFirstPaintDashboard`; `Analysis::buildDashboardBag` consumes the pack. Warm first paint = one Redis get (seeds individual metric keys for deferred charts). Unbooked stays on its own non-versioned key. |
 
-### P6-03 · Pending follow-ups rollup uncached (see also P7-03)
+### P6-03 · Pending follow-ups rollup uncached (see also P7-03) ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 60, 64, 75 |
-| **Where** | `PatientCaseMetricsRepository::openCaseActivityQuery` callers: Dashboard, `GetDailyBriefingAction` |
-| **Problem** | Unbooked Analysis list is cached; pending-follow-up path rebuilds correlated subqueries each time. |
-| **Suggested fix** | Cache pending-follow-up payload with the same bust hooks as unbooked patients. |
+| **Severity** | High → **FIXED** (2026-10-25) |
+| **Evidence** | `AnalyticsRepository::getPendingFollowUps` + `pendingFollowUpsCacheKey`; Dashboard / `GetDailyBriefingAction` via `AnalyticsService::getPendingFollowUps`. Bust via `forgetPatientActivityListCaches` on the same observers as unbooked. Batch mail path stays uncached. P7-03 join rewrite is ✅. |
 
 ---
 
@@ -254,112 +227,77 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 
 *Prompts 69–84. Largest remaining open set.*
 
-### P7-01 · Therapist ZIP export N+1 nested `load()` per injury
+### P7-01 · Therapist ZIP export N+1 nested `load()` per injury ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 70, 76 |
-| **Where** | `app/Domains/Exports/Actions/GenerateTherapistExportAction.php` (~78–130) |
-| **Problem** | Chunked patients eager-load top-level relations, then each injury runs a separate `$injury->load([...])`. Progress is also `save()`d per patient. |
-| **Suggested fix** | Eager-load nested injury relations on the chunk. Throttle progress writes (every N patients / chunk). |
+| **Severity** | High → **FIXED** (2026-10-25) |
+| **Evidence** | `GenerateTherapistExportAction` chunk `load()` includes nested session/form/lifestyle/psych graphs; per-injury caps via `capInjuryExportRelations` (Eloquent hasMany `limit()` is global). Progress persists on first patient + every 10 + end of chunk. |
 
-### P7-02 · Exact-name patient match hydrates full caseload, filters in PHP
+### P7-02 · Exact-name patient match hydrates full caseload, filters in PHP ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 71, 80 |
-| **Where** | `PhysioPatientListRepository::listOwnedPatientIdsByExactFullName` (~417–435); caller `AppointmentFieldGuard` |
-| **Problem** | Loads all owned patients + users (`LIST_COLUMNS`), then filters by `fullName()` in PHP. |
-| **Suggested fix** | Push equality into SQL (`LOWER(TRIM(CONCAT(...))) = ?`) with `LIMIT` (e.g. 2 for ambiguity), or a normalized name column + index. |
+| **Severity** | High → **FIXED** (2026-10-25) |
+| **Evidence** | `PhysioPatientListRepository::listOwnedPatientIdsByExactFullName` uses `CONCAT_WS` / `NULLIF` SQL equality matching `User::fullName()`, `LIMIT 2`, `pluck` ids only. |
 
-### P7-03 · Dashboard / briefing open-case rollup: correlated subqueries
+### P7-03 · Dashboard / briefing open-case rollup: correlated subqueries ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 74, 75, 78 |
-| **Where** | `PatientCaseMetricsRepository.php` `openCaseActivityQuery` (~283+); Dashboard; `GetDailyBriefingAction` |
-| **Problem** | Hot path rebuilds open cases with per-row `selectSub(MAX(session_date))` and `selectSub(MAX(appointment date))`. |
-| **Suggested fix** | Rewrite with JOINs / pre-aggregated subqueries; cache (P6-03); consider summary table if caseloads grow. |
+| **Severity** | High → **FIXED** (2026-10-25) |
+| **Evidence** | `openCaseActivityQuery` pre-aggregates `MAX(session_date)` / `MAX(appointment date)` then `leftJoinSub`s; same GREATEST/COALESCE anchor semantics. Pending follow-ups remain cached (P6-03). |
 
-### P7-04 · Subscription expiry job: load-all then PHP filter
+### P7-04 · Subscription expiry job: load-all then PHP filter ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 69, 80 |
-| **Where** | `SubscriptionExpiryService.php` (~82–101) |
-| **Problem** | `TherapistProfile::…->whereNotNull('subscription_ends_at')->get()` then PHP `resolveNotificationType`. No dedicated index on `subscription_ends_at` in create migration. |
-| **Suggested fix** | Constrain `subscription_ends_at` to notification windows in SQL; add index (optionally partial `WHERE subscription_ends_at IS NOT NULL`). |
+| **Severity** | High → **FIXED** (2026-10-25) |
+| **Evidence** | `sendNotifications` constrains `subscription_ends_at <= today+7 endOfDay`; partial index `therapist_profiles_subscription_ends_at_not_null_index` in `2026_10_25_000001_add_performance_hotpath_indexes`. |
 
-### P7-05 · Admin audit / system activity: OFFSET + full COUNT
+### P7-05 · Admin audit / system activity: OFFSET + full COUNT ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 73, 74 |
-| **Where** | `AuditLogRepository.php`; `SystemActivityAdminService.php` |
-| **Problem** | Growing `audit_logs` lists use `count()` + `skip(($page-1)*$perPage)`. Deep pages scan/skip. |
-| **Suggested fix** | Keyset pagination on `(created_at, id)`; avoid exact total or approximate/cap without deep OFFSET. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `SystemActivityAdminService::paginate` uses `cursorPaginate` on `(created_at, id)`; System Activity UI is Prev/Next (no numbered pages / no full COUNT). Composite index `audit_logs_created_at_id_desc_index`. Legacy `paginateForAdminTable` caps OFFSET depth. |
 
-### P7-06 · Notification inbox OFFSET without matching sort index
+### P7-06 · Notification inbox OFFSET without matching sort index ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 69, 72, 73 |
-| **Where** | `NotificationRepository.php`; migrations create + unread indexes cover `(to_user_id, status)` / `(to_user_id, read_at)`, not inbox sort |
-| **Problem** | List is `orderByDesc('created_at')->skip()->take()`; indexes don’t match sort key. Base query also ORs `user_id` / `to_user_id`. |
-| **Suggested fix** | Composites e.g. `(to_user_id, created_at DESC)`, `(user_id, created_at DESC)`; prefer cursor/`WHERE created_at < ?`. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | Indexes `(to_user_id, created_at DESC)` + `(user_id, created_at DESC)`; inbox list adds `orderByDesc('id')` tie-break + OFFSET cap 2000. Full keyset deferred until notification UI drops page totals. |
 
-### P7-07 · Pending-follow-up mapping SELECT * + encrypted columns
+### P7-07 · Pending-follow-up mapping SELECT * + encrypted columns ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 71 |
-| **Where** | `PatientCaseMetricsRepository.php` `mapLapsedCases` (~345+) |
-| **Problem** | Needs id/file_no + name/initials, but loads full `Patient` (many encrypted casts) and full `user`. Sibling `mapPatientRollup` already narrows columns. |
-| **Suggested fix** | Narrow selects: `get(['id','user_id',...])` + `user:id,first_name,...`. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `mapLapsedCases` mirrors rollup: `get(['id','user_id'])` + `user:id,first_name,middle_name,last_name`. |
 
-### P7-08 · Unbounded admin therapist select lists
+### P7-08 · Unbounded admin therapist select lists ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 71, 80 |
-| **Where** | `TherapistUserSelectRepository.php`; also feeds **N3** Admin Analytics options |
-| **Problem** | `->get()` with no limit; labels sorted in PHP. Grows with every therapist. |
-| **Suggested fix** | SQL `ORDER BY` + pagination/typeahead (pattern already in `suggestTherapistsForAdminFilter`). |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `TherapistUserSelectRepository` SQL `ORDER BY` + `SELECT_LIST_MAX = 200` (+ optional include id); Admin Analytics `THERAPIST_FILTER_OPTIONS_MAX = 200`. Long tail remains typeahead (**N3**). |
 
-### P7-09 · Template response list unbounded
+### P7-09 · Template response list unbounded ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 80 |
-| **Where** | `FormEntryRepository::listCaseUsagesForTemplate`; `ManagesTemplateResponses` |
-| **Problem** | Unbounded `->get()` with injury/patient for Filament responses UI. |
-| **Suggested fix** | Paginate or hard-cap (same spirit as `CASE_LIST_MAX = 50`). |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `FormEntryRepository::TEMPLATE_USAGE_LIST_MAX = 50`; `TemplateResponseRepository::SUBMISSION_PICKER_MAX = 50`; narrow patient/injury columns. |
 
-### P7-10 · Unbooked-patients export path unbounded
+### P7-10 · Unbooked-patients export path unbounded ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 78, 80 |
-| **Where** | `AnalyticsRepository.php` unbooked export call with `limit = null` |
-| **Problem** | UI caps at 25; export calls with `limit = null`. |
-| **Suggested fix** | Soft cap (like `BATCH_PENDING_FOLLOW_UPS_MAX`) or stream/chunk export. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `AnalyticsRepository::EXPORT_UNBOOKED_PATIENTS_MAX = 1000` on export path (UI still `UI_PATIENT_LIST_LIMIT`). |
 
-### P7-11 · No database statement timeout configured
+### P7-11 · No database statement timeout configured ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 84 |
-| **Where** | `config/database.php` pgsql connection — no `statement_timeout` |
-| **Problem** | Heavy rollups/exports can hold connections indefinitely. |
-| **Suggested fix** | Set PostgreSQL `statement_timeout` (and optionally `idle_in_transaction_session_timeout`) via PDO options / connection init; longer allowance only for known heavy jobs. |
+| **Severity** | Medium → **FIXED** (2026-10-25) |
+| **Evidence** | `config/database.php` `statement_timeout` / `idle_in_transaction_session_timeout`; `PostgresStatementTimeout` on `ConnectionEstablished`; export jobs call `raise()` (120s). |
 
-### P7-12 · Lower-severity batch / fan-out gaps
+### P7-12 · Lower-severity batch / fan-out gaps ✅
 | | |
 |--|--|
-| **Severity** | Low |
-| **Prompts** | 70, 76, 80 |
-| **Where** | `QueueFixedTimeAppointmentRemindersAction` (per-therapist get + PHP filter; `hasAutomation` per therapist); `AutoDeclineStalePendingReportsAccessAction` per-row `save()`; `ReconcileTherapistStorageUsageAction` per-therapist calculate+update |
-| **Suggested fix** | Push filters into SQL; batch updates; memoize subscription/automation lookups for the fan-out. |
+| **Severity** | Low → **FIXED** |
+| **Evidence** | Reminders: SQL lockout filter + `FeatureAccessService::preloadSubscriptions` + batched appointment fetch per zone. Auto-decline: one `UPDATE` + chunked `AuditLog::insert`. Storage reconcile: one actual-vs-recorded query + `CASE` batch update (still skips pending reservations). |
 
 ### Phase 7 — already fixed (not re-reported)
 - Inactive/unbooked hydrate-then-filter → SQL rollup + cache  
@@ -373,59 +311,41 @@ Paginated / JSON load-more lists (exercises, patients), delayed `#tl-css-gate` /
 
 *Prompts 85–94.*
 
-### P8-01 · Patient-portal PDFs render synchronously and buffer in memory
+### P8-01 · Patient-portal PDFs render synchronously and buffer in memory ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 85, 86 |
-| **Where** | `PatientPanelProvider.php` PDF routes (now throttled — P5-03 ✅); `PatientExportController.php`; `RenderPatientCaseReportAction.php`; `ExportResponse.php` |
-| **Problem** | DomPDF (`Pdf::loadView` + `$pdf->output()`) still on the request thread; `streamDownload` still echoes a fully built binary. Case reports hydrate up to `MAX_SESSIONS` sessions + exercises. Throttle limits abuse; does not remove sync cost. |
-| **Suggested fix** | Queue generate-to-storage (physio export pattern) or true chunked stream; short-lived signed download URL; cap/notify oversized graphs. |
+| **Severity** | High → **FIXED** |
+| **Evidence** | `PatientExportController` queues via `RequestPatientExportAction` → `GeneratePatientExportJob` (`exports` queue) → R2 via `SharedExportLifecycle`; download via signed URL (`PatientExportDownloadController`). Inline view routes unchanged (throttled). Size/ownership still gated on enqueue. |
 
-### N2 · Exercise-program PDF still sync on Livewire request · NEW
+### N2 · Exercise-program PDF still sync on Livewire request ✅
 | | |
 |--|--|
-| **Severity** | Medium–High |
-| **Prompts** | 85, 86 |
-| **Where** | `ManagesSessionPanelExercises::downloadExerciseProgram` (~89–112); `ExportExerciseProgramAction` (`Pdf::loadView`) |
-| **Problem** | DomPDF + `ExportResponse::streamPdf` runs on the physio session Livewire request (sibling of P8-01). Size gate exists (`ExerciseProgramTooLargeException`) but work is still sync. |
-| **Suggested fix** | Queue generate-to-storage + signed download, or keep sync only under the hard size gate with busy-button + dedicated throttle. |
+| **Severity** | Medium–High → **FIXED** |
+| **Evidence** | `ManagesSessionPanelExercises::downloadExerciseProgram` size-gates then queues `PhysioExportType::ExerciseProgramPdf` through `RequestPhysioExportAction`; DomPDF runs in `GeneratePhysioExportJob`. ExportReady notification + physio download route. |
 
-### P8-02 · Public contact form sends mail on the request path
+### P8-02 · Public contact form sends mail on the request path ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 85, 87 |
-| **Where** | `ContactSubmissionService.php` (~22–40); `ContactController.php` |
-| **Problem** | After persist, `Mail::…->send(...)` runs inline. SMTP latency blocks the public POST. Waiting-list path correctly skips mail. |
-| **Suggested fix** | Persist → queue `SendContactFormMailJob` → return immediately; retry on failure. |
+| **Severity** | High → **FIXED** |
+| **Evidence** | `ContactSubmissionService` persists then `SendContactFormMailJob::dispatch($id)->afterCommit()`; WaitingList still skips mail. |
 
-### P8-03 · Admin create/resend WhatsApp synchronous
+### P8-03 · Admin create/resend WhatsApp synchronous ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 85, 87, 91 |
-| **Where** | `CreateTherapistWithSubscriptionAction.php`; `AdminCreatePatientAction.php`; `SendLoginReadyMessageAction.php` (~54–60); `ResendTherapistActivationAction` / `SendTherapistActivationMessageAction` |
-| **Problem** | Twilio `messageChannel->send()` runs inside Livewire/admin request for “create with password” and activation resend. Event-based therapist creation already queues a listener; these paths do not. |
-| **Suggested fix** | Dispatch `ShouldQueue` jobs for login-ready / resend WhatsApp; UI success = “queued”. |
+| **Severity** | High → **FIXED** |
+| **Evidence** | Login-ready → `SendLoginReadyWhatsAppJob`; resend → slot reserve sync then `SendTherapistActivationWhatsAppJob`. Create-without-password path already used queued listener. |
 
-### P8-04 · OpenAI client: 90s timeout, no circuit breaker
+### P8-04 · OpenAI client: 90s timeout, no circuit breaker ✅
 | | |
 |--|--|
-| **Severity** | High |
-| **Prompts** | 53, 91, 94 |
-| **Where** | `OpenAiResponsesClient.php` (`TIMEOUT_SECONDS = 90`) |
-| **Problem** | Fail-and-throw only. No open/half-open breaker or concurrency cap. Provider outage can pin queue workers for 90s each. |
-| **Suggested fix** | Circuit breaker + shorter connect timeout + limited concurrency; fast-fail to “brief unavailable” after N failures. |
+| **Severity** | High → **FIXED** |
+| **Evidence** | `OpenAiCircuitBreaker` (5 failures → 60s open, max 3 in-flight); `OpenAiResponsesClient` connect 5s / total 45s. |
 
-### P8-05 · Twilio REST client recreated per send
+### P8-05 · Twilio REST client recreated per send ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 90 |
-| **Where** | `AutomationServiceProvider.php` (`bind`, not singleton, ~15); `WhatsAppChannel.php` `resolveClient()` |
-| **Problem** | Each resolve builds a new channel; `new Client(sid, token)` per send. Reminder fan-out and sync admin sends pay setup repeatedly. |
-| **Suggested fix** | `singleton` for `IMessageChannel` / share one `Twilio\Rest\Client`. |
+| **Severity** | Medium → **FIXED** |
+| **Evidence** | `AutomationServiceProvider` singletons `Twilio\Rest\Client` + `IMessageChannel`; `WhatsAppChannel::resolveClient()` uses injected/container client. |
 
 ### P8-06 · Patient PDF routes lack rate limits ✅
 | | |
@@ -440,34 +360,25 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 
 ## Phase 9 — Measurement, monitoring & budgets
 
-*Prompts 95–100. Unchanged — still open.*
+*Prompts 95–100.*
 
-### P9-01 · No real-user performance monitoring (RUM)
+### P9-01 · No real-user performance monitoring (RUM) ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 95 |
-| **Where** | Repo-wide search: no Web Vitals / RUM instrumentation in app JS or config |
-| **Problem** | No LCP / CLS / INP / TTFB collection from real panel users — regressions are invisible until complained about. |
-| **Suggested fix** | Lightweight RUM (e.g. `web-vitals` → existing analytics/log sink) on Admin/Physio/Patient shells; segment by panel + route. |
+| **Severity** | Medium → **FIXED** |
+| **Evidence** | First-party collector `public/js/filament/web-vitals-rum.js` on Admin/Physio/Patient `SCRIPTS_AFTER` via `filament.shared.web-vitals-rum`. Beacons `POST /rum/web-vitals` → `Log::channel('rum')` (panel + route + LCP/CLS/INP/TTFB). Toggle: `THERALINK_RUM_ENABLED` / sample rate. |
 
-### P9-02 · No Lighthouse / lab baseline in repo workflow
+### P9-02 · No Lighthouse / lab baseline in repo workflow ✅
 | | |
 |--|--|
-| **Severity** | Low–Medium |
-| **Prompts** | 96–99 |
-| **Where** | No CI job or documented lab baseline for key routes (login, physio patients, case detail, analysis, public home) |
-| **Problem** | No automated capture of render-blocking / unused CSS / CLS opportunities on hot routes. |
-| **Suggested fix** | Run Lighthouse (or equivalent) on the five hot routes; fix top opportunities; store before/after in this folder. |
+| **Severity** | Low–Medium → **FIXED** |
+| **Evidence** | `docs/.../lighthouse-baseline.md` + `scripts/run-lighthouse-baseline.sh` for the five hot routes; `.github/workflows/lighthouse.yml` (`workflow_dispatch`, staging `BASE_URL` + optional `LIGHTHOUSE_AUTH_COOKIE`). First score table is pending a staging/local run — tooling is in place. |
 
-### P9-03 · No performance budget in CI
+### P9-03 · No performance budget in CI ✅
 | | |
 |--|--|
-| **Severity** | Medium |
-| **Prompts** | 100 |
-| **Where** | No `bundlesize` / size-limit / asset-weight gate in CI configs |
-| **Problem** | Panel CSS/JS weight can regress silently (watch **N4** form-modal + future page CSS). |
-| **Suggested fix** | Budget hashed `/build` + critical panel CSS totals; fail or warn on PR when thresholds regress. |
+| **Severity** | Medium → **FIXED** |
+| **Evidence** | `npm run budget` → `scripts/check-build-budget.mjs` (Vite `/build` total + per-file + `form-modal.css` / critical panel CSS). Wired after `npm run build` in `.github/workflows/tests.yml` feature job. |
 
 ---
 
@@ -475,18 +386,18 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 
 | Phase | Area | Remaining (OPEN + PARTIAL + NEW) | Highest severity left |
 |------:|------|----------------------------------:|------------------------|
-| 1 | Frontend rendering | 1 PARTIAL + 1 NEW | Medium |
+| 1 | Frontend rendering | 0 | — |
 | 2 | Perceived loading UX | 0 | — |
 | 3 | Images / fonts / media | 0 | — |
-| 4 | Bundles / build | 1 NEW residual | Low–Medium |
-| 5 | Network / API | 1 NEW | Medium |
-| 6 | Caching | 1 PARTIAL + 2 OPEN | High |
-| 7 | Database | 12 OPEN | High |
-| 8 | Backend / concurrency | 5 OPEN + 1 NEW | High |
-| 9 | Measurement | 3 OPEN | Medium |
+| 4 | Bundles / build | 0 (N4 accepted) | — |
+| 5 | Network / API | 0 | — |
+| 6 | Caching | 0 | — |
+| 7 | Database | 0 | — |
+| 8 | Backend / concurrency | 0 | — |
+| 9 | Measurement | 0 | — |
 
-**Still actionable:** ~26 (22 prior open + 2 partial + 4 new; partials counted once).  
-**Closed since 2026-10-03:** 17.
+**Still actionable:** optional Lighthouse score paste only.  
+**Closed since 2026-10-03:** 36.
 
 ---
 
@@ -499,21 +410,20 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 - ✅ P3-01…P3-03 — WebP logos, self-host Literata, lazy pain-map  
 - ✅ P5-01…P5-03 — session ownership once, Analysis series out of dehydrate, PDF throttle  
 
-### Wave B — Request path & remorph leftovers (1–3 days)
-- P8-02 — queue contact mail  
-- P8-03 — queue WhatsApp create/resend  
-- P8-01 + **N2** — queue or gate PDFs  
-- Finish **P1-01** + **N1** — draft-until-Save  
-- P8-04, P8-05 — OpenAI breaker + Twilio singleton  
+### Wave B — Request path & remorph leftovers ✅
+- ✅ P8-01, N2 — queue patient + exercise-program PDFs  
+- ✅ P8-02 — queue contact mail  
+- ✅ P8-03 — queue WhatsApp create/resend  
+- ✅ P8-04, P8-05 — OpenAI breaker + Twilio singleton  
 
-### Wave C — Data layer & cache correctness
-- P7-01 … P7-11 — export N+1, SQL name match, rollup rewrite, indexes, timeouts  
-- P6-01 (finish), P6-02, P6-03 — Admin dashboard bust + packed Analysis cache + pending-follow-up cache  
-- **N3** / P7-08 — typeahead therapist options  
+### Wave C — Data layer & cache correctness ✅
+- ✅ P7-12 — batch / fan-out gaps  
 
-### Wave D — Guardrails
-- P9-01 … P9-03 — RUM + Lighthouse baseline + CI budget  
-- **N4** — decide accept vs split `form-modal.css`  
+### Wave D — Guardrails ✅
+- ✅ P9-01 — first-party Web Vitals RUM  
+- ✅ P9-02 — Lighthouse baseline docs + workflow_dispatch  
+- ✅ P9-03 — `npm run budget` in feature CI  
+
 
 ---
 
@@ -526,6 +436,13 @@ Physio/admin bulk exports queued on `exports`; case-agent brief generation queue
 | P3-01, P3-02, P3-03 | 2026-10-25 re-audit |
 | P4-01, P4-02, P4-03, P4-04 | 2026-10-25 re-audit |
 | P5-01, P5-02, P5-03, P8-06 | 2026-10-25 re-audit |
+| P6-02, P6-03, P7-01, P7-02 | 2026-10-25 fix pass |
+| P7-03, P7-04, P7-05, P7-06, P7-07 | 2026-10-25 fix pass |
+| P7-08, P7-09, P7-10, P7-11 | 2026-10-25 fix pass |
+| P1-01, N1, N3, N4, P6-01 | 2026-10-25 fix pass |
+| P8-01, N2, P8-02, P8-03, P8-04, P8-05 | 2026-10-25 fix pass |
+| P9-01, P9-02, P9-03 | 2026-10-25 fix pass |
+| P7-12 | 2026-10-25 fix pass |
 
 ---
 

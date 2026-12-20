@@ -1,0 +1,216 @@
+@font-face {
+    font-family: 'Manrope';
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('/fonts/manrope/manrope-latin-wght-normal.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+                   U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+                   U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* IBM Plex Sans Arabic is static (no variable font): one file per weight. */
+@font-face {
+    font-family: 'IBM Plex Sans Arabic';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+    font-family: 'IBM Plex Sans Arabic';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('/fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-500-normal.woff2') format('woff2');
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+    font-family: 'IBM Plex Sans Arabic';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('/fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-600-normal.woff2') format('woff2');
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+    font-family: 'IBM Plex Sans Arabic';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-arabic-700-normal.woff2') format('woff2');
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+/*
+ * SPA entry. Portal sheets import this, then set [data-portal] tokens.
+ */
+@import 'tailwindcss';
+/* Enter/exit animations used by the shadcn overlays (dialog, popover, dropdown, sheet). */
+@import 'tw-animate-css';
+@import './palette.css';
+@import './tokens.css';
+@import './chart-palette.css';
+@import './appointment-palette.css';
+
+/* dark: follows the stored panel theme (html[data-theme="dark"]), not the OS. shadcn's dark: classes use this. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Theme and media variants for converting the legacy CSS without changing it (theralink.mdc SPA UI rule 5).
+ * colored / white follow html[data-theme] like dark: above. The upto-* variants are the exact inclusive
+ * max-width queries the CSS used (Tailwind's max-[N] is exclusive: width < N); min-width maps to sm:/md:/lg:/min-[N].
+ */
+@custom-variant colored (&:where([data-theme="colored"], [data-theme="colored"] *));
+@custom-variant white (&:where([data-theme="white"], [data-theme="white"] *));
+@custom-variant upto-1199 (@media (max-width: 1199px));
+@custom-variant upto-1100 (@media (max-width: 1100px));
+@custom-variant upto-1023 (@media (max-width: 1023px));
+@custom-variant upto-960 (@media (max-width: 960px));
+@custom-variant upto-768 (@media (max-width: 768px));
+@custom-variant upto-767 (@media (max-width: 767px));
+@custom-variant upto-640 (@media (max-width: 640px));
+@custom-variant upto-639 (@media (max-width: 639px));
+@custom-variant upto-480 (@media (max-width: 480px));
+@custom-variant upto-430 (@media (max-width: 430px));
+@custom-variant below-360 (@media (max-width: 359.98px));
+@custom-variant upto-h-720 (@media (max-height: 720px));
+@custom-variant upto-h-640 (@media (max-height: 640px));
+@custom-variant can-hover (@media (hover: hover));
+@custom-variant touch-only (@media (hover: none) and (pointer: coarse));
+@custom-variant coarse-pointer (@media (pointer: coarse), (any-pointer: coarse));
+@custom-variant no-script (@media (scripting: none));
+
+/* shadcn base: a bare `border` (Card, Alert, outline Button) uses the border token, not currentColor. */
+@layer base {
+    *, ::after, ::before, ::backdrop, ::file-selector-button {
+        border-color: var(--border);
+    }
+
+    /* shadcn base: every portal, theme and portaled overlay reads its text and page color from the tokens. */
+    body {
+        background-color: var(--background);
+        color: var(--foreground);
+    }
+
+    /*
+     * Lucide draws width/height="24" by default. An icon left at that default follows
+     * its text (1em) instead. An explicit size={n} prop (other than 24), any size-*
+     * utility, an <Icon size>, or a kit slot such as Button's [&_svg]:size-4 still
+     * wins: this rule is in the base layer and only matches the default.
+     */
+    svg.lucide[width="24"] {
+        width: 1em;
+        height: 1em;
+        flex-shrink: 0;
+    }
+
+    /*
+     * Sidebar nav scrollbar: thin, no track, the thumb in the rail's own text color (so it reads on the
+     * colored, white and dark rails), and only while the pointer is over the sidebar.
+     * scrollbar-color covers Firefox and Chrome; the ::-webkit-scrollbar rules are for Safari.
+     */
+    [data-sidebar="content"] {
+        --tl-scroll-thumb: transparent;
+        scrollbar-width: thin;
+        scrollbar-color: var(--tl-scroll-thumb) transparent;
+        scrollbar-gutter: stable;
+        transition: scrollbar-color 150ms ease;
+    }
+
+    /*
+     * The physio case page (CaseStickyScope): the shell body keeps its scrollbar's room even on a tab too short to
+     * scroll, so the sticky header and its end-side actions do not shift between tabs. Scoped to that page: on classic
+     * scrollbars every other page would get a permanent empty strip. Overlay scrollbars take no room either way.
+     */
+    [data-shell-body]:has([data-case-sticky-scope]) {
+        scrollbar-gutter: stable;
+    }
+
+    [data-sidebar="sidebar"]:hover [data-sidebar="content"],
+    [data-sidebar="content"]:focus-within {
+        --tl-scroll-thumb: color-mix(in srgb, var(--sidebar-foreground) 28%, transparent);
+    }
+
+    [data-sidebar="content"]::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    [data-sidebar="content"]::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    [data-sidebar="content"]::-webkit-scrollbar-thumb {
+        background-color: var(--tl-scroll-thumb);
+        border-radius: 9999px;
+    }
+
+    [data-sidebar="content"]::-webkit-scrollbar-thumb:hover {
+        background-color: color-mix(in srgb, var(--sidebar-foreground) 45%, transparent);
+    }
+}
+
+/* The brand mark's logo wipe (components/common/loading/loaderClasses.ts). documents/critical/css-gate.css repeats it for the first paint. */
+@keyframes tl-brand-mark-wipe {
+    0%, 8% { clip-path: inset(0 100% 0 0); }
+    48%, 62% { clip-path: inset(0 0 0 0); }
+    92%, 100% { clip-path: inset(0 0 0 100%); }
+}
+
+/* Dashboard hero surface (Card variant="hero"): the logo's blue-to-green gradient, drifting slowly.
+   The ::before scrim deepens the text side so white copy stays above 4.5:1 wherever the gradient sits. */
+.tl-hero-gradient {
+    background-image: linear-gradient(115deg, var(--brand-deep) 0%, #2281bf 30%, #3597ad 52%, #47ad95 72%, #3597ad 100%);
+    background-size: 140% 140%;
+    animation: tl-hero-gradient 16s ease-in-out infinite;
+}
+
+.tl-hero-gradient::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: linear-gradient(to right, color-mix(in srgb, var(--brand-deep) 70%, transparent) 0%, color-mix(in srgb, var(--brand-deep) 35%, transparent) 40%, transparent 65%);
+}
+
+/* Three translucent waves roll along the hero's bottom edge at different speeds (each layer moves whole tiles per cycle, so the loop is seamless). */
+.tl-hero-gradient::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 46%;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='.12' d='M0 60 C150 10 450 110 600 60 C750 10 1050 110 1200 60 V120 H0 Z'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath fill='%2347ad95' fill-opacity='.32' d='M0 60 C150 10 450 110 600 60 C750 10 1050 110 1200 60 V120 H0 Z'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath fill='%23155a7f' fill-opacity='.30' d='M0 60 C150 10 450 110 600 60 C750 10 1050 110 1200 60 V120 H0 Z'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-size: 900px 90%, 1200px 75%, 1500px 55%;
+    background-position: 0 100%, 0 100%, 0 100%;
+    animation: tl-hero-waves 30s linear infinite;
+}
+
+@keyframes tl-hero-waves {
+    to { background-position: 1800px 100%, -2400px 100%, -1500px 100%; }
+}
+
+[dir="rtl"] .tl-hero-gradient::before {
+    background: linear-gradient(to left, color-mix(in srgb, var(--brand-deep) 70%, transparent) 0%, color-mix(in srgb, var(--brand-deep) 35%, transparent) 40%, transparent 65%);
+}
+
+[data-theme="dark"] .tl-hero-gradient {
+    filter: saturate(.9) brightness(.85);
+}
+
+@keyframes tl-hero-gradient {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tl-hero-gradient,
+    .tl-hero-gradient::after { animation: none; }
+}

@@ -1,0 +1,8 @@
+# kit: Arabic value identical to English
+# total keys: 202, identical: 4, identical with English words: 1, missing in ar: 0
+# columns: flag<TAB>key<TAB>value   (flag EN = English words left, OK = no English words, likely fine)
+
+OK	kit.brand	TheraLink
+EN	kit.locale_en	English
+OK	kit.locale_ar	العربية
+OK	kit.file_type_mark.pdf	PDF

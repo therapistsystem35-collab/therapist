@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
-use App\Domains\Injuries\Actions\CloseCaseAction;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\Injuries\Models\Injury;
@@ -113,7 +112,7 @@ it('skips a missing recipient email without failing and audits the reason', func
     Mail::fake();
     $fixture = caseReportEmailFixture(PatientReportsAccessStatus::Approved, null);
 
-    app(CloseCaseAction::class)->execute($fixture['injury']);
+    updateCaseReportEmailStatus($fixture['injury'], 'closed', now()->toDateString());
 
     Mail::assertNothingSent();
 
@@ -133,7 +132,7 @@ it('preserves the report marker and does not resend after reopen and reclose', f
     Mail::fake();
     $fixture = caseReportEmailFixture(PatientReportsAccessStatus::Approved, 'patient@example.test');
 
-    app(CloseCaseAction::class)->execute($fixture['injury']);
+    updateCaseReportEmailStatus($fixture['injury'], 'closed', now()->toDateString());
 
     $firstClose = $fixture['injury']->fresh();
     $generatedAt = $firstClose->report_generated_at?->toISOString();
@@ -152,7 +151,7 @@ it('defers an unapproved close and sends automatically after approval', function
     Mail::fake();
     $fixture = caseReportEmailFixture(PatientReportsAccessStatus::Pending, 'patient@example.test');
 
-    app(CloseCaseAction::class)->execute($fixture['injury']);
+    updateCaseReportEmailStatus($fixture['injury'], 'closed', now()->toDateString());
 
     Mail::assertNothingSent();
     expect($fixture['injury']->fresh()->report_email_delivery_token)->toBeNull()
@@ -176,7 +175,7 @@ it('dispatches CaseClosedWithReport on first close with a report', function (): 
 
     $fixture = caseReportEmailFixture(PatientReportsAccessStatus::Approved, 'patient@example.test');
 
-    app(CloseCaseAction::class)->execute($fixture['injury']);
+    updateCaseReportEmailStatus($fixture['injury'], 'closed', now()->toDateString());
 
     Event::assertDispatched(CaseClosedWithReport::class, function (CaseClosedWithReport $event) use ($fixture): bool {
         return $event->injuryId === (int) $fixture['injury']->id

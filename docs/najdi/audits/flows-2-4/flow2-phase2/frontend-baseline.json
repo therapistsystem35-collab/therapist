@@ -1,0 +1,24 @@
+{
+  "command": "npm run test:spa",
+  "when": "Before further Flow 2 changes; the in-progress HUS-92 profile-menu change was present, while Flow 2 dashboard work had not started.",
+  "files": { "total": 282, "passed": 279, "failed": 3 },
+  "tests": { "total": 2354, "passed": 2327, "failed": 27 },
+  "failure_groups": [
+    {
+      "file": "resources/js/spa/styles/portalSources.test.ts",
+      "count": 4,
+      "reason": "CSS source-closure assertions for patient, auth, booking, and public portals."
+    },
+    {
+      "file": "resources/js/spa/shells/PhysioShell.test.tsx",
+      "count": 1,
+      "reason": "In-progress profile-menu test read the request body from the wrong property; assertion expected { theme: 'dark' } but received undefined. Fixed afterward with the existing bodyOf helper."
+    },
+    {
+      "file": "resources/js/spa/pages/physio/IncomeStatementPage.test.tsx",
+      "count": 22,
+      "reason": "Transactions and error-state tests timed out waiting for page content."
+    }
+  ],
+  "follow_up": "The four Flow 2 focused files passed 39 tests after fixes. Full-suite comparison is deferred until Phase 4, after approval of the Physio dashboard and completion of the Admin phase."
+}

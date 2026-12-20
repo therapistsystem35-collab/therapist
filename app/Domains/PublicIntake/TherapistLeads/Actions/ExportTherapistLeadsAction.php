@@ -9,7 +9,7 @@ use App\Core\Export\ExportBinary;
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadBulkActionData;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
 use App\Domains\PublicIntake\TherapistLeads\Exports\TherapistLeadsExport;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
+use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadAudit;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadBulkGuard;
 use Maatwebsite\Excel\Excel as ExcelFormat;
@@ -21,7 +21,7 @@ use Maatwebsite\Excel\Facades\Excel;
 final class ExportTherapistLeadsAction
 {
     public function __construct(
-        private readonly ITherapistLeadRepository $repository,
+        private readonly TherapistLeadRepository $repository,
         private readonly AuditLogService $auditLogService,
     ) {}
 

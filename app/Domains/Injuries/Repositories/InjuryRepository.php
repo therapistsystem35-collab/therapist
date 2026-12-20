@@ -6,6 +6,7 @@ namespace App\Domains\Injuries\Repositories;
 
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\Models\Injury;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class InjuryRepository
@@ -53,13 +54,23 @@ class InjuryRepository
 
     public function listForPatient(int $patientUserId, int $therapistUserId): Collection
     {
+        return $this->patientCases($patientUserId, $therapistUserId)->select(self::CASE_LIST_COLUMNS)->get();
+    }
+
+    /** Every column, for the profile's case table and its edit modal (diagnosis, notes, discharge summary). */
+    public function listForPatientProfile(int $patientUserId, int $therapistUserId): Collection
+    {
+        return $this->patientCases($patientUserId, $therapistUserId)->get();
+    }
+
+    /** @return Builder<Injury> */
+    private function patientCases(int $patientUserId, int $therapistUserId): Builder
+    {
         return Injury::query()
-            ->select(self::CASE_LIST_COLUMNS)
             ->with('formEntries.template')
             ->where('user_id', $patientUserId)
             ->where('therapist_id', $therapistUserId)
-            ->orderByDesc('id')
-            ->get();
+            ->orderByDesc('id');
     }
 
     /**
@@ -88,8 +99,12 @@ class InjuryRepository
             ->first();
     }
 
-    public function findForPatient(int $injuryId, int $patientUserId): ?Injury
+    public function findForPatient(int $injuryId, int $patientUserId, int $therapistUserId): ?Injury
     {
+        if ($therapistUserId <= 0) {
+            return null;
+        }
+
         return Injury::query()
             ->with([
                 'workoutSessions.therapist',
@@ -100,6 +115,7 @@ class InjuryRepository
             ])
             ->whereKey($injuryId)
             ->where('user_id', $patientUserId)
+            ->where('therapist_id', $therapistUserId)
             ->first();
     }
 
@@ -133,18 +149,6 @@ class InjuryRepository
             ->where('user_id', $patientUserId)
             ->where('therapist_id', $therapistUserId)
             ->first();
-    }
-
-    public function caseBelongsToPatient(int $injuryId, int $patientUserId): bool
-    {
-        if ($injuryId <= 0 || $patientUserId <= 0) {
-            return false;
-        }
-
-        return Injury::query()
-            ->whereKey($injuryId)
-            ->where('user_id', $patientUserId)
-            ->exists();
     }
 
     public function caseBelongsToPatientAndTherapist(
@@ -185,22 +189,6 @@ class InjuryRepository
     public function updateReferralBackground(Injury $injury, array $attributes): Injury
     {
         $injury->update($attributes);
-
-        return $injury->fresh([
-            'workoutSessions.therapist',
-            'documents.uploader',
-            'lifestyles',
-            'psychologicalRecords',
-            'painPoints',
-        ]);
-    }
-
-    public function closeCase(Injury $injury): Injury
-    {
-        $injury->update($this->withReportAvailabilityFlag($injury, [
-            'status' => 'closed',
-            'end_date' => now(),
-        ]));
 
         return $injury->fresh([
             'workoutSessions.therapist',

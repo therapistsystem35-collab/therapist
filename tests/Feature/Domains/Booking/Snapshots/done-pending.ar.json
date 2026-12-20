@@ -1,0 +1,73 @@
+{
+    "status": 200,
+    "json": {
+        "screen": "done",
+        "locale": "ar",
+        "dir": "rtl",
+        "nav": {
+            "logo_alt": "TheraLink",
+            "locale_en": "English",
+            "locale_ar": "العربية",
+            "locale_menu": "اختر اللغة"
+        },
+        "turnstile_enabled": true,
+        "turnstile_site_key": "1x00000000000000000000AA",
+        "props": {
+            "slug": "{slug}",
+            "therapist": {
+                "id": "{id}",
+                "name": "د. Margarete Carter",
+                "initials": "MC"
+            },
+            "headerMode": "none",
+            "result": {
+                "key": "{uuid}",
+                "status": "pending",
+                "date": "2026-11-04",
+                "time": "10:00",
+                "duration": 60,
+                "location_id": "{id}",
+                "location_name": "Hamra Clinic",
+                "location_address": "Hamra Street 5, Beirut",
+                "directions_url": "https://www.google.com/maps/search/?api=1&query=Hamra%20Street%205%2C%20Beirut",
+                "clinic_phone": "+961 1 345 678",
+                "token": "{token}"
+            },
+            "summary": {
+                "therapist": "د. Margarete Carter",
+                "date": {
+                    "date": "2026-11-04",
+                    "day": "الأربعاء 4 تشرين الثاني",
+                    "day_with_year": "الأربعاء 4 تشرين الثاني 2026"
+                },
+                "time": "10:00",
+                "duration": 60,
+                "zone": "توقيت بيروت",
+                "location": {
+                    "id": "{id}",
+                    "name": "Hamra Clinic",
+                    "address": "Hamra Street 5, Beirut"
+                },
+                "directions": "https://www.google.com/maps/search/?api=1&query=Hamra%20Street%205%2C%20Beirut",
+                "timeLabel": "10:00 صباحاً"
+            },
+            "manageUrl": "https://theralink.test/booking/{token}",
+            "calendarUrls": null,
+            "clinicPhone": "+961 1 345 678",
+            "saveUrl": null,
+            "therapistName": "د. Margarete Carter",
+            "header": {
+                "mode": "none",
+                "photoUrl": null,
+                "location": null,
+                "locationCount": 0,
+                "directions": null,
+                "changeUrl": null
+            },
+            "clinicLinks": {
+                "call": "tel:+9611345678",
+                "whatsApp": "https://wa.me/9611345678"
+            }
+        }
+    }
+}

@@ -46,19 +46,19 @@ In the app container: expect **≥ 8.4.27**.
 
 Login · Livewire save · file upload · PDF export · one queue job.
 
-### 6. Staging — trigger rebuild that pulls the new base ✅ (`pull: true` on `dev`; play merged into `dev` — watch Actions)
+### 6. Staging — trigger rebuild that pulls the new base ✅ (pushed `pull: true` to `dev` @ b018f888 — watch Actions)
 
 Push to `dev` (or manually run **Deploy staging to VPS**). Ensure the GHCR build does not reuse a stale PHP base layer (`--pull` / no-cache on the PHP stage if cache kept 8.4.26).
 
-### 7. Staging — wait for green CI + deploy
+### 7. Staging — wait for green CI + deploy ✅
 
 Green **tests** on `dev`, then **Deploy staging to VPS** completed.
 
-### 8. Staging — verify `php -v`
+### 8. Staging — verify `php -v` ✅
 
 Staging app container reports **≥ 8.4.27**.
 
-### 9. Staging — smoke test
+### 9. Staging — smoke test ✅
 
 Same checks on https://staging.theralink.cloud.
 

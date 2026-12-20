@@ -46,7 +46,7 @@ final class SurveyJsTemplateMapper
     }
 
     /**
-     * Map Livewire builder rows (options / scale_min) into SurveyJS JSON
+     * Map template builder rows (options / scale_min) into SurveyJS JSON
      * without running save-time validation.
      *
      * @param  list<array<string, mixed>>  $rows
@@ -78,7 +78,7 @@ final class SurveyJsTemplateMapper
     }
 
     /**
-     * Map Creator / Form Library JSON back to Livewire builder rows.
+     * Map Creator / Form Library JSON back to template builder rows.
      *
      * @param  array<string, mixed>  $surveyJson
      * @return list<array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}>

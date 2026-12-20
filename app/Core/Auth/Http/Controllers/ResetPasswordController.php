@@ -10,6 +10,7 @@ use App\Core\Logging\LogRedactor;
 use Illuminate\Contracts\Auth\PasswordBroker;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
@@ -26,7 +27,7 @@ final class ResetPasswordController extends Controller
         private readonly StatefulGuard $guard,
     ) {}
 
-    public function store(Request $request): Responsable
+    public function store(Request $request): Responsable|RedirectResponse
     {
         $request->validate([
             'token' => 'required',

@@ -115,4 +115,20 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Markdown Mail Settings
+    |--------------------------------------------------------------------------
+    |
+    | Every email is a React Email template (resources/js/mail, sent through
+    | App\Core\Mail\ReactMailable). No paths, so nothing can fall back to
+    | Laravel's markdown mail views.
+    |
+    */
+
+    'markdown' => [
+        'theme' => 'default',
+        'paths' => [],
+    ],
+
 ];

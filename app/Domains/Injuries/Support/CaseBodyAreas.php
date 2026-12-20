@@ -7,7 +7,7 @@ namespace App\Domains\Injuries\Support;
 final class CaseBodyAreas
 {
     /**
-     * Body-area options from the case form select (case-form-fields.blade.php).
+     * Body-area options for the case form select.
      *
      * @return list<string>
      */

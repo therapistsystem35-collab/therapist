@@ -11,9 +11,9 @@ use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportPreviewData;
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportResultData;
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportRowData;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\TherapistLeadImportException;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Services\ITherapistLeadImportService;
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
+use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
+use App\Domains\PublicIntake\TherapistLeads\Services\TherapistLeadImportService;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadAudit;
 use Illuminate\Support\Facades\DB;
 
@@ -30,8 +30,8 @@ use Illuminate\Support\Facades\DB;
 final class ImportTherapistLeadsAction
 {
     public function __construct(
-        private readonly ITherapistLeadImportService $importService,
-        private readonly ITherapistLeadRepository $repository,
+        private readonly TherapistLeadImportService $importService,
+        private readonly TherapistLeadRepository $repository,
         private readonly AuditLogService $auditLogService,
     ) {}
 

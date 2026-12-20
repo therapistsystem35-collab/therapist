@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\PublicIntake\Submissions\DTO\ContactSubmissionData;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
 use App\Domains\PublicIntake\Submissions\Support\WaitingListPhoneNormalizer;
 use Illuminate\Database\Migrations\Migration;
@@ -83,8 +82,8 @@ return new class extends Migration
                 'phone' => $row['phone'],
                 'phone_digits' => $row['phone_digits'] !== '' ? $row['phone_digits'] : null,
                 'enquiry_type' => ContactEnquiryType::WaitingList->value,
-                'subject' => ContactSubmissionData::WAITING_LIST_SUBJECT,
-                'message' => ContactSubmissionData::WAITING_LIST_MESSAGE,
+                'subject' => 'Waiting list signup',
+                'message' => 'Pre-launch waiting list signup for TheraLink.',
                 'ip_address' => $row['ip_address'],
                 'user_agent' => null,
                 'submitted_at' => $submittedAt,

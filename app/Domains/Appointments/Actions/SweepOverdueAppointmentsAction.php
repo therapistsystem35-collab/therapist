@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Actions;
 
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Appointments\Services\AppointmentClock;
 use Carbon\CarbonImmutable;
 
 /**
@@ -25,7 +25,7 @@ final class SweepOverdueAppointmentsAction
     public function __construct(
         private readonly AppointmentRepository $repository,
         private readonly CloseAppointmentAtEndTimeAction $close,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
     ) {}
 
     /** Completes the overdue rows and returns how many it closed. */

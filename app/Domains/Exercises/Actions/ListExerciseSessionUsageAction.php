@@ -11,6 +11,7 @@ use App\Domains\Exercises\Presenters\AdminExerciseSessionUsageStatsPresenter;
 use App\Domains\Exercises\Presenters\PhysioExerciseSessionUsageRowPresenter;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Repositories\SessionExerciseRepository;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 final class ListExerciseSessionUsageAction
 {
@@ -22,7 +23,9 @@ final class ListExerciseSessionUsageAction
      * @return array{
      *     ok: true,
      *     rows: list<array<string, mixed>>,
-     *     pagination: array<string, mixed>,
+     *     page: LengthAwarePaginator<int, SessionExercise>,
+     *     capped: bool,
+     *     full_total: int,
      *     stats: array<string, mixed>,
      *     therapist_filter_options?: list<array<string, mixed>>,
      *     patient_filter_options?: list<array<string, mixed>>,
@@ -53,17 +56,9 @@ final class ListExerciseSessionUsageAction
         $response = [
             'ok' => true,
             'rows' => $rows,
-            'pagination' => [
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-                'per_page' => $paginator->perPage(),
-                'total' => $paginator->total(),
-                'from' => $paginator->firstItem() ?? 0,
-                'to' => $paginator->lastItem() ?? 0,
-                'has_more_pages' => $paginator->hasMorePages(),
-                'capped' => (bool) ($rawStats['capped'] ?? false),
-                'full_total' => (int) ($rawStats['full_total'] ?? $paginator->total()),
-            ],
+            'page' => $paginator,
+            'capped' => (bool) ($rawStats['capped'] ?? false),
+            'full_total' => (int) ($rawStats['full_total'] ?? $paginator->total()),
             'stats' => match ($data->panel) {
                 ExerciseApiPanel::Admin => AdminExerciseSessionUsageStatsPresenter::toArray($rawStats),
                 ExerciseApiPanel::Physio => [

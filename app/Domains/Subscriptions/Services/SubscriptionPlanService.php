@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Services;
 
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
-use App\Domains\Subscriptions\DTO\PublicSubscriptionPlanData;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
@@ -77,16 +76,5 @@ class SubscriptionPlanService
         });
 
         Event::dispatch(new SubscriptionPlanDeleted($id, $snapshot));
-    }
-
-    public function listPubliclyAvailablePlans(): array
-    {
-        return $this->planRepository
-            ->listActiveForPublicDisplay()
-            ->map(
-                static fn (SubscriptionPlan $plan): PublicSubscriptionPlanData => PublicSubscriptionPlanData::fromModel($plan),
-            )
-            ->values()
-            ->all();
     }
 }

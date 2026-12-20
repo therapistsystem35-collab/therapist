@@ -1,0 +1,60 @@
+  [32;1m✓[39;22m[90m [39m[90mit masks the file name for the review screen[39m[90m                        [39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit is a pure read and writes nothing[39m[90m                                [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit masks names without revealing short names with ('Ahmad', 'Nasser[39m[90m…[39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit masks names without revealing short names with ('Ali', 'Haddad',[39m[90m…[39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit masks names without revealing short names with ('Li', null, 'L**[39m[90m…[39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit masks names without revealing short names with ('', '', '***')[39m[90m   [39m [90m0.07s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit masks names without revealing short names with ('أحمد', 'ناصر',[39m[90m… [39m [90m0.08s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit masks names without revealing short names with (' Sara ', ' Aoun[39m[90m…[39m [90m0.15s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Domains\Booking\SharedChangesReviewTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit still takes the lock with pg_advisory_xact_lock and the key deri[39m[90m…[39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit dispatches the status event only after the outermost transaction[39m[90m…[39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit completes the appointment through the auto close job path with t[39m[90m…[39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit completes the appointment through the auto close job path with t[39m[90m…[39m [90m0.14s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit never fails or undoes a status change when the strike sync throw[39m[90m…[39m [90m0.33s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit never fails a status change even when the strike listener itself[39m[90m…[39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit creates an appointment exactly as before when the caller passes[39m[90m… [39m [90m0.18s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit records the system as the actor only when bySystem is passed[39m[90m     [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit keeps the audit log signature for old callers: the new parameter[39m[90m…[39m [90m0.08s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit uses the new optional parameters only from the booking code and[39m[90m… [39m [90m0.08s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit only appended the booking notification types, no existing value[39m[90m… [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit keeps calendar pending requests and online-booked flags on the f[39m[90m…[39m [90m0.04s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Domains\Booking\SharedCreateAndAuditTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit keeps resolving the signed in user for existing callers[39m[90m          [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit stores a null user id with withoutActor even when someone is sig[39m[90m…[39m [90m0.06s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit records the therapist as actor for every existing caller of crea[39m[90m…[39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit records the system and no actor when create() is called by the s[39m[90m…[39m [90m0.18s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit still aborts with 403 for a patient of another therapist when ca[39m[90m…[39m [90m0.16s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Domains\Booking\StrikesTest[39m
+  [32;1m✓[39;22m[90m [39m[90mit records a strike when an online appointment is marked missed wit[39m[90m…[39m [90m0.57s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit removes the strike when the appointment is moved off missed[39m[90m      [39m [90m0.47s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit does not double a strike when the same status is written twice[39m[90m   [39m [90m0.52s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit records no strike when the appointment is marked missed more tha[39m[90m…[39m [90m0.45s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit reads the window from booking.strike_window_days[39m[90m                 [39m [90m0.56s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit counts the window to the minute: end plus 7 days is in, a minute[39m[90m…[39m [90m0.39s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit never records a strike for a manual appointment or a missed one[39m[90m… [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit does not record strikes for other statuses with ('completed')[39m[90m    [39m [90m0.24s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit does not record strikes for other statuses with ('cancelled')[39m[90m    [39m [90m0.39s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit removes the strike with the appointment when it is hard deleted[39m[90m  [39m [90m0.33s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit audits the strike a hard delete removes, with the therapist who[39m[90m… [39m [90m0.30s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit audits the removed strike on delete even while the feature flag[39m[90m… [39m [90m0.56s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit rolls the strike audit back with a delete that rolls back[39m[90m        [39m [90m0.35s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit never stops the delete when the strike audit fails[39m[90m               [39m [90m0.33s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit dispatches the deleting event inside the delete, carrying the ac[39m[90m…[39m [90m0.14s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit records a system change of status as the system, not the therapi[39m[90m…[39m [90m0.49s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit records the therapist who moved the appointment off missed[39m[90m       [39m [90m0.39s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit does nothing while the feature flag is off[39m[90m                       [39m [90m0.30s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit dispatches the status changed event after commit for every statu[39m[90m…[39m [90m0.14s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit blocks the phone for this therapist at the strike limit end to e[39m[90m…[39m [90m0.60s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit sends the code to a phone at the strike limit and tells the stri[39m[90m…[39m [90m0.16s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit never affects manual booking by the therapist (spec 14.6)[39m[90m        [39m [90m0.18s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit resets the strikes of one phone, so it can book again, and audit[39m[90m…[39m [90m0.25s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit resets only the signed in therapist strikes[39m[90m                      [39m [90m0.14s[39m  
+  [32;1m✓[39;22m[90m [39m[90mit needs a signed in physiotherapist to reset strikes[39m[90m               [39m [90m0.13s[39m  
+
+  [90mTests:[39m    [33;1m4 skipped[39;22m[90m,[39m[39m [39m[32;1m1267 passed[39;22m[90m (11102 assertions)[39m
+  [90mDuration:[39m [39m429.44s[39m
+

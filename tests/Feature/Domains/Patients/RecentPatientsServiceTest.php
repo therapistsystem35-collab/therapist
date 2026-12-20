@@ -2,11 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Core\Support\EncryptedId;
-use App\Domains\Patients\Actions\ListRecentPatientsAction;
-use App\Domains\Patients\Actions\RecordRecentPatientAction;
-use App\Domains\Patients\Interface\IRecentPatientsRepository;
-use App\Domains\Patients\Interface\IRecentPatientsService;
+use App\Domains\Patients\Repositories\RecentPatientsRepository;
 use App\Domains\Patients\Services\RecentPatientsService;
 use App\Domains\Users\Models\User;
 use Illuminate\Session\ArraySessionHandler;
@@ -25,7 +21,7 @@ function rpsTherapist(): User
 
 function rpsRecord(int $therapistUserId, int $patientId): void
 {
-    app(RecordRecentPatientAction::class)->execute($therapistUserId, $patientId);
+    app(RecentPatientsService::class)->record($therapistUserId, $patientId);
 }
 
 /** @return list<int> */
@@ -33,15 +29,9 @@ function rpsListedIds(int $therapistUserId): array
 {
     return array_map(
         static fn ($patient): int => $patient->id,
-        app(ListRecentPatientsAction::class)->execute($therapistUserId),
+        app(RecentPatientsService::class)->list($therapistUserId),
     );
 }
-
-it('binds the recent patients interfaces in the Patients provider', function (): void {
-    expect(app(IRecentPatientsService::class))->toBeInstanceOf(RecentPatientsService::class)
-        ->and(app(IRecentPatientsRepository::class))
-        ->toBeInstanceOf(\App\Domains\Patients\Repositories\RecentPatientsRepository::class);
-});
 
 it('keeps the list newest first, deduped by patient id and trimmed to the configured limit', function (): void {
     expect(config('physio.recent_patients.limit'))->toBe(5);
@@ -97,7 +87,7 @@ it('does not write the session when recording the patient already at the front',
             parent::put($key, $value);
         }
     };
-    $service = new RecentPatientsService(app(IRecentPatientsRepository::class), $store);
+    $service = new RecentPatientsService(app(RecentPatientsRepository::class), $store);
 
     $service->record(10, 5);
     $service->record(10, 5);
@@ -122,20 +112,7 @@ it('scopes the session key to the therapist so lists never mix', function (): vo
         ->and(session(rpsSessionKey((int) $second->id)))->toBe([(int) $secondPatient->id]);
 });
 
-it('keeps the service free of Filament: no profile url from the service itself', function (): void {
-    $therapist = rpsTherapist();
-    $patient = makePatient((int) $therapist->id);
-
-    rpsRecord((int) $therapist->id, (int) $patient->id);
-
-    $source = (string) file_get_contents(app_path('Domains/Patients/Services/RecentPatientsService.php'));
-
-    expect(app(IRecentPatientsService::class)->list((int) $therapist->id)[0]->profileUrl)->toBeNull()
-        ->and($source)->not->toContain('App\\Filament')
-        ->and($source)->not->toContain('getUrl(');
-});
-
-it('returns display data with a fresh encrypted profile url', function (): void {
+it('returns the display data for each recent patient', function (): void {
     $therapist = rpsTherapist();
     $patient = makePatient((int) $therapist->id);
     $patient->user->forceFill(['first_name' => 'Rana', 'middle_name' => 'M', 'last_name' => 'Haddad'])->save();
@@ -143,18 +120,12 @@ it('returns display data with a fresh encrypted profile url', function (): void 
 
     rpsRecord((int) $therapist->id, (int) $patient->id);
 
-    $first = app(ListRecentPatientsAction::class)->execute((int) $therapist->id)[0];
-    $second = app(ListRecentPatientsAction::class)->execute((int) $therapist->id)[0];
-
-    parse_str((string) parse_url($first->profileUrl, PHP_URL_QUERY), $query);
+    $first = app(RecentPatientsService::class)->list((int) $therapist->id)[0];
 
     expect($first->id)->toBe((int) $patient->id)
         ->and($first->displayName)->toBe('Rana M Haddad')
         ->and($first->initials)->toBe('RH')
-        ->and($first->fileNo)->toBe('F-0042')
-        ->and($first->profileUrl)->toContain('/physio-dashboard/patients/profile?patient_id=')
-        ->and(EncryptedId::decode((string) $query['patient_id']))->toBe((int) $patient->id)
-        ->and($second->profileUrl)->not->toBe($first->profileUrl);
+        ->and($first->fileNo)->toBe('F-0042');
 });
 
 it('drops soft deleted and other therapists\' patients and removes them from the session', function (): void {

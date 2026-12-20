@@ -8,11 +8,13 @@ return [
     |--------------------------------------------------------------------------
     | View Storage Paths
     |--------------------------------------------------------------------------
+    |
+    | None: the app has no Blade views (pages, mail and PDFs are React through
+    | the renderer). Only vendor namespaces (framework error and mail
+    | fallbacks) register their own view paths.
     */
 
-    'paths' => [
-        resource_path('views'),
-    ],
+    'paths' => [],
 
     /*
     |--------------------------------------------------------------------------

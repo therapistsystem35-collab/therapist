@@ -496,9 +496,6 @@ Table injuries {
   chief_complaint text
   past_medical_history text
   general_health_status text
-  referral_diagnosis text
-  family_history text
-  referral_medication text
   activities_personal text
   activities_work text
   activities_leisure text
@@ -1100,6 +1097,7 @@ Table admin_settings {
   maintenance_mode boolean [default: false, not null]
   plans_purchase_enabled boolean [default: true, not null]
   whatsapp_reminders_enabled boolean [default: true, not null]
+  login_turnstile_enabled boolean [default: true, not null]
   waiting_list_enabled boolean [default: true, not null]
   payment_reminder boolean [default: true, not null]
   expiry_reminders boolean [default: true, not null]

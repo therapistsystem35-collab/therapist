@@ -1,3 +1,0 @@
-window.physioSidebarFooter = function () {
-    return {};
-};

@@ -2,28 +2,40 @@
 
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\ExceptionHandling\UncaughtExceptionReporter;
+use App\Http\Errors\ErrorPageResponder;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        // JSON API for the React SPA: Sanctum stateful, same session as the panels.
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         channels: __DIR__.'/../routes/channels.php',
         health: '/up',
         then: function (): void {
+            // One route file per area, in the same `web` group as web.php.
+            Route::middleware('web')->group(__DIR__.'/../routes/site.php');
+            Route::middleware('web')->group(__DIR__.'/../routes/blog.php');
+            Route::middleware('web')->group(__DIR__.'/../routes/booking.php');
+
+            Route::middleware('web')->group(__DIR__.'/../routes/panels.php');
+
             if (realpath(__DIR__.'/../routes/physio.php') !== false) {
                 require __DIR__.'/../routes/physio.php';
             }
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // No `at:` here: TrustProxies reads config/trustedproxy.php (Cloudflare edges and private ranges,
+        // TRUSTED_PROXIES to override), never every peer.
         $middleware->trustProxies(
-            at: '*',
             headers: Request::HEADER_X_FORWARDED_FOR
                 | Request::HEADER_X_FORWARDED_HOST
                 | Request::HEADER_X_FORWARDED_PORT
@@ -39,11 +51,19 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->validateCsrfTokens(except: [
             'csp-violation-report',
+            'rum/web-vitals',
             'whish/callback/*',
             'webhooks/meta/whatsapp',
         ]);
 
         $middleware->append(\App\Http\Middleware\ApplySecurityHeaders::class);
+
+        // The booking feature flag 404 runs before any route throttle, so a disabled link costs nothing.
+        // Without this the priority sort moves `throttle` ahead of BookingPublicPage whatever the route lists.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\ThrottleRequests::class,
+            prepend: \App\Http\Middleware\BookingPublicPage::class,
+        );
 
         // Private pages keep noindex, no-referrer and no-store on the route throttle's 429 too.
         $middleware->prependToPriorityList(
@@ -51,11 +71,30 @@ return Application::configure(basePath: dirname(__DIR__))
             prepend: \App\Http\Middleware\PrivatePageHeaders::class,
         );
 
+        // Keep the locale cookie reader ahead of BookingPublicPage in the priority sort, else it runs last and resets the locale.
+        $middleware->appendToPriorityList(
+            after: \Illuminate\Cookie\Middleware\EncryptCookies::class,
+            append: \App\Http\Middleware\ApplyLocaleFromCookie::class,
+        );
+
         $middleware->web(prepend: [
             \App\Http\Middleware\ForceHttpsUrls::class,
         ]);
 
+        // React SPA: requests from APP_URL / SANCTUM_STATEFUL_DOMAINS get session cookies + CSRF, so the
+        // The web login session works on /api/* (Sanctum stateful mode, no tokens).
+        $middleware->statefulApi();
+
+        $middleware->api(append: [
+            \App\Http\Middleware\ApplyLocaleFromCookie::class,
+            \App\Http\Middleware\PreventSensitiveResponseCaching::class,
+            \App\Core\Auth\Middleware\RejectSoftDeletedAuthenticatedUser::class,
+            \App\Core\Auth\Middleware\BlockDuringMaintenance::class,
+            \App\Core\Auth\Middleware\RecordUserLastSeen::class,
+        ]);
+
         $middleware->web(append: [
+            \App\Http\Middleware\ApplyLocaleFromCookie::class,
             \App\Http\Middleware\AssignCspNonce::class,
             \App\Http\Middleware\ApplyContentSecurityPolicy::class,
             \App\Http\Middleware\PreventSensitiveResponseCaching::class,
@@ -66,6 +105,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A patient's booking code (HUS-90) is a secret like a password: never flashed back after an error.
+        $exceptions->dontFlash(['booking_code']);
+
         // Log every uncaught exception to system_errors. Filtering and try/catch safety live
         // inside the reporter; this callback MUST not throw or alter Laravel's rendering.
         $exceptions->report(function (\Throwable $e): void {
@@ -76,8 +118,21 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
 
-        // Auth middleware throws before the response unwinds to PreventSensitiveResponseCaching.
+        // JSON/XHR callers never see Laravel's raw "CSRF token mismatch." text.
+        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => __('errors.pages.page_expired.message')], 419);
+            }
+
+            return null;
+        });
+
+        // HTML error pages are React :ErrorPageResponder swaps Laravel's page for errors.{code}
+        // or the prerendered 5xx page. Auth middleware throws before the response unwinds to
+        // PreventSensitiveResponseCaching, so it runs here too.
         $exceptions->respond(function (Response $response, \Throwable $exception, Request $request): Response {
+            $response = app(ErrorPageResponder::class)->respond($request, $response, $exception);
+
             return app(PreventSensitiveResponseCaching::class)->applyToResponse($request, $response);
         });
     })->create();

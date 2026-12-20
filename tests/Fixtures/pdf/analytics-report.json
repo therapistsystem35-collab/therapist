@@ -1,0 +1,12 @@
+{
+    "export": "analytics-report",
+    "pages": 2,
+    "strings": [
+        "Analytics Report",
+        "Maya Haddad",
+        "APPOINTMENTS BY STATUS",
+        "CASES OPENED VS CLOSED",
+        "CASE COMPLETION RATE"
+    ],
+    "arabic": []
+}

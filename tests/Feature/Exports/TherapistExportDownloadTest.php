@@ -40,7 +40,7 @@ it('redirects to a signed url when ready and not expired', function (): void {
     );
 
     $response = $this->actingAs($admin)
-        ->get(route('filament.admin.therapist-exports.download', $request));
+        ->get(route('admin.therapist-exports.download', $request));
 
     $response->assertRedirect();
     expect($response->headers->get('Location'))->toContain('therapist-exports/1/fixture.zip');
@@ -65,8 +65,8 @@ it('records a separate audit log entry for each download', function (): void {
         now()->addHours(48),
     );
 
-    $this->actingAs($admin)->get(route('filament.admin.therapist-exports.download', $request))->assertRedirect();
-    $this->actingAs($admin)->get(route('filament.admin.therapist-exports.download', $request))->assertRedirect();
+    $this->actingAs($admin)->get(route('admin.therapist-exports.download', $request))->assertRedirect();
+    $this->actingAs($admin)->get(route('admin.therapist-exports.download', $request))->assertRedirect();
 
     expect(AuditLog::query()->where('action', 'therapist.export_downloaded')->count())->toBe(2);
 });
@@ -87,7 +87,7 @@ it('rejects downloads for non-ready or expired requests', function (string $stat
     );
 
     $this->actingAs($admin)
-        ->get(route('filament.admin.therapist-exports.download', $request))
+        ->get(route('admin.therapist-exports.download', $request))
         ->assertStatus(409);
 
     expect(AuditLog::query()->where('action', 'therapist.export_downloaded')->exists())->toBeFalse();
@@ -119,6 +119,6 @@ it('redirects non-admin users away from the download route', function (): void {
     // canAccessPanel() redirects a non-admin away from the admin panel
     // before this route's own admin check is ever reached.
     $this->actingAs($therapist)
-        ->get(route('filament.admin.therapist-exports.download', $request))
+        ->get(route('admin.therapist-exports.download', $request))
         ->assertRedirect();
 });

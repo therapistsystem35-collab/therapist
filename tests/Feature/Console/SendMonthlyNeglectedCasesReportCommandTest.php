@@ -41,6 +41,9 @@ function makeNeglectedCase(TherapistProfile $therapist, array $caseOverrides = [
     return Injury::factory()->forPatient($patient)->create(array_merge([
         'title' => 'Shoulder recovery',
         'status' => 'on_hold',
+        // Fixed and older than the 30 day window. The factory's random injury_date runs up to the real
+        // today, past the frozen 2026-07-01, and a date after 2026-06-01 made the case not neglected.
+        'injury_date' => '2026-03-15',
     ], $caseOverrides));
 }
 

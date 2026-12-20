@@ -14,19 +14,21 @@ final class EncryptedId
         return Crypt::encryptString((string) $id);
     }
 
+    /** 404 for anything that is not an id this app encoded. */
     public static function decode(string $encrypted): int
+    {
+        return self::tryDecode($encrypted) ?? abort(404);
+    }
+
+    /** `null` for anything that is not an id this app encoded, for callers that answer with a form error or a default. */
+    public static function tryDecode(string $encrypted): ?int
     {
         try {
             $value = Crypt::decryptString($encrypted);
-
-            if (! ctype_digit($value) || (int) $value <= 0) {
-                abort(404);
-            }
-
-            return (int) $value;
-
         } catch (DecryptException) {
-            abort(404);
+            return null;
         }
+
+        return ctype_digit($value) && (int) $value > 0 ? (int) $value : null;
     }
 }

@@ -26,7 +26,7 @@
 - 60-second TTL under concurrent admin usage — confirm no cache-stampede (multiple simultaneous expensive recomputations) right as a key expires.
 - Storage stats computation cost as therapist count grows — confirm SQL-level aggregation (SUM/COUNT), not loading every therapist's documents into PHP memory.
 - Database-driver cache TTL parity — confirm the `database` cache driver on Fly actually expires entries correctly and doesn't silently serve permanently-stale data in production only (invisible in local Redis-backed dev).
-- Confirm dashboard load doesn't trigger any N+1 query hidden inside a Blade partial (e.g. a "recent signups" list rendering avatar/therapist name per row via lazy relationship access).
+- Confirm dashboard load doesn't trigger any N+1 query hidden inside the dashboard API payload (e.g. a "recent signups" list rendering avatar/therapist name per row via lazy relationship access).
 
 ## 🔀 Logic Flow
 

@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Console\Commands\EncryptExistingPatientData;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
-use Illuminate\Support\Facades\DB;
 
 it('stores form answer value encrypted in the database', function (): void {
     $therapist = makeTherapistProfile();
@@ -49,57 +47,6 @@ it('stores form answer value encrypted in the database', function (): void {
     expect($answer->fresh()->value)->toBe($plaintext);
 
     assertRawColumnEncrypted('form_answers', (int) $answer->id, 'value', $plaintext);
-});
-
-it('encrypts existing plaintext form answer values without double-encrypting', function (): void {
-    $therapist = makeTherapistProfile();
-    $patient = makePatient((int) $therapist->user_id);
-    $template = Template::query()->create([
-        'user_id' => $therapist->user_id,
-        'name' => 'Backfill test',
-        'desc' => null,
-        'type' => 'custom',
-        'applies_to_case' => true,
-        'applies_to_session' => false,
-        'is_default' => false,
-    ]);
-    $field = TemplateField::query()->create([
-        'template_id' => $template->id,
-        'label' => 'Pain level',
-        'field_key' => 'pain_level',
-        'type' => 'number',
-        'required' => false,
-        'order_indx' => 1,
-    ]);
-    $entry = FormEntry::query()->create([
-        'template_id' => $template->id,
-        'therapist_id' => $therapist->user_id,
-        'patient_user_id' => $patient->user_id,
-        'assigned_at' => now(),
-        'filled_at' => now(),
-    ]);
-    FormAnswer::query()->create([
-        'form_entry_id' => $entry->id,
-        'template_field_id' => $field->id,
-        'value' => 'placeholder',
-    ]);
-
-    $answerId = (int) FormAnswer::query()->where('form_entry_id', $entry->id)->value('id');
-    $plaintext = 'Moderate pain on flexion.';
-
-    DB::table('form_answers')->where('id', $answerId)->update(['value' => $plaintext]);
-
-    $this->artisan(EncryptExistingPatientData::class)->assertSuccessful();
-
-    expect(FormAnswer::query()->findOrFail($answerId)->value)->toBe($plaintext);
-    assertRawColumnEncrypted('form_answers', $answerId, 'value', $plaintext);
-
-    $alreadyEncryptedRaw = DB::table('form_answers')->where('id', $answerId)->value('value');
-
-    $this->artisan(EncryptExistingPatientData::class)->assertSuccessful();
-
-    expect(FormAnswer::query()->findOrFail($answerId)->value)->toBe($plaintext)
-        ->and(DB::table('form_answers')->where('id', $answerId)->value('value'))->toBe($alreadyEncryptedRaw);
 });
 
 it('stores multiselect json encrypted and decrypts back to the same payload', function (): void {

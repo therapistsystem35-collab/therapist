@@ -1,0 +1,31 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "TheraLink",
+    "url": "https://theralink.cloud",
+    "logo": "https://theralink.cloud/Images/Logo-dashboards.webp"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Who is TheraLink built for?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "TheraLink is built for physiotherapy clinics and therapists in Lebanon who want patient records, appointments, sessions, and progress in one organized workspace."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What therapy disciplines does TheraLink support today?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "TheraLink is launching first with physiotherapy. Additional therapy disciplines are planned as dedicated modules when they become available."
+        }
+      }
+    ]
+  }
+]

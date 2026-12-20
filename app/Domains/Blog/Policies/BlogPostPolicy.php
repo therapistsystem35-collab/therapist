@@ -38,4 +38,9 @@ final class BlogPostPolicy
     {
         return false;
     }
+
+    public function restore(User $user, BlogPost $post): bool
+    {
+        return false;
+    }
 }

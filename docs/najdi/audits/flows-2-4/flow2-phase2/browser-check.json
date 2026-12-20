@@ -1,0 +1,109 @@
+{
+  "initial": {
+    "locale": "en",
+    "dir": "ltr",
+    "theme": "dark"
+  },
+  "themePersist": "white",
+  "localePersist": {
+    "locale": "ar",
+    "dir": "rtl"
+  },
+  "keyboard": {
+    "role": "menuitemradio",
+    "text": "العربية",
+    "outline": "none",
+    "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, color(srgb 0.101961 0.419608 0.619608 / 0.5) 0px 0px 0px 3px",
+    "background": "rgb(243, 244, 246)",
+    "focusReturned": true
+  },
+  "outsideClose": true,
+  "menus": {
+    "en-390": {
+      "x": 142,
+      "right": 366,
+      "width": 224,
+      "viewport": 390,
+      "inside": true,
+      "checked": [
+        "English",
+        "Colored"
+      ]
+    },
+    "en-1440": {
+      "x": 1176,
+      "right": 1400,
+      "width": 224,
+      "viewport": 1440,
+      "inside": true,
+      "checked": [
+        "English",
+        "Colored"
+      ]
+    },
+    "ar-390": {
+      "x": 0,
+      "right": 224,
+      "width": 224,
+      "viewport": 390,
+      "inside": true,
+      "checked": [
+        "العربية",
+        "ملوّن"
+      ]
+    },
+    "ar-1440": {
+      "x": 0,
+      "right": 224,
+      "width": 224,
+      "viewport": 1440,
+      "inside": true,
+      "checked": [
+        "العربية",
+        "ملوّن"
+      ]
+    }
+  },
+  "screenshots": [
+    "dashboard-en-390.png",
+    "profile-menu-en-390.png",
+    "dashboard-en-1440.png",
+    "profile-menu-en-1440.png",
+    "dashboard-ar-390.png",
+    "profile-menu-ar-390.png",
+    "dashboard-ar-1440.png",
+    "profile-menu-ar-1440.png"
+  ],
+  "overflow": [
+    {
+      "width": 390,
+      "doc": 390,
+      "body": 390,
+      "overflow": false,
+      "dir": "ltr"
+    },
+    {
+      "width": 1440,
+      "doc": 1440,
+      "body": 1440,
+      "overflow": false,
+      "dir": "ltr"
+    },
+    {
+      "width": 390,
+      "doc": 390,
+      "body": 390,
+      "overflow": false,
+      "dir": "rtl"
+    },
+    {
+      "width": 1440,
+      "doc": 1440,
+      "body": 1440,
+      "overflow": false,
+      "dir": "rtl"
+    }
+  ],
+  "errors": [],
+  "screenshotTheme": "colored"
+}

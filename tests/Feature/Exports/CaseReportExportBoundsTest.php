@@ -11,6 +11,8 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
+require_once __DIR__.'/Support/PdfContractCases.php';
+
 it('bounds physio case report session hydration', function (): void {
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
@@ -34,10 +36,11 @@ it('bounds physio case report session hydration', function (): void {
     }
 
     $case = $case->fresh();
-    $pdf = app(ExportCaseReportAction::class)->execute($patient->fresh(), $case, ['cases']);
+    $bytes = app(ExportCaseReportAction::class)->execute($patient->fresh(), $case, ['cases']);
 
     expect($case->workoutSessions)->toHaveCount(CaseReportExportLimits::MAX_SESSIONS)
-        ->and($pdf->output())->not->toBe('');
+        ->and($bytes)->not->toBe('')
+        ->and(pdfLastRender()['props']['sessions'])->toHaveCount(CaseReportExportLimits::MAX_SESSIONS);
 });
 
 it('bounds patient-portal case report session hydration', function (): void {
@@ -63,8 +66,9 @@ it('bounds patient-portal case report session hydration', function (): void {
     }
 
     $case = $case->fresh();
-    $pdf = app(RenderPatientCaseReportAction::class)->execute($case);
+    $bytes = app(RenderPatientCaseReportAction::class)->execute($case);
 
     expect($case->workoutSessions)->toHaveCount(CaseReportExportLimits::MAX_SESSIONS)
-        ->and($pdf->output())->not->toBe('');
+        ->and($bytes)->not->toBe('')
+        ->and(pdfLastRender()['props']['sessions'])->toHaveCount(CaseReportExportLimits::MAX_SESSIONS);
 });

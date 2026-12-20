@@ -6,7 +6,7 @@ namespace App\Domains\Analytics\Admin\Services;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsBuckets;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminSessionAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminSessionAnalyticsRepository;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions as Rules;
 
 /** Sessions over time (stacked) and the weekday-by-hour heatmap. */
@@ -19,7 +19,7 @@ final class AdminSessionAnalyticsService
     private const array DAYS = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
 
     public function __construct(
-        private readonly IAdminSessionAnalyticsRepository $sessions,
+        private readonly AdminSessionAnalyticsRepository $sessions,
     ) {}
 
     /** @return array{view: array<string, mixed>, export: list<array<string, mixed>>} */

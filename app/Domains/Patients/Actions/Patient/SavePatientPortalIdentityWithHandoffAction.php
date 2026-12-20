@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  * Persist portal identity (and optional overview profile attrs) with guardian
  * phone-handoff confirmation + activation side effects.
  *
- * Caller (Filament Concern) owns authorize, Livewire validation, locked-field
+ * Caller owns authorize, validation, locked-field
  * gates, and UI (modal open / notifications / ValidationException remapping).
  *
  * Profile attrs and identity are written in one transaction; activation is sent after commit.

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
-use App\Domains\Patients\Interface\IPatientIdentityAccessRepository;
+use App\Domains\Patients\Repositories\PatientIdentityAccessRepository;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 final class PatientContactUniquenessService
 {
     public function __construct(
-        private readonly IPatientIdentityAccessRepository $accessRepository,
+        private readonly PatientIdentityAccessRepository $accessRepository,
     ) {}
 
     public function assertAvailable(int $userId, ?string $phone, ?string $email): void

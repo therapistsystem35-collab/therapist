@@ -7,7 +7,7 @@ namespace App\Domains\PublicIntake\TherapistLeads\Actions;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadBulkActionData;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
+use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadAudit;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadBulkGuard;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 final class BulkDeleteTherapistLeadsAction
 {
     public function __construct(
-        private readonly ITherapistLeadRepository $repository,
+        private readonly TherapistLeadRepository $repository,
         private readonly AuditLogService $auditLogService,
     ) {}
 

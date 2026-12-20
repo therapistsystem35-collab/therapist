@@ -11,14 +11,12 @@ use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\ReminderMessageStatus;
 use App\Domains\Appointments\Enums\TherapistReminderLabel;
 use App\Domains\Appointments\Enums\TherapistReminderRange;
-use App\Domains\Appointments\Interface\Repositories\ITherapistReminderReadRepository;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\TherapistReminderReadRepository;
 use App\Domains\Appointments\Support\AppointmentReminderSendInstantResolver;
 use App\Domains\Appointments\Support\TherapistReminderStatusMapper;
 use App\Domains\Appointments\Support\TherapistReminderTracker;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -36,8 +34,8 @@ final class TherapistReminderLogService
     private const array UPCOMING_FILTERS = [TherapistReminderLabel::NotDelivered, TherapistReminderLabel::NoConfirmation];
 
     public function __construct(
-        private readonly ITherapistReminderReadRepository $reminders,
-        private readonly IAppointmentClock $clock,
+        private readonly TherapistReminderReadRepository $reminders,
+        private readonly AppointmentClock $clock,
     ) {}
 
     /**
@@ -159,7 +157,7 @@ final class TherapistReminderLogService
         return new TherapistReminderRowData(
             rowKey: $this->rowKey('rm-up-', (int) $appointment->id),
             patientName: $liveName !== '' ? $liveName : ($snapshotName !== '' ? $snapshotName : 'Patient'),
-            patientUrl: $this->patientUrl($appointment->linkable_patient_id),
+            patientId: $this->patientId($appointment->linkable_patient_id),
             appointmentLabel: $this->appointmentLabel($date, $time),
             appointmentTimeLabel: $this->timeLabel($time),
             locationLabel: $this->locationLabel($locationType, $appointment->location_name !== null ? (string) $appointment->location_name : null),
@@ -199,7 +197,7 @@ final class TherapistReminderLogService
         return new TherapistReminderRowData(
             rowKey: $this->rowKey('rm-past-', (int) $message->id),
             patientName: trim((string) $message->patient_name) !== '' ? trim((string) $message->patient_name) : 'Patient',
-            patientUrl: $this->patientUrl($message->getAttribute('linkable_patient_id')),
+            patientId: $this->patientId($message->getAttribute('linkable_patient_id')),
             appointmentLabel: $this->appointmentLabel($message->appointment_date?->toDateString(), $time),
             appointmentTimeLabel: $this->timeLabel($time),
             locationLabel: $this->locationLabel($message->location_type, $message->location_label),
@@ -217,14 +215,12 @@ final class TherapistReminderLogService
         return substr(hash_hmac('sha256', $prefix.$id, (string) config('app.key')), 0, 12);
     }
 
-    /** The patient's profile, with a freshly encrypted id; the profile page checks ownership itself. */
-    private function patientUrl(mixed $linkablePatientId): ?string
+    /** The patient's freshly encrypted id for the profile link; the profile endpoint checks ownership itself. */
+    private function patientId(mixed $linkablePatientId): ?string
     {
         $id = is_numeric($linkablePatientId) ? (int) $linkablePatientId : 0;
 
-        return $id > 0
-            ? PatientProfile::getUrl(['patient_id' => EncryptedId::encode($id)], panel: 'physio')
-            : null;
+        return $id > 0 ? EncryptedId::encode($id) : null;
     }
 
     /** "Today · Thu, Nov 12", "Tomorrow · Fri, Nov 13", else "Sat, Nov 14" (with the year when it is not this year's). */
@@ -275,7 +271,7 @@ final class TherapistReminderLogService
 
     /**
      * Sent reminders anchored at or before this instant show as No confirmation yet. Taken from
-     * the same "now" as the row labels, in the storage zone (IAppointmentClock::storageNow()),
+     * the same "now" as the row labels, in the storage zone (AppointmentClock::storageNow()),
      * since the timestamp columns hold that zone's wall clock.
      */
     private function noConfirmationCutoff(CarbonImmutable $now): CarbonImmutable

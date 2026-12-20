@@ -23,5 +23,7 @@ final readonly class AdminCreatePatientData
         public ?string $password = null,
         public bool $isClinicPatient = true,
         public bool $isPrivatePatient = false,
+        /** The guardian number belongs to someone with another name and that person is meant. */
+        public bool $guardianConfirmed = false,
     ) {}
 }

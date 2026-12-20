@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\DTO\AppointmentChainStatsData;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentChainStatsRepository;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 
 /**
  * Status breakdown for the Physio appointment chain header. $date narrows it to the
@@ -16,7 +16,7 @@ use App\Domains\Appointments\Interface\Repositories\IAppointmentChainStatsReposi
 final class GetPatientAppointmentChainStatsAction
 {
     public function __construct(
-        private readonly IAppointmentChainStatsRepository $appointments,
+        private readonly AppointmentRepository $appointments,
     ) {}
 
     public function execute(int $therapistId, int $patientId, ?string $date, string $localNow): AppointmentChainStatsData

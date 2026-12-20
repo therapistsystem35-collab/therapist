@@ -8,15 +8,13 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentLinkPurpose;
 use App\Domains\Appointments\Enums\ReminderMessageEventType;
 use App\Domains\Appointments\Enums\ReminderMessageStatus;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderMessageReadRepository;
 use App\Domains\Appointments\Models\AppointmentLinkClick;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Models\AppointmentReminderMessageEvent;
+use App\Domains\Appointments\Repositories\AppointmentReminderMessageReadRepository;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Support\WhatsAppErrorExplanation;
 use App\Domains\Automation\Support\WhatsAppTemplateCopy;
-use App\Filament\Admin\Pages\PatientDetail;
-use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -51,7 +49,7 @@ final class WhatsAppReminderAdminService
         'meta_pair_rate' => 'Meta asked to wait before messaging this number again',
     ];
 
-    public function __construct(private readonly IAppointmentReminderMessageReadRepository $messages) {}
+    public function __construct(private readonly AppointmentReminderMessageReadRepository $messages) {}
 
     /**
      * Everything the detail view shows about one reminder, or null when it does not exist.
@@ -79,8 +77,8 @@ final class WhatsAppReminderAdminService
             'recipient_name' => $message->recipient_name,
             'recipient_kind_label' => $message->recipient_kind === 'guardian' ? 'Guardian of the patient' : 'The patient',
             'phone' => $message->recipient_phone,
-            'therapist_url' => $therapistProfileId !== null ? TherapistDetails::getUrl(['therapist_id' => encrypt($therapistProfileId)], panel: 'admin') : null,
-            'patient_url' => $message->patient_id !== null ? PatientDetail::getUrl(['patient' => EncryptedId::encode((int) $message->patient_id)], panel: 'admin') : null,
+            'therapist_id' => $therapistProfileId !== null ? EncryptedId::encode($therapistProfileId) : null,
+            'patient_id' => $message->patient_id !== null ? EncryptedId::encode((int) $message->patient_id) : null,
             'timeline' => $this->timeline($message, $events->all()),
             'problem' => $status->isProblem() ? $this->problem($message) : null,
             'not_sent_reason' => $status === ReminderMessageStatus::NotSent ? (self::NOT_SENT_REASONS[(string) $message->closed_reason] ?? 'The reminder was not sent.') : null,
@@ -175,6 +173,9 @@ final class WhatsAppReminderAdminService
             'buttons' => $frame['buttons'] ?? $copy['buttons'] ?? [],
             'ltr_html' => isset($parts[0]) ? self::whatsAppHtml($parts[0]) : null,
             'rtl_html' => isset($parts[1]) ? self::whatsAppHtml($parts[1]) : null,
+            // The same halves as plain text with WhatsApp's *bold* markers kept, for a client that lays out the bubble itself.
+            'ltr_text' => isset($parts[0]) ? trim($parts[0]) : null,
+            'rtl_text' => isset($parts[1]) ? trim($parts[1]) : null,
             'copy_version' => $message->template_copy_version !== null ? substr((string) $message->template_copy_version, 0, 12) : null,
         ];
     }

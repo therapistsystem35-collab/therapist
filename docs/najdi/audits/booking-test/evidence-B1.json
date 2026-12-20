@@ -1,0 +1,105 @@
+{
+  "providerRequests": [],
+  "consoleErrors": [],
+  "failedRequests": [],
+  "pages": {
+    "B1-invalid-number": {
+      "url": "http://localhost:8080/book/DMXP-7K2R/details",
+      "lang": "en",
+      "dir": "ltr",
+      "text": "EN\n\nBD\n\nDr. Booking Demo\n\nDemo Clinic Hamra\n\nBack\n\nStep 3 of 5: Your details\n\nWed 23 Dec, 9:00 AM\n\n60 min, Demo Clinic Hamra\n\nChange\nYour details\n\nThe clinic uses these to contact you and confirm the time.\n\nFull name\n\nBooking for a child? Enter the child's name.\n\nMobile number\n+961\n\nThat does not look like a valid mobile number. Please check the number and the country code.\n\nWe'll send a code on WhatsApp.\n\nSend code\nTerms\nPrivacy\n\n© 2026\nPowered by",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "width": 1440,
+      "buttons": [
+        {
+          "text": "EN",
+          "disabled": false
+        },
+        {
+          "text": "+961",
+          "disabled": false
+        },
+        {
+          "text": "Send code",
+          "disabled": false
+        }
+      ],
+      "inputs": [
+        {
+          "name": "full_name",
+          "id": "full_name",
+          "type": "text",
+          "value": "Test Bone Invalid",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "",
+          "id": "phone-local",
+          "type": "tel",
+          "value": "12 3",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "phone",
+          "id": "phone",
+          "type": "hidden",
+          "value": "+961123",
+          "checked": false,
+          "disabled": false
+        }
+      ]
+    },
+    "B1-invalid-number-2": {
+      "url": "http://localhost:8080/book/DMXP-7K2R/details",
+      "lang": "en",
+      "dir": "ltr",
+      "text": "EN\n\nBD\n\nDr. Booking Demo\n\nDemo Clinic Hamra\n\nBack\n\nStep 3 of 5: Your details\n\nWed 23 Dec, 9:00 AM\n\n60 min, Demo Clinic Hamra\n\nChange\nYour details\n\nThe clinic uses these to contact you and confirm the time.\n\nFull name\n\nBooking for a child? Enter the child's name.\n\nMobile number\n+961\n\nThat does not look like a valid mobile number. Please check the number and the country code.\n\nWe'll send a code on WhatsApp.\n\nSend code\nTerms\nPrivacy\n\n© 2026\nPowered by",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "width": 1440,
+      "buttons": [
+        {
+          "text": "EN",
+          "disabled": false
+        },
+        {
+          "text": "+961",
+          "disabled": false
+        },
+        {
+          "text": "Send code",
+          "disabled": false
+        }
+      ],
+      "inputs": [
+        {
+          "name": "full_name",
+          "id": "full_name",
+          "type": "text",
+          "value": "Test Bone Invalid",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "",
+          "id": "phone-local",
+          "type": "tel",
+          "value": "12 345 678",
+          "checked": false,
+          "disabled": false
+        },
+        {
+          "name": "phone",
+          "id": "phone",
+          "type": "hidden",
+          "value": "+96112345678",
+          "checked": false,
+          "disabled": false
+        }
+      ]
+    }
+  }
+}

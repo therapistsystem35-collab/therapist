@@ -37,6 +37,8 @@ services:
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
 
+      RENDERER_URL: http://renderer:3100
+
     depends_on:
       postgres:
         condition: service_healthy
@@ -64,6 +66,8 @@ services:
 
     volumes:
       - ./docker/nginx/production.conf:/etc/nginx/conf.d/default.conf:ro
+      # Filled by the deploy (rsync of public/ + public/build from the app image): assets and build/errors/*.html.
+      - ./nginx-public:/var/www/html/public:ro
 
     networks:
       - therapist
@@ -96,7 +100,6 @@ services:
   redis:
     image: redis:7-alpine
 
-    # AOF: the delayed auto close jobs live only in Redis; snapshots alone lost them on a hard stop.
     command: redis-server --maxmemory 256mb --maxmemory-policy volatile-lru --appendonly yes
 
     restart: unless-stopped
@@ -143,6 +146,8 @@ services:
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
 
+      RENDERER_URL: http://renderer:3100
+
     command: bash docker/queue-workers.sh
 
     depends_on:
@@ -184,6 +189,8 @@ services:
       CACHE_STORE: redis
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
+
+      RENDERER_URL: http://renderer:3100
 
     command: php artisan schedule:work
 
@@ -231,6 +238,39 @@ services:
         condition: service_healthy
       app:
         condition: service_started
+
+    networks:
+      - therapist
+
+
+  # React pages, mail and PDFs. Internal only: no ports.
+  # RENDERER_TOKEN comes from the --env-file; the PHP services read the same key from env_file.
+  renderer:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      target: renderer
+
+    image: therapist-system-renderer:latest
+
+    restart: unless-stopped
+
+    environment:
+      RENDERER_TOKEN: "${RENDERER_TOKEN:-}"
+
+    expose:
+      - "3100"
+
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    mem_limit: 1g
+    cpus: 1.0
+    shm_size: 256m
 
     networks:
       - therapist

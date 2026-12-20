@@ -30,6 +30,9 @@ class AnalyticsRepository
     /** Bars in the "Body areas treated" panel. */
     public const BODY_AREAS_LIMIT = 7;
 
+    /** UI + briefing fetch size for {@see getPendingFollowUps()}. */
+    public const PENDING_FOLLOW_UPS_UI_LIMIT = 6;
+
     private const PATIENT_LIST_TTL_SECONDS = 300;
 
     /**
@@ -50,6 +53,15 @@ class AnalyticsRepository
     public static function unbookedPatientsCacheKey(int $therapistId): string
     {
         return "therapist:{$therapistId}:unbooked_open_case_patients";
+    }
+
+    /**
+     * Dashboard / daily-briefing pending follow-ups (lapsed open cases).
+     * Non-versioned, same bust sites as the unbooked list.
+     */
+    public static function pendingFollowUpsCacheKey(int $therapistId): string
+    {
+        return "therapist:{$therapistId}:pending_follow_ups";
     }
 
     public static function cacheVersionKey(int $therapistId): string
@@ -94,6 +106,25 @@ class AnalyticsRepository
         Cache::forget(self::unbookedPatientsCacheKey($therapistId));
     }
 
+    public static function forgetPendingFollowUpsCache(int $therapistId): void
+    {
+        if ($therapistId <= 0) {
+            return;
+        }
+
+        Cache::forget(self::pendingFollowUpsCacheKey($therapistId));
+    }
+
+    /**
+     * Drops both patient-activity list caches (unbooked + pending follow-ups).
+     * Prefer this from analytics observers so a new list key cannot be forgotten.
+     */
+    public static function forgetPatientActivityListCaches(int $therapistId): void
+    {
+        self::forgetUnbookedPatientsCache($therapistId);
+        self::forgetPendingFollowUpsCache($therapistId);
+    }
+
     /**
      * Assembles the versioned metric cache key from a pre-resolved version integer.
      * Used internally to avoid repeating the key-format string.
@@ -134,6 +165,47 @@ class AnalyticsRepository
             self::buildMetricCacheKey($therapistId, $metric, $from, $to, self::resolvedVersion($therapistId)),
             self::ANALYTICS_TTL_SECONDS,
             $callback,
+        );
+    }
+
+    /**
+     * Single versioned cache entry for Analysis first paint. Seeds the same
+     * underlying metric keys via their getters so deferred charts stay warm.
+     *
+     * @return array{
+     *     stat_cards: array<string, int>,
+     *     stat_cards_previous: array<string, int>,
+     *     case_completion_rate: array<string, int>,
+     *     pain_change: array<string, mixed>,
+     *     reminders_sent: array{labels: list<string>, sent: list<int>},
+     *     reminders_sent_previous: array{labels: list<string>, sent: list<int>},
+     *     exercise_usage: list<array<string, mixed>>,
+     *     body_areas: list<array<string, mixed>>,
+     *     busiest_days: list<array{dow: int, count: int}>,
+     * }
+     */
+    public function getDashboardSummaryPack(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        return $this->rememberForPeriod(
+            'dashboard-summary',
+            $therapistId,
+            $from,
+            $to,
+            function () use ($therapistId, $from, $to): array {
+                [$prevFrom, $prevTo] = ResolvesPeriodDateRange::previous($from, $to);
+
+                return [
+                    'stat_cards' => $this->getStatCards($therapistId, $from, $to),
+                    'stat_cards_previous' => $this->getStatCards($therapistId, $prevFrom, $prevTo),
+                    'case_completion_rate' => $this->getCaseCompletionRate($therapistId, $from, $to),
+                    'pain_change' => $this->getPainChange($therapistId, $from, $to),
+                    'reminders_sent' => $this->getRemindersSent($therapistId, $from, $to),
+                    'reminders_sent_previous' => $this->getRemindersSent($therapistId, $prevFrom, $prevTo),
+                    'exercise_usage' => $this->getExerciseUsage($therapistId, $from, $to),
+                    'body_areas' => $this->getBodyAreas($therapistId, $from, $to),
+                    'busiest_days' => $this->getBusiestDays($therapistId, $from, $to),
+                ];
+            },
         );
     }
 
@@ -311,6 +383,50 @@ class AnalyticsRepository
                 ];
             },
         );
+    }
+
+    /**
+     * Cached pending follow-ups for Dashboard + daily briefing (limit 6).
+     * Batch mail path keeps calling {@see PatientCaseMetricsRepository::findAllPendingFollowUpsForTherapist()} uncached.
+     *
+     * @return list<array{
+     *     patient_id: int,
+     *     patient_name: string,
+     *     patient_initials: string,
+     *     case_id: int,
+     *     case_title: string,
+     *     case_status: string,
+     *     last_session_date: string|null,
+     *     days_since_last_session: int|null,
+     * }>
+     */
+    public function getPendingFollowUps(int $therapistId, int $limit = self::PENDING_FOLLOW_UPS_UI_LIMIT): array
+    {
+        $limit = max(1, min($limit, self::PENDING_FOLLOW_UPS_UI_LIMIT));
+
+        /** @var list<array<string, mixed>> $rows */
+        $rows = Cache::remember(
+            self::pendingFollowUpsCacheKey($therapistId),
+            self::PATIENT_LIST_TTL_SECONDS,
+            static function () use ($therapistId): array {
+                return app(PatientCaseMetricsRepository::class)
+                    ->findPendingFollowUpsForTherapist($therapistId, self::PENDING_FOLLOW_UPS_UI_LIMIT)
+                    ->map(static fn ($row): array => [
+                        'patient_id' => $row->patientId,
+                        'patient_name' => $row->patientName,
+                        'patient_initials' => $row->patientInitials,
+                        'case_id' => $row->caseId,
+                        'case_title' => $row->caseTitle,
+                        'case_status' => $row->caseStatus,
+                        'last_session_date' => $row->lastSessionDate?->toDateString(),
+                        'days_since_last_session' => $row->daysSinceLastSession,
+                    ])
+                    ->values()
+                    ->all();
+            },
+        );
+
+        return array_slice($rows, 0, $limit);
     }
 
     /**
@@ -497,15 +613,23 @@ class AnalyticsRepository
     }
 
     /**
-     * Unbounded "mid-treatment, nothing booked" list for Excel/PDF export.
-     * One definition with {@see getUnbookedOpenCasePatients()}; the page caps
-     * the list, the export does not.
+     * Soft cap for Excel/PDF export of mid-treatment unbooked patients.
+     * Same spirit as {@see PatientCaseMetricsRepository::BATCH_PENDING_FOLLOW_UPS_MAX}.
+     */
+    public const int EXPORT_UNBOOKED_PATIENTS_MAX = 1_000;
+
+    /**
+     * Soft-capped "mid-treatment, nothing booked" list for Excel/PDF export.
+     * UI list uses {@see UI_PATIENT_LIST_LIMIT}; export may run larger but never unbounded.
      *
      * @return list<array<string, mixed>>
      */
     public function getUnbookedOpenCasePatientsForExport(int $therapistId): array
     {
-        return app(PatientCaseMetricsRepository::class)->findUnbookedOpenCasePatientsForTherapist($therapistId);
+        return app(PatientCaseMetricsRepository::class)->findUnbookedOpenCasePatientsForTherapist(
+            $therapistId,
+            self::EXPORT_UNBOOKED_PATIENTS_MAX,
+        );
     }
 
     /**

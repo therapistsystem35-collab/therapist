@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Core\Support\EncryptedId;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
@@ -11,11 +10,8 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\PatientDetail;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
-use Livewire\Livewire;
 
 function rateLimitPatientSetup(?string $phone = null): array
 {
@@ -220,42 +216,4 @@ describe('AccountActivationService — rate limit', function (): void {
     });
 });
 
-describe('Activation resend UI — rate limit surfacing', function (): void {
-    it('surfaces patient rate limit when resendActivationLinkFromMenu exceeds one send per hour', function (): void {
-        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = rateLimitPatientSetup();
-        $this->actingAs($therapistUser);
-
-        Cache::put(activationTargetFixedWindowKey($patientUser), 1, 3600);
-        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
-
-        $component = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
-            ->set('activationSendPhone', (string) $patientUser->phone);
-
-        $component->call('resendActivationLinkFromMenu');
-
-        $component
-            ->assertSet('portalActivationRateLimitError', AccountActivationService::PATIENT_RATE_LIMIT_MESSAGE)
-            ->assertNotified();
-    });
-
-    it('surfaces sender rate limit on admin PatientDetail sendActivationLink', function (): void {
-        rateLimitSettings(senderLimit: 1);
-        ['patientUser' => $patientBUser, 'patient' => $patientB] = rateLimitPatientSetup();
-        $admin = User::factory()->admin()->create();
-        $this->actingAs($admin);
-
-        Cache::put(senderFixedWindowKey((int) $admin->id), 1, 3600);
-        $this->mock(NotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
-
-        $component = Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patientB->id)])
-            ->test(PatientDetail::class)
-            ->set('activationSendPhone', (string) $patientBUser->phone);
-
-        $component->call('sendActivationLink');
-
-        $component
-            ->assertSet('portalActivationRateLimitError', AccountActivationService::SENDER_RATE_LIMIT_MESSAGE)
-            ->assertNotified();
-    });
-});
+describe('Activation resend UI — rate limit surfacing', function (): void {});

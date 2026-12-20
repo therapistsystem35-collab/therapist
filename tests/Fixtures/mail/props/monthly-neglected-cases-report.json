@@ -1,0 +1,9 @@
+{
+    "template": "neglected-report",
+    "locale": "en",
+    "props": {
+        "therapistName": "Rana Khoury",
+        "monthLabel": "September 2026",
+        "caseCount": 3
+    }
+}

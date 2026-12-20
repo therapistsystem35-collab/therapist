@@ -4,6 +4,12 @@
 # Redis/Postgres are not published to the host by default — avoids stale docker-proxy
 # holding 6379/15432 after snap restarts. Use `docker compose exec postgres psql …`.
 services:
+  postgres:
+    # Parallel Pest: every worker drops and recreates ~200 tables in one transaction, which runs out of
+    # lock slots at the default 64 once 8 workers do it at once. synchronous_commit=off is a dev-only
+    # speedup: a crash can lose the last few commits, never corrupt the data.
+    command: ["postgres", "-c", "max_locks_per_transaction=256", "-c", "synchronous_commit=off"]
+
   app:
     # Trailing dots force absolute DNS names so PHP-FPM survives WSL `search lan` in resolv.conf.
     dns_search:
@@ -43,6 +49,7 @@ services:
       TYPESAFE_API_KEY: "${TYPESAFE_API_KEY}"
       TYPESAFE_MODEL: "${TYPESAFE_MODEL:-jev-latest}"
       TYPESAFE_BASE_URL: "${TYPESAFE_BASE_URL:-https://api.typesafe.ai/v1}"
+      RENDERER_TOKEN: "${RENDERER_TOKEN:-local-renderer-token}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -96,6 +103,7 @@ services:
       REVERB_BROADCAST_HOST: reverb
       REVERB_BROADCAST_PORT: 8080
       REVERB_BROADCAST_SCHEME: http
+      RENDERER_TOKEN: "${RENDERER_TOKEN:-local-renderer-token}"
 
   scheduler:
     volumes:
@@ -124,6 +132,7 @@ services:
       SESSION_DOMAIN: "${SESSION_DOMAIN:-}"
       SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
       QUEUE_CONNECTION: redis
+      RENDERER_TOKEN: "${RENDERER_TOKEN:-local-renderer-token}"
 
   reverb:
     volumes:
@@ -147,9 +156,29 @@ services:
       REVERB_SERVER_PORT: 8080
       QUEUE_CONNECTION: redis
 
+  # Runs the bundle `npm run build` (vite-build) wrote to bootstrap/ssr/; rebuild, then restart it.
+  renderer:
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    environment:
+      RENDERER_TOKEN: "${RENDERER_TOKEN:-local-renderer-token}"
+      # Template fixtures for the /_dev/mail and /_dev/print previews (never set in production).
+      RENDERER_FIXTURES: "1"
+    command: node bootstrap/ssr/renderer.mjs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
+
+  # Optional HMR: `docker compose … --profile vite up -d vite`
+  # Leaves public/hot so Laravel serves Vite instead of public/build. Stop to go back to builds.
   vite:
-    image: node:20-bookworm-slim
+    image: node:22-bookworm-slim
     working_dir: /var/www/html
     volumes:
       - .:/var/www/html
@@ -157,14 +186,19 @@ services:
       - "${VITE_PORT:-5173}:5173"
     environment:
       VITE_APP_NAME: "${VITE_APP_NAME:-TheraLink}"
-    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0 --port 5173"
+    # node_modules is on the bind mount; do not npm ci here (shared workspace).
+    command: sh -c "npm run dev -- --host 0.0.0.0 --port 5173"
     profiles:
       - vite
     networks:
       - therapist
 
+  # Node + PHP CLI: `npm run build` runs `php artisan i18n:export` before Vite.
   vite-build:
-    image: node:20-bookworm-slim
+    build:
+      context: .
+      dockerfile: docker/vite-build/Dockerfile
+    image: therapist-system-vite-build:latest
     working_dir: /var/www/html
     volumes:
       - .:/var/www/html

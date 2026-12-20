@@ -66,7 +66,7 @@ it('rolls back both name and timing if timing validation fails', function (): vo
         ));
         test()->fail('Expected ValidationException was not thrown.');
     } catch (ValidationException $e) {
-        expect($e->errors())->toHaveKey('formReminderTime');
+        expect($e->errors())->toHaveKey('reminder_time');
     }
 
     $fresh = $profile->fresh();

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\CompanyExpenses\Support;
 
-use App\Domains\CompanyExpenses\Repositories\Contracts\IExpenseCategoryRepository;
+use App\Domains\CompanyExpenses\Repositories\ExpenseCategoryRepository;
 use Illuminate\Support\Str;
 
 final class ExpenseCategorySlug
 {
     public function __construct(
-        private readonly IExpenseCategoryRepository $categoryRepository,
+        private readonly ExpenseCategoryRepository $categoryRepository,
     ) {}
 
     public function uniqueSlug(string $name, ?int $exceptId = null): string

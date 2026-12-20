@@ -11,14 +11,11 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
-        <testsuite name="Browser">
-            <directory>tests/Browser</directory>
-        </testsuite>
     </testsuites>
     <groups>
         <exclude>
-            <!-- Slow load simulations; run them with the stress group option. -->
-            <group>stress</group>
+            <!-- Needs a live renderer container; run it with the group option set to renderer. -->
+            <group>renderer</group>
         </exclude>
     </groups>
     <source>
@@ -27,10 +24,13 @@
         </include>
     </source>
     <php>
+        <!-- Tests read call arguments in traces (LogRedactor); CI's php.ini hides or empties them by default. -->
+        <ini name="zend.exception_ignore_args" value="0"/>
+        <ini name="zend.exception_string_param_max_len" value="15"/>
         <env name="APP_KEY" value="base64:7ruMc0WOm6SqvbRnCM2j5slurF1AsZRmPoWWKHIZJv0="/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
-        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="BCRYPT_ROUNDS" value="4" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>
         <env name="CACHE_STORE" value="array" force="true"/>
         <env name="DB_CONNECTION" value="pgsql" force="true"/>
@@ -49,7 +49,12 @@
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="OPENAI_LOG_ENABLED" value="false" force="true"/>
         <env name="THERALINK_ADMIN_PATIENT_SEARCH_RATE_LIMIT" value="10" force="true"/>
-        <env name="THERALINK_EXERCISE_API_RATE_LIMIT" value="10" force="true"/>
-        <env name="THERALINK_LIVEWIRE_RATE_LIMIT_CAP" value="10" force="true"/>
+        <env name="THERALINK_API_RATE_LIMIT_CAP" value="10" force="true"/>
+        <env name="TURNSTILE_ENABLED" value="true" force="true"/>
+        <!-- A developer .env used for manual testing must not change what the tests see. -->
+        <env name="BOOKING_TEST_OTP" value="false" force="true"/>
+        <env name="BOOKING_PATIENT_UPDATES" value="false" force="true"/>
+        <env name="BOOKING_ALLOWED_COUNTRIES" value="*" force="true"/>
+        <env name="RENDERER_FAKE" value="true"/>
     </php>
 </phpunit>

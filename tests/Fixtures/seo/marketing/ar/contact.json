@@ -1,0 +1,36 @@
+{
+    "url": "/ar/contact",
+    "status": 200,
+    "title": "اتصل بنا | TheraLink",
+    "description": "تواصل مع TheraLink بخصوص الوصول إلى المنصّة، أو الباقات، أو المساعدة في الحساب، أو أسئلة حول المنتج، أو الخصوصية، أو الأمان، أو الملاحظات.",
+    "robots": null,
+    "canonical": "https://theralink.test/ar/contact",
+    "hreflang": {
+        "ar": "https://theralink.test/ar/contact",
+        "en": "https://theralink.test/en/contact",
+        "x-default": "https://theralink.test/en/contact"
+    },
+    "og": {
+        "og:description": "تواصل مع TheraLink بخصوص الوصول إلى المنصّة، أو الباقات، أو المساعدة في الحساب، أو أسئلة حول المنتج، أو الخصوصية، أو الأمان، أو الملاحظات.",
+        "og:image": "https://theralink.test/Images/homepage.webp",
+        "og:image:height": "941",
+        "og:image:width": "1672",
+        "og:locale": "ar_SA",
+        "og:locale:alternate": "en_US",
+        "og:site_name": "TheraLink",
+        "og:title": "اتصل بنا | TheraLink",
+        "og:type": "website",
+        "og:url": "https://theralink.test/ar/contact"
+    },
+    "twitter": {
+        "twitter:card": "summary_large_image",
+        "twitter:description": "تواصل مع TheraLink بخصوص الوصول إلى المنصّة، أو الباقات، أو المساعدة في الحساب، أو أسئلة حول المنتج، أو الخصوصية، أو الأمان، أو الملاحظات.",
+        "twitter:image": "https://theralink.test/Images/homepage.webp",
+        "twitter:title": "اتصل بنا | TheraLink"
+    },
+    "jsonld_types": [
+        "Organization"
+    ],
+    "h1": "كيف يمكننا المساعدة؟",
+    "body_sentence": "أرسل رسالة حول الوصول، أو الباقات، أو المنصّة. نقرأ كل استفسار."
+}

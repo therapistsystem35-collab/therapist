@@ -1,0 +1,14 @@
+{
+    "export": "income-statement-report",
+    "pages": 1,
+    "strings": [
+        "Income Statement",
+        "Maya Haddad",
+        "Clinic rent",
+        "EXPENSE BREAKDOWN",
+        "$4,200.00"
+    ],
+    "arabic": [
+        "إيجار المعدات"
+    ]
+}

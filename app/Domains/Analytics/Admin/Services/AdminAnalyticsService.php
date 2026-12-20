@@ -6,9 +6,9 @@ namespace App\Domains\Analytics\Admin\Services;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsPeriodResolver;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistFactsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminTherapistAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminTherapistFactsRepository;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -26,9 +26,9 @@ final class AdminAnalyticsService
     private array $rosters = [];
 
     public function __construct(
-        private readonly IAdminAnalyticsRepository $repository,
-        private readonly IAdminTherapistFactsRepository $facts,
-        private readonly IAdminTherapistAnalyticsRepository $therapists,
+        private readonly AdminAnalyticsRepository $repository,
+        private readonly AdminTherapistFactsRepository $facts,
+        private readonly AdminTherapistAnalyticsRepository $therapists,
         private readonly AnalyticsPeriodResolver $periodResolver,
         private readonly AdminAnalyticsSectionCache $cache,
         private readonly AdminOverviewAnalyticsService $overview,

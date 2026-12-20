@@ -10,21 +10,9 @@ namespace App\Domains\Blog\Support;
  */
 final class BlogPublishChecklist
 {
-    public const int SUMMARY_MIN_WORDS = 40;
+    public const int TLDR_MIN_WORDS = 40;
 
-    public const int SUMMARY_MAX_WORDS = 60;
-
-    public static function wordCount(string $text): int
-    {
-        return count(preg_split('/\s+/u', trim(strip_tags($text)), -1, PREG_SPLIT_NO_EMPTY) ?: []);
-    }
-
-    public static function summaryWordsInRange(string $summary): bool
-    {
-        $words = self::wordCount($summary);
-
-        return $words >= self::SUMMARY_MIN_WORDS && $words <= self::SUMMARY_MAX_WORDS;
-    }
+    public const int TLDR_MAX_WORDS = 60;
 
     /** @return array<string,string> field key => friendly label */
     public static function items(): array

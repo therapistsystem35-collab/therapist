@@ -1,0 +1,49 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "TheraLink",
+    "url": "https://theralink.cloud/en/home",
+    "description": "Physiotherapy practice management software for clinics in Lebanon that organises patient records, appointments, sessions, and progress in one connected workspace.",
+    "applicationCategory": "MedicalApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "en"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "TheraLink",
+    "url": "https://theralink.cloud",
+    "logo": "https://theralink.cloud/Images/Logo-dashboards.webp"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is TheraLink?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "TheraLink is physiotherapy practice management software for clinics in Lebanon. It brings patient records, appointments, sessions, and progress into one connected workspace."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How much does TheraLink cost?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Published plan prices appear on the TheraLink home page when plans are available. Custom clinic systems are priced on request. Contact us to discuss access and plans for your practice."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is TheraLink available in Arabic?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. TheraLink supports English and Arabic across the public site and the therapist workspace, including right to left layout for Arabic."
+        }
+      }
+    ]
+  }
+]

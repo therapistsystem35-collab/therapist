@@ -13,7 +13,6 @@ final class PreventSensitiveResponseCaching
 {
     private const STATIC_PATHS = [
         'build/*',
-        'js/vendor/*',
         'css/*',
         'fonts/*',
         'Images/*',
@@ -31,9 +30,9 @@ final class PreventSensitiveResponseCaching
         'physio-dashboard/*',
         'patient-dashboard',
         'patient-dashboard/*',
-        'physio-api',
-        'physio-api/*',
-        'livewire/update',
+        // React SPA JSON API carries the same data as the panels.
+        'api',
+        'api/*',
     ];
 
     private const AUTH_NOINDEX_PATHS = [

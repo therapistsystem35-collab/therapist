@@ -57,7 +57,7 @@ it('allows same-origin geolocation only on the physio settings page', function (
     $request = Request::create('/physio-dashboard/settings', 'GET');
     $request->setRouteResolver(static function () use ($request) {
         return (new Route('GET', 'physio-dashboard/settings', []))
-            ->name('filament.physio.pages.settings')
+            ->name('physio.pages.settings')
             ->bind($request);
     });
 
@@ -66,17 +66,56 @@ it('allows same-origin geolocation only on the physio settings page', function (
     expect($response->headers->get('Permissions-Policy'))->toBe('camera=(), microphone=(), geolocation=(self)');
 });
 
-it('keeps a Referrer-Policy the page already chose', function (): void {
-    $middleware = new ApplySecurityHeaders;
-    $request = Request::create('/map/'.str_repeat('a', 22), 'GET');
+// ─── Referrer-Policy: online booking review (shared change proof) ───────────
 
-    $response = $middleware->handle($request, static fn () => response('ok')->header('Referrer-Policy', 'no-referrer'));
+it('keeps strict-origin-when-cross-origin on every route that does not choose its own policy', function (): void {
+    $checked = 0;
 
-    expect($response->headers->get('Referrer-Policy'))->toBe('no-referrer');
+    foreach (Illuminate\Support\Facades\Route::getRoutes() as $route) {
+        $uri = $route->uri();
+
+        if (! in_array('GET', $route->methods(), true) || str_contains($uri, '{') || str_starts_with($uri, 'book') || str_contains($uri, '_debugbar') || str_contains($uri, 'logout')) {
+            continue;
+        }
+
+        $response = test()->get('/'.ltrim($uri, '/'));
+
+        expect([$uri => $response->headers->get('Referrer-Policy')])->toBe([$uri => 'strict-origin-when-cross-origin']);
+        $checked++;
+    }
+
+    expect($checked)->toBeGreaterThan(20);
 });
 
-it('sends no referrer from the WhatsApp map and contact pages and keeps the default elsewhere', function (): void {
-    test()->get('/map/'.str_repeat('a', 22))->assertNotFound()->assertHeader('Referrer-Policy', 'no-referrer');
-    test()->get('/contact/'.str_repeat('a', 22))->assertNotFound()->assertHeader('Referrer-Policy', 'no-referrer');
+it('gives error pages and flag-off booking routes the default policy, and only booking pages no-referrer', function (): void {
+    config()->set('booking.enabled', false);
+
     test()->get('/this/does/not/exist')->assertNotFound()->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    test()->get('/book/some-slug')->assertNotFound()->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    test()->get('/booking/'.str_repeat('a', 48))->assertNotFound()->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+    config()->set('booking.enabled', true);
+    test()->withoutVite();
+
+    $landing = test()->get('/book/some-slug');
+    expect($landing->headers->all('Referrer-Policy'))->toBe(['no-referrer']);
+});
+
+it('is the only code in the application that sets a Referrer-Policy before this middleware runs', function (): void {
+    $setters = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path('app'), FilesystemIterator::SKIP_DOTS));
+
+    foreach ($iterator as $file) {
+        if ($file->getExtension() === 'php' && stripos((string) file_get_contents($file->getPathname()), 'Referrer-Policy') !== false) {
+            $setters[] = str_replace(base_path().'/', '', $file->getPathname());
+        }
+    }
+
+    sort($setters);
+    expect($setters)->toBe([
+        'app/Http/Middleware/ApplySecurityHeaders.php',
+        'app/Http/Middleware/MarkExerciseShareResponse.php',
+        'app/Http/Middleware/PrivatePageHeaders.php',
+        'app/Providers/ExercisesServiceProvider.php',
+    ]);
 });

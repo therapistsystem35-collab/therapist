@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions\Admin;
 
 use App\Core\Audit\Services\AuditLogService;
-use App\Core\Auth\Actions\SendLoginReadyMessageAction;
+use App\Core\Auth\Jobs\SendLoginReadyWhatsAppJob;
 use App\Domains\Notifications\Events\Clinical\PatientCreated;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Services\NotificationService;
@@ -81,6 +81,7 @@ class AdminCreatePatientAction
             guardianPhone: $data->guardianPhone,
             guardianRelationship: $data->guardianRelationship,
             password: $data->password,
+            guardianConfirmed: $data->guardianConfirmed,
             isClinicPatient: $data->isClinicPatient,
             isPrivatePatient: $data->isPrivatePatient,
         );
@@ -305,7 +306,7 @@ class AdminCreatePatientAction
                     ['user_id' => (int) $patientUser->id],
                 );
 
-                app(SendLoginReadyMessageAction::class)->execute($patientUser);
+                SendLoginReadyWhatsAppJob::dispatch((int) $patientUser->id)->afterCommit();
             }
         }
 
@@ -411,6 +412,7 @@ class AdminCreatePatientAction
             trim((string) $data->guardianFirstName),
             trim((string) $data->guardianLastName),
             trim((string) $data->guardianPhone),
+            $data->guardianConfirmed,
         );
 
         $link = $this->guardianService->linkGuardianToPatient(
@@ -433,21 +435,6 @@ class AdminCreatePatientAction
                 ],
             );
         }
-    }
-
-    private function resolveActivationPhoneForCreation(AdminCreatePatientData $data): ?string
-    {
-        $phone = trim((string) ($data->phone ?? ''));
-
-        if ($phone !== '') {
-            return $phone;
-        }
-
-        if ($this->hasCompleteGuardianSet($data)) {
-            return trim((string) $data->guardianPhone);
-        }
-
-        return null;
     }
 
     private function notifyPatientCreated(Patient $patient, int $therapistUserId): void

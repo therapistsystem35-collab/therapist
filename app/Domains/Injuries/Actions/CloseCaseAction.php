@@ -8,16 +8,20 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Services\InjuryService;
 
-class CloseCaseAction
+final class CloseCaseAction
 {
     public function __construct(
         private readonly InjuryService $injuryService,
         private readonly AuditLogService $auditLogService,
     ) {}
 
-    public function execute(Injury $injury): Injury
+    /**
+     * Closes the case. When $endDate is null, today's date in the app zone is used
+     * (same default as the old closeCase helper).
+     */
+    public function execute(Injury $injury, ?string $endDate = null): Injury
     {
-        $closed = $this->injuryService->closeCase($injury);
+        $closed = $this->injuryService->closeCase($injury, $endDate);
 
         $this->auditLogService->log(
             'injury.closed',

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Exports;
 use App\Domains\Exports\Actions\GenerateTherapistExportDownloadUrlAction;
 use App\Domains\Exports\Exceptions\TherapistExportNotAvailableException;
 use App\Domains\Exports\Models\TherapistExportRequest;
+use App\Http\Controllers\Api\Admin\Support\AdminRecords;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
@@ -19,7 +20,7 @@ final class TherapistExportDownloadController extends Controller
         TherapistExportRequest $exportRequest,
         GenerateTherapistExportDownloadUrlAction $action,
     ): RedirectResponse {
-        abort_unless(auth()->user()?->isAdmin(), 403);
+        AdminRecords::admin();
 
         $this->authorize('download', $exportRequest);
 

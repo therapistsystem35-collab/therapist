@@ -6,7 +6,6 @@ namespace App\Domains\Appointments\Repositories;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\TherapistReminderLabel;
-use App\Domains\Appointments\Interface\Repositories\ITherapistReminderReadRepository;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use Carbon\CarbonImmutable;
@@ -29,7 +28,7 @@ use InvalidArgumentException;
  * arm_therapist_occurred_index; row
  * lookups by appointment use arm_appointment_job_index. No phone column is ever selected.
  */
-final class TherapistReminderReadRepository implements ITherapistReminderReadRepository
+final class TherapistReminderReadRepository
 {
     private const string TABLE = 'appointment_reminder_messages';
 
@@ -346,7 +345,7 @@ final class TherapistReminderReadRepository implements ITherapistReminderReadRep
 
     /**
      * The cutoff as a naive timestamp in the storage zone: timestamp columns hold the app zone's
-     * wall clock (IAppointmentClock::storageNow()), so the instant is converted before binding.
+     * wall clock (AppointmentClock::storageNow()), so the instant is converted before binding.
      */
     private function cutoff(?CarbonInterface $cutoff): string
     {

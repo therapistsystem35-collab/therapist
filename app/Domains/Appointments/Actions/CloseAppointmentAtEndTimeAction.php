@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Actions;
 
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use Carbon\CarbonInterface;
 use Closure;
@@ -28,7 +28,7 @@ final class CloseAppointmentAtEndTimeAction
     public function __construct(
         private readonly AppointmentReminderService $reminderService,
         private readonly AppointmentRepository $repository,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
     ) {}
 
     public function execute(int $appointmentId, string $jobId): void

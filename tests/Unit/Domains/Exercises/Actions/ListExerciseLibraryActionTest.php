@@ -30,8 +30,8 @@ it('lists admin exercise library rows with stats and filter options', function (
         query: new ExerciseLibraryQueryData(page: 1, perPage: 36, bodyArea: 'knee'),
     ));
 
-    expect($payload['meta']['total'])->toBeGreaterThanOrEqual(1)
-        ->and($payload)->toHaveKeys(['data', 'meta', 'stats', 'filterOptions'])
+    expect($payload['page']->total())->toBeGreaterThanOrEqual(1)
+        ->and($payload)->toHaveKeys(['data', 'page', 'stats', 'filterOptions'])
         ->and(collect($payload['data'])->pluck('name')->all())->toContain('Admin Library Row');
 });
 
@@ -42,7 +42,7 @@ it('omits admin stats when includeStats is false', function (): void {
         includeStats: false,
     ));
 
-    expect($payload)->toHaveKeys(['data', 'meta', 'filterOptions'])
+    expect($payload)->toHaveKeys(['data', 'page', 'filterOptions'])
         ->and($payload)->not->toHaveKey('stats');
 });
 
@@ -69,7 +69,7 @@ it('lists physio exercise library rows scoped to therapist and requires therapis
         includeStats: true,
     ));
 
-    expect($payload)->toHaveKeys(['data', 'meta', 'stats', 'filterOptions'])
+    expect($payload)->toHaveKeys(['data', 'page', 'stats', 'filterOptions'])
         ->and($payload['filterOptions'])->toHaveKey('target_muscles_by_body_area')
         ->and(collect($payload['data'])->pluck('name')->all())->toContain('Physio Own Row');
 

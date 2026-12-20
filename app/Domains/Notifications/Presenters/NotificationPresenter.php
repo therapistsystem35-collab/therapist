@@ -9,6 +9,7 @@ use App\Domains\Notifications\Enums\Discipline\PhysioNotificationType;
 use App\Domains\Notifications\Enums\NotificationType;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 final class NotificationPresenter
@@ -25,6 +26,23 @@ final class NotificationPresenter
     public static function body(Notification $notification): string
     {
         return trim((string) ($notification->body ?? $notification->message ?? ''));
+    }
+
+    public static function actionUrl(Notification $notification): ?string
+    {
+        $actionUrl = $notification->metadata['action_url'] ?? null;
+
+        return is_string($actionUrl) && trim($actionUrl) !== '' ? $actionUrl : null;
+    }
+
+    public static function actionExpired(Notification $notification): bool
+    {
+        $expiresAt = $notification->metadata['action_expires_at'] ?? null;
+
+        return self::actionUrl($notification) !== null
+            && is_string($expiresAt)
+            && $expiresAt !== ''
+            && Carbon::parse($expiresAt)->isPast();
     }
 
     public static function typeLabel(Notification $notification): string

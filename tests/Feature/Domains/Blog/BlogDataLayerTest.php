@@ -3,16 +3,19 @@
 use App\Domains\Blog\Actions\DeleteBlogCategoryAction;
 use App\Domains\Blog\DTO\BlogPostData;
 use App\Domains\Blog\Enums\BlogImageRole;
+use App\Domains\Blog\Enums\BlogPostStatus;
 use App\Domains\Blog\Jobs\DeleteBlogImageObjectsJob;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Models\BlogPostImage;
+use App\Domains\Blog\Models\BlogSlugRedirect;
 use App\Domains\Blog\Services\BlogContentRenderer;
 use App\Domains\Blog\Services\BlogImageService;
 use App\Domains\Blog\Services\BlogPostService;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +27,7 @@ function blogTestData(User $author, array $overrides = []): BlogPostData
     return BlogPostData::fromArray(array_merge([
         'translation_group_id' => (string) Str::uuid(), 'locale' => 'en', 'blog_category_id' => null,
         'author_id' => $author->id, 'title' => 'Safe rehabilitation guide', 'slug' => 'safe-rehabilitation-guide',
-        'excerpt' => 'A concise rehabilitation guide.', 'summary' => $summary, 'body' => '# Start safely',
+        'excerpt' => 'A concise rehabilitation guide.', 'tldr' => $summary, 'body' => '# Start safely',
         'faqs' => [['question' => 'Where should I begin?', 'answer' => 'Begin with an assessment.']],
         'reviewer_name' => null, 'reviewer_credentials' => null, 'meta_title' => null,
         'meta_description' => null, 'robots' => 'index,follow',
@@ -90,14 +93,32 @@ it('updates content timestamp only for content edits on a published post', funct
     expect($content->content_updated_at)->not->toBeNull();
 });
 
-it('prevents changing a slug after first publication', function (): void {
+it('keeps the old slug of a published post as a redirect when the slug changes', function (): void {
     $admin = User::factory()->admin()->create();
     $post = blogTestPost($admin);
+    $oldSlug = $post->slug;
     $post->images()->create(['uuid' => (string) Str::uuid(), 'role' => 'featured', 'storage_prefix' => "blog/{$post->uuid}/featured", 'width' => 1, 'height' => 1, 'alt' => 'Featured', 'byte_size' => 1]);
     app(BlogPostService::class)->publish($post, $admin->id);
 
-    app(BlogPostService::class)->update($post->refresh(), blogTestData($admin, ['translation_group_id' => $post->translation_group_id, 'slug' => 'changed']), $admin->id);
-})->throws(ValidationException::class, 'slug cannot be changed');
+    $saved = app(BlogPostService::class)->update($post->refresh(), blogTestData($admin, ['translation_group_id' => $post->translation_group_id, 'slug' => 'changed']), $admin->id);
+
+    expect($saved->slug)->toBe('changed')
+        ->and(BlogSlugRedirect::query()->where('locale', 'en')->where('old_slug', $oldSlug)->value('blog_post_id'))->toBe($post->id);
+
+    // Moving back to the old slug drops its redirect (the post lives there again) and records the other one.
+    app(BlogPostService::class)->update($saved, blogTestData($admin, ['translation_group_id' => $post->translation_group_id, 'slug' => $oldSlug]), $admin->id);
+    expect(BlogSlugRedirect::query()->where('old_slug', $oldSlug)->exists())->toBeFalse()
+        ->and(BlogSlugRedirect::query()->where('old_slug', 'changed')->value('blog_post_id'))->toBe($post->id);
+});
+
+it('records no redirect when a draft that was never published changes its slug', function (): void {
+    $admin = User::factory()->admin()->create();
+    $post = blogTestPost($admin);
+
+    app(BlogPostService::class)->update($post, blogTestData($admin, ['translation_group_id' => $post->translation_group_id, 'slug' => 'changed']), $admin->id);
+
+    expect(BlogSlugRedirect::query()->count())->toBe(0);
+});
 
 it('blocks deleting a category that has posts', function (): void {
     $admin = User::factory()->admin()->create();
@@ -203,7 +224,26 @@ it('deletes image rows while deferring object cleanup until commit', function ()
     Storage::disk('r2_public')->assertMissing($image->storage_prefix.'/hero.webp');
 });
 
-it('deletes a post and its image rows while deferring object cleanup until commit', function (): void {
+it('moves a deleted post to the trash with its images, and restores it as a draft', function (): void {
+    Storage::fake('r2_public');
+    Queue::fake();
+    $admin = User::factory()->admin()->create();
+    $post = blogTestPost($admin);
+    $image = app(BlogImageService::class)->upload($post, UploadedFile::fake()->image('one.jpg', 100, 100), BlogImageRole::Inline, 'One');
+
+    app(BlogPostService::class)->delete($post);
+
+    expect(BlogPost::query()->whereKey($post->id)->exists())->toBeFalse()
+        ->and(BlogPost::withTrashed()->whereKey($post->id)->exists())->toBeTrue()
+        ->and(BlogPostImage::query()->whereKey($image->id)->exists())->toBeTrue();
+    Storage::disk('r2_public')->assertExists($image->storage_prefix.'/hero.webp');
+    Queue::assertNotPushed(DeleteBlogImageObjectsJob::class);
+
+    $restored = app(BlogPostService::class)->restore(BlogPost::withTrashed()->findOrFail($post->id), $admin->id);
+    expect($restored->trashed())->toBeFalse()->and($restored->status)->toBe(BlogPostStatus::Draft);
+});
+
+it('force-deletes a post and its image rows while deferring object cleanup until commit', function (): void {
     Storage::fake('r2_public');
     $admin = User::factory()->admin()->create();
     $post = blogTestPost($admin);
@@ -211,7 +251,7 @@ it('deletes a post and its image rows while deferring object cleanup until commi
     $orphanKey = 'blog/'.$post->uuid.'/orphan.webp';
     Storage::disk('r2_public')->put($orphanKey, 'orphan');
     DB::beginTransaction();
-    app(BlogPostService::class)->delete($post);
+    app(BlogPostService::class)->forceDelete($post);
 
     expect(BlogPost::query()->whereKey($post->id)->exists())->toBeFalse()
         ->and(BlogPostImage::query()->whereKey($image->id)->exists())->toBeFalse();

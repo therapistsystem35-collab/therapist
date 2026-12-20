@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Listeners;
 
-use App\Domains\Exercises\Interface\Services\IExerciseShareService;
+use App\Domains\Exercises\Services\ExerciseShareService;
 use App\Domains\Sessions\Events\SessionExerciseRemoving;
 
 /**
@@ -14,7 +14,7 @@ use App\Domains\Sessions\Events\SessionExerciseRemoving;
 final class RevokeShareTokenOnSessionExerciseRemovingListener
 {
     public function __construct(
-        private readonly IExerciseShareService $shareService,
+        private readonly ExerciseShareService $shareService,
     ) {}
 
     public function handle(SessionExerciseRemoving $event): void

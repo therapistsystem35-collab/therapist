@@ -11,8 +11,9 @@ final class DeleteBlogPostAction
 {
     public function __construct(private readonly BlogPostService $service) {}
 
-    public function execute(BlogPost $post): void
+    /** Moves the post to the trash (restorable); `permanently` also removes its row and images for good. */
+    public function execute(BlogPost $post, bool $permanently = false): void
     {
-        $this->service->delete($post);
+        $permanently ? $this->service->forceDelete($post) : $this->service->delete($post);
     }
 }

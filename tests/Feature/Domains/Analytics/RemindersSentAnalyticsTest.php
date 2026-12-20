@@ -11,10 +11,8 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Analysis;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 /**
  * An appointment on $appointmentDate with a `reminder.sent` audit row written
@@ -146,31 +144,4 @@ it('grants reminders_sent on the seeded Basic plan and not on Starter', function
     expect(SubscriptionPlanFeatureCatalog::basicFeatures()['analytics_metrics'])->toContain('reminders_sent')
         ->and(SubscriptionPlanFeatureCatalog::starterFeatures()['analytics_metrics'])->not->toContain('reminders_sent')
         ->and(SubscriptionPlanFeatureCatalog::analyticsMetricKeys())->toContain('reminders_sent');
-});
-
-it('shows the Reminders sent card and chart only when the plan grants it', function (): void {
-    $basic = remindersTherapistOnPlan(SubscriptionPlanFeatureCatalog::basicFeatures());
-    reminderSentFor($basic, now()->startOfMonth()->addDays(2)->toDateString(), now()->startOfMonth()->toDateTimeString());
-
-    $this->actingAs($basic);
-    $basicPage = Livewire::test(Analysis::class)
-        ->assertSee('Reminders sent')
-        ->assertSee('Delivery to the patient')
-        ->assertSeeHtml('id="chart-reminders-sent"')
-        ->instance();
-
-    expect($basicPage->resolvedRemindersSent()['count'] ?? null)->toBe(1)
-        ->and($basicPage->resolvedChartPayload()['locked']['remindersSent'] ?? null)->toBeFalse();
-
-    $starter = remindersTherapistOnPlan(SubscriptionPlanFeatureCatalog::starterFeatures());
-
-    $this->actingAs($starter);
-    $starterPage = Livewire::test(Analysis::class)
-        ->assertDontSee('Reminders sent')
-        ->assertDontSeeHtml('id="chart-reminders-sent"')
-        ->instance();
-
-    expect($starterPage->resolvedRemindersSent())->toBeNull()
-        ->and($starterPage->resolvedChartPayload()['remindersSent'] ?? null)->toBe(['has_data' => false])
-        ->and($starterPage->resolvedChartPayload()['locked']['remindersSent'] ?? null)->toBeTrue();
 });

@@ -13,13 +13,16 @@ use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
+use App\Domains\Therapists\Actions\SendTherapistActivationMessageAction;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
+use App\Domains\Therapists\Jobs\SendTherapistActivationWhatsAppJob;
 use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
     app(AdminSettingService::class)->getOrCreate()->forceFill([
@@ -95,6 +98,8 @@ it('skips therapist activation listener sends when whatsapp reminders are disabl
 });
 
 it('skips therapist activation resends when whatsapp reminders are disabled', function (): void {
+    Queue::fake();
+
     $actor = User::factory()->admin()->create();
     $user = User::factory()->therapist()->create([
         'phone' => '+96170123459',
@@ -112,11 +117,19 @@ it('skips therapist activation resends when whatsapp reminders are disabled', fu
         actorUserId: (int) $actor->id,
     ));
 
-    expect($result)->toBeFalse()
-        ->and(AuditLog::query()
-            ->where('action', 'therapist.activation_message_skipped_whatsapp_disabled')
-            ->where('entity_id', $user->id)
-            ->exists())->toBeTrue()
+    expect($result)->toBeTrue();
+    Queue::assertPushed(SendTherapistActivationWhatsAppJob::class);
+
+    (new SendTherapistActivationWhatsAppJob((int) $user->id, (int) $actor->id, true))->handle(
+        app(SendTherapistActivationMessageAction::class),
+        app(AccountActivationService::class),
+        app(\App\Core\Audit\Services\AuditLogService::class),
+    );
+
+    expect(AuditLog::query()
+        ->where('action', 'therapist.activation_message_skipped_whatsapp_disabled')
+        ->where('entity_id', $user->id)
+        ->exists())->toBeTrue()
         ->and(AuditLog::query()
             ->whereIn('action', ['therapist.activation_message_sent', 'therapist.activation_message_resent'])
             ->where('entity_id', $user->id)
