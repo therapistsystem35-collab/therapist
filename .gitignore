@@ -95,3 +95,6 @@ docs/najdi/audits/**/*.webp
 
 # Flow 5 verification screenshots (temporary, never committed)
 /docs/najdi/audits/case-flow5-screens/
+
+# Local docs (already-tracked files stay tracked until removed with git rm --cached)
+/docs/
