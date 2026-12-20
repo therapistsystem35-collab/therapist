@@ -10,6 +10,7 @@
         "durationLabel": "45 دقيقة",
         "locationName": "Hamra Clinic",
         "returning": true,
-        "buttonUrl": "https://theralink.test/physio/appointments"
+        "buttonUrl": "https://theralink.test/physio/appointments",
+        "moreLines": []
     }
 }

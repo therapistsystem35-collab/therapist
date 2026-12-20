@@ -411,7 +411,6 @@ it('a read only therapist takes no booking and no cancel from the account', func
         ->and($appointment->refresh()->status->value)->toBe('scheduled');
 });
 
-
 /** Moves a returning patient's booking through the real change action, $minutes after the last step. */
 function quietChange(string $token, $location, string $time, int $minutes = 0): void
 {

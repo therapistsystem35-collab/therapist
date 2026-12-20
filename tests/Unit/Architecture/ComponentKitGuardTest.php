@@ -182,6 +182,11 @@ function componentKitSourceFiles(): array
             continue;
         }
 
+        // Tests are not components: their fixtures (FullCalendar events, mocks) may carry a className key.
+        if (preg_match('/\.test\.tsx?$/', $file->getFilename()) === 1) {
+            continue;
+        }
+
         $files[] = $file->getPathname();
     }
 

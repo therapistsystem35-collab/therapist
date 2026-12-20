@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
 use App\Domains\Booking\Actions\AnswerTimeProposalAction;
 use App\Domains\Booking\Actions\ExpireBookingRequestsAction;
@@ -20,23 +22,21 @@ use App\Domains\Booking\DTO\TimeProposalResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus as Status;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
+use App\Domains\Booking\Jobs\SendBookingPatientMessageJob;
+use App\Domains\Booking\Mail\BookingConfirmedMail;
 use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Presentation\AppointmentCalendarFeed;
+use App\Domains\Booking\Services\BookingBlockImpactService;
+use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Booking\Services\BookingTokenService;
+use App\Domains\Notifications\Models\Notification;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Mail;
-use App\Domains\Notifications\Models\Notification;
-use App\Domains\Settings\Services\AdminSettingService;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Booking\Services\BookingRequestSheetService;
-use App\Domains\Booking\Services\BookingBlockImpactService;
-use App\Domains\Booking\Presentation\AppointmentCalendarFeed;
-use App\Domains\Booking\Mail\BookingConfirmedMail;
-use App\Domains\Booking\Jobs\SendBookingPatientMessageJob;
-use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Core\Support\EncryptedId;
+use Illuminate\Support\Facades\Queue;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 require_once __DIR__.'/Support/OtpTestHelpers.php';
@@ -466,7 +466,6 @@ it('S28 sends no WhatsApp to the patient when the patient confirms a proposed ti
     // The therapist is told (in-app and email, queued); the patient is not.
     Queue::assertPushed(\App\Domains\Booking\Jobs\NotifyTherapistOfBookingRequestJob::class, fn ($job) => $job->notice === 'proposalAccepted');
 })->with([[false], [true]]);
-
 
 // ─── Debounce, drafts and the message limit (S17 to S27) ───────────────────────────────────
 

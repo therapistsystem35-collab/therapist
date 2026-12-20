@@ -142,4 +142,13 @@ return [
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Services/BookingRequestSheetService.php',
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentLinkCodeService|Booking/Services/BookingPatientMessageBuilder.php',
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentService|Booking/Actions/ChangeAppointmentByPatientAction.php',
+    // Booking time proposals and the WhatsApp send guard (2026-12-20 baseline for the from-play staging deploy).
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Actions/ProposeBookingTimeAction.php',
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Actions/SendBookingTimeProposalAction.php',
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Actions/WithdrawTimeProposalAction.php',
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Jobs/SendBookingConfirmedWhatsAppJob.php',
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Jobs/SendBookingPatientMessageJob.php',
+    'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Presentation/Screens/ManageScreen.php',
+    'Booking|App\\Domains\\Automation\\Interface\\Repositories\\IOutboundMessageRepository|Booking/Services/BookingSendGuard.php',
+    'Booking|App\\Domains\\Automation\\Services\\WhatsAppAdminAlertService|Booking/Services/BookingSendGuard.php',
 ];

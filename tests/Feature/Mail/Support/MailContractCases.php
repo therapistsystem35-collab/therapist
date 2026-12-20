@@ -8,6 +8,7 @@ use App\Core\Render\Testing\FakeRenderer;
 use App\Domains\Booking\Mail\BookingCancelledByPatientMail;
 use App\Domains\Booking\Mail\BookingChangedByPatientMail;
 use App\Domains\Booking\Mail\BookingConfirmedMail;
+use App\Domains\Booking\Mail\BookingProposalNotSentMail;
 use App\Domains\Booking\Mail\BookingRequestMail;
 use App\Domains\PatientPortal\Mail\PatientCaseReportMail;
 use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
@@ -96,6 +97,24 @@ if (! function_exists('mailContractCases')) {
             'booking-cancelled-by-patient.ar' => $booking(BookingCancelledByPatientMail::class, 'ar'),
             'booking-changed-by-patient.en' => $booking(BookingChangedByPatientMail::class, 'en'),
             'booking-changed-by-patient.ar' => $booking(BookingChangedByPatientMail::class, 'ar'),
+            'booking-proposal-not-sent.en' => static function (): void {
+                Mail::to(MAIL_CONTRACT_RECIPIENT)->send(new BookingProposalNotSentMail(
+                    __('booking_mail.proposal_not_sent.subject', ['patient' => 'Rami Haddad', 'date' => 'Wednesday 4 November', 'time' => '10:00'], 'en'),
+                    __('booking_mail.proposal_not_sent.line', ['patient' => 'Rami Haddad', 'date' => 'Wednesday 4 November', 'time' => '10:00', 'location' => 'Hamra Clinic'], 'en'),
+                    __('booking_mail.proposal_not_sent.button', [], 'en'),
+                    url('/physio/appointments?booking_requests=1'),
+                    'en',
+                ));
+            },
+            'booking-proposal-not-sent.ar' => static function (): void {
+                Mail::to(MAIL_CONTRACT_RECIPIENT)->send(new BookingProposalNotSentMail(
+                    __('booking_mail.proposal_not_sent.subject', ['patient' => 'Rami Haddad', 'date' => 'الأربعاء 4 تشرين الثاني', 'time' => '10:00'], 'ar'),
+                    __('booking_mail.proposal_not_sent.line', ['patient' => 'Rami Haddad', 'date' => 'الأربعاء 4 تشرين الثاني', 'time' => '10:00', 'location' => 'Hamra Clinic'], 'ar'),
+                    __('booking_mail.proposal_not_sent.button', [], 'ar'),
+                    url('/physio/appointments?booking_requests=1'),
+                    'ar',
+                ));
+            },
             'contact-form-received' => static function (): void {
                 Mail::to(MAIL_CONTRACT_RECIPIENT)->send(new ContactFormReceived(new ContactSubmissionData(
                     name: 'Lina Saad',
@@ -142,6 +161,7 @@ if (! function_exists('mailContractCases')) {
             'booking-confirmed' => BookingConfirmedMail::class,
             'booking-cancelled-by-patient' => BookingCancelledByPatientMail::class,
             'booking-changed-by-patient' => BookingChangedByPatientMail::class,
+            'booking-proposal-not-sent' => BookingProposalNotSentMail::class,
             'contact-form-received' => ContactFormReceived::class,
             'subscription-receipt' => SubscriptionReceiptMail::class,
             'patient-case-report' => PatientCaseReportMail::class,

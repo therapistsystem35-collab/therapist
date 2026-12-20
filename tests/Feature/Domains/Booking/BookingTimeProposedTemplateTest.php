@@ -75,7 +75,7 @@ it('writes the approved copy in the docs JSON: header, both halves, footer, two 
         ->and($body)->not->toMatch('/\bhours?\b|ساعة|ساعات/u')
         ->and($body)->not->toContain('{{11}}')
         ->and(json_encode($doc))->not->toContain('Directions');
-});
+})->skip(fn (): bool => ! is_file(base_path('docs/whatsapp-booking-templates.json')), 'docs/whatsapp-booking-templates.json is local only (docs/ is not committed).');
 
 it('shows the new body and both buttons in the fake inbox catalog, without Directions', function (): void {
     $catalog = json_decode((string) file_get_contents(base_path('docker/fake-whatsapp/catalog.json')), true, flags: JSON_THROW_ON_ERROR);
@@ -92,7 +92,7 @@ it('shows the new body and both buttons in the fake inbox catalog, without Direc
     expect($merged['body'])->toContain('Tap Accept to confirm this time')->toContain('اضغط قبول')
         ->and(array_column($merged['buttons'], 'text'))->toBe(['Accept | قبول', 'Reject | رفض'])
         ->and(json_encode($merged, JSON_UNESCAPED_UNICODE))->not->toContain('Directions')->not->toContain('الاتجاهات');
-});
+})->skip(fn (): bool => ! is_file(base_path('docker/fake-whatsapp/catalog.json')) || ! is_file(base_path('docs/whatsapp-booking-templates.json')), 'The fake WhatsApp inbox catalog and the docs JSON are local only.');
 
 it('leaves booking_changed as the confirmed appointment moved notice with its own buttons', function (): void {
     expect(WhatsAppTemplate::BookingChanged->buttonUrls())->toBe([

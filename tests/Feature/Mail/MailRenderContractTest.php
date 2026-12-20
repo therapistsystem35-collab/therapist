@@ -75,6 +75,7 @@ test('every mailable and mail notification has a fixture case', function (): voi
         'BookingCancelledByPatientMail',
         'BookingChangedByPatientMail',
         'BookingConfirmedMail',
+        'BookingProposalNotSentMail',
         'BookingRequestMail',
         'ContactFormReceived',
         'MonthlyNeglectedCasesReportMail',

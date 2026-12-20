@@ -1,3 +1,4 @@
+import { BookingNoticeMail, bookingNoticeFixture, bookingNoticeSchema } from '@mail/BookingNoticeMail';
 import { BookingTherapistMail, bookingLine, bookingTherapistFixture, bookingTherapistSchema } from '@mail/BookingTherapistMail';
 import { ContactReceivedMail, contactReceivedFixture, contactReceivedSchema } from '@mail/ContactReceivedMail';
 import { NeglectedReportMail, neglectedReportFixture, neglectedReportSchema } from '@mail/NeglectedReportMail';
@@ -14,6 +15,12 @@ export const registry: Registry = {
         schema: bookingTherapistSchema,
         fixture: bookingTherapistFixture,
         subject: (props, locale) => mailTranslator(locale).t(`booking_mail.${props.kind}.subject`, bookingLine(props)),
+    }),
+    'booking-notice': defineEntry({
+        component: BookingNoticeMail,
+        schema: bookingNoticeSchema,
+        fixture: bookingNoticeFixture,
+        subject: (props) => props.title,
     }),
     'contact-received': defineEntry({
         component: ContactReceivedMail,

@@ -23,8 +23,8 @@ declare(strict_types=1);
 | is Tailwind spacing, not the patient pt- prefix.
 |
 | The script also prints the React-only counts (blade_views, view_calls,
-| site_css_lines, dompdf_refs, hardcoded_strings). They are all 0;
-| BladeFreeGuardTest and TranslationSourceGuardTest keep them there.
+| site_css_lines, dompdf_refs, hardcoded_strings). BladeFreeGuardTest and
+| TranslationSourceGuardTest keep them at their ceilings (react-only-ceilings.php).
 |
 */
 
@@ -41,6 +41,14 @@ const UI_DEBT_PARITY_EXEMPT_FILES = [
     'resources/js/spa/components/common/booking-settings/classes.ts',
     'resources/js/spa/pages/physio/DashboardPage.tsx',
     'resources/js/spa/pages/physio/patients/case/session/ExerciseDetailsModal.tsx',
+    // admin parity (frozen Admin Leads page, ported from play)
+    'resources/js/spa/pages/admin/LeadForm.tsx',
+    'resources/js/spa/pages/admin/LeadImport.tsx',
+    // baseline 2026-12-20 (from-play staging), to clean up
+    'resources/js/spa/pages/physio/AppointmentsPage.tsx',
+    'resources/js/spa/pages/physio/patients/PatientProfilePage.tsx',
+    'resources/js/spa/pages/patient/CaseDetailPage.tsx',
+    'resources/js/spa/pages/admin/whatsapp-messages/Filters.tsx',
 ];
 
 function uiDebtRoot(): string

@@ -54,6 +54,12 @@ parity_exempt=(
     resources/js/spa/components/common/booking-settings/classes.ts
     resources/js/spa/pages/physio/DashboardPage.tsx
     resources/js/spa/pages/physio/patients/case/session/ExerciseDetailsModal.tsx
+    resources/js/spa/pages/admin/LeadForm.tsx
+    resources/js/spa/pages/admin/LeadImport.tsx
+    resources/js/spa/pages/physio/AppointmentsPage.tsx
+    resources/js/spa/pages/physio/patients/PatientProfilePage.tsx
+    resources/js/spa/pages/patient/CaseDetailPage.tsx
+    resources/js/spa/pages/admin/whatsapp-messages/Filters.tsx
 )
 
 # grep -H output ("path:match") without the lines from the parity files above.

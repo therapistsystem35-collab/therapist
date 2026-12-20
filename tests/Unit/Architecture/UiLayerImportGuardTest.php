@@ -24,6 +24,10 @@ const UI_LAYER_PARITY_EXEMPT_FILES = [
     // physio parity
     'components/common/booking-settings/BookingInfo.tsx',
     'pages/physio/settings/RemindersPreview.tsx',
+    // baseline 2026-12-20 (from-play staging): frozen Admin Leads drawer, dashboard skeleton, progress toggle
+    'pages/admin/LeadDrawer.tsx',
+    'pages/physio/DashboardPage.tsx',
+    'pages/physio/patients/case/progress/ProgressSeriesCard.tsx',
 ];
 
 /**

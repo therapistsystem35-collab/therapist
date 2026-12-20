@@ -1,0 +1,10 @@
+{
+    "template": "booking-notice",
+    "locale": "ar",
+    "props": {
+        "title": "لم يعد الموعد الذي اقترحته على Rami Haddad متاحاً",
+        "line": "حُجز الموعد الذي اقترحته على Rami Haddad (الأربعاء 4 تشرين الثاني الساعة 10:00) قبل إرسال الرسالة، فلم يُرسل شيء. الطلب بانتظارك من جديد: اقبله أو ارفضه أو اقترح موعداً آخر.",
+        "buttonLabel": "راجع الطلب",
+        "buttonUrl": "https://theralink.test/physio/appointments?booking_requests=1"
+    }
+}

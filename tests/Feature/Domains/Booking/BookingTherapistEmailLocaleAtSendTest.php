@@ -13,7 +13,6 @@ use App\Domains\Booking\Jobs\SendBookingTherapistChangeMailJob;
 use App\Domains\Booking\Mail\BookingConfirmedMail;
 use App\Domains\Booking\Mail\BookingProposalNotSentMail;
 use App\Domains\Booking\Mail\BookingRequestMail;
-use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingTherapistNotifier;
 use App\Domains\Notifications\Models\Notification;
 use Illuminate\Support\Facades\Mail;
@@ -94,7 +93,8 @@ it('writes the proposal-not-sent email right to left when the therapist reads Ar
 
     Mail::assertQueued(BookingProposalNotSentMail::class, fn (BookingProposalNotSentMail $mail): bool => $mail->locale === 'ar'
         && str_starts_with($mail->buttonLabel, __('booking_mail.proposal_not_sent.button', [], 'ar'))
-        && str_contains((string) $mail->content()->htmlString, 'dir="rtl"'));
+        // The React renderer sets dir="rtl" from this locale (MailRendererContractTest checks the Arabic case).
+        && $mail->mailLocale() === 'ar');
 });
 
 it('writes the in-app notices that had no request language in the therapist language', function (): void {

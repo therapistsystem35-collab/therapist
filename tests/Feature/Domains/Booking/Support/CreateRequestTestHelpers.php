@@ -74,6 +74,8 @@ if (! function_exists('createRequestPatient')) {
         $phone = app(BookingPhoneService::class)->parse($rawPhone);
         $user = User::factory()->patient()->create([
             'first_name' => $first,
+            // No random middle name: tests compare the full name against "$first $last".
+            'middle_name' => null,
             'last_name' => $last,
             'phone' => $phone->e164,
         ]);

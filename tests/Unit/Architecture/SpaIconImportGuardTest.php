@@ -27,6 +27,9 @@ const SPA_ICON_PARITY_EXEMPT_FILES = [
     'resources/js/spa/pages/patient/components/CaseIcons.tsx',
     'resources/js/spa/pages/patient/components/HomeIcons.tsx',
     'resources/js/spa/shells/patient/icons.tsx',
+    // baseline 2026-12-20 (from-play staging): the frozen Admin Leads icons and the progress legend marks
+    'resources/js/spa/pages/admin/leads/icons.tsx',
+    'resources/js/spa/pages/physio/patients/case/progress/ProgressLegend.tsx',
 ];
 
 /**

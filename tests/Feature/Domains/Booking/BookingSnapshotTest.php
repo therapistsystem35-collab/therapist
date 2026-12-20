@@ -207,6 +207,32 @@ test('every booking screen returns its recorded json', function (string $lang): 
     expect(array_keys($screens))->toBe(BOOKING_SNAPSHOT_SCREENS);
 
     foreach ($screens as $name => $screen) {
-        expect($screen)->toBe(readJsonFixture(bookingSnapshotPath($name, $lang)), "Booking screen {$name} ({$lang}) changed.");
+        expect(withoutIcuCountryNames($screen))
+            ->toBe(withoutIcuCountryNames(readJsonFixture(bookingSnapshotPath($name, $lang))), "Booking screen {$name} ({$lang}) changed.");
     }
 })->with(['en', 'ar']);
+
+/**
+ * Country names come from the ICU data of the PHP intl build (ICU 72 says "Turkey", newer ICU "Türkiye"), and the list is
+ * ordered by name. Drop the names and order by code so the snapshot compares our own data on any machine.
+ *
+ * @param  array<string, mixed>  $screen
+ * @return array<string, mixed>
+ */
+function withoutIcuCountryNames(array $screen): array
+{
+    if (! isset($screen['json']['props']['countries']) || ! is_array($screen['json']['props']['countries'])) {
+        return $screen;
+    }
+
+    $countries = array_map(static function (array $country): array {
+        unset($country['name']);
+
+        return $country;
+    }, $screen['json']['props']['countries']);
+
+    usort($countries, static fn (array $a, array $b): int => strcmp((string) $a['code'], (string) $b['code']));
+    $screen['json']['props']['countries'] = $countries;
+
+    return $screen;
+}

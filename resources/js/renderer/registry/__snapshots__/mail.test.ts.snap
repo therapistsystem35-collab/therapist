@@ -76,6 +76,76 @@ exports[`registry/mail.ts (mail) > account-locked renders its fixture (en) 1`] =
                             p[style]"
 `;
 
+exports[`registry/mail.ts (mail) > booking-notice renders its fixture (ar) 1`] = `
+"html[dir=rtl lang=ar]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            table[align border cellPadding cellSpacing role=presentation style width]
+                              tbody
+                                tr
+                                  td
+                                    a[href style target]
+                                      span
+                                      span[style]
+                                      span"
+`;
+
+exports[`registry/mail.ts (mail) > booking-notice renders its fixture (en) 1`] = `
+"html[dir=ltr lang=en]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            table[align border cellPadding cellSpacing role=presentation style width]
+                              tbody
+                                tr
+                                  td
+                                    a[href style target]
+                                      span
+                                      span[style]
+                                      span"
+`;
+
 exports[`registry/mail.ts (mail) > booking-therapist renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head

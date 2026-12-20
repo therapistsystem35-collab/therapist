@@ -6,6 +6,7 @@ namespace App\Domains\Booking\Actions;
 
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Appointments\Support\CalendarRealtime;
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\AcceptBookingRequestResult;
 use App\Domains\Booking\DTO\BookingConfirmationInput;
@@ -24,7 +25,6 @@ use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingPatientResolver;
 use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\BookingRequestExpiry;
-use App\Domains\Appointments\Support\CalendarRealtime;
 use App\Domains\Booking\Support\BookingRateLimits;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;

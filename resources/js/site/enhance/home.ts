@@ -800,3 +800,6 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
+
+// Keeps this file a module (the test imports it); it exports nothing.
+export {};

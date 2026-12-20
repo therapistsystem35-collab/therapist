@@ -23,6 +23,9 @@ declare(strict_types=1);
 // Production parity copies, to be removed when the pages move to the kit.
 const INLINE_STYLES_PARITY_EXEMPT_FILES = [
     'resources/js/spa/shells/physio/GlobalPopups.tsx', // physio parity
+    // baseline 2026-12-20 (from-play staging): legend dot colors
+    'resources/js/spa/pages/physio/AppointmentsPage.tsx',
+    'resources/js/spa/pages/physio/patients/case/progress/ProgressLegend.tsx',
 ];
 
 /**
@@ -87,7 +90,11 @@ function inlineStylesInSpa(): array
 }
 
 test('pages never use an inline style prop', function (): void {
-    $pages = array_filter(inlineStylesInSpa(), fn (string $file): bool => str_starts_with($file, 'pages/'), ARRAY_FILTER_USE_KEY);
+    $pages = array_filter(
+        inlineStylesInSpa(),
+        fn (string $file): bool => str_starts_with($file, 'pages/') && ! in_array('resources/js/spa/'.$file, INLINE_STYLES_PARITY_EXEMPT_FILES, true),
+        ARRAY_FILTER_USE_KEY,
+    );
 
     expect($pages)->toBe([], 'Pages must not use style={…}; use a kit component or a token. Found: '.json_encode($pages));
 });

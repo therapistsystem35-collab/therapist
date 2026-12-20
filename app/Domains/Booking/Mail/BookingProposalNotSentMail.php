@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Mail;
 
+use App\Core\Mail\ReactMailable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Therapist email: the time proposed to a patient was taken before the message went out, so nothing was sent and the
- * request waits for a decision. Plain text only, no patient identity beyond the name already in the subject line.
+ * request waits for a decision. One line and one button (resources/js/mail/BookingNoticeMail.tsx), no patient identity
+ * beyond the name already in the subject line.
  */
-final class BookingProposalNotSentMail extends Mailable implements ShouldQueue
+final class BookingProposalNotSentMail extends ReactMailable implements ShouldQueue
 {
     use Queueable;
     use SerializesModels;
@@ -43,16 +43,21 @@ final class BookingProposalNotSentMail extends Mailable implements ShouldQueue
         return new Envelope(subject: $this->subjectLine);
     }
 
-    public function content(): Content
+    protected function template(): string
     {
-        $dir = $this->locale === 'ar' ? 'rtl' : 'ltr';
+        return 'booking-notice';
+    }
 
-        return new Content(htmlString: sprintf(
-            '<div dir="%s" style="font-family:sans-serif;font-size:15px;line-height:1.5"><p>%s</p><p><a href="%s">%s</a></p></div>',
-            $dir,
-            e($this->line),
-            e($this->buttonUrl),
-            e($this->buttonLabel),
-        ));
+    /**
+     * @return array<string, mixed>
+     */
+    protected function props(): array
+    {
+        return [
+            'title' => $this->subjectLine,
+            'line' => $this->line,
+            'buttonLabel' => $this->buttonLabel,
+            'buttonUrl' => $this->buttonUrl,
+        ];
     }
 }

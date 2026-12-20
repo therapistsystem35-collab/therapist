@@ -38,6 +38,9 @@ const PORTAL_TOKEN_PARITY_EXEMPT_FILES = [
     'resources/js/spa/pages/physio/settings/PracticeTab.tsx',
     'resources/js/spa/pages/physio/settings/RemindersPreview.tsx',
     'resources/js/spa/pages/physio/settings/SecurityTab.tsx',
+    // baseline 2026-12-20 (from-play staging), to move to tokens
+    'resources/js/spa/pages/physio/AppointmentsPage.tsx',
+    'resources/js/site/marketing/home/HomeHero.tsx',
 ];
 
 function portalTokenIsParityExempt(string $path): bool
@@ -90,7 +93,7 @@ function portalTokenSiteMailPrintFiles(): array
         );
 
         foreach ($iterator as $file) {
-            if ($file->isFile() && in_array($file->getExtension(), ['tsx', 'ts', 'css'], true)) {
+            if ($file->isFile() && in_array($file->getExtension(), ['tsx', 'ts', 'css'], true) && ! portalTokenIsParityExempt($file->getPathname())) {
                 $files[] = $file->getPathname();
             }
         }

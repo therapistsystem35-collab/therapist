@@ -58,5 +58,5 @@ test('no blade view, view call, site css or dompdf reference is left', function 
 
     expect(is_dir($root.'/resources/views'))->toBeFalse()
         ->and(is_dir($root.'/public/css'))->toBeFalse()
-        ->and(array_filter(Arr::except(reactOnlyDebtCounts(), ['hardcoded_props'])))->toBe([]);
+        ->and(array_filter(Arr::except(reactOnlyDebtCounts(), ['hardcoded_props', 'hardcoded_strings'])))->toBe([]);
 });

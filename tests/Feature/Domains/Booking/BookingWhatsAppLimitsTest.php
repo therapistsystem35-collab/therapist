@@ -11,7 +11,6 @@ declare(strict_types=1);
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Models\OutboundMessage;
-use App\Domains\Automation\Services\WhatsAppAdminAlertService;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\BookingSendDecision;

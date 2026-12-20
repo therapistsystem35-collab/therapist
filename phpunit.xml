@@ -24,6 +24,8 @@
         </include>
     </source>
     <php>
+        <!-- Tests read call arguments in traces (LogRedactor); CI's php.ini hides them by default. -->
+        <ini name="zend.exception_ignore_args" value="0"/>
         <env name="APP_KEY" value="base64:7ruMc0WOm6SqvbRnCM2j5slurF1AsZRmPoWWKHIZJv0="/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

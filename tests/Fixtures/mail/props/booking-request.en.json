@@ -10,6 +10,7 @@
         "durationLabel": "45 min",
         "locationName": "Hamra Clinic",
         "returning": false,
-        "buttonUrl": "https://theralink.test/physio/appointments"
+        "buttonUrl": "https://theralink.test/physio/appointments",
+        "moreLines": []
     }
 }

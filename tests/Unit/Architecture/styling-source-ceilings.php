@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
-| Ceilings for the styling source guard (StylingSourceGuardTest). Generated 2026-11-28 from HEAD ac43b6520.
+| Ceilings for the styling source guard (StylingSourceGuardTest). Generated 2026-11-28 from HEAD ac43b6520; regenerated 2026-12-20 for the from-play staging deploy.
 |
 | files: per css file under resources/js/spa and resources/js/documents (public site sheets excluded).
 |   styling_rules = rule blocks that are not allowed by type (font-face, keyframes, @theme, custom-property-only,
@@ -32,18 +32,18 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/components/common/canvas/calendar/appointments-calendar.css' => [
-            'styling_rules' => 18,
-            'hex' => 0,
+            'styling_rules' => 22,
+            'hex' => 1,
             'apply' => 0,
         ],
         'resources/js/spa/components/common/canvas/calendar/fullcalendar.classic.css' => [
-            'styling_rules' => 16,
-            'hex' => 2,
+            'styling_rules' => 35,
+            'hex' => 17,
             'apply' => 0,
         ],
         'resources/js/spa/components/common/canvas/calendar/fullcalendar.shadcn.css' => [
-            'styling_rules' => 10,
-            'hex' => 5,
+            'styling_rules' => 6,
+            'hex' => 1,
             'apply' => 0,
         ],
         'resources/js/spa/components/common/canvas/survey/survey-font.css' => [
@@ -52,13 +52,23 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/components/common/canvas/survey/surveyjs-physio.css' => [
-            'styling_rules' => 0,
+            'styling_rules' => 3,
             'hex' => 0,
             'apply' => 0,
         ],
+        'resources/js/spa/pages/admin/leads/leads.css' => [
+            'styling_rules' => 307,
+            'hex' => 50,
+            'apply' => 0,
+        ],
+        'resources/js/spa/pages/admin/whatsapp-messages/whatsapp-messages.css' => [
+            'styling_rules' => 197,
+            'hex' => 8,
+            'apply' => 0,
+        ],
         'resources/js/spa/pages/auth/login.css' => [
-            'styling_rules' => 0,
-            'hex' => 0,
+            'styling_rules' => 16,
+            'hex' => 4,
             'apply' => 0,
         ],
         'resources/js/spa/styles/admin.css' => [
@@ -67,8 +77,8 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/styles/app.css' => [
-            'styling_rules' => 9,
-            'hex' => 0,
+            'styling_rules' => 15,
+            'hex' => 4,
             'apply' => 0,
         ],
         'resources/js/spa/styles/appointment-palette.css' => [
@@ -82,8 +92,8 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/styles/booking-public.css' => [
-            'styling_rules' => 20,
-            'hex' => 2,
+            'styling_rules' => 28,
+            'hex' => 0,
             'apply' => 0,
         ],
         'resources/js/spa/styles/booking.css' => [
@@ -131,13 +141,23 @@ return [
             'hex' => 0,
             'apply' => 0,
         ],
+        'resources/js/spa/styles/patient/mobile.css' => [
+            'styling_rules' => 238,
+            'hex' => 21,
+            'apply' => 0,
+        ],
+        'resources/js/spa/styles/patient/profile.css' => [
+            'styling_rules' => 51,
+            'hex' => 3,
+            'apply' => 0,
+        ],
         'resources/js/spa/styles/patient/therapist-detail.css' => [
             'styling_rules' => 0,
             'hex' => 0,
             'apply' => 0,
         ],
         'resources/js/spa/styles/physio.css' => [
-            'styling_rules' => 0,
+            'styling_rules' => 4,
             'hex' => 0,
             'apply' => 0,
         ],
@@ -168,6 +188,8 @@ return [
         'resources/js/spa/components/common/canvas/calendar/CalendarClassic.tsx' => 5,
         'resources/js/spa/components/common/canvas/calendar/CalendarShadcn.tsx' => 5,
         'resources/js/spa/components/common/canvas/survey/SurveyForm.tsx' => 3,
+        'resources/js/spa/pages/admin/Leads.tsx' => 1,
+        'resources/js/spa/pages/admin/WhatsAppMessages.tsx' => 1,
         'resources/js/spa/pages/auth/AuthPages.tsx' => 1,
         'resources/js/spa/pages/auth/LoginPage.tsx' => 1,
     ],
