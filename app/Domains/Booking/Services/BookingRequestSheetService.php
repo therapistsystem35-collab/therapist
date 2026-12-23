@@ -307,12 +307,41 @@ final class BookingRequestSheetService
             'forText' => $request->booking_for !== null && $request->booking_for !== BookingForWhom::Me
                 ? __('booking.sheet.for_whom', ['who' => $request->booking_for->label(), 'booker' => (string) $request->booker_name])
                 : null,
+            'editDetails' => $this->editDetails($request, $options),
             'limitWarning' => $this->limitWarning($request),
             'unresolvable' => $options->unresolvable && $options->situation !== BookingAcceptOptions::REMOVED_FILE,
             'removedFile' => $options->situation === BookingAcceptOptions::REMOVED_FILE,
             'accept' => $this->acceptDialog($request, $options),
             // Whether a reject or accept sends the patient a WhatsApp, so the dialog can say so truthfully.
             'messagesPatient' => BookingPatientMessages::enabled(),
+        ];
+    }
+
+    /**
+     * The edit form of a pending new patient request, or null when it cannot be edited. With an account
+     * on the number there is no guardian name to type: `guardianNote` says why.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function editDetails(BookingRequest $request, BookingAcceptOptions $options): ?array
+    {
+        if ($request->status !== BookingRequestStatus::Pending || $request->patient_type !== BookingPatientType::New) {
+            return null;
+        }
+
+        return [
+            'fullName' => trim((string) $request->full_name),
+            'bookingFor' => $request->booking_for?->value ?? BookingForWhom::Me->value,
+            'options' => array_map(
+                static fn (BookingForWhom $for): array => ['value' => $for->value, 'label' => __('booking.edit_details.for.'.$for->value)],
+                array_values(array_filter(BookingForWhom::cases(), static fn (BookingForWhom $for): bool => $for !== BookingForWhom::Me || ! $request->isForSomeoneElse())),
+            ),
+            'guardianName' => $options->phoneHasOwner ? null : trim((string) $request->booker_name),
+            'guardianNote' => match (true) {
+                ! $options->phoneHasOwner => null,
+                $options->situation === BookingAcceptOptions::STAFF_ACCOUNT => __('booking.edit_details.guardian_staff'),
+                default => __('booking.edit_details.guardian_account'),
+            },
         ];
     }
 

@@ -150,6 +150,7 @@ final class ActivityPresenterRegistry
             'booking_request.purged' => 'The name and details of a closed online booking request were removed after 30 days.',
             'booking_request.accepted' => $actor.' accepted an online booking request.',
             'booking_request.rejected' => $actor.' rejected an online booking request.',
+            'booking_request.details_edited' => $actor.' edited who an online booking request is for.',
             'booking_request.time_proposed' => $actor.' proposed another time for an online booking request.',
             'booking_request.proposal_withdrawn' => $actor.' withdrew the time proposed for an online booking request.',
             'booking_request.proposal_confirmed' => 'A patient confirmed the time proposed for their online booking request.',

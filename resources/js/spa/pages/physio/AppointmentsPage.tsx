@@ -56,6 +56,7 @@ import { LegendGroup } from '@/components/common/LegendGroup';
 import { Page } from '@/components/common/layout/Page';
 import { AppointmentBookingFields, fromBookingPatch, toBookingErrors, toBookingFields } from './appointments/CalendarBookingFields';
 import { AppointmentDetailModal } from './appointments/AppointmentDetailModal';
+import { EditRequestDetailsDrawer } from './appointments/EditRequestDetailsDrawer';
 import { ProposeTimeModal } from './appointments/ProposeTimeModal';
 import { BookingPatientPicker } from './appointments/BookingPatientPicker';
 import { AppointmentsHeader } from '@/components/common/appointments/AppointmentsHeader';
@@ -200,6 +201,7 @@ export function AppointmentsPage(): ReactNode {
   const withdrawProposal = useWithdrawTimeProposal();
   const sendProposalNow = useSendProposalNow();
   const [proposing, setProposing] = useState<BookingRequestRow | null>(null);
+  const [editing, setEditing] = useState<BookingRequestRow | null>(null);
   const rememberView = useRememberCalendarView();
   const exportPdf = useMutation({
     mutationFn: async (): Promise<boolean> => {
@@ -615,6 +617,7 @@ export function AppointmentsPage(): ReactNode {
                         ? openAccept(row)
                         : acceptRequest.mutate({ id: row.id, choice: '', full_name: row.accept.name }, { onSuccess: refetch }))}
                       onOptions={() => openAccept(row)}
+                      onEdit={() => setEditing(row)}
                       onPropose={() => setProposing(row)}
                       onWithdraw={() => withdrawProposal.mutate(row.id, { onSuccess: refetch })}
                       onSendNow={() => sendProposalNow.mutate(row.id, { onSuccess: refetch })}
@@ -629,6 +632,8 @@ export function AppointmentsPage(): ReactNode {
           </Stack>
         </Drawer>
       ) : null}
+
+      <EditRequestDetailsDrawer row={editing} onClose={() => setEditing(null)} onSaved={refetch} />
 
       <ProposeTimeModal row={proposing} onClose={() => setProposing(null)} onProposed={refetch} />
 

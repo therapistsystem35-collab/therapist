@@ -516,3 +516,77 @@ describe('physio booking requests: reject dialog says whether the patient is tol
     expect(hasText(ask, line)).toBe(true);
   });
 });
+
+const DETAILS = 'POST /physio/booking-requests/:id/details';
+
+const editDetails = (extra: Record<string, unknown> = {}) => ({
+  fullName: 'Rima Khoury',
+  bookingFor: 'child',
+  options: [{ value: 'child', label: 'Child' }, { value: 'parent', label: 'Parent' }, { value: 'other', label: 'Someone else' }],
+  guardianName: 'Nada Khoury',
+  guardianNote: null,
+  ...extra,
+});
+
+describe('physio booking requests: edit guardian details', () => {
+  async function openEdit(details: Record<string, unknown>) {
+    const { page, panel } = await drawer([row({ forText: 'When booking, Nada selected “My child”.', editDetails: details })]);
+    await press(byRole(panel, 'button', 'Edit details'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit details'), 'the edit panel');
+    return { page, dialog };
+  }
+
+  it('shows Edit beside the guardian details only when the row can be edited', async () => {
+    const { panel } = await drawer([row({ editDetails: null })]);
+
+    expect(byRole(panel, 'button', 'Edit details')).toBeNull();
+  });
+
+  it('opens a panel with the names, the relationship and a read only phone, then saves', async () => {
+    const { page, dialog } = await openEdit(editDetails());
+    page.api.on(DETAILS, { data: { saved: true } });
+
+    const phone = byLabel(dialog, /^Guardian phone/) as HTMLInputElement;
+    expect(phone.value).toBe('+961 70 000 000');
+    expect(phone.readOnly).toBe(true);
+    await typeInto(byLabel(dialog, /^Patient name/), 'Lea Khoury');
+    await typeInto(byLabel(dialog, /^Guardian name/), 'Maya Khoury');
+    await choose(byLabel(dialog, /^Relationship/), 'parent');
+    await press(byRole(dialog, 'button', 'Save'));
+
+    await waitFor(() => page.api.last(DETAILS));
+    expect(page.api.last(DETAILS)?.url).toBe('/physio/booking-requests/r1/details');
+    expect(page.api.last(DETAILS)?.data).toEqual({ full_name: 'Lea Khoury', booking_for: 'parent', guardian_name: 'Maya Khoury' });
+    await waitFor(() => !byRole(page.root, 'dialog', 'Edit details'));
+  });
+
+  it('hides the guardian name and says why when the number has an account', async () => {
+    const { dialog } = await openEdit(editDetails({ guardianName: null, guardianNote: 'This number already has an account.' }));
+
+    expect(byLabel(dialog, /^Guardian name/)).toBeNull();
+    expect(hasText(dialog, 'This number already has an account.')).toBe(true);
+  });
+
+  it('asks a "for me" row for no guardian until it is moved to someone else', async () => {
+    const { dialog } = await openEdit(editDetails({
+      bookingFor: 'me',
+      guardianName: '',
+      options: [{ value: 'me', label: 'The person booking' }, { value: 'child', label: 'Child' }],
+    }));
+
+    expect(byLabel(dialog, /^Guardian name/)).toBeNull();
+    expect(byLabel(dialog, /^Phone/)).not.toBeNull();
+    await choose(byLabel(dialog, /^Relationship/), 'child');
+    expect(byLabel(dialog, /^Guardian name/)).not.toBeNull();
+    expect(byLabel(dialog, /^Guardian phone/)).not.toBeNull();
+  });
+
+  it('keeps the panel open and shows the error under its field', async () => {
+    const { page, dialog } = await openEdit(editDetails());
+    page.api.on(DETAILS, invalid({ full_name: ['Enter the patient\'s full name.'] }));
+
+    await press(byRole(dialog, 'button', 'Save'));
+
+    await waitFor(() => fieldError(byLabel(dialog, /^Patient name/)) === 'Enter the patient\'s full name.');
+  });
+});

@@ -217,6 +217,14 @@ class BookingRequest extends Model
         return substr((string) ($this->status === BookingRequestStatus::TimeProposed ? $this->proposed_start_time : $this->start_time), 0, 5);
     }
 
+    /** A new patient request booked for a child, a parent or someone else. */
+    public function isForSomeoneElse(): bool
+    {
+        return $this->patient_type === BookingPatientType::New
+            && $this->booking_for !== null
+            && $this->booking_for !== BookingForWhom::Me;
+    }
+
     public function isFinal(): bool
     {
         return $this->status->isFinal();

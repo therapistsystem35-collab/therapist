@@ -51,6 +51,7 @@ final class AuditActionCatalog
         'booking_request.purged',
         'booking_request.voided',
         'booking_request.rejected',
+        'booking_request.details_edited',
         'booking_request.time_proposed',
         'booking_request.proposal_withdrawn',
         'booking_request.proposal_confirmed',

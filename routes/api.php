@@ -468,6 +468,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
                 Route::post('/booking-requests/reject', [PhysioCalendarController::class, 'rejectRequests'])->name('booking-requests.reject');
                 Route::post('/booking-requests/{bookingRequest}/told', [PhysioCalendarController::class, 'patientTold'])->name('booking-requests.told');
                 Route::post('/booking-requests/{bookingRequest}/accept', [PhysioCalendarController::class, 'acceptRequest'])->name('booking-requests.accept');
+                Route::post('/booking-requests/{bookingRequest}/details', [PhysioCalendarController::class, 'editRequestDetails'])->name('booking-requests.details');
                 Route::get('/booking-requests/{bookingRequest}/times', [PhysioBookingProposalController::class, 'times'])->name('booking-requests.times');
                 Route::post('/booking-requests/{bookingRequest}/propose', [PhysioBookingProposalController::class, 'propose'])->name('booking-requests.propose');
                 Route::post('/booking-requests/{bookingRequest}/withdraw-proposal', [PhysioBookingProposalController::class, 'withdraw'])->name('booking-requests.withdraw-proposal');

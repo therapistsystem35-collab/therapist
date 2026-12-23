@@ -42,6 +42,7 @@ final class ActivityLabels
         'booking_request.purged' => 'Online Booking Data Purged',
         'booking_request.voided' => 'Online Booking Request Closed',
         'booking_request.rejected' => 'Online Booking Rejected',
+        'booking_request.details_edited' => 'Online Booking Details Edited',
         'booking_request.time_proposed' => 'Online Booking Time Proposed',
         'booking_request.proposal_withdrawn' => 'Online Booking Proposal Withdrawn',
         'booking_request.proposal_confirmed' => 'Online Booking Proposal Confirmed',

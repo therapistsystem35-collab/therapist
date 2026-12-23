@@ -18,6 +18,7 @@ type BookingRequestCardProps = {
   onSelect?: (selected: boolean) => void;
   onAccept: () => void;
   onOptions: () => void;
+  onEdit: () => void;
   onPropose: () => void;
   onWithdraw: () => void;
   onSendNow: () => void;
@@ -29,7 +30,7 @@ type BookingRequestCardProps = {
 };
 
 export function BookingRequestCard({
-  row, selected, onSelect, onAccept, onOptions, onPropose, onWithdraw, onSendNow, onReject, onReset,
+  row, selected, onSelect, onAccept, onOptions, onEdit, onPropose, onWithdraw, onSendNow, onReject, onReset,
   acceptingId, withdrawing, resetting,
 }: BookingRequestCardProps) {
   const { t } = useT();
@@ -78,10 +79,13 @@ export function BookingRequestCard({
       </div>
 
       <div className="flex flex-col gap-2">
-        {row.forText ? (
-          <div className="flex items-start gap-2 text-muted-foreground" data-booking-for>
-            <Icon icon={UsersRoundIcon} />
-            <Text size="label">{row.forText}</Text>
+        {row.forText || row.editDetails ? (
+          <div className="flex items-start gap-2 text-muted-foreground" data-booking-for={row.forText ? true : undefined}>
+            {row.forText ? <Icon icon={UsersRoundIcon} /> : null}
+            <div className="min-w-0 grow">{row.forText ? <Text size="label">{row.forText}</Text> : null}</div>
+            {row.editDetails ? (
+              <Button writes touch variant="secondary" size="sm" onClick={onEdit}>{t('physio.appointments_page.edit_details')}</Button>
+            ) : null}
           </div>
         ) : null}
         <RequestContact

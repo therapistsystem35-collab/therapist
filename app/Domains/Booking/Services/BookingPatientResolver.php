@@ -8,7 +8,6 @@ use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\AcceptBookingRequestResult as R;
 use App\Domains\Booking\DTO\BookingAcceptOptions as Options;
 use App\Domains\Booking\Enums\BookingAcceptResolution as Choice;
-use App\Domains\Booking\Enums\BookingForWhom;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Support\BookingPhone;
@@ -120,8 +119,10 @@ final class BookingPatientResolver
                 return new Options(Options::READY, [Choice::Auto]);
             }
 
-            return $this->forSomeoneElse($request)
-                ? new Options(Options::SOMEONE_ELSE, [Choice::CreateDependent, Choice::CreateNew], createNewNeedsName: true)
+            // Never a new patient on the booker's number for someone else: that would make the number
+            // the child's own account.
+            return $request->isForSomeoneElse()
+                ? new Options(Options::SOMEONE_ELSE, [Choice::CreateDependent])
                 : new Options(Options::READY, [Choice::Auto, Choice::CreateDependent]);
         }
 
@@ -158,11 +159,6 @@ final class BookingPatientResolver
         }
 
         return new Options(Options::ACCOUNT, [Choice::LinkExisting, Choice::CreateDependent, Choice::CreateNew], unresolvable: $unresolvable, phoneHasOwner: true, createNewNeedsName: true);
-    }
-
-    private function forSomeoneElse(BookingRequest $request): bool
-    {
-        return $request->booking_for !== null && $request->booking_for !== BookingForWhom::Me;
     }
 
     private function bookFile(Options $options, ?int $patientId): int|R

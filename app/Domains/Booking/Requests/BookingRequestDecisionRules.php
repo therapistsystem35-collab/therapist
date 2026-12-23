@@ -26,6 +26,20 @@ final class BookingRequestDecisionRules
     }
 
     /**
+     * Name rules themselves are the public page's (BookingPatientName), checked in the Action.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function details(): array
+    {
+        return [
+            'full_name' => ['required', 'string', 'max:150'],
+            'booking_for' => ['required', 'in:me,child,parent,other'],
+            'guardian_name' => ['nullable', 'string', 'max:150'],
+        ];
+    }
+
+    /**
      * @return array<string, list<string>>
      */
     public static function reject(): array

@@ -471,6 +471,20 @@ return [
         'expires' => 'Expires :time',
         'calendar_title' => 'Held for :name',
     ],
+    'edit_details' => [
+        'for' => [
+            'me' => 'The person booking',
+            'child' => 'Child',
+            'parent' => 'Parent',
+            'other' => 'Someone else',
+        ],
+        'guardian_account' => 'This number already has an account, and that account holder is the guardian.',
+        'guardian_staff' => 'This number belongs to a staff account, so no guardian is added.',
+        'error_not_editable' => 'These details cannot be edited.',
+        'error_name' => 'Enter the patient\'s full name, 2 to 100 letters.',
+        'error_guardian_name' => 'Enter the guardian\'s full name, 2 to 100 letters.',
+        'error_relationship' => 'Choose child, parent or someone else.',
+    ],
     'sheet' => [
         'for_whom' => 'When booking, :booker selected “:who”.',
         'over_limit' => '{1} This number already has :count upcoming online booking (limit :limit). You can still accept.|[2,*] This number already has :count upcoming online bookings (limit :limit). You can still accept.',

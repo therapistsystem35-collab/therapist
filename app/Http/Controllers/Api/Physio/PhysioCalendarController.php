@@ -20,8 +20,10 @@ use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
+use App\Domains\Booking\Actions\EditBookingRequestDetailsAction;
 use App\Domains\Booking\Actions\RejectBookingRequestAction;
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
+use App\Domains\Booking\DTO\EditBookingRequestDetailsData;
 use App\Domains\Booking\DTO\RejectBookingRequestData;
 use App\Domains\Booking\Enums\BookingAcceptResolution;
 use App\Domains\Booking\Presentation\AppointmentCalendarFeed;
@@ -62,6 +64,7 @@ final class PhysioCalendarController
         private readonly BookingRequestSheetService $requests,
         private readonly AcceptBookingRequestAction $acceptRequest,
         private readonly RejectBookingRequestAction $rejectRequest,
+        private readonly EditBookingRequestDetailsAction $editDetails,
     ) {}
 
     public function show(Request $request, AppointmentClock $clock): JsonResponse
@@ -216,6 +219,25 @@ final class PhysioCalendarController
     public function patientTold(string $bookingRequest, BookingUntoldPatients $untold): JsonResponse
     {
         return MutationResultResource::of(['told' => $untold->markTold((int) auth()->id(), EncryptedId::decode($bookingRequest))]);
+    }
+
+    /** Corrects who a pending new patient request is for. A refusal is a 422 on the field at fault. */
+    public function editRequestDetails(Request $request, string $bookingRequest): JsonResponse
+    {
+        $validated = $request->validate(BookingRequestDecisionRules::details());
+
+        $result = $this->editDetails->execute(new EditBookingRequestDetailsData(
+            requestId: EncryptedId::decode($bookingRequest),
+            fullName: (string) $validated['full_name'],
+            bookingFor: (string) $validated['booking_for'],
+            guardianName: $validated['guardian_name'] ?? null,
+        ));
+
+        if (! $result->ok()) {
+            throw ValidationException::withMessages([$result->field => $result->message]);
+        }
+
+        return MutationResultResource::of(['saved' => true]);
     }
 
     /** A request that was not accepted (handled, expired, slot full, …) is a 422 on `request` with the reason. */

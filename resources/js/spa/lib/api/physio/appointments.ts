@@ -130,6 +130,14 @@ export type BookingRequestRow = {
   } | null;
   /** Who the patient said the booking is for, when it is not for themself. */
   forText: string | null;
+  /** Null when the request cannot be edited. `guardianName` is null when an account on the number is the guardian. */
+  editDetails: {
+    fullName: string;
+    bookingFor: string;
+    options: { value: string; label: string }[];
+    guardianName: string | null;
+    guardianNote: string | null;
+  } | null;
   limitWarning: string | null;
   blockedText: string | null;
   timeLeft: string;
@@ -352,6 +360,17 @@ export type AcceptRequestFields = {
   relationship_note?: string;
   guardian_name?: string;
 };
+
+export function useEditBookingRequestDetails() {
+  return useApiMutation({
+    mutationFn: async ({ id, ...fields }: { id: string; full_name: string; booking_for: string; guardian_name: string }) =>
+      (await api.post(`${requestUrl(id)}/details`, fields)).data,
+    invalidates: refreshArea,
+    success: t('physio.appointments_page.toasts.details_saved'),
+    failure: t('physio.appointments_page.toasts.could_not_save_details'),
+    form: true,
+  });
+}
 
 /** A request that cannot be accepted (handled, expired, slot full, …) fails with the reason on `request`. */
 export function useAcceptBookingRequest() {
