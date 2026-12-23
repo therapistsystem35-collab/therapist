@@ -21,6 +21,8 @@ export type AgendaItem = {
   held: boolean;
   privateLocation: boolean;
   detail: CalendarAppointmentDetail | null;
+  /** The card a pending request opens. */
+  requestKey: string | null;
 };
 
 export type AgendaLabels = { onlineBooked: string; requestStatus: string; requestHeld?: string };
@@ -64,6 +66,7 @@ export function toAgendaItems(events: CalendarEvent[], labels: AgendaLabels | un
       held: status === 'pending' && event.extendedProps?.held === true,
       privateLocation: detail?.isPrivateLocation ?? classes.includes('appt-loc-fc-event--private'),
       detail,
+      requestKey: event.extendedProps?.request_key ?? null,
     });
   }
 

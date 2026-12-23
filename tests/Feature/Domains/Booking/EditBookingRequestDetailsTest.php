@@ -6,6 +6,7 @@ use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Support\EncryptedId;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
+use App\Domains\Booking\Actions\ProposeBookingTimeAction;
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\AcceptBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingAcceptResolution as Choice;
@@ -29,10 +30,15 @@ function someoneElsePending(User $therapist, App\Domains\Therapists\Models\Thera
     return acceptPending($therapist, $location, '71 123 456', 'Lina Fares', ['bookingFor' => 'child', 'bookerName' => 'Nada Fares', ...$overrides]);
 }
 
+function detailsUrl(BookingRequest $request): string
+{
+    return '/api/physio/booking-requests/'.rawurlencode(EncryptedId::encode((int) $request->id)).'/details';
+}
+
 function editDetails(BookingRequest $request, array $body = []): TestResponse
 {
     return test()->postJson(
-        '/api/physio/booking-requests/'.rawurlencode(EncryptedId::encode((int) $request->id)).'/details',
+        detailsUrl($request),
         ['full_name' => 'Lea Haddad', 'booking_for' => 'parent', 'guardian_name' => 'Maya Haddad', ...$body],
     );
 }
@@ -129,7 +135,7 @@ it('refuses another therapist and changes nothing', function (): void {
         ->and(AuditLog::query()->where('action', 'booking_request.details_edited')->count())->toBe(0);
 });
 
-it('refuses a request that is no longer pending', function (BookingRequestStatus $status): void {
+it('refuses a request that is no longer open', function (BookingRequestStatus $status): void {
     [$therapist, [$location]] = acceptSetUp();
     $request = someoneElsePending($therapist, $location);
     $request->forceFill(['status' => $status->value])->save();
@@ -137,16 +143,108 @@ it('refuses a request that is no longer pending', function (BookingRequestStatus
     editDetails($request)->assertUnprocessable()->assertJsonValidationErrorFor('request');
 
     expect($request->refresh()->full_name)->toBe('Lina Fares');
-})->with([BookingRequestStatus::Accepted, BookingRequestStatus::Rejected, BookingRequestStatus::Expired, BookingRequestStatus::TimeProposed]);
+})->with([BookingRequestStatus::Accepted, BookingRequestStatus::Rejected, BookingRequestStatus::Expired]);
 
-it('refuses a returning request, whose name is on the patient record', function (): void {
+it('ignores the names of a returning request, which are on the patient record', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     $request = someoneElsePending($therapist, $location);
     $request->forceFill(['patient_type' => 'returning'])->save();
 
-    editDetails($request)->assertUnprocessable()->assertJsonValidationErrorFor('request');
+    editDetails($request)->assertOk();
+    test()->postJson(detailsUrl($request), [])->assertOk();
 
-    expect($request->refresh()->full_name)->toBe('Lina Fares');
+    expect($request->refresh()->full_name)->toBe('Lina Fares')
+        ->and($request->booker_name)->toBe('Nada Fares')
+        ->and($request->booking_for)->toBe(BookingForWhom::Child)
+        ->and(AuditLog::query()->where('action', 'booking_request.details_edited')->count())->toBe(0);
+});
+
+// ─── Day and time ──────────────────────────────────────────────────────────
+
+it('moves a pending request, restarts its response window and sends nothing', function (string $type): void {
+    [$therapist, [$location]] = acceptSetUp(['min_notice_hours' => 0]);
+    $request = acceptPending($therapist, $location);
+    $request->forceFill(['patient_type' => $type, 'original_slot_lost' => true, 'nudged_at' => now()])->save();
+    Queue::fake();
+    Mail::fake();
+
+    // Today 15:00 is five hours away, sooner than the response window.
+    editDetails($request, ['full_name' => 'Rami Khoury', 'booking_for' => 'me', 'date' => '2026-11-02', 'time' => '15:00'])->assertOk();
+
+    $request->refresh();
+    $log = AuditLog::query()->where('action', 'booking_request.details_edited')->sole();
+
+    expect($request->date->toDateString())->toBe('2026-11-02')
+        ->and(substr((string) $request->start_time, 0, 5))->toBe('15:00')
+        ->and($request->status)->toBe(BookingRequestStatus::Pending)
+        ->and($request->original_slot_lost)->toBeFalse()
+        ->and($request->nudged_at)->toBeNull()
+        ->and($request->expires_at->equalTo(now()->addHours(5)))->toBeTrue()
+        ->and($log->new_values['changed_fields'])->toBe(['date', 'start_time'])
+        ->and([$log->old_values['date'], $log->old_values['start_time']])->toBe(['2026-11-04', '10:00'])
+        ->and([$log->new_values['date'], $log->new_values['start_time']])->toBe(['2026-11-02', '15:00']);
+    Queue::assertNothingPushed();
+    Mail::assertNothingOutgoing();
+})->with(['new', 'returning']);
+
+it('saves nothing when the new time is taken', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    $request = acceptPending($therapist, $location);
+    acceptPending($therapist, $location, '70 222 333', 'Sara Aoun', ['date' => '2026-11-05', 'startTime' => '11:30', 'verified' => true]);
+
+    editDetails($request, ['booking_for' => 'me', 'date' => '2026-11-05', 'time' => '11:30'])
+        ->assertUnprocessable()->assertJsonValidationErrorFor('time');
+
+    $request->refresh();
+    expect($request->full_name)->toBe('Rami Khoury')
+        ->and($request->date->toDateString())->toBe('2026-11-04')
+        ->and(substr((string) $request->start_time, 0, 5))->toBe('10:00')
+        ->and(AuditLog::query()->where('action', 'booking_request.details_edited')->count())->toBe(0);
+});
+
+it('wants the date and the time together', function (array $body, string $field): void {
+    [$therapist, [$location]] = acceptSetUp();
+    $request = acceptPending($therapist, $location);
+
+    editDetails($request, ['booking_for' => 'me', ...$body])->assertUnprocessable()->assertJsonValidationErrorFor($field);
+
+    expect($request->refresh()->full_name)->toBe('Rami Khoury');
+})->with([
+    'no time' => [['date' => '2026-11-05'], 'time'],
+    'no date' => [['time' => '11:30'], 'date'],
+]);
+
+it('does not check the slot when the time sent is the current one', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    $request = acceptPending($therapist, $location);
+    $request->forceFill(['original_slot_lost' => true])->save();
+    $expires = $request->refresh()->expires_at;
+
+    editDetails($request, ['booking_for' => 'me', 'date' => '2026-11-04', 'time' => '10:00'])->assertOk();
+
+    expect($request->refresh()->original_slot_lost)->toBeTrue()
+        ->and($request->expires_at->equalTo($expires))->toBeTrue();
+});
+
+it('edits only the name while a proposed time waits for the patient', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    $request = acceptPending($therapist, $location, overrides: ['verified' => true]);
+    app(ProposeBookingTimeAction::class)->execute($request->id, '2026-11-05', '11:30');
+
+    $row = sheetRow($therapist);
+    expect($row['editDetails']['fullName'])->toBe('Rami Khoury')
+        ->and(array_column($row['editDetails']['options'], 'value'))->toBe(['me'])
+        ->and([$row['editDetails']['date'], $row['editDetails']['time']])->toBe([null, null]);
+
+    editDetails($request, ['booking_for' => 'child'])->assertUnprocessable()->assertJsonValidationErrorFor('booking_for');
+    editDetails($request, ['booking_for' => 'me', 'date' => '2026-11-05', 'time' => '14:00'])->assertUnprocessable()->assertJsonValidationErrorFor('time');
+    expect($request->refresh()->full_name)->toBe('Rami Khoury');
+
+    editDetails($request, ['booking_for' => 'me'])->assertOk();
+
+    expect($request->refresh()->full_name)->toBe('Lea Haddad')
+        ->and($request->status)->toBe(BookingRequestStatus::TimeProposed)
+        ->and($request->heldTime())->toBe('11:30');
 });
 
 it('edits the patient name of a "me" request without asking for a guardian', function (): void {
@@ -217,7 +315,7 @@ it('leaves existing user, patient and guardian records unchanged, and ignores a 
 
 // ─── The sheet row ─────────────────────────────────────────────────────────
 
-it('offers the edit form on every new patient row, without a guardian name when the number has an account', function (): void {
+it('offers the edit form on every row, without a guardian name when the number has an account', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     $request = someoneElsePending($therapist, $location);
 
@@ -239,7 +337,7 @@ it('offers the edit form on every new patient row, without a guardian name when 
         ->and(array_column($details['options'], 'value'))->toBe(['me', 'child', 'parent', 'other']);
 
     $request->forceFill(['patient_type' => 'returning'])->save();
-    expect(sheetRow($therapist)['editDetails'])->toBeNull();
+    expect(sheetRow($therapist)['editDetails'])->toMatchArray(['fullName' => null, 'bookingFor' => null, 'options' => [], 'guardianName' => null, 'guardianNote' => null, 'date' => '2026-11-04', 'time' => '10:00']);
 });
 
 // ─── No new patient on the booker's number ─────────────────────────────────

@@ -11,5 +11,7 @@ final readonly class EditBookingRequestDetailsData
         public string $fullName,
         public string $bookingFor,
         public ?string $guardianName = null,
+        public ?string $date = null,
+        public ?string $time = null,
     ) {}
 }

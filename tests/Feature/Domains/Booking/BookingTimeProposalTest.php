@@ -369,6 +369,21 @@ it('offers times and takes a proposal and its withdrawal over the therapist API'
     expect($request->refresh()->status)->toBe(Status::Pending);
 });
 
+it('offers times for a waiting request, without the time already proposed', function (): void {
+    [, , $request] = proposalSetUp();
+    propose($request);
+
+    $asked = test()->getJson(proposalUrl($request, 'times'))->assertOk()->json('data');
+    $proposed = test()->getJson(proposalUrl($request, 'times').'?date='.PROPOSE_DATE)->assertOk()->json('data');
+
+    expect($asked['date'])->toBe('2026-11-04')
+        ->and(array_column($asked['slots'], 'value'))->toContain('10:00')
+        ->and(array_column($proposed['slots'], 'value'))->not->toContain(PROPOSE_TIME);
+
+    $request->forceFill(['status' => Status::Rejected->value])->save();
+    test()->getJson(proposalUrl($request, 'times'))->assertUnprocessable();
+});
+
 it('refuses another therapist on every proposal endpoint', function (): void {
     [, , $request] = proposalSetUp();
     propose($request);

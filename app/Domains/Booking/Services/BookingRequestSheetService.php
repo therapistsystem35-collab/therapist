@@ -255,6 +255,7 @@ final class BookingRequestSheetService
 
         return [
             'id' => (int) $request->id,
+            'key' => $request->cardKey(),
             'name' => $name !== '' ? $name : __('booking.physio_calendar.request_patient'),
             'returning' => $returning,
             'typeLabel' => $returning ? __('booking.sheet.type_returning') : __('booking.sheet.type_new'),
@@ -318,27 +319,33 @@ final class BookingRequestSheetService
     }
 
     /**
-     * The edit form of a pending new patient request, or null when it cannot be edited. With an account
-     * on the number there is no guardian name to type: `guardianNote` says why.
+     * The edit form of an open request. `fullName` and `bookingFor` are null for a returning patient, whose
+     * name is on the patient record; `date` and `time` are null while a proposed time waits for the patient,
+     * and the relationship is then the only option. With an account on the number there is no guardian name
+     * to type: `guardianNote` says why.
      *
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>
      */
-    private function editDetails(BookingRequest $request, BookingAcceptOptions $options): ?array
+    private function editDetails(BookingRequest $request, BookingAcceptOptions $options): array
     {
-        if ($request->status !== BookingRequestStatus::Pending || $request->patient_type !== BookingPatientType::New) {
-            return null;
-        }
+        $names = $request->patient_type === BookingPatientType::New;
+        $waiting = $request->status === BookingRequestStatus::TimeProposed;
+        $current = $request->booking_for ?? BookingForWhom::Me;
 
         return [
-            'fullName' => trim((string) $request->full_name),
-            'bookingFor' => $request->booking_for?->value ?? BookingForWhom::Me->value,
-            'options' => array_map(
+            'fullName' => $names ? trim((string) $request->full_name) : null,
+            'bookingFor' => $names ? $current->value : null,
+            'options' => ! $names ? [] : array_map(
                 static fn (BookingForWhom $for): array => ['value' => $for->value, 'label' => __('booking.edit_details.for.'.$for->value)],
-                array_values(array_filter(BookingForWhom::cases(), static fn (BookingForWhom $for): bool => $for !== BookingForWhom::Me || ! $request->isForSomeoneElse())),
+                array_values(array_filter(BookingForWhom::cases(), static fn (BookingForWhom $for): bool => $waiting
+                    ? $for === $current
+                    : $for !== BookingForWhom::Me || ! $request->isForSomeoneElse())),
             ),
-            'guardianName' => $options->phoneHasOwner ? null : trim((string) $request->booker_name),
+            'date' => $waiting ? null : $request->date->toDateString(),
+            'time' => $waiting ? null : substr((string) $request->start_time, 0, 5),
+            'guardianName' => ! $names || $options->phoneHasOwner ? null : trim((string) $request->booker_name),
             'guardianNote' => match (true) {
-                ! $options->phoneHasOwner => null,
+                ! $names, ! $options->phoneHasOwner => null,
                 $options->situation === BookingAcceptOptions::STAFF_ACCOUNT => __('booking.edit_details.guardian_staff'),
                 default => __('booking.edit_details.guardian_account'),
             },

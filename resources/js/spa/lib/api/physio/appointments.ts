@@ -61,6 +61,8 @@ export type CalendarEvent = EventInput & {
   extendedProps?: {
     appointment_id?: string;
     request_id?: string;
+    /** Equals the `key` of the request's card; `request_id` is encrypted anew in every answer. */
+    request_key?: string;
     pending_request?: boolean;
     /** A proposed time, held until the patient answers. */
     held?: boolean;
@@ -87,6 +89,8 @@ export type BookingRequestChoice = { value: string; label: string; hint: string;
 
 export type BookingRequestRow = {
   id: string;
+  /** Equals `request_key` of the calendar entry. */
+  key: string;
   name: string;
   typeLabel: string;
   dateLabel: string;
@@ -130,14 +134,19 @@ export type BookingRequestRow = {
   } | null;
   /** Who the patient said the booking is for, when it is not for themself. */
   forText: string | null;
-  /** Null when the request cannot be edited. `guardianName` is null when an account on the number is the guardian. */
+  /**
+   * The edit form. `fullName`/`bookingFor` are null for a returning patient, `date`/`time` while a proposed time waits.
+   * `guardianName` is null when an account on the number is the guardian.
+   */
   editDetails: {
-    fullName: string;
-    bookingFor: string;
+    fullName: string | null;
+    bookingFor: string | null;
     options: { value: string; label: string }[];
+    date: string | null;
+    time: string | null;
     guardianName: string | null;
     guardianNote: string | null;
-  } | null;
+  };
   limitWarning: string | null;
   blockedText: string | null;
   timeLeft: string;
@@ -363,7 +372,7 @@ export type AcceptRequestFields = {
 
 export function useEditBookingRequestDetails() {
   return useApiMutation({
-    mutationFn: async ({ id, ...fields }: { id: string; full_name: string; booking_for: string; guardian_name: string }) =>
+    mutationFn: async ({ id, ...fields }: { id: string; full_name?: string; booking_for?: string; guardian_name?: string; date?: string; time?: string }) =>
       (await api.post(`${requestUrl(id)}/details`, fields)).data,
     invalidates: refreshArea,
     success: t('physio.appointments_page.toasts.details_saved'),

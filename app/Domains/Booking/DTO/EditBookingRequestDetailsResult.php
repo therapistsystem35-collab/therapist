@@ -10,11 +10,12 @@ final readonly class EditBookingRequestDetailsResult
     private function __construct(
         public ?string $field = null,
         public ?string $message = null,
+        public bool $moved = false,
     ) {}
 
-    public static function saved(): self
+    public static function saved(bool $moved = false): self
     {
-        return new self;
+        return new self(moved: $moved);
     }
 
     public static function refused(string $message, string $field = 'request'): self

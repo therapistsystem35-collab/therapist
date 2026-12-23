@@ -79,15 +79,11 @@ export function BookingRequestCard({
       </div>
 
       <div className="flex flex-col gap-2">
-        {row.forText || row.editDetails ? (
-          <div className="flex items-start gap-2 text-muted-foreground" data-booking-for={row.forText ? true : undefined}>
-            {row.forText ? <Icon icon={UsersRoundIcon} /> : null}
-            <div className="min-w-0 grow">{row.forText ? <Text size="label">{row.forText}</Text> : null}</div>
-            {row.editDetails ? (
-              <Button writes touch variant="secondary" size="sm" onClick={onEdit}>{t('physio.appointments_page.edit_details')}</Button>
-            ) : null}
-          </div>
-        ) : null}
+        <div className="flex items-start gap-2 text-muted-foreground" data-booking-for={row.forText ? true : undefined}>
+          {row.forText ? <Icon icon={UsersRoundIcon} /> : null}
+          <div className="min-w-0 grow">{row.forText ? <Text size="label">{row.forText}</Text> : null}</div>
+          <Button writes touch variant="secondary" size="sm" onClick={onEdit}>{t('physio.appointments_page.edit')}</Button>
+        </div>
         <RequestContact
           phone={row.phone}
           whatsAppUrl={row.proposal ? row.proposal.whatsAppUrl : row.whatsAppUrl}

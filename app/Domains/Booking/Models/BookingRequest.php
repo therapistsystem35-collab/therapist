@@ -225,6 +225,12 @@ class BookingRequest extends Model
             && $this->booking_for !== BookingForWhom::Me;
     }
 
+    /** The same on every read, unlike the encrypted id: matches the calendar's entry to its card. */
+    public function cardKey(): string
+    {
+        return substr(hash('sha256', 'booking-card:'.$this->uuid), 0, 16);
+    }
+
     public function isFinal(): bool
     {
         return $this->status->isFinal();

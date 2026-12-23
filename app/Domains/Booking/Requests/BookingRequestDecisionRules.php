@@ -28,14 +28,18 @@ final class BookingRequestDecisionRules
     /**
      * Name rules themselves are the public page's (BookingPatientName), checked in the Action.
      *
+     * A returning request sends no names, and one whose time stays sends no date and time.
+     *
      * @return array<string, list<string>>
      */
     public static function details(): array
     {
         return [
-            'full_name' => ['required', 'string', 'max:150'],
-            'booking_for' => ['required', 'in:me,child,parent,other'],
+            'full_name' => ['nullable', 'string', 'max:150'],
+            'booking_for' => ['nullable', 'in:me,child,parent,other'],
             'guardian_name' => ['nullable', 'string', 'max:150'],
+            'date' => ['nullable', 'required_with:time', 'date_format:Y-m-d'],
+            'time' => ['nullable', 'required_with:date', 'date_format:H:i'],
         ];
     }
 

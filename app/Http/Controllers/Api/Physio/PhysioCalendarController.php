@@ -221,20 +221,26 @@ final class PhysioCalendarController
         return MutationResultResource::of(['told' => $untold->markTold((int) auth()->id(), EncryptedId::decode($bookingRequest))]);
     }
 
-    /** Corrects who a pending new patient request is for. A refusal is a 422 on the field at fault. */
+    /** Corrects an open request: the names, and the day and time. A refusal is a 422 on the field at fault. */
     public function editRequestDetails(Request $request, string $bookingRequest): JsonResponse
     {
         $validated = $request->validate(BookingRequestDecisionRules::details());
 
         $result = $this->editDetails->execute(new EditBookingRequestDetailsData(
             requestId: EncryptedId::decode($bookingRequest),
-            fullName: (string) $validated['full_name'],
-            bookingFor: (string) $validated['booking_for'],
+            fullName: (string) ($validated['full_name'] ?? ''),
+            bookingFor: (string) ($validated['booking_for'] ?? ''),
             guardianName: $validated['guardian_name'] ?? null,
+            date: $validated['date'] ?? null,
+            time: $validated['time'] ?? null,
         ));
 
         if (! $result->ok()) {
             throw ValidationException::withMessages([$result->field => $result->message]);
+        }
+
+        if ($result->moved) {
+            GetTherapistAppointmentStatsAction::forgetCache((int) auth()->id());
         }
 
         return MutationResultResource::of(['saved' => true]);

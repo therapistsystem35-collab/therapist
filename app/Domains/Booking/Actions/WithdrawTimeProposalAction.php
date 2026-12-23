@@ -93,8 +93,6 @@ final class WithdrawTimeProposalAction
 
         $date = $request->date->toDateString();
         $time = substr((string) $request->start_time, 0, 5);
-        $asked = $this->clock->localToInstant($date, $time, $this->clock->practiceZone($therapistId));
-        $window = $now->addHours((int) ($this->settings->findForTherapist($therapistId)?->response_window_hours ?? config('booking.response_window_hours')));
         $told = $request->proposal_sent_at !== null;
 
         $lost = ! $this->availability->isSlotAvailable(new SlotQueryData(
@@ -120,7 +118,7 @@ final class WithdrawTimeProposalAction
             'proposal_dispatch_at' => null,
             'proposal_version' => (int) $request->proposal_version + 1,
             'original_slot_lost' => $lost,
-            'expires_at' => ($asked->lt($window) ? $asked : $window)->setTimezone((string) config('app.timezone')),
+            'expires_at' => $this->pendingExpiry($request, $therapistId, $now),
         ]);
         $this->requests->save($request);
 
@@ -138,5 +136,14 @@ final class WithdrawTimeProposalAction
         );
 
         return $told;
+    }
+
+    /** When a pending request runs out if its window starts now: never past the time it asks for. */
+    public function pendingExpiry(BookingRequest $request, int $therapistId, CarbonImmutable $now): CarbonImmutable
+    {
+        $asked = $this->clock->localToInstant($request->date->toDateString(), substr((string) $request->start_time, 0, 5), $this->clock->practiceZone($therapistId));
+        $window = $now->addHours((int) ($this->settings->findForTherapist($therapistId)?->response_window_hours ?? config('booking.response_window_hours')));
+
+        return ($asked->lt($window) ? $asked : $window)->setTimezone((string) config('app.timezone'));
     }
 }

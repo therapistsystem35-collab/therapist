@@ -525,21 +525,84 @@ const editDetails = (extra: Record<string, unknown> = {}) => ({
   options: [{ value: 'child', label: 'Child' }, { value: 'parent', label: 'Parent' }, { value: 'other', label: 'Someone else' }],
   guardianName: 'Nada Khoury',
   guardianNote: null,
+  date: null,
+  time: null,
   ...extra,
 });
 
 describe('physio booking requests: edit guardian details', () => {
   async function openEdit(details: Record<string, unknown>) {
     const { page, panel } = await drawer([row({ forText: 'When booking, Nada selected “My child”.', editDetails: details })]);
-    await press(byRole(panel, 'button', 'Edit details'));
+    await press(byRole(panel, 'button', 'Edit'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit details'), 'the edit panel');
     return { page, dialog };
   }
 
-  it('shows Edit beside the guardian details only when the row can be edited', async () => {
-    const { panel } = await drawer([row({ editDetails: null })]);
+  it('shows Edit on every kind of card', async () => {
+    const returning = { fullName: null, bookingFor: null, options: [], guardianName: null };
+    const { panel } = await drawer([
+      row({ editDetails: editDetails() }),
+      row({ id: 'r2', editDetails: editDetails(returning) }),
+      row({ id: 'r3', canAccept: false, proposal: proposal(), editDetails: editDetails() }),
+      row({ id: 'r4', canAccept: false, proposal: proposal(), editDetails: editDetails(returning) }),
+    ]);
 
-    expect(byRole(panel, 'button', 'Edit details')).toBeNull();
+    expect(allByRole(panel, 'button', 'Edit')).toHaveLength(4);
+  });
+
+  const TIMES = 'GET /physio/booking-requests/:id/times';
+  const times = { data: {
+    days: [{ value: '2026-06-12', label: 'Fri, Jun 12' }, { value: '2026-06-13', label: 'Sat, Jun 13' }],
+    date: '2026-06-12',
+    slots: [{ value: '11:00', label: '11:00 AM' }],
+  } };
+
+  it.each([
+    ['new', {}, { full_name: 'Rima Khoury', booking_for: 'child', guardian_name: 'Nada Khoury' }],
+    ['returning', { fullName: null, bookingFor: null, options: [], guardianName: null }, {}],
+  ])('moves a %s patient request to another time, and sends the time only when changed', async (kind, details, names) => {
+    const { page, panel } = await drawer([row({ editDetails: editDetails({ date: '2026-06-12', time: '10:00', ...details }) })]);
+    page.api.on(TIMES, times);
+    page.api.on(DETAILS, { data: { saved: true } });
+    await press(byRole(panel, 'button', 'Edit'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit details'), 'the edit panel');
+    await waitFor(() => byRole(dialog, 'radio', '11:00 AM'));
+
+    expect(byRole(dialog, 'radio', '10:00 AM')?.getAttribute('aria-checked')).toBe('true');
+    expect(hasText(dialog, 'The patient is not messaged about this change. Agree on the new day and time with them first.')).toBe(true);
+    expect(hasText(dialog, 'The name comes from the patient record.')).toBe(kind === 'returning');
+
+    await press(byRole(dialog, 'radio', '11:00 AM'));
+    await press(byRole(dialog, 'button', 'Save'));
+
+    await waitFor(() => page.api.last(DETAILS));
+    expect(page.api.last(DETAILS)?.data).toEqual({ ...names, date: '2026-06-12', time: '11:00' });
+  });
+
+  it('sends no time when the current one is left alone', async () => {
+    const { page, panel } = await drawer([row({ editDetails: editDetails({ date: '2026-06-12', time: '10:00' }) })]);
+    page.api.on(TIMES, times);
+    page.api.on(DETAILS, { data: { saved: true } });
+    await press(byRole(panel, 'button', 'Edit'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit details'), 'the edit panel');
+
+    await press(byRole(dialog, 'button', 'Save'));
+
+    await waitFor(() => page.api.last(DETAILS));
+    expect(page.api.last(DETAILS)?.data).toEqual({ full_name: 'Rima Khoury', booking_for: 'child', guardian_name: 'Nada Khoury' });
+  });
+
+  it('sends a waiting request to Edit time for its time', async () => {
+    const { page, panel } = await drawer([row({ canAccept: false, canPropose: true, proposal: proposal(), editDetails: editDetails() })]);
+    page.api.on(TIMES, times);
+    await press(byRole(panel, 'button', 'Edit'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit details'), 'the edit panel');
+
+    expect((byLabel(dialog, /^Relationship/) as HTMLSelectElement).disabled).toBe(true);
+    await press(byRole(dialog, 'button', 'Edit time'));
+
+    await waitFor(() => byRole(page.root, 'dialog', 'Edit time'));
+    await waitFor(() => !byRole(page.root, 'dialog', 'Edit details'));
   });
 
   it('opens a panel with the names, the relationship and a read only phone, then saves', async () => {
@@ -588,5 +651,34 @@ describe('physio booking requests: edit guardian details', () => {
     await press(byRole(dialog, 'button', 'Save'));
 
     await waitFor(() => fieldError(byLabel(dialog, /^Patient name/)) === 'Enter the patient\'s full name.');
+  });
+});
+
+describe('physio booking requests: opened from the calendar', () => {
+  it('shows only the pressed request, and the whole list from All requests', async () => {
+    const page = await renderPage(<AppointmentsPage />, {
+      path: URL,
+      routes: {
+        [FEED]: { data: { ...feed().data, events: [{
+          title: 'Request · Sami Khoury',
+          start: '2026-06-10T10:00:00',
+          end: '2026-06-10T10:45:00',
+          className: 'appt-fc-event appt-fc-event--pending',
+          // The encrypted id never equals the row's: only the key does.
+          extendedProps: { status: 'pending', pending_request: true, request_id: 'other', request_key: 'k2' },
+        }] } },
+        'GET /physio/booking-requests': { data: { rows: [row({ key: 'k1' }), row({ id: 'r2', key: 'k2', name: 'Sami Khoury' })], recent: [], reasons: [] } },
+      },
+    });
+    const entry = await waitFor(() => page.root.querySelector<HTMLElement>('.appt-fc-event--pending'), 'the calendar entry');
+    await press(entry);
+    const panel = await waitFor(() => byRole(page.root, 'dialog', 'Booking requests'), 'the requests drawer');
+    await waitFor(() => hasText(panel, 'Sami Khoury'), 'the pressed request');
+
+    expect(panel.querySelectorAll('[data-request-row]')).toHaveLength(1);
+    expect(hasText(panel, 'Rima Khoury')).toBe(false);
+
+    await press(byRole(panel, 'button', 'All requests'));
+    expect(panel.querySelectorAll('[data-request-row]')).toHaveLength(2);
   });
 });

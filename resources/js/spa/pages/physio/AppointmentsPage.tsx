@@ -124,6 +124,12 @@ export function AppointmentsPage(): ReactNode {
   const [detail, setDetail] = useState<CalendarAppointmentDetail | null>(null);
   const [pendingDelete, setPendingDelete] = useState<CalendarAppointmentDetail | null>(null);
   const [sheetOpen, setSheetOpen] = useState(params.get('booking_requests') === '1');
+  // The one request the drawer shows when it was opened from the calendar; null lists them all.
+  const [requestKey, setRequestKey] = useState<string | null>(null);
+  const openRequests = useCallback((key: string | null): void => {
+    setRequestKey(key);
+    setSheetOpen(true);
+  }, []);
   // Below lg the week opens as a per-day agenda; below md the month is count buttons with the chosen day's list.
   const belowLg = useMediaQuery('(max-width: 1023px)');
   const phone = useMediaQuery('(max-width: 767px)');
@@ -238,6 +244,11 @@ export function AppointmentsPage(): ReactNode {
   // A refused accept comes on `request`; a rule on a typed field comes on that field and shows under it.
   const acceptErrors = axiosFieldErrors(acceptRequest.error);
   const waiting = requests.data?.rows ?? [];
+  // A request answered or gone meanwhile falls back to the list.
+  const picks = requestKey === null ? [] : waiting.filter((row) => row.key === requestKey);
+  const single = picks.length > 0;
+  const shown = single ? picks : waiting;
+  const selectable = !single && waiting.length > 1;
   const loadingRequests = requests.isLoading || (meta === null && !feedFailed && !requests.data);
   // Only rows still waiting count as ticked: one answered elsewhere drops out by itself.
   const ticked = waiting.filter((row) => selected.includes(row.id)).map((row) => row.id);
@@ -297,7 +308,7 @@ export function AppointmentsPage(): ReactNode {
 
   const openItem = (item: AgendaItem): void => {
     if (item.status === 'pending') {
-      setSheetOpen(true);
+      openRequests(item.requestKey);
     } else if (item.detail) {
       setDetail(item.detail);
     }
@@ -365,7 +376,7 @@ export function AppointmentsPage(): ReactNode {
       events={loadEvents}
       eventClick={(info: EventClickInfo) => {
         if (info.event.extendedProps.pending_request) {
-          setSheetOpen(true);
+          openRequests((info.event.extendedProps.request_key as string | undefined) ?? null);
           return;
         }
         const payload = info.event.extendedProps.detail as CalendarAppointmentDetail | undefined;
@@ -380,7 +391,7 @@ export function AppointmentsPage(): ReactNode {
         latest.current.onMove(info, duration);
       }}
     />
-  ), [belowLg, readOnly, onlineLabel, view, initialDate, meta?.now, loadEvents]);
+  ), [belowLg, readOnly, onlineLabel, view, initialDate, meta?.now, loadEvents, openRequests]);
 
   return (
     <Page fill>
@@ -391,7 +402,7 @@ export function AppointmentsPage(): ReactNode {
         fill
         toolbar={(
           <AppointmentsToolbar
-            requests={meta?.booking_enabled === true ? { waiting: requests.data?.rows.length ?? 0, onOpen: () => setSheetOpen(true) } : undefined}
+            requests={meta?.booking_enabled === true ? { waiting: requests.data?.rows.length ?? 0, onOpen: () => openRequests(null) } : undefined}
             onAdd={() => openBooking(anchorDate())}
             onExport={() => exportPdf.mutate()}
             exporting={exportPdf.isPending}
@@ -592,7 +603,10 @@ export function AppointmentsPage(): ReactNode {
                     <Text as="h3" weight="semibold">{t('physio.appointments_page.pending_requests')}</Text>
                     <Badge tone="warning">{waiting.length}</Badge>
                   </Cluster>
-                  {waiting.length > 1 ? (
+                  {single && waiting.length > 1 ? (
+                    <Button touch variant="secondary" size="sm" onClick={() => setRequestKey(null)}>{t('physio.appointments_page.all_requests')}</Button>
+                  ) : null}
+                  {selectable ? (
                     <Cluster>
                       <Checkbox id="requests-all" label={t('physio.appointments_page.select_all')} checked={ticked.length === waiting.length} onCheckedChange={(on) => setSelected(on ? waiting.map((row) => row.id) : [])} />
                       {ticked.length > 0 ? (
@@ -604,12 +618,12 @@ export function AppointmentsPage(): ReactNode {
                   ) : null}
                 </div>
                 <BoxList label={t('physio.appointments_page.booking_requests')}>
-                  {waiting.map((row) => (
+                  {shown.map((row) => (
                     <BookingRequestCard
                       key={row.id}
                       row={row}
-                      selected={waiting.length > 1 && ticked.includes(row.id)}
-                      onSelect={waiting.length > 1 ? (on) => tick(row.id, on) : undefined}
+                      selected={selectable && ticked.includes(row.id)}
+                      onSelect={selectable ? (on) => tick(row.id, on) : undefined}
                       acceptingId={acceptRequest.isPending ? acceptRequest.variables.id : undefined}
                       withdrawing={withdrawProposal.isPending || sendProposalNow.isPending}
                       resetting={resetStrikes.isPending}
@@ -628,12 +642,20 @@ export function AppointmentsPage(): ReactNode {
                 </BoxList>
               </section>
             )}
-            <RecentlyBooked title={t('physio.appointments_page.recently_booked')} rows={requests.data?.recent ?? []} />
+            {single ? null : <RecentlyBooked title={t('physio.appointments_page.recently_booked')} rows={requests.data?.recent ?? []} />}
           </Stack>
         </Drawer>
       ) : null}
 
-      <EditRequestDetailsDrawer row={editing} onClose={() => setEditing(null)} onSaved={refetch} />
+      <EditRequestDetailsDrawer
+        row={editing}
+        onClose={() => setEditing(null)}
+        onSaved={refetch}
+        onPropose={(row) => {
+          setEditing(null);
+          setProposing(row);
+        }}
+      />
 
       <ProposeTimeModal row={proposing} onClose={() => setProposing(null)} onProposed={refetch} />
 

@@ -50,6 +50,16 @@ it('shows pending requests as faded, non draggable placeholders that are not app
         ->and(AppointmentSchedule::query()->count())->toBe(0);
 });
 
+it('gives the calendar entry the key of its own card', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    acceptPending($therapist, $location, '71 123 456', 'Rami Khoury');
+
+    $row = app(App\Domains\Booking\Services\BookingRequestSheetService::class)->rows((int) $therapist->id)[0];
+
+    expect($row['key'])->toBeString()->not->toBeEmpty()
+        ->and(pageEvents()[0]['extendedProps']['request_key'])->toBe($row['key']);
+});
+
 it('drops the placeholder once the request is accepted and shows a normal appointment with the badge flag (edge 41)', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     $request = acceptPending($therapist, $location);

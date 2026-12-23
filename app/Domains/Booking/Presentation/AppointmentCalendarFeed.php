@@ -142,6 +142,7 @@ final class AppointmentCalendarFeed
                         'pending_request' => true,
                         'held' => $held,
                         'request_id' => (int) $request->id,
+                        'request_key' => $request->cardKey(),
                         'duration_minutes' => (int) $request->duration_min,
                     ],
                 ];
