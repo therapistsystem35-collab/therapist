@@ -9,6 +9,9 @@ services:
     # lock slots at the default 64 once 8 workers do it at once. synchronous_commit=off is a dev-only
     # speedup: a crash can lose the last few commits, never corrupt the data.
     command: ["postgres", "-c", "max_locks_per_transaction=256", "-c", "synchronous_commit=off"]
+    # Docker kills after 10 s by default, too soon for the shutdown checkpoint with this many test
+    # databases: the next start then spends minutes in recovery and every page answers 500.
+    stop_grace_period: 2m
 
   app:
     # Trailing dots force absolute DNS names so PHP-FPM survives WSL `search lan` in resolv.conf.
