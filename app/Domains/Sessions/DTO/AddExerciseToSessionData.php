@@ -18,5 +18,7 @@ final class AddExerciseToSessionData
         public readonly ?int $timesPerDay = null,
         public readonly ?int $daysPerWeek = null,
         public readonly ?string $side = null,
+        /** Null keeps the row's current value on update, and means homework on add. */
+        public readonly ?bool $isHomework = null,
     ) {}
 }

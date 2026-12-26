@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Exports;
 use App\Core\Support\EncryptedId;
 use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate;
 use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
+use App\Domains\Exercises\Enums\ExerciseProgramScope;
 use App\Domains\Exercises\Exceptions\ExerciseProgramTooLargeException;
 use App\Domains\Exports\Actions\RequestPhysioExportAction;
 use App\Domains\Exports\DTO\RequestPhysioExportData;
@@ -116,8 +117,20 @@ final class PhysioExportController extends Controller
         $sessionId = EncryptedId::decode((string) $request->input('session_id'));
         $this->authorizeCase($patientId, $caseId);
         $this->guard->authorizeSessionBelongsToCase($sessionId, $caseId);
+        $scope = ExerciseProgramScope::tryFrom((string) $request->input('scope', ExerciseProgramScope::All->value));
 
-        $exerciseCount = SessionExercise::query()->where('session_id', $sessionId)->count();
+        if ($scope === null) {
+            throw ValidationException::withMessages(['scope' => 'Choose homework, in clinic or both.']);
+        }
+
+        $exerciseCount = $scope->apply(SessionExercise::query())->where('session_id', $sessionId)->count();
+
+        // A homework-only or in-clinic-only program with nothing in it is refused; "all" keeps its old behaviour.
+        if ($exerciseCount === 0 && $scope !== ExerciseProgramScope::All) {
+            throw ValidationException::withMessages(['scope' => $scope === ExerciseProgramScope::Homework
+                ? 'This session has no homework exercises.'
+                : 'This session has no in-clinic exercises.']);
+        }
 
         if ($exerciseCount > ExportExerciseProgramAction::MAX_EXERCISES) {
             throw ValidationException::withMessages([
@@ -132,6 +145,7 @@ final class PhysioExportController extends Controller
             'patient_id' => $patientId,
             'case_id' => $caseId,
             'session_id' => $sessionId,
+            'scope' => $scope->value,
         ]);
     }
 

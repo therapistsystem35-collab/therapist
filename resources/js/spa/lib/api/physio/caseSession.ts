@@ -47,7 +47,14 @@ export type SessionExerciseRow = {
   side: ExerciseSide | null;
   equipment: string | null;
   notes: string | null;
+  /** Homework shows in the patient portal; false is done in clinic only. */
+  is_homework: boolean;
+  /** Any of sets, reps, weight, duration, how often or side (ExportExerciseProgramAction::hasDose). */
+  has_dose: boolean;
 };
+
+/** Which exercises the program PDF prints (ExerciseProgramScope). */
+export type ExerciseProgramScope = 'homework' | 'clinic' | 'all';
 
 export type SessionTemplateRow = { id: string; name: string; filled: boolean; assigned_at_label: string | null; filled_at_label: string | null };
 
@@ -97,9 +104,11 @@ export type ExerciseDoseFields = {
   side: string;
   equipment: string;
   notes: string;
+  /** Homework (the patient sees it) or in clinic only. A new exercise starts as homework. */
+  is_homework: boolean;
 };
 
-export const blankDose = (): ExerciseDoseFields => ({ sets: '', reps: '', weight: '', duration_seconds: '', times_per_day: '', days_per_week: '', side: '', equipment: '', notes: '' });
+export const blankDose = (): ExerciseDoseFields => ({ sets: '', reps: '', weight: '', duration_seconds: '', times_per_day: '', days_per_week: '', side: '', equipment: '', notes: '', is_homework: true });
 
 /** Common home-program defaults when adding an exercise (3×10, once a day, 3 days a week). */
 export const standardDose = (equipment = ''): ExerciseDoseFields => ({
@@ -121,6 +130,7 @@ export const doseOf = (row: SessionExerciseRow): ExerciseDoseFields => ({
   side: row.side ?? '',
   equipment: row.equipment ?? '',
   notes: row.notes ?? '',
+  is_homework: row.is_homework,
 });
 
 const sessionUrl = (patientId: string, caseId: string, sessionId: string) =>
@@ -142,6 +152,7 @@ function doseBody(dose: ExerciseDoseFields) {
     side: blankToNull(dose.side),
     equipment: blankToNull(dose.equipment),
     notes: blankToNull(dose.notes),
+    is_homework: dose.is_homework,
   };
 }
 

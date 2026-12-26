@@ -7,6 +7,7 @@ import { SessionMutedText } from '@/components/common/session/SessionSection';
 import type { SessionExerciseRow } from '@/lib/api/physio/caseSession';
 import { useExercise } from '@/lib/api/shared/exercises';
 import { t } from '@/lib/i18n/t';
+import { HomeworkBadge } from './HomeworkBadge';
 import { frequencyParts, panelText, SIDE_KEYS } from './sessionFormat';
 
 const DIALOG_ID = 'session-exercise-details';
@@ -118,6 +119,7 @@ export function ExerciseDetailsModal({ row, onClose }: { row: SessionExerciseRow
       {row !== null ? (
         <div className="pb-5">
           <ModalSection label={panelText('prescription')} labelId={`${DIALOG_ID}-prescription`}>
+            <div className="mb-3"><HomeworkBadge homework={row.is_homework} /></div>
             {stats.length === 0 && schedule.length === 0 && notes === null ? (
               <SessionMutedText>{panelText('no_dose_set')}</SessionMutedText>
             ) : (

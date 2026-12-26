@@ -28,6 +28,11 @@ export function CellMeta({ children }: { children?: ReactNode }) {
   return <span className="ms-1.5 text-[11px] text-muted-foreground">{children}</span>;
 }
 
+/** A small badge after the name and meta (Homework / In clinic). */
+export function CellBadge({ children }: { children?: ReactNode }) {
+  return <span className="ms-1.5 inline-block align-middle">{children}</span>;
+}
+
 /** A second line under a value (how often, which side). */
 export function CellSubline({ children }: { children?: ReactNode }) {
   return <span className="block text-xs text-muted-foreground">{children}</span>;

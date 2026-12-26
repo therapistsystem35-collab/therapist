@@ -47,6 +47,13 @@ class SessionExerciseFactory extends Factory
                 'None',
             ]),
             'notes' => fake()->optional(0.2)->sentence(4),
+            'is_homework' => true,
         ];
+    }
+
+    /** Done in clinic only: the patient portal does not show it. */
+    public function inClinic(): static
+    {
+        return $this->state(['is_homework' => false]);
     }
 }

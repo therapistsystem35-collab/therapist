@@ -7,6 +7,7 @@ namespace App\Domains\Sessions\Models;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Sessions\Enums\ExerciseSide;
 use Database\Factories\SessionExerciseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,6 +36,7 @@ class SessionExercise extends Model
         'side',
         'eequipment',
         'notes',
+        'is_homework',
     ];
 
     /** The public play link's key; never serialized with the row. */
@@ -52,7 +54,18 @@ class SessionExercise extends Model
             'times_per_day' => 'integer',
             'days_per_week' => 'integer',
             'side' => ExerciseSide::class,
+            'is_homework' => 'boolean',
         ];
+    }
+
+    /**
+     * Only the exercises the patient does at home: the patient portal shows these and nothing else.
+     *
+     * @param  Builder<SessionExercise>  $query
+     */
+    public function scopeHomework(Builder $query): void
+    {
+        $query->where('is_homework', true);
     }
 
     /**

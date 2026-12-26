@@ -55,6 +55,7 @@ final class ExerciseDocumentRepository
         return ExerciseDocument::query()->where('file_path', $filePath)->count();
     }
 
+    /** The patient portal's check: the document's exercise is homework in one of this case's sessions. */
     public function isAssignedToInjury(int $documentId, int $injuryId): bool
     {
         return DB::table('exercise_documents')
@@ -62,6 +63,7 @@ final class ExerciseDocumentRepository
             ->join('workout_sessions', 'session_exercise.session_id', '=', 'workout_sessions.id')
             ->where('exercise_documents.id', $documentId)
             ->where('workout_sessions.injury_id', $injuryId)
+            ->where('session_exercise.is_homework', true)
             ->exists();
     }
 }

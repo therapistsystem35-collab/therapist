@@ -35,6 +35,7 @@ final class RenderPatientCaseReportAction
                     ->orderBy('id')
                     ->limit(CaseReportExportLimits::MAX_SESSIONS);
             },
+            'workoutSessions.sessionExercises' => static fn ($query) => $query->homework(),
             'workoutSessions.sessionExercises.exercise',
         ]);
 

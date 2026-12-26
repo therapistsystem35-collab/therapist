@@ -81,6 +81,8 @@ final class CaseSessionResource extends JsonResource
                 'side' => $row->side?->value,
                 'equipment' => $row->eequipment,
                 'notes' => $row->notes,
+                'is_homework' => (bool) $row->is_homework,
+                'has_dose' => ExportExerciseProgramAction::hasDose($row),
             ])->values()->all(),
             'templates' => CaseTemplateEntryRows::of($this->templates),
             'assignable_templates' => $this->assignableTemplates->map(static fn (Template $template): array => [

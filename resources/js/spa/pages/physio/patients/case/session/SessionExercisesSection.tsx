@@ -1,6 +1,7 @@
 import { caseAction } from '@/components/common/casepage/CaseControls';
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
+import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
 import { CaseEmptyLine } from '@/components/common/casepage/CaseRead';
 import { DownloadIcon, EyeIcon, Icon, PencilIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
 import { Input } from '@/components/common/Input';
@@ -19,9 +20,10 @@ import {
   RecordTableRow,
   type RecordTableColumn,
 } from '@/components/common/RecordTable';
-import { CellMeta, CellName, CellSubline, ExercisesFooter, InlineField, InlineFields, RowsPerPage } from '@/components/common/session/SessionTable';
+import { CellBadge, CellMeta, CellName, CellSubline, ExercisesFooter, InlineField, InlineFields, RowsPerPage } from '@/components/common/session/SessionTable';
 import { SessionSection } from '@/components/common/session/SessionSection';
 import { Select } from '@/components/common/Select';
+import { Switch } from '@/components/common/Switch';
 import { Text } from '@/components/common/Text';
 import {
   doseOf,
@@ -29,6 +31,7 @@ import {
   useRemoveSessionExercise,
   useUpdateSessionExercise,
   type ExerciseDoseFields,
+  type ExerciseProgramScope,
   type SessionExerciseRow,
   type SessionPanelData,
 } from '@/lib/api/physio/caseSession';
@@ -38,6 +41,7 @@ import { AddExerciseModal } from './AddExerciseModal';
 import { useCreateExerciseModal } from './CreateExerciseModal';
 import { ExerciseDetailsModal } from './ExerciseDetailsModal';
 import { ExercisePicker } from './ExercisePicker';
+import { HomeworkBadge } from './HomeworkBadge';
 import { frequencyParts, panelChoice, panelText, SIDE_KEYS } from './sessionFormat';
 
 const PER_PAGE = [10, 25, 50] as const;
@@ -54,11 +58,18 @@ const FOLD_DURATION = '@2xl';
 type Editing = { id: string; exerciseId: string; exerciseName: string; dose: ExerciseDoseFields; start: string };
 
 const stamp = (exerciseId: string, dose: ExerciseDoseFields) => JSON.stringify([exerciseId, dose]);
+/** The Download PDF menu, in order: what each choice prints. */
+const PROGRAM_SCOPES: { scope: ExerciseProgramScope; key: string; includes: (row: SessionExerciseRow) => boolean }[] = [
+  { scope: 'homework', key: 'program_homework', includes: (row) => row.is_homework },
+  { scope: 'clinic', key: 'program_clinic', includes: (row) => !row.is_homework },
+  { scope: 'all', key: 'program_all', includes: () => true },
+];
 const limited = (text: string) => (text.length > NOTES_LIMIT ? `${text.slice(0, NOTES_LIMIT).trimEnd()}...` : text);
 
 /**
- * EXERCISES: the logged exercises with their dose (inline edit, remove). The title row has "Add exercise", then the quiet
- * "Create exercise" and "Download PDF". The pager and the rows-per-page select appear only past one page of 10.
+ * EXERCISES: the logged exercises with their dose (inline edit, remove), each marked Homework or In clinic; only homework
+ * reaches the patient portal. The title row has "Add exercise", then the quiet "Create exercise" and "Download PDF", a
+ * menu of homework only, in clinic only or all. The pager and the rows-per-page select appear only past one page of 10.
  */
 export function SessionExercisesSection({ patientId, caseId, session, closed }: { patientId: string; caseId: string; session: SessionPanelData; closed: boolean }) {
   const [perPage, setPerPage] = useState<number>(PER_PAGE[0]);
@@ -67,7 +78,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
   const [removing, setRemoving] = useState<string | null>(null);
   const [viewing, setViewing] = useState<SessionExerciseRow | null>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const [programConfirm, setProgramConfirm] = useState(false);
+  const [programConfirm, setProgramConfirm] = useState<ExerciseProgramScope | null>(null);
   const update = useUpdateSessionExercise(patientId, caseId, session.id);
   const remove = useRemoveSessionExercise(patientId, caseId, session.id);
   const programExport = useQueuePanelExport('/physio-dashboard/exports/exercise-program');
@@ -94,12 +105,16 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
       update.mutate({ rowId: editing.id, exerciseId: editing.exerciseId, dose: editing.dose }, { onSuccess: () => setEditing(null) });
     }
   };
-  const download = () => {
-    if (session.exercises_without_dose > 0) {
-      setProgramConfirm(true);
+  const scopeRows = (scope: ExerciseProgramScope) => rows.filter(PROGRAM_SCOPES.find((option) => option.scope === scope)!.includes);
+  const withoutDose = (scope: ExerciseProgramScope) => scopeRows(scope).filter((row) => !row.has_dose).length;
+  const exportProgram = (scope: ExerciseProgramScope, onSettled?: () => void) =>
+    programExport.mutate({ patient_id: patientId, case_id: caseId, session_id: session.id, scope }, { onSettled });
+  const download = (scope: ExerciseProgramScope) => {
+    if (withoutDose(scope) > 0) {
+      setProgramConfirm(scope);
       return;
     }
-    programExport.mutate({ patient_id: patientId, case_id: caseId, session_id: session.id });
+    exportProgram(scope);
   };
 
   const columns: RecordTableColumn[] = [
@@ -147,9 +162,22 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
         <>
           {closed ? null : <Button writes variant="tinted" size="record" faceClassName={caseAction} icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{panelText('add_exercise')}</Button>}
           {total > 0 ? (
-            <Button variant="ghost" size="record" faceClassName={caseAction} icon={<Icon icon={DownloadIcon} />} busy={programExport.isPending} busyLabel={panelText('preparing')} onClick={download}>
-              {panelText('download_pdf')}
-            </Button>
+            <DropdownMenu
+              align="end"
+              appearance="physio"
+              restoreFocus
+              label={panelText('program_scope_label')}
+              trigger={(
+                <Button variant="ghost" size="record" faceClassName={caseAction} icon={<Icon icon={DownloadIcon} />} busy={programExport.isPending} busyLabel={panelText('preparing')}>
+                  {panelText('download_pdf')}
+                </Button>
+              )}
+            >
+              {PROGRAM_SCOPES.map(({ scope, key }) => {
+                const count = scopeRows(scope).length;
+                return <DropdownMenuItem key={scope} disabled={count === 0} onSelect={() => download(scope)}>{panelText(key, { count })}</DropdownMenuItem>;
+              })}
+            </DropdownMenu>
           ) : null}
         </>
       )}
@@ -200,6 +228,9 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                             <Input type="number" min={1} max={7} aria-label={panelText('field_days_per_week')} placeholder={panelText('ph_days_a_week')} value={editing.dose.days_per_week} onChange={(event) => setDose({ days_per_week: event.target.value })} />
                           </RecordTableField>
                         </InlineField>
+                        <InlineField label={panelText('field_homework')}>
+                          <Switch ariaLabel={panelText('field_homework')} checked={editing.dose.is_homework} onChange={(checked) => setDose({ is_homework: checked })} />
+                        </InlineField>
                         <InlineField label={panelText('field_side')}>
                           <RecordTableField error={errors.side}>
                             <Select aria-label={panelText('field_side')} value={editing.dose.side} onChange={(event) => setDose({ side: event.target.value })}>
@@ -240,6 +271,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                   <RecordTableCell label={panelText('col_exercise')}>
                     <CellName>{row.name}</CellName>
                     {row.body_area ? <CellMeta>{row.body_area}</CellMeta> : null}
+                    <CellBadge><HomeworkBadge homework={row.is_homework} /></CellBadge>
                     {frequency.length > 0 ? <CellSubline>{frequency.join(' · ')}</CellSubline> : null}
                     {weight !== '' || duration !== '' || notes !== '' ? (
                       <RecordTableFoldedLine>
@@ -290,15 +322,19 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
       <ConfirmModal
         title={panelText('program_title')}
         dialogId="program-confirm"
-        open={programConfirm}
+        open={programConfirm !== null}
         locked={programExport.isPending}
         busy={programExport.isPending}
-        onClose={() => setProgramConfirm(false)}
-        onConfirm={() => programExport.mutate({ patient_id: patientId, case_id: caseId, session_id: session.id }, { onSettled: () => setProgramConfirm(false) })}
+        onClose={() => setProgramConfirm(null)}
+        onConfirm={() => {
+          if (programConfirm !== null) {
+            exportProgram(programConfirm, () => setProgramConfirm(null));
+          }
+        }}
         confirmLabel={panelText('download_anyway')}
         busyLabel={panelText('preparing')}
       >
-        <Text>{panelChoice('program_body', session.exercises_without_dose)}</Text>
+        <Text>{panelChoice('program_body', programConfirm === null ? 0 : withoutDose(programConfirm))}</Text>
       </ConfirmModal>
     </SessionSection>
   );

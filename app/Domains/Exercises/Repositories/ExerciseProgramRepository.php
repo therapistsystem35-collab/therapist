@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Repositories;
 
+use App\Domains\Exercises\Enums\ExerciseProgramScope;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Storage\Support\PatientDocumentStorage;
@@ -14,9 +15,9 @@ class ExerciseProgramRepository
     /**
      * @return Collection<int, SessionExercise>
      */
-    public function assignmentsForSession(int $sessionId): Collection
+    public function assignmentsForSession(int $sessionId, ExerciseProgramScope $scope = ExerciseProgramScope::All): Collection
     {
-        return SessionExercise::query()
+        return $scope->apply(SessionExercise::query())
             ->where('session_id', $sessionId)
             ->whereHas('exercise')
             ->with('exercise.coverImageDocument')

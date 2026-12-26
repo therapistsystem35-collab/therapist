@@ -187,6 +187,7 @@ final class SessionFormRules
             'weight' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'equipment' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'is_homework' => ['sometimes', 'boolean'],
         ];
     }
 

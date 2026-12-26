@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { bodyOf, invalid, reply, type Handler } from '@/test/api';
-import { allByRole, byLabel, byRole, choose, hasText, press, textOf, typeInto, waitFor, waitForGone } from '@/test/dom';
+import { allByRole, byLabel, byRole, choose, hasText, key, press, textOf, typeInto, waitFor, waitForGone } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { CaseUnsavedProvider, useCaseHasUnsaved } from '../caseUnsaved';
 import { CaseSessionPanel } from './CaseSessionPanel';
@@ -43,7 +43,7 @@ describe('Session exercises', () => {
     expect(Array.from(table.querySelectorAll('th')).map(textOf)).toEqual(['#', 'Exercise', 'Sets', 'Reps', 'Weight', 'Duration', 'Notes', 'Actions']);
     const squat = allByRole(table, 'row')[1];
     // The name cell also carries Duration, Weight and Notes, shown there only while a narrow table hides their columns.
-    expect(cells(squat).slice(0, 7)).toEqual(['1', 'SquatKnee2 times a day, 5 days a week · Left sideDuration 60 secWeight 5 kgNotes Slow tempo', '3', '12', '5 kg', '60 sec', 'Slow tempo']);
+    expect(cells(squat).slice(0, 7)).toEqual(['1', 'SquatKneeHomework2 times a day, 5 days a week · Left sideDuration 60 secWeight 5 kgNotes Slow tempo', '3', '12', '5 kg', '60 sec', 'Slow tempo']);
   });
 
   it('leaves the cells of a dose that was not set blank, not dashed', async () => {
@@ -51,7 +51,7 @@ describe('Session exercises', () => {
     const table = byRole(card, 'table', 'Exercises')!;
     const lunge = allByRole(table, 'row')[2];
 
-    expect(cells(lunge).slice(0, 7)).toEqual(['2', 'LungeKnee', '', '', '', '', '']);
+    expect(cells(lunge).slice(0, 7)).toEqual(['2', 'LungeKneeHomework', '', '', '', '', '']);
     expect(hasText(table, '—')).toBe(false);
   });
 
@@ -219,27 +219,88 @@ describe('Session exercises', () => {
     });
   });
 
+  /** Opens the Download PDF menu and picks one of its choices. */
+  async function downloadFrom(root: HTMLElement, choice: string | RegExp) {
+    await key(byRole(root, 'button', 'Download PDF'), 'Enter');
+    await press(await waitFor(() => byRole(root, 'menuitem', choice), 'the download menu'));
+  }
+
   it('asks before downloading a program with exercises that have no dose', async () => {
     const { page } = await open({ 'POST /physio-dashboard/exports/exercise-program': { status: 'queued' } });
 
-    await press(byRole(page.root, 'button', 'Download PDF'));
+    await downloadFrom(page.root, 'All exercises (2)');
     const dialog = await waitFor(() => byRole(page.root, 'alertdialog', 'Download exercise program'), 'the confirm');
     expect(dialog.textContent).toContain('1 exercise has no dose.');
     expect(page.api.calls('POST /physio-dashboard/exports/exercise-program')).toHaveLength(0);
 
     await press(byRole(dialog, 'button', 'Download anyway'));
     await waitFor(() => page.api.last('POST /physio-dashboard/exports/exercise-program'), 'the export');
-    expect(bodyOf(page.api.last('POST /physio-dashboard/exports/exercise-program'))).toEqual({ patient_id: 'p1', case_id: 'c1', session_id: 's1' });
+    expect(bodyOf(page.api.last('POST /physio-dashboard/exports/exercise-program'))).toEqual({ patient_id: 'p1', case_id: 'c1', session_id: 's1', scope: 'all' });
   });
 
-  it('downloads at once when every exercise has a dose', async () => {
-    const { page } = await open({ [`GET ${BASE}`]: session({ exercises_without_dose: 0 }), 'POST /physio-dashboard/exports/exercise-program': { status: 'queued' } });
+  it('downloads at once when every exercise in the chosen set has a dose', async () => {
+    const exercises = [exercise('x1', 'Squat'), exercise('x2', 'Lunge', { is_homework: false, has_dose: false })];
+    const { page } = await open({ [`GET ${BASE}`]: session({ exercises }), 'POST /physio-dashboard/exports/exercise-program': { status: 'queued' } });
 
-    await press(byRole(page.root, 'button', 'Download PDF'));
+    // Only the in-clinic Lunge has no dose, so homework only goes straight to the export.
+    await downloadFrom(page.root, 'Homework only (1)');
 
     await waitFor(() => page.api.last('POST /physio-dashboard/exports/exercise-program'), 'the export');
-    expect(bodyOf(page.api.last('POST /physio-dashboard/exports/exercise-program'))).toEqual({ patient_id: 'p1', case_id: 'c1', session_id: 's1' });
+    expect(bodyOf(page.api.last('POST /physio-dashboard/exports/exercise-program'))).toEqual({ patient_id: 'p1', case_id: 'c1', session_id: 's1', scope: 'homework' });
     expect(byRole(page.root, 'alertdialog')).toBeNull();
+  });
+
+  it('offers homework only, in clinic only and all exercises, with counts, and disables an empty choice', async () => {
+    const { page } = await open({ 'POST /physio-dashboard/exports/exercise-program': { status: 'queued' } });
+
+    await key(byRole(page.root, 'button', 'Download PDF'), 'Enter');
+    await waitFor(() => byRole(page.root, 'menuitem', 'Homework only (2)'), 'the download menu');
+
+    expect(allByRole(page.root, 'menuitem').map(textOf)).toEqual(['Homework only (2)', 'In clinic only (0)', 'All exercises (2)']);
+    expect(byRole(page.root, 'menuitem', 'In clinic only (0)')?.getAttribute('aria-disabled')).toBe('true');
+    await press(byRole(page.root, 'menuitem', 'In clinic only (0)'));
+    expect(page.api.calls('POST /physio-dashboard/exports/exercise-program')).toHaveLength(0);
+  });
+
+  it('counts only the chosen set in the no-dose question', async () => {
+    const exercises = [exercise('x1', 'Squat', { is_homework: false, has_dose: false }), exercise('x2', 'Lunge', { is_homework: false, has_dose: false }), exercise('x3', 'Bridge', { has_dose: false })];
+    const { page } = await open({ [`GET ${BASE}`]: session({ exercises }), 'POST /physio-dashboard/exports/exercise-program': { status: 'queued' } });
+
+    await downloadFrom(page.root, 'In clinic only (2)');
+    const dialog = await waitFor(() => byRole(page.root, 'alertdialog', 'Download exercise program'), 'the confirm');
+    expect(dialog.textContent).toContain('2 exercises have no dose.');
+
+    await press(byRole(dialog, 'button', 'Download anyway'));
+    await waitFor(() => page.api.last('POST /physio-dashboard/exports/exercise-program'), 'the export');
+    expect(bodyOf(page.api.last('POST /physio-dashboard/exports/exercise-program'))).toMatchObject({ scope: 'clinic' });
+  });
+
+  it('marks each row Homework or In clinic, and says so in the details', async () => {
+    const exercises = [exercise('x1', 'Squat'), exercise('x2', 'Lunge', { is_homework: false })];
+    const { card, page } = await open({ [`GET ${BASE}`]: session({ exercises }) });
+    const rows = allByRole(byRole(card, 'table', 'Exercises')!, 'row');
+
+    expect(hasText(rows[1], 'Homework')).toBe(true);
+    expect(hasText(rows[2], 'In clinic')).toBe(true);
+    expect(hasText(rows[2], 'Homework')).toBe(false);
+
+    await press(byRole(page.root, 'button', 'View Lunge'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Lunge'), 'the details dialog');
+    expect(hasText(dialog, 'In clinic')).toBe(true);
+  });
+
+  it('turns homework off for a row inline, reports it unsaved, and saves it', async () => {
+    const { page } = await open({ [`PUT ${BASE}/exercises/x1`]: { data: { updated: true } } });
+
+    await press(byRole(page.root, 'button', 'Edit Squat'));
+    const toggle = await waitFor(() => byRole(page.root, 'switch', 'Homework'), 'the homework switch');
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    await press(toggle);
+    expect(dirty(page.root)).toBe('dirty');
+    await press(byRole(page.root, 'button', 'Save'));
+
+    await waitFor(() => page.api.last(`PUT ${BASE}/exercises/x1`), 'the save');
+    expect(bodyOf(page.api.last(`PUT ${BASE}/exercises/x1`))).toMatchObject({ is_homework: false, sets: 3 });
   });
 
   it('adds an exercise from the library with its dose', async () => {
@@ -258,7 +319,25 @@ describe('Session exercises', () => {
     await press(byRole(dialog, 'button', 'Add exercise'));
 
     await waitFor(() => page.api.last(`POST ${BASE}/exercises`), 'the save');
-    expect(bodyOf(page.api.last(`POST ${BASE}/exercises`))).toMatchObject({ exercise_id: 'lib2', sets: 3, weight: 7.5, side: 'right', reps: 10 });
+    expect(bodyOf(page.api.last(`POST ${BASE}/exercises`))).toMatchObject({ exercise_id: 'lib2', sets: 3, weight: 7.5, side: 'right', reps: 10, is_homework: true });
+  });
+
+  it('adds an in-clinic exercise when homework is switched off', async () => {
+    const { page } = await open({ [`POST ${BASE}/exercises`]: { data: { id: 'x9' } } });
+
+    await press(byRole(page.root, 'button', 'Add exercise'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Add exercise'), 'the modal');
+    const toggle = byRole(dialog, 'switch', 'Homework')!;
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(hasText(dialog, 'Your patient sees homework in their portal.')).toBe(true);
+
+    await press(byRole(dialog, 'combobox', '— Select exercise —'));
+    await press(await waitFor(() => byRole(page.root, 'option', /Step up/), 'the option'));
+    await press(toggle);
+    await press(byRole(dialog, 'button', 'Add exercise'));
+
+    await waitFor(() => page.api.last(`POST ${BASE}/exercises`), 'the save');
+    expect(bodyOf(page.api.last(`POST ${BASE}/exercises`))).toMatchObject({ exercise_id: 'lib2', is_homework: false });
   });
 
   it('opens the exercise library form from "Create exercise" in the add picker, closing the picker', async () => {

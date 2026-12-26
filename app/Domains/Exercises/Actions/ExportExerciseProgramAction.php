@@ -9,6 +9,7 @@ use App\Core\Export\ExportLogoHelper;
 use App\Core\Pdf\PdfRenderer;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Exercises\DTO\ExerciseProgramDocument;
+use App\Domains\Exercises\Enums\ExerciseProgramScope;
 use App\Domains\Exercises\Services\ExerciseProgramService;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Models\Patient;
@@ -44,8 +45,13 @@ class ExportExerciseProgramAction
         private readonly PhysioCaseSessionGuard $guard,
     ) {}
 
-    public function execute(int $therapistUserId, int $patientId, int $caseId, int $sessionId): ExerciseProgramDocument
-    {
+    public function execute(
+        int $therapistUserId,
+        int $patientId,
+        int $caseId,
+        int $sessionId,
+        ExerciseProgramScope $scope = ExerciseProgramScope::All,
+    ): ExerciseProgramDocument {
         // The whole chain is checked from the database, not from caller input: this therapist's patient,
         // that patient's case opened by this therapist, that case's session. Anything else is a 403.
         $this->guard->authorizePatientOwnership($patientId, $therapistUserId);
@@ -55,7 +61,7 @@ class ExportExerciseProgramAction
         $session = WorkoutSession::query()->findOrFail($sessionId);
 
         // Throws ExerciseProgramTooLargeException above the cap; the caller turns that into a message.
-        $cards = $this->programService->cardsForSession($sessionId);
+        $cards = $this->programService->cardsForSession($sessionId, $scope);
 
         $therapist = User::query()->with('therapistProfile.locations')->findOrFail($therapistUserId);
         $profile = $therapist->therapistProfile;
@@ -98,6 +104,7 @@ class ExportExerciseProgramAction
                 'case_id' => $caseId,
                 'session_id' => $sessionId,
                 'exercise_count' => count($cards),
+                'scope' => $scope->value,
             ],
         );
 

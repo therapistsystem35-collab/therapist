@@ -29,6 +29,7 @@ final class RenderPatientSessionReportAction
             'injury.patient.user',
             'injury.user',
             'injury.therapist.therapistProfile',
+            'sessionExercises' => static fn ($query) => $query->homework(),
             'sessionExercises.exercise',
         ]);
 

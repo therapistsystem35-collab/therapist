@@ -15,6 +15,7 @@ use App\Domains\Appointments\Actions\ExportAppointmentsDayPdfAction;
 use App\Domains\Appointments\Actions\ExportAppointmentsMonthPdfAction;
 use App\Domains\Appointments\Actions\ExportAppointmentsWeekPdfAction;
 use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
+use App\Domains\Exercises\Enums\ExerciseProgramScope;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Exports\Support\SharedExportLifecycle;
@@ -284,6 +285,7 @@ final class GeneratePhysioExportAction
             $patientId,
             $caseId,
             $sessionId,
+            ExerciseProgramScope::fromPayload($payload['scope'] ?? null),
         );
 
         return $this->fromPdf($document->contents, $document->fileName);

@@ -17,6 +17,8 @@ export const exercise = (id: string, name: string, over: Partial<SessionExercise
   side: 'left',
   equipment: 'Band',
   notes: 'Slow tempo',
+  is_homework: true,
+  has_dose: true,
   ...over,
 });
 
@@ -43,7 +45,7 @@ export const session = (over: Partial<SessionPanelData> = {}): { data: SessionPa
     feedback: 'Felt better',
     treatment: 'Electrotherapy and mobilisation',
     closed: false,
-    exercises: [exercise('x1', 'Squat'), exercise('x2', 'Lunge', { sets: null, reps: null, weight: null, duration_seconds: null, times_per_day: null, days_per_week: null, side: null, notes: null })],
+    exercises: [exercise('x1', 'Squat'), exercise('x2', 'Lunge', { sets: null, reps: null, weight: null, duration_seconds: null, times_per_day: null, days_per_week: null, side: null, notes: null, has_dose: false })],
     exercises_without_dose: 1,
     templates: [template('t1', 'Knee re-assessment'), template('t2', 'Pain scale', { filled: true, filled_at_label: 'Nov 4, 2026' })],
     payment: { total: '$20.00', count: 1 },

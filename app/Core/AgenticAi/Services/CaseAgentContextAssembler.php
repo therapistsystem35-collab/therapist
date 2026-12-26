@@ -335,6 +335,8 @@ final class CaseAgentContextAssembler
             'duration_seconds' => $row->duration_seconds !== null ? (int) $row->duration_seconds : null,
             'session_equipment' => $this->text($row->eequipment),
             'notes' => $this->text($row->notes),
+            // Homework is what the patient sees in the portal; false means it is done in clinic only.
+            'homework' => (bool) ($row->is_homework ?? true),
         ];
     }
 

@@ -1,4 +1,6 @@
 import { Field } from '@/components/common/Field';
+import { Switch } from '@/components/common/Switch';
+import { Text } from '@/components/common/Text';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { ModalFieldCell, ModalFieldGrid, PhysioModalForm } from '@/components/common/modal/PhysioModalForm';
 import { ModalSection } from '@/components/common/SectionLabel';
@@ -72,6 +74,12 @@ export function AddExerciseModal({
                   })}
                 />
               </Field>
+            </ModalFieldCell>
+            <ModalFieldCell wide>
+              <div className="flex flex-col gap-1">
+                <Switch id="session-dose-homework" label={panelText('field_homework')} describedBy="session-dose-homework-hint" checked={fields.dose.is_homework} onChange={(checked) => set({ dose: { ...fields.dose, is_homework: checked } })} />
+                <Text id="session-dose-homework-hint" size="sm" tone="muted">{panelText('homework_hint')}</Text>
+              </div>
             </ModalFieldCell>
             <ExerciseDoseFields idPrefix="session-dose" dose={fields.dose} errors={errors} onChange={(patch) => set({ dose: { ...fields.dose, ...patch } })} />
           </ModalFieldGrid>

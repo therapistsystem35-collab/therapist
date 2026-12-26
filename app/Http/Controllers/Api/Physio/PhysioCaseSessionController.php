@@ -201,6 +201,7 @@ final class PhysioCaseSessionController
                 timesPerDay: BlankToNull::int($validated['times_per_day'] ?? null),
                 daysPerWeek: BlankToNull::int($validated['days_per_week'] ?? null),
                 side: BlankToNull::string($validated['side'] ?? null),
+                isHomework: isset($validated['is_homework']) ? (bool) $validated['is_homework'] : null,
             ));
         } catch (InvalidSessionExerciseException $exception) {
             throw ValidationException::withMessages([
@@ -236,6 +237,7 @@ final class PhysioCaseSessionController
                 timesPerDay: BlankToNull::int($validated['times_per_day'] ?? null),
                 daysPerWeek: BlankToNull::int($validated['days_per_week'] ?? null),
                 side: BlankToNull::string($validated['side'] ?? null),
+                isHomework: isset($validated['is_homework']) ? (bool) $validated['is_homework'] : null,
             ));
         } catch (InvalidSessionExerciseException $exception) {
             throw ValidationException::withMessages([

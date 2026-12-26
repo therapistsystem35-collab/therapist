@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Services;
 
+use App\Domains\Exercises\Enums\ExerciseProgramScope;
 use App\Domains\Exercises\Exceptions\ExerciseProgramTooLargeException;
 use App\Domains\Exercises\Repositories\ExerciseProgramRepository;
 use App\Domains\Exercises\Support\ExerciseInstructionSteps;
@@ -47,9 +48,9 @@ class ExerciseProgramService
      *
      * @throws ExerciseProgramTooLargeException
      */
-    public function cardsForSession(int $sessionId): array
+    public function cardsForSession(int $sessionId, ExerciseProgramScope $scope = ExerciseProgramScope::All): array
     {
-        $assignments = $this->repository->assignmentsForSession($sessionId);
+        $assignments = $this->repository->assignmentsForSession($sessionId, $scope);
 
         if ($assignments->count() > self::MAX_EXERCISES) {
             throw ExerciseProgramTooLargeException::overLimit($assignments->count(), self::MAX_EXERCISES);
