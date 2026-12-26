@@ -8,18 +8,22 @@ import { apiUrl, physioPatientUrl } from '../url';
 import type { Created, Deleted, Option, Saved } from '../types';
 import type {
   AppointmentModalContextData,
+  BookingAcceptChoiceData,
   BookingFormOptionsData,
+  BookingRequestRowData,
+  BookingRequestSheetData,
   CalendarSearchHitData,
   PatientAppointmentData,
   PatientAppointmentDetailData,
   PatientAppointmentsData,
+  RecentBookingData,
 } from '../generated/api';
 
 /**
  * Physio appointments: the calendar and its booking requests drawer (/api/physio/calendar/*,
  * /api/physio/booking-requests/*; PhysioCalendarController, PhysioAppointmentStatusController) and one
  * patient's visits (/api/physio/patients/{patient}/appointments; PhysioAppointmentsChainController).
- * Calendar feed and request sheet: Resources in app/Http/Resources/Physio/Appointments; the rest: Data classes in
+ * Calendar feed: CalendarFeedResource; the rest: Data classes in
  * app/Http/Data/Physio/Appointments (types generated into ../generated/api.ts). Every write refreshes the whole area; a
  * write on one patient's visits also refreshes that patient (`queryKeys.physio.patientRoot`).
  *
@@ -34,6 +38,10 @@ export type PatientAppointmentDetail = PatientAppointmentDetailData;
 export type PatientAppointment = PatientAppointmentData;
 export type AppointmentDetailContext = AppointmentModalContextData;
 export type PatientAppointments = PatientAppointmentsData;
+export type BookingRequestChoice = BookingAcceptChoiceData;
+export type BookingRequestRow = BookingRequestRowData;
+export type RecentBooking = RecentBookingData;
+export type BookingRequestSheet = BookingRequestSheetData;
 
 /** The detail modal of a calendar event (AppointmentDetailPayload, trimmed by CalendarFeedResource). */
 export type CalendarAppointmentDetail = {
@@ -92,80 +100,6 @@ export type CalendarFeed = BookingFormOptions & {
 export type CalendarFilters = { status: string; location: string; source: string; patient: string; guest: string };
 
 export type CalendarView = 'day' | 'week' | 'month';
-
-export type BookingRequestChoice = { value: string; label: string; hint: string; needsName: boolean; needsRelationship: boolean; needsGuardianName: boolean };
-
-export type BookingRequestRow = {
-  id: string;
-  /** Equals `request_key` of the calendar entry. */
-  key: string;
-  name: string;
-  typeLabel: string;
-  dateLabel: string;
-  timeLabel: string;
-  durationLabel: string;
-  locationName: string;
-  phone: string;
-  whatsAppUrl: string | null;
-  callUrl: string | null;
-  ownerPatientName: string | null;
-  conflictText: string | null;
-  blocked: boolean;
-  strikes: number;
-  strikesLabel: string;
-  canAccept: boolean;
-  needsChoice: boolean;
-  /** One-click accept works, and the dialog offers another way (add as a dependent). */
-  canChoose: boolean;
-  /** "Edit time" is offered: a new patient, while proposal messages are left. */
-  canPropose: boolean;
-  /** Accept is shown disabled with `acceptBlockedText` (the time asked for was taken while a proposal was open). */
-  acceptBlockedReason: string | null;
-  acceptBlockedText: string | null;
-  proposalsSent: number;
-  proposalsMax: number;
-  proposalLimitReached: boolean;
-  proposalLimitText: string | null;
-  /** A time was proposed and the patient has not answered yet; `dateLabel`/`timeLabel` stay the time asked for. */
-  proposal: {
-    timeLabel: string;
-    expiresLabel: string;
-    sent: boolean;
-    whatsAppUrl: string | null;
-    /** ISO time the message goes out; null once sent. */
-    dispatchAt: string | null;
-    sentAt: string | null;
-    expiresAt: string | null;
-    sentTimeLabel: string | null;
-    canSendNow: boolean;
-    canCancel: boolean;
-  } | null;
-  /** Who the patient said the booking is for, when it is not for themself. */
-  forText: string | null;
-  /**
-   * The edit form. `fullName`/`bookingFor` are null for a returning patient, `date`/`time` while a proposed time waits.
-   * `guardianName` is null when an account on the number is the guardian.
-   */
-  editDetails: {
-    fullName: string | null;
-    bookingFor: string | null;
-    options: { value: string; label: string }[];
-    date: string | null;
-    time: string | null;
-    guardianName: string | null;
-    guardianNote: string | null;
-  };
-  limitWarning: string | null;
-  blockedText: string | null;
-  timeLeft: string;
-  expiresSoon: boolean;
-  accept: { lead: string; choices: BookingRequestChoice[]; name: string; guardianName: string; relationships: Option[] };
-  messagesPatient: boolean;
-};
-
-export type RecentBooking = { name: string; returning: boolean; typeLabel: string; dateLabel: string; timeLabel: string; locationName: string };
-
-export type BookingRequestSheet = { rows: BookingRequestRow[]; recent?: RecentBooking[]; reasons: Option[] };
 
 /** The calendar booking modal; the field names are the 422 keys. */
 export type CalendarBookingFields = {

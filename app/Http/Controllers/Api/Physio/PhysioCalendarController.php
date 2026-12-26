@@ -35,9 +35,9 @@ use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Http\Controllers\Api\Physio\Support\PhysioAppointments;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Data\Physio\Appointments\BookingFormOptionsData;
+use App\Http\Data\Physio\Appointments\BookingRequestSheetData;
 use App\Http\Data\Physio\Appointments\CalendarPatientSearchData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Appointments\BookingRequestSheetResource;
 use App\Http\Resources\Physio\Appointments\CalendarFeedResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -208,11 +208,11 @@ final class PhysioCalendarController
         return MutationResultResource::of(['saved' => true]);
     }
 
-    public function requests(): JsonResponse
+    public function requests(): BookingRequestSheetData
     {
         $therapistId = (int) auth()->id();
 
-        return (new BookingRequestSheetResource($this->requests->rows($therapistId), $this->requests->recentlyBooked($therapistId), app(BookingUntoldPatients::class)->rows($therapistId)))->response();
+        return BookingRequestSheetData::forSheet($this->requests->rows($therapistId), $this->requests->recentlyBooked($therapistId), app(BookingUntoldPatients::class)->rows($therapistId))->wrap('data');
     }
 
     /** "Message on WhatsApp" was pressed for a returning patient: they are no longer "not told". */
