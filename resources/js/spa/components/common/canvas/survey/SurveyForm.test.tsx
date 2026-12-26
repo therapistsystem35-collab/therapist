@@ -3,7 +3,8 @@ import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { hasText, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
-import { SurveyForm, type SurveySchema } from './SurveyForm';
+import { ResizeManager } from 'survey-core';
+import { guardResizeManagerDispose, SurveyForm, type SurveySchema } from './SurveyForm';
 
 const schema = (elements: Array<Record<string, unknown>>): SurveySchema => ({ pages: [{ name: 'page1', elements }] });
 
@@ -111,4 +112,15 @@ it('keeps decimal ROM and zero readings on their respective sides before blur', 
     });
   }
   expect(reader.current?.()).toEqual({ rom: { neck: { left: 0, right: 128.5 } } });
+});
+
+describe('SurveyForm: long-text resize handle', () => {
+  it('lets a long-text resize handle be disposed twice (StrictMode unmounts the text area twice in development)', () => {
+    guardResizeManagerDispose();
+    const anchor = document.createElement('div');
+    const manager = new ResizeManager(anchor, document.createElement('textarea'), 'vertical');
+
+    manager.dispose();
+    expect(() => manager.dispose()).not.toThrow();
+  });
 });
