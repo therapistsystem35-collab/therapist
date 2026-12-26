@@ -41,7 +41,6 @@ const ICON_ONLY_CLASS =
 const ICON_ONLY_DANGER_CLASS = 'text-destructive/80 hover:text-destructive';
 
 const TOUCH_CLASS = 'max-lg:min-h-11 max-lg:min-w-11';
-const TRAILING_CLASS = 'pe-4 -me-4';
 /** The 44px target for a 32px (`sm`) or 36px (`md`) button: a pseudo-element grows the hit area, not the layout. */
 const HIT_AREA_CLASS = {
   sm: 'relative after:absolute after:-inset-1.5 after:content-[""]',
@@ -89,11 +88,6 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | '
   icon?: ReactNode;
   /** Touch target: at least 44px tall and wide below lg (the default is unchanged). */
   touch?: boolean;
-  /**
-   * The last ghost `record` button of a card header: its inline-end padding is pulled out to the card's edge (`pe-4 -me-4`,
-   * the card's 16px padding) so the visible text lines up with the content edge. The 44px target is kept.
-   */
-  trailing?: boolean;
   /** Grows the hit area to 44px with a pseudo-element, without moving anything (`sm` for a 32px button, `md` for 36px). Default: none. */
   hitArea?: keyof typeof HIT_AREA_CLASS;
   /** Extra classes on the button face, merged last (they win over the variant). Opt-in; unset adds nothing. */
@@ -112,7 +106,6 @@ export function Button({
   busyLabel,
   icon,
   touch = false,
-  trailing = false,
   hitArea,
   faceClassName,
   writes = false,
@@ -129,7 +122,7 @@ export function Button({
       variant={VARIANT[variant]}
       size={uiSize(size, iconOnly)}
       aria-busy={busy ? 'true' : undefined}
-      className={cn(iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), touch && TOUCH_CLASS, trailing && variant === 'ghost' && size === 'record' && TRAILING_CLASS, hitArea && HIT_AREA_CLASS[hitArea], faceClassName) || undefined}
+      className={cn(iconOnlyBare(size, iconOnly) && iconOnlyClass(variant), touch && TOUCH_CLASS, hitArea && HIT_AREA_CLASS[hitArea], faceClassName) || undefined}
       {...rest}
       {...lock}
     >

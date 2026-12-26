@@ -147,7 +147,7 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
         <>
           {closed ? null : <Button writes variant="tinted" size="record" faceClassName={caseAction} icon={<Icon icon={PlusIcon} />} onClick={() => setAddOpen(true)}>{panelText('add_exercise')}</Button>}
           {total > 0 ? (
-            <Button variant="ghost" size="record" faceClassName={caseAction} trailing icon={<Icon icon={DownloadIcon} />} busy={programExport.isPending} busyLabel={panelText('preparing')} onClick={download}>
+            <Button variant="ghost" size="record" faceClassName={caseAction} icon={<Icon icon={DownloadIcon} />} busy={programExport.isPending} busyLabel={panelText('preparing')} onClick={download}>
               {panelText('download_pdf')}
             </Button>
           ) : null}
