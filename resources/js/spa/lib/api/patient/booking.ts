@@ -7,11 +7,13 @@ import { apiUrl } from '../url';
 import type {
   BookingDayData,
   BookingOptionsData,
+  BookingOutcomeData,
   BookingPatientChoiceData,
   BookingPortalCopyData,
   BookingRowData,
   BookingSlotsData,
   BookingTherapistOptionData,
+  BookingToastData,
   StoreBookingData,
 } from '../generated/api';
 
@@ -33,15 +35,12 @@ export type BookingSlots = BookingSlotsData;
 export type BookingRow = BookingRowData;
 export type BookingFields = StoreBookingData;
 
-export type BookingOutcome = { status: 'ok' | 'warn' | 'error'; message: string };
-/** What the page clears after a booking attempt. */
-export type BookingResult = BookingOutcome & {
-  clearTime: boolean;
-  clearConsent: boolean;
-  /** Set for a confirmed booking: the success popup. */
-  saved?: { when: string; location: string; url: string; whatsAppUrl: string } | null;
-};
-export type BookingChangeResult = { title: string; status: 'success' | 'warning'; retry: boolean };
+/** The inline outcome of a booking attempt, which inputs it clears, and the success popup of a confirmed one. */
+export type BookingResult = BookingOutcomeData;
+/** What the page keeps showing after the attempt. */
+export type BookingOutcome = Pick<BookingOutcomeData, 'status' | 'message'>;
+/** The toast after cancelling or changing a booking; `retry` only after a change that kept the old time. */
+export type BookingChangeResult = BookingToastData;
 
 const BOOKING = '/patient/booking';
 
@@ -100,7 +99,7 @@ export function useBookAppointment() {
 export function useCancelBooking() {
   return useApiMutation({
     mutationFn: async ({ requestId, appointment }: { requestId: string; appointment: boolean }) =>
-      (await api.post<{ data: { title: string; status: 'success' | 'warning' } }>(
+      (await api.post<{ data: BookingToastData }>(
         apiUrl(`${BOOKING}/requests`, requestId, appointment ? 'cancel-appointment' : 'cancel'),
       )).data.data,
     invalidates: refreshArea,

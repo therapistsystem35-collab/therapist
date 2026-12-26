@@ -14,7 +14,6 @@ use App\Domains\Booking\DTO\CreateBookingRequestData;
 use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
-use App\Domains\Booking\Presentation\BookingPortalCopy;
 use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Booking\Services\BookingPortalService;
 use App\Domains\Booking\Support\BookingRateLimits;
@@ -23,15 +22,15 @@ use App\Http\Controllers\Api\Patient\Support\PatientRecords;
 use App\Http\Data\Patient\Booking\BookingDaysData;
 use App\Http\Data\Patient\Booking\BookingDaysQueryData;
 use App\Http\Data\Patient\Booking\BookingOptionsData;
+use App\Http\Data\Patient\Booking\BookingOutcomeData;
 use App\Http\Data\Patient\Booking\BookingRowsData;
 use App\Http\Data\Patient\Booking\BookingSlotsData;
 use App\Http\Data\Patient\Booking\BookingSlotsQueryData;
+use App\Http\Data\Patient\Booking\BookingToastData;
 use App\Http\Data\Patient\Booking\ChangeBookingData;
 use App\Http\Data\Patient\Booking\StoreBookingData;
-use App\Http\Resources\MutationResultResource;
 use App\Support\Localization\PublicLocale;
 use Carbon\CarbonImmutable;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -84,7 +83,7 @@ final class PatientBookingController
     }
 
     /** Answers the outcome (`status` ok / warn / error, `message`) and which inputs the page clears. */
-    public function store(Request $request, StoreBookingData $input, CreateBookingRequestAction $bookings): JsonResponse
+    public function store(Request $request, StoreBookingData $input, CreateBookingRequestAction $bookings): BookingOutcomeData
     {
         $viewer = PatientRecords::viewer();
 
@@ -104,7 +103,7 @@ final class PatientBookingController
             locale: PublicLocale::normalize(app()->getLocale()),
         ), $viewer);
 
-        return MutationResultResource::of([...BookingPortalCopy::outcome($result), 'saved' => BookingPortalCopy::saved($result)]);
+        return BookingOutcomeData::forResult($result)->wrap('data');
     }
 
     public function mine(Request $request, BookingPortalService $portal, ChangeAppointmentByPatientAction $change): BookingRowsData
@@ -122,33 +121,33 @@ final class PatientBookingController
     }
 
     /** Answers the toast (`title`, `status` success / warning) and `retry` when the old time was kept. */
-    public function changeAppointment(ChangeBookingData $input, string $bookingRequest, ChangeAppointmentByPatientAction $change): JsonResponse
+    public function changeAppointment(ChangeBookingData $input, string $bookingRequest, ChangeAppointmentByPatientAction $change): BookingToastData
     {
         $viewer = PatientRecords::viewer();
 
-        return MutationResultResource::of(BookingPortalCopy::changeToast($change->executeForPortal(
+        return BookingToastData::forChange($change->executeForPortal(
             EncryptedId::decode($bookingRequest),
             $viewer,
             EncryptedId::decode($input->locationId),
             $input->date,
             $input->time,
-        )));
+        ))->wrap('data');
     }
 
     /** Answers the toast (`title`, `status` success / warning). */
-    public function cancelRequest(string $bookingRequest, CancelBookingRequestByPatientAction $cancel): JsonResponse
+    public function cancelRequest(string $bookingRequest, CancelBookingRequestByPatientAction $cancel): BookingToastData
     {
         $viewer = PatientRecords::viewer();
 
-        return MutationResultResource::of(BookingPortalCopy::cancelToast($cancel->executeForPortal(EncryptedId::decode($bookingRequest), $viewer)));
+        return BookingToastData::forCancel($cancel->executeForPortal(EncryptedId::decode($bookingRequest), $viewer))->wrap('data');
     }
 
     /** Answers the toast (`title`, `status` success / warning). */
-    public function cancelAppointment(string $bookingRequest, CancelAppointmentByPatientAction $cancel): JsonResponse
+    public function cancelAppointment(string $bookingRequest, CancelAppointmentByPatientAction $cancel): BookingToastData
     {
         $viewer = PatientRecords::viewer();
 
-        return MutationResultResource::of(BookingPortalCopy::cancelToast($cancel->executeForPortal(EncryptedId::decode($bookingRequest), $viewer)));
+        return BookingToastData::forCancel($cancel->executeForPortal(EncryptedId::decode($bookingRequest), $viewer))->wrap('data');
     }
 
     private function mayLookUp(Request $request, BookingPortalService $portal, User $viewer, int $therapistId, int $locationId): bool

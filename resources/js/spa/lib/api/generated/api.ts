@@ -24,6 +24,14 @@ export type BookingOptionsData = {
 therapists: BookingTherapistOptionData[],
 copy: BookingPortalCopyData,
 };
+export type BookingOutcomeData = {
+status: BookingOutcomeStatus,
+message: string,
+clearTime: boolean,
+clearConsent: boolean,
+saved: BookingSavedData | null,
+};
+export type BookingOutcomeStatus = 'ok' | 'warn' | 'error';
 export type BookingPatientChoiceData = {
 personKey: string,
 key: string,
@@ -91,6 +99,12 @@ change: BookingChangeTargetData | null,
 export type BookingRowsData = {
 rows: BookingRowData[],
 };
+export type BookingSavedData = {
+when: string,
+location: string,
+url: string,
+whatsAppUrl: string,
+};
 export type BookingSlotData = {
 start: string,
 label: string,
@@ -113,6 +127,12 @@ name: string,
 patients: BookingPatientChoiceData[],
 locations: BookingLocationOptionData[],
 };
+export type BookingToastData = {
+title: string,
+status: BookingToastStatus,
+retry: boolean,
+};
+export type BookingToastStatus = 'success' | 'warning';
 export type ChangeBookingData = {
 locationId: string,
 date: string,
