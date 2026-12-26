@@ -178,7 +178,6 @@ return [
         'expense_breakdown' => 'تفصيل المصروفات',
         'track_income_expenses_and_profitability_over_time' => 'تابع الدخل والمصروفات والربحية عبر الزمن.',
         'queuing' => 'جارٍ الإضافة إلى قائمة الانتظار…',
-        'sessions' => 'الجلسات',
         'accounting' => 'المحاسبة',
         'value_margin' => 'هامش :value%',
         'date' => 'التاريخ',

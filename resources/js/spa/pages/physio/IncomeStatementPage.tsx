@@ -118,7 +118,7 @@ export function IncomeStatementPage() {
           fillBelow
           label={t('physio.income_statement_page.income_statement_sections')}
           value={view}
-          options={[{ value: 'accounting', label: t('physio.income_statement_page.accounting') }, { value: 'sessions', label: t('physio.income_statement_page.sessions') }]}
+          options={[{ value: 'accounting', label: t('physio.income_statement_page.accounting') }, { value: 'sessions', label: t('physio.income_statement_page.transactions') }]}
           onChange={chooseView}
         />
         <IncomeFilterMenu

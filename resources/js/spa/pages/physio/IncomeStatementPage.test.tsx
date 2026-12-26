@@ -90,7 +90,7 @@ const open = (answer: unknown = statement([income, expense])) =>
 
 // The page opens on Accounting; the transaction list lives on the Sessions tab.
 async function showSessions(root: HTMLElement) {
-  await press(await waitFor(() => byRole(root, 'radio', 'Sessions'), 'the Sessions tab'));
+  await press(await waitFor(() => byRole(root, 'radio', 'Transactions'), 'the Transactions tab'));
 }
 
 async function loaded(answer?: unknown) {
@@ -393,7 +393,7 @@ describe('IncomeStatementPage', () => {
 
     const again = await open();
     await waitFor(() => hasText(again.root, 'Clinic rent'), 'the restored sessions tab');
-    expect(byRole(again.root, 'radio', 'Sessions')?.getAttribute('aria-checked')).toBe('true');
+    expect(byRole(again.root, 'radio', 'Transactions')?.getAttribute('aria-checked')).toBe('true');
     expect(hasText(again.root, 'Quick Entry')).toBe(false);
   });
 

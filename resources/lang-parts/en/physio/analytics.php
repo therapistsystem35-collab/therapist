@@ -178,7 +178,6 @@ return [
         'expense_breakdown' => 'Expense Breakdown',
         'track_income_expenses_and_profitability_over_time' => 'Track income, expenses, and profitability over time.',
         'queuing' => 'Queuing…',
-        'sessions' => 'Sessions',
         'accounting' => 'Accounting',
         'value_margin' => ':value% margin',
         'date' => 'Date',
