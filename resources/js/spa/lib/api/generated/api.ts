@@ -1,3 +1,17 @@
+export type AppointmentDaySessionData = {
+id: string,
+case_title: string | null,
+};
+export type AppointmentLastSessionData = {
+date: string,
+date_label: string,
+};
+export type AppointmentModalContextData = {
+last_session: AppointmentLastSessionData | null,
+day_sessions: AppointmentDaySessionData[],
+day_paid: boolean,
+day_paid_total_label: string | null,
+};
 export type BookingChangeTargetData = {
 therapistId: string,
 locationId: string,
@@ -14,6 +28,17 @@ days: BookingDayData[],
 export type BookingDaysQueryData = {
 therapistId: string,
 locationId: string,
+};
+export type BookingFormOptionsData = {
+locations: BookingLocationChoiceData[],
+default_location_id: string,
+requires_clinic_location: boolean,
+durations: Record<string, string>,
+types: Record<string, string>,
+};
+export type BookingLocationChoiceData = {
+id: string,
+name: string,
 };
 export type BookingLocationOptionData = {
 key: string,
@@ -133,6 +158,21 @@ status: BookingToastStatus,
 retry: boolean,
 };
 export type BookingToastStatus = 'success' | 'warning';
+export type CalendarPatientSearchData = {
+results: CalendarSearchHitData[],
+};
+export type CalendarSearchHitData = {
+key: string,
+kind: CalendarSearchKind,
+id: string,
+name: string,
+phone: string | null,
+};
+export type CalendarSearchKind = 'patient' | 'guest';
+export type CalendarSeedData = {
+year: number,
+month: number,
+};
 export type ChangeBookingData = {
 locationId: string,
 date: string,
@@ -179,6 +219,62 @@ to: number | null,
 };
 export type LengthAwarePaginatorInterface<TKey, TValue> = LengthAwarePaginator<TKey, TValue>;
 export type PaginatedDataCollection<TKey, TValue> = LengthAwarePaginator<TKey, TValue>;
+export type PatientAppointmentData = {
+id: string,
+date: string,
+date_label: string,
+time_label: string,
+status_value: string,
+status_label: string,
+type_label: string,
+type_class: string,
+duration: number,
+location_label: string,
+is_private: boolean,
+injury_title: string | null,
+notes: string | null,
+is_today: boolean,
+is_upcoming: boolean,
+is_past: boolean,
+detail: PatientAppointmentDetailData,
+};
+export type PatientAppointmentDetailData = {
+patient_name: string,
+date_label: string,
+time_label: string,
+duration_minutes: number,
+timezone_name: string | null,
+timezone_note: string | null,
+type_label: string,
+type_class: string,
+location_label: string,
+is_private: boolean,
+status_label: string,
+status_value: string,
+is_online: boolean,
+phone: string | null,
+phone_display: string | null,
+notes: string | null,
+reminders_enabled: boolean,
+can_revert_to_scheduled: boolean,
+has_started: boolean,
+};
+export type PatientAppointmentsData = {
+patient_id: string,
+name: string,
+file_no: string | null,
+initials: string,
+reminders_enabled: boolean,
+today: string,
+seed: CalendarSeedData,
+counts: Record<string, number>,
+appointments: PatientAppointmentData[],
+locations: BookingLocationChoiceData[],
+default_location_id: string,
+requires_clinic_location: boolean,
+durations: Record<string, string>,
+types: Record<string, string>,
+};
 export type StoreBookingData = {
 therapistId: string,
 locationId: string,

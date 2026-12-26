@@ -6,6 +6,7 @@ namespace App\Http\Resources\Physio\Appointments;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\DTO\TherapistAppointmentStatsData;
+use App\Http\Data\Physio\Appointments\BookingFormOptionsData;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,7 +30,7 @@ final class CalendarFeedResource extends JsonResource
         private readonly string $now,
         private readonly TherapistAppointmentStatsData $stats,
         private readonly bool $bookingEnabled,
-        private readonly BookingFormOptionsResource $options,
+        private readonly BookingFormOptionsData $options,
     ) {
         parent::__construct($events);
     }
@@ -57,7 +58,7 @@ final class CalendarFeedResource extends JsonResource
                 'missed_week' => $this->stats->missedWeekCount,
             ],
             'booking_enabled' => $this->bookingEnabled,
-            ...$this->options->resolve($request),
+            ...$this->options->toArray(),
         ];
     }
 

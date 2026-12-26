@@ -34,11 +34,11 @@ use App\Domains\Booking\Services\BookingUntoldPatients;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Http\Controllers\Api\Physio\Support\PhysioAppointments;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\Appointments\BookingFormOptionsData;
+use App\Http\Data\Physio\Appointments\CalendarPatientSearchData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Appointments\BookingFormOptionsResource;
 use App\Http\Resources\Physio\Appointments\BookingRequestSheetResource;
 use App\Http\Resources\Physio\Appointments\CalendarFeedResource;
-use App\Http\Resources\Physio\Appointments\CalendarPatientSearchResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -91,19 +91,19 @@ final class PhysioCalendarController
         ))->response();
     }
 
-    public function searchPatients(Request $request): JsonResponse
+    public function searchPatients(Request $request): CalendarPatientSearchData
     {
         $therapistId = (int) auth()->id();
         $term = trim((string) $request->query('q', ''));
 
         if (mb_strlen($term) < 2) {
-            return (new CalendarPatientSearchResource(collect(), []))->response();
+            return CalendarPatientSearchData::forMatches(collect(), [])->wrap('data');
         }
 
-        return (new CalendarPatientSearchResource(
+        return CalendarPatientSearchData::forMatches(
             $this->patientSearch->searchForTherapist($therapistId, $term, 8),
             $this->appointments->searchGuestNames($therapistId, $term, 5),
-        ))->response();
+        )->wrap('data');
     }
 
     public function store(Request $request): JsonResponse
@@ -301,9 +301,9 @@ final class PhysioCalendarController
         ]);
     }
 
-    private function bookingOptions(): BookingFormOptionsResource
+    private function bookingOptions(): BookingFormOptionsData
     {
-        return new BookingFormOptionsResource($this->booking->clinicLocations(), $this->booking->requiresClinicLocation());
+        return BookingFormOptionsData::forLocations($this->booking->clinicLocations(), $this->booking->requiresClinicLocation());
     }
 
     private function assertWithinCapacity(int $therapistId, ?int $locationId, string $date, string $time, int $duration, ?int $excludeId): void

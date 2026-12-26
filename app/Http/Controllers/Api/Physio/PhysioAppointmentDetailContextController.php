@@ -6,8 +6,7 @@ namespace App\Http\Controllers\Api\Physio;
 
 use App\Http\Controllers\Api\Physio\Support\PhysioAppointmentDetailContext;
 use App\Http\Controllers\Api\Physio\Support\PhysioAppointments;
-use App\Http\Resources\Physio\Appointments\AppointmentDetailContextResource;
-use Illuminate\Http\JsonResponse;
+use App\Http\Data\Physio\Appointments\AppointmentModalContextData;
 
 /**
  * Read-only extras of the appointment detail modal (last session, sessions of the day, whether the
@@ -20,16 +19,16 @@ final class PhysioAppointmentDetailContextController
         private readonly PhysioAppointmentDetailContext $context,
     ) {}
 
-    public function __invoke(string $appointment): JsonResponse
+    public function __invoke(string $appointment): AppointmentModalContextData
     {
         $row = $this->appointments->appointment($appointment, 'view');
         $context = $this->context->execute((int) auth()->id(), $row);
         $profile = auth()->user()?->therapistProfile;
 
-        return (new AppointmentDetailContextResource(
+        return AppointmentModalContextData::forContext(
             $context,
             (string) ($profile?->currency ?? 'USD'),
             (float) ($profile?->lbp_rate ?? 90000.0),
-        ))->response();
+        )->wrap('data');
     }
 }

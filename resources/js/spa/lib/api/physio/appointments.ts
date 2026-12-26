@@ -5,27 +5,35 @@ import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl, physioPatientUrl } from '../url';
-import type { Created, Deleted, NamedOption, Option, Saved } from '../types';
+import type { Created, Deleted, Option, Saved } from '../types';
+import type {
+  AppointmentModalContextData,
+  BookingFormOptionsData,
+  CalendarSearchHitData,
+  PatientAppointmentData,
+  PatientAppointmentDetailData,
+  PatientAppointmentsData,
+} from '../generated/api';
 
 /**
  * Physio appointments: the calendar and its booking requests drawer (/api/physio/calendar/*,
  * /api/physio/booking-requests/*; PhysioCalendarController, PhysioAppointmentStatusController) and one
  * patient's visits (/api/physio/patients/{patient}/appointments; PhysioAppointmentsChainController).
- * Resources in app/Http/Resources/Physio/Appointments. Every write refreshes the whole area; a
+ * Calendar feed and request sheet: Resources in app/Http/Resources/Physio/Appointments; the rest: Data classes in
+ * app/Http/Data/Physio/Appointments (types generated into ../generated/api.ts). Every write refreshes the whole area; a
  * write on one patient's visits also refreshes that patient (`queryKeys.physio.patientRoot`).
  *
  * A clinic time over the booking capacity answers 422 on `confirm_capacity`; repeat the write with
  * `confirm_capacity: true` once the therapist agrees.
  */
 
-/** BookingFormOptionsResource: the pickers of a booking modal. */
-export type BookingFormOptions = {
-  locations: NamedOption[];
-  default_location_id: string;
-  requires_clinic_location: boolean;
-  durations: Record<string, string>;
-  types: Record<string, string>;
-};
+/** Generated from app/Http/Data/Physio/Appointments (php artisan typescript:transform): never edit by hand. */
+export type BookingFormOptions = BookingFormOptionsData;
+export type CalendarSearchHit = CalendarSearchHitData;
+export type PatientAppointmentDetail = PatientAppointmentDetailData;
+export type PatientAppointment = PatientAppointmentData;
+export type AppointmentDetailContext = AppointmentModalContextData;
+export type PatientAppointments = PatientAppointmentsData;
 
 /** The detail modal of a calendar event (AppointmentDetailPayload, trimmed by CalendarFeedResource). */
 export type CalendarAppointmentDetail = {
@@ -84,8 +92,6 @@ export type CalendarFeed = BookingFormOptions & {
 export type CalendarFilters = { status: string; location: string; source: string; patient: string; guest: string };
 
 export type CalendarView = 'day' | 'week' | 'month';
-
-export type CalendarSearchHit = { key: string; kind: 'patient' | 'guest'; id: string; name: string; phone: string | null };
 
 export type BookingRequestChoice = { value: string; label: string; hint: string; needsName: boolean; needsRelationship: boolean; needsGuardianName: boolean };
 
@@ -177,70 +183,6 @@ export type CalendarBookingFields = {
 };
 
 export type AppointmentStatusChoice = 'completed' | 'missed' | 'cancelled' | 'scheduled';
-
-/** PatientAppointmentsResource: the detail modal of one visit. */
-export type PatientAppointmentDetail = {
-  patient_name: string;
-  date_label: string;
-  time_label: string;
-  duration_minutes: number;
-  timezone_name: string | null;
-  timezone_note: string | null;
-  type_label: string;
-  type_class: string;
-  location_label: string;
-  is_private: boolean;
-  status_label: string;
-  status_value: string;
-  can_revert_to_scheduled: boolean;
-  has_started: boolean;
-  is_online: boolean;
-  phone: string | null;
-  phone_display: string | null;
-  notes: string | null;
-  reminders_enabled: boolean;
-};
-
-export type PatientAppointment = {
-  id: string;
-  date: string;
-  date_label: string;
-  time_label: string | null;
-  status_value: string;
-  status_label: string;
-  type_label: string;
-  type_class: string;
-  duration: number;
-  location_label: string;
-  is_private: boolean;
-  injury_title: string | null;
-  notes: string | null;
-  is_today: boolean;
-  is_upcoming: boolean;
-  is_past: boolean;
-  detail: PatientAppointmentDetail;
-};
-
-/** AppointmentDetailContextResource: what the detail modal loads when it opens. */
-export type AppointmentDetailContext = {
-  last_session: { date: string; date_label: string } | null;
-  day_sessions: { id: string; case_title: string | null }[];
-  day_paid: boolean;
-  day_paid_total_label: string | null;
-};
-
-export type PatientAppointments = BookingFormOptions & {
-  patient_id: string;
-  name: string;
-  file_no: string | null;
-  initials: string;
-  reminders_enabled: boolean;
-  today: string;
-  seed: { year: number; month: number };
-  /** Visits per `yyyy-MM-dd`. */
-  counts: Record<string, number>;
-  appointments: PatientAppointment[];
-};
 
 /** The patient chain booking modal; the field names are the 422 keys. */
 export type PatientBookingFields = {
