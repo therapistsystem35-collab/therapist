@@ -1,9 +1,8 @@
 import { caseAction, caseIconAction } from '@/components/common/casepage/CaseControls';
-import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
 import { createContext, useContext, type ReactNode, type Ref } from 'react';
 import { Button } from '@/components/common/Button';
 import { t } from '@/lib/i18n/t';
-import { ClipboardListIcon, EllipsisIcon, Icon, PencilIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
+import { Icon, PencilIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
 import { PaymentPill } from '@/components/common/Pill';
 import { SessionHeader } from '@/components/common/session/SessionSection';
 import type { SessionPanelData } from '@/lib/api/physio/caseSession';
@@ -85,36 +84,19 @@ export function SessionHeading({
                 {panelText('edit_session')}
               </Button>
             )}
-            {(!closed || canCompare) && (
-              <DropdownMenu
-                align="end"
-                appearance="physio"
-                restoreFocus
-                label={panelText('more_session_actions')}
-                trigger={
-                  <Button
-                    variant="outlined"
-                    size="record" faceClassName={caseIconAction}
-                    type="button"
-                    iconOnly
-                    aria-label={panelText('more_session_actions')}
-                    icon={<Icon icon={EllipsisIcon} />}
-                  >
-                    {panelText('more')}
-                  </Button>
-                }
+            {!closed && (
+              <Button
+                writes
+                variant="outlined"
+                size="record" faceClassName={caseIconAction + ' text-destructive'}
+                iconOnly
+                aria-label={panelText('delete_session')}
+                title={panelText('delete_session')}
+                icon={<Icon icon={Trash2Icon} />}
+                onClick={onDelete}
               >
-                {canCompare && (
-                  <DropdownMenuItem icon={<Icon icon={ClipboardListIcon} />} onSelect={compare}>
-                    {panelText('compare_with_previous')}
-                  </DropdownMenuItem>
-                )}
-                {!closed && (
-                  <DropdownMenuItem writes tone="danger" icon={<Icon icon={Trash2Icon} />} onSelect={onDelete}>
-                    {panelText('delete_session')}
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenu>
+                {panelText('delete_session')}
+              </Button>
             )}
           </>
         )

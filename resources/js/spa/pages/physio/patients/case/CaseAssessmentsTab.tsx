@@ -112,7 +112,6 @@ export function CaseAssessmentsTab({
           <p>{text('assess_empty')}</p>
         ) : (
           <TemplateEntryTable
-            menuActions
             label={text('assessments')}
             rows={rows}
             closed={closed}

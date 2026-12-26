@@ -1124,7 +1124,7 @@ describe('physio case: Assessments', () => {
     expect(textOf(filled)).toContain('Pain scale');
     expect(textOf(filled)).toContain('May 3, 2026');
     expect(textOf(filled).match(/Filled/g)).toHaveLength(1);
-    expect(allByRole(filled, 'button').map(nameOf)).toEqual(['View Pain scale, assigned May 1, 2026', 'More actions for Pain scale, assigned May 1, 2026']);
+    expect(allByRole(filled, 'button').map(nameOf)).toEqual(['View Pain scale, assigned May 1, 2026', 'Delete Pain scale, assigned May 1, 2026']);
     expect(hasText(page.root, 'Not yet filled')).toBe(false);
     expect(byRole(panelOf(page), 'button', 'Assign template')).not.toBeNull();
   });
@@ -1244,8 +1244,7 @@ describe('physio case: Assessments', () => {
   it('deletes an assigned template after confirming', async () => {
     const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, { 'DELETE /physio/patients/:id/cases/:case/templates/:entry': { data: { deleted: true } } });
 
-    await key(byRole(page.root, 'button', /^More actions for Pain scale/), 'Enter');
-    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Delete')));
+    await press(byRole(page.root, 'button', /^Delete Pain scale/));
     const ask = await dialogTitled(page, 'Remove assigned template');
     expect(hasText(ask, 'Pain scale')).toBe(true);
     await press(byRole(ask, 'button', 'Remove template'));

@@ -1,7 +1,6 @@
-import { caseAction, caseIconAction } from './CaseControls';
+import { caseAction } from './CaseControls';
 import { Button } from '@/components/common/Button';
-import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
-import { EllipsisIcon, EyeIcon, Icon, PencilIcon, Trash2Icon } from '@/components/common/icons';
+import { EyeIcon, Icon, PencilIcon, Trash2Icon } from '@/components/common/icons';
 import { Badge } from '@/components/common/Badge';
 import { OutlinedAction } from '@/components/common/RowActionOutlined';
 import type { RowAction } from '@/components/common/rowActionTypes';
@@ -35,7 +34,6 @@ export type TemplateEntryTableProps<Row extends TemplateEntryRow = TemplateEntry
   closed: boolean;
   /** An unfilled template may be deleted while open (session: true, case: false). */
   deleteUnfilled: boolean;
-  menuActions?: boolean;
   editFilled?: boolean;
   /** An unfilled template of a closed owner still offers View (session: true, case: false). */
   viewWhenClosedUnfilled: boolean;
@@ -61,7 +59,6 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
   rows,
   closed,
   deleteUnfilled,
-  menuActions = false,
   editFilled = false,
   viewWhenClosedUnfilled,
   onFill,
@@ -157,34 +154,11 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
                   ) : canView ? (
                     <Square name={name(text('view'))} action={{ icon: <Icon icon={EyeIcon} />, tone: 'view', title: text('view'), onSelect: () => onView(row) }} />
                   ) : null}
-                  {menuActions && !canDelete && !closed && (canFill || canView) && (
-                    <span aria-hidden="true" className="hidden size-9 lg:block any-pointer-coarse:size-11" />
+                  {!canDelete && !closed && (canFill || canView) && (
+                    // Keeps the Fill and View buttons in line with the rows that also have a trash square.
+                    <span aria-hidden="true" className="hidden size-8 lg:block" />
                   )}
-                  {canDelete && menuActions ? (
-                    <DropdownMenu
-                      restoreFocus
-                      appearance="physio"
-                      align="end"
-                      label={name(text('row_more'))}
-                      trigger={
-                        <Button
-                          type="button"
-                          size="record"
-                          variant="ghost"
-                          faceClassName={caseIconAction}
-                          iconOnly
-                          aria-label={name(text('row_more'))}
-                          icon={<Icon icon={EllipsisIcon} />}
-                        >
-                          {text('row_more')}
-                        </Button>
-                      }
-                    >
-                      <DropdownMenuItem writes tone="danger" icon={<Icon icon={Trash2Icon} />} onSelect={() => onDelete(row)}>
-                        {text('delete')}
-                      </DropdownMenuItem>
-                    </DropdownMenu>
-                  ) : canDelete ? (
+                  {canDelete ? (
                     <Square name={name(text('delete'))} action={{ writes: true, icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: text('delete'), onSelect: () => onDelete(row) }} />
                   ) : null}
                 </RecordTableActions>

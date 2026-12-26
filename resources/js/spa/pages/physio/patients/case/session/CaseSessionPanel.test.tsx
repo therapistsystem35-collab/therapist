@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { invalid, reply, bodyOf, type Handler } from '@/test/api';
-import { allByRole, byLabel, byRole, hasText, key, nameOf, press, textOf, typeInto, waitFor, waitForGone } from '@/test/dom';
+import { allByRole, byLabel, byRole, hasText, nameOf, press, textOf, typeInto, waitFor, waitForGone } from '@/test/dom';
 import { mockMedia } from '@/test/media';
 import { LAYOUT_CHANGED_EVENT } from '../caseLayoutPrefs';
 import { renderPage } from '@/test/renderPage';
@@ -95,13 +95,13 @@ describe('CaseSessionPanel', () => {
       expect(Array.from(line.querySelectorAll('dd')).slice(0,3).map(textOf)).toEqual(['Not recorded','Not recorded','Not recorded']);
     });
 
-    it('keeps destructive actions in More', async () => {
+    it('shows edit and delete as icon buttons, with no More menu', async () => {
       const { page } = await open();
 
       expect(byRole(page.root, 'button', 'Edit session')).not.toBeNull();
       expect(byRole(page.root, 'button', 'Add payment')).not.toBeNull();
-      expect(byRole(page.root, 'button', 'Delete session')).toBeNull();
-      expect(byRole(page.root, 'button', 'More session actions')).not.toBeNull();
+      expect(byRole(page.root, 'button', 'Delete session')).not.toBeNull();
+      expect(byRole(page.root, 'button', 'More session actions')).toBeNull();
     });
 
     it('below 768px keeps payment accessible beside its status', async () => {
@@ -111,7 +111,7 @@ describe('CaseSessionPanel', () => {
 
         expect(byRole(page.root, 'button', 'Edit session')).not.toBeNull();
         expect(byRole(page.root, 'button', 'Add payment')).not.toBeNull();
-        expect(byRole(page.root, 'button', 'Delete session')).toBeNull();
+        expect(byRole(page.root, 'button', 'Delete session')).not.toBeNull();
 
         await press(byRole(page.root, 'button', 'Add payment'));
         await waitFor(() => byRole(page.root, 'dialog', 'Add payment'), 'the payment modal');
@@ -364,8 +364,7 @@ describe('CaseSessionPanel', () => {
   it('deletes the session from the trash icon only after DELETE is typed', async () => {
     const { page, given } = await open({}, { [`DELETE ${BASE}`]: { data: { deleted: true } } });
 
-    await key(byRole(page.root, 'button', 'More session actions'), 'Enter');
-    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Delete session')));
+    await press(byRole(page.root, 'button', 'Delete session'));
     const dialog = await waitFor(() => byRole(page.root, 'alertdialog', 'Delete session'), 'the confirm');
     expect(hasText(dialog, 'This action cannot be undone')).toBe(true);
     expect(hasText(dialog, 'This will permanently delete the session and all its exercises. Type DELETE to confirm.')).toBe(true);
@@ -400,7 +399,7 @@ describe('CaseSessionPanel', () => {
     }
     expect(byRole(page.root, 'button', 'تعديل الجلسة')).not.toBeNull();
     expect(byRole(page.root, 'button', 'إضافة دفعة')).not.toBeNull();
-    expect(byRole(page.root, 'button', 'حذف الجلسة')).toBeNull();
+    expect(byRole(page.root, 'button', 'حذف الجلسة')).not.toBeNull();
     expect(page.api.unmatched.filter((request) => !request.url.includes('/physio/exercises'))).toEqual([]);
   });
 
