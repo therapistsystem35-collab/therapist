@@ -82,6 +82,14 @@ function themeFrom(host: HTMLElement | null) {
       '--sjs2-color-bg-basic-secondary-dim': token('--muted'),
       '--sjs2-color-border-basic-secondary': token('--input'),
       '--sjs2-color-fg-basic-tertiary': token('--muted-foreground'),
+      // The rest of SurveyJS 3's fixed light greys: hover fill (rating buttons, list items), disabled and tertiary
+      // fills, and the strong border (gray-900, invisible on a dark card). Light mode stays about the same.
+      '--sjs2-color-bg-basic-primary-dim': token('--muted'),
+      '--sjs2-color-bg-basic-primary-disabled': token('--muted'),
+      '--sjs2-color-bg-basic-tertiary': token('--muted'),
+      '--sjs2-color-bg-basic-tertiary-dim': token('--muted'),
+      '--sjs2-color-border-basic-primary': token('--foreground'),
+      '--sjs2-color-border-basic-secondary-disabled': token('--border'),
       // SurveyJS 3 sets every font through this one variable, default "Open Sans" with no fallback. The fontless
       // stylesheet never loads Open Sans, so titles fell back to the browser's serif. Use the page's own font.
       '--sjs2-typography-font-family-text': styles.fontFamily,
