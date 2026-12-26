@@ -1,1 +1,0 @@
-No browser console errors observed during profile and measurement capture.
