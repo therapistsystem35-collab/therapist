@@ -25,6 +25,11 @@ final class WhatsAppTemplateKey
             WhatsAppTemplate::AccountActivation => 'activation',
             WhatsAppTemplate::VerificationCode => 'otp',
             WhatsAppTemplate::BookingConfirmed => 'booking_confirmed',
+            WhatsAppTemplate::BookingAccepted => 'booking_accepted',
+            WhatsAppTemplate::BookingRejected => 'booking_rejected',
+            WhatsAppTemplate::BookingChanged => 'booking_changed',
+            WhatsAppTemplate::BookingCancelled => 'booking_cancelled',
+            WhatsAppTemplate::BookingTimeProposed => 'booking_time_proposed',
         };
     }
 

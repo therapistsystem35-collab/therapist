@@ -186,7 +186,8 @@ final class AdminTherapistController
         } catch (InvalidTherapistDataException $exception) {
             throw ValidationException::withMessages(['email' => $exception->getMessage()]);
         } catch (UniqueConstraintViolationException $exception) {
-            throw ValidationException::withMessages($this->duplicate($exception));
+            $duplicate = TherapistDuplicateAccount::from($exception);
+            throw ValidationException::withMessages([$duplicate['field'] => $duplicate['message']]);
         }
 
         $password = trim((string) ($data['password'] ?? ''));

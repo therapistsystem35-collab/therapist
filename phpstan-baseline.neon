@@ -1111,12 +1111,6 @@ parameters:
 			path: app/Domains/Automation/Support/WhatsAppParameterRedactor.php
 
 		-
-			message: '#^Match expression does not handle remaining values\: App\\Domains\\Automation\\Enums\\WhatsAppTemplate\:\:BookingAccepted\|App\\Domains\\Automation\\Enums\\WhatsAppTemplate\:\:BookingCancelled\|App\\Domains\\Automation\\Enums\\WhatsAppTemplate\:\:BookingChanged\|App\\Domains\\Automation\\Enums\\WhatsAppTemplate\:\:BookingRejected\|App\\Domains\\Automation\\Enums\\WhatsAppTemplate\:\:BookingTimeProposed$#'
-			identifier: match.unhandled
-			count: 1
-			path: app/Domains/Automation/Support/WhatsAppTemplateKey.php
-
-		-
 			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
 			identifier: arrayValues.list
 			count: 1
@@ -3033,12 +3027,6 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Admin/AdminTherapistController.php
-
-		-
-			message: '#^Call to an undefined method App\\Http\\Controllers\\Api\\Admin\\AdminTherapistController\:\:duplicate\(\)\.$#'
-			identifier: method.notFound
 			count: 1
 			path: app/Http/Controllers/Api/Admin/AdminTherapistController.php
 
