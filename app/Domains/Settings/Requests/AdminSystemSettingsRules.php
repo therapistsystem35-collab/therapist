@@ -23,6 +23,7 @@ final class AdminSystemSettingsRules
             'plans_purchase_enabled' => ['boolean'],
             'whatsapp_reminders_enabled' => ['boolean'],
             'login_turnstile_enabled' => ['boolean'],
+            'online_booking_enabled' => ['boolean'],
         ];
     }
 
@@ -36,6 +37,7 @@ final class AdminSystemSettingsRules
             'plans_purchase_enabled' => 'plans purchasing',
             'whatsapp_reminders_enabled' => 'whatsapp reminders and activation messages',
             'login_turnstile_enabled' => 'login turnstile check',
+            'online_booking_enabled' => 'online booking',
         ];
     }
 

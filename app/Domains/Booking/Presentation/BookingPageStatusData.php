@@ -39,6 +39,7 @@ final class BookingPageStatusData
             BookingPageStatusService::SUBSCRIPTION_ENDED => ['danger', 'status_ended', 'status_ended_link'],
             BookingPageStatusService::NO_LOCATION => ['warning', 'status_no_location', 'status_no_location_link'],
             BookingPageStatusService::NO_HOURS => ['warning', 'status_no_hours', 'status_no_hours_link'],
+            BookingPageStatusService::PLATFORM_PAUSED => ['warning', 'status_platform_paused', null],
             default => ['warning', 'status_site_off', null],
         };
         $month = $this->stats->thisMonth((int) $therapist->id);

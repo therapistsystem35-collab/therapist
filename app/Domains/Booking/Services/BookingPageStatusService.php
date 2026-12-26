@@ -19,6 +19,9 @@ final class BookingPageStatusService
 
     public const string FLAG_OFF = 'flag_off';
 
+    /** Online booking paused for every therapist from the admin settings (BookingPlatformPause). */
+    public const string PLATFORM_PAUSED = 'platform_paused';
+
     public const string SWITCHED_OFF = 'switched_off';
 
     public const string SUBSCRIPTION_ENDED = 'subscription_ended';
@@ -30,12 +33,17 @@ final class BookingPageStatusService
     public function __construct(
         private readonly BookingSettingsRepository $settings,
         private readonly BookingSetupService $setup,
+        private readonly BookingPlatformPause $pause,
     ) {}
 
     public function statusFor(User $therapist): string
     {
         if (! (bool) config('booking.enabled')) {
             return self::FLAG_OFF;
+        }
+
+        if ($this->pause->isPaused()) {
+            return self::PLATFORM_PAUSED;
         }
 
         $settings = $this->settings->findForTherapist($therapist->id);
@@ -59,8 +67,8 @@ final class BookingPageStatusService
 
     /**
      * What a patient is told when the therapist side cannot take bookings: 'off' (switched off or the
-     * subscription ended, never told apart), 'unavailable' (no location, no hours, site flag off), or null
-     * when the link works. A link with hours on at least one offered location stays open.
+     * subscription ended, never told apart), 'paused' (the platform paused online booking: back soon),
+     * 'unavailable' (no location, no hours, site flag off), or null when the link works. A link with hours on at least one offered location stays open.
      */
     public function closedKind(User $therapist): ?string
     {
@@ -77,6 +85,7 @@ final class BookingPageStatusService
         return match ($state) {
             self::LIVE => null,
             self::SWITCHED_OFF, self::SUBSCRIPTION_ENDED => 'off',
+            self::PLATFORM_PAUSED => 'paused',
             default => 'unavailable',
         };
     }

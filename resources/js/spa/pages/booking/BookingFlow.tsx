@@ -14,7 +14,7 @@ import { LocationScreen } from '@/components/booking/screens/LocationScreen';
 import { ManageScreen } from '@/components/booking/screens/ManageScreen';
 import { PatientScreen } from '@/components/booking/screens/PatientScreen';
 import { ReviewScreen } from '@/components/booking/screens/ReviewScreen';
-import { StatusScreen } from '@/components/booking/screens/StatusScreen';
+import { StatusScreen, closedTitleKey } from '@/components/booking/screens/StatusScreen';
 import { TakenScreen } from '@/components/booking/screens/TakenScreen';
 import { TimeScreen } from '@/components/booking/screens/TimeScreen';
 
@@ -44,7 +44,7 @@ export function screenTitle(payload: BookingPayload, { t }: Translator): string 
     case 'done':
       return t((props.result as { status?: string } | undefined)?.status === 'confirmed' ? 'booking.done.confirmed_title' : 'booking.done.pending_title');
     case 'closed':
-      return t(props.closedKind === 'unavailable' ? 'booking.closed.title_unavailable' : 'booking.closed.title');
+      return t(closedTitleKey(props.closedKind));
     case 'inactive':
       return t('booking.inactive.title');
     case 'taken':

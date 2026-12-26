@@ -67,6 +67,15 @@ export function StatusPage({
 }
 
 /** Booking is off: the therapist's name, then Call and WhatsApp, one pair per location when the phones differ. */
+/** The closed page's title: switched off, not set up (unavailable), or paused by the platform (back soon). */
+export function closedTitleKey(kind: BookingProps['closedKind']): string {
+  if (kind === 'paused') {
+    return 'booking.closed.title_paused';
+  }
+
+  return kind === 'unavailable' ? 'booking.closed.title_unavailable' : 'booking.closed.title';
+}
+
 function ClosedPage({ props }: { props: BookingProps }): ReactNode {
   const { t } = useT();
   const labels = { call: t('booking.closed.call'), whatsApp: t('booking.closed.whatsapp') };
@@ -79,9 +88,9 @@ function ClosedPage({ props }: { props: BookingProps }): ReactNode {
         <LockIcon className="size-8" />
       </span>
       <h1 className={cn(BOOKING_H1, 'mt-5 mb-2')}>
-        {t(props.closedKind === 'unavailable' ? 'booking.closed.title_unavailable' : 'booking.closed.title')}
+        {t(closedTitleKey(props.closedKind))}
       </h1>
-      <p className="mx-auto mb-6 max-w-md text-base text-tl-muted">{t('booking.closed.lead', { therapist: props.therapistName ?? '' })}</p>
+      <p className="mx-auto mb-6 max-w-md text-base text-tl-muted">{t(props.closedKind === 'paused' ? 'booking.closed.lead_paused' : 'booking.closed.lead', { therapist: props.therapistName ?? '' })}</p>
       {contacts.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-5 p-0" data-closed-contacts>
           {contacts.map((contact) => (

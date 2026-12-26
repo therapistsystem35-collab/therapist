@@ -24,6 +24,7 @@ use App\Domains\Booking\Services\BookingManageLinkService;
 use App\Domains\Booking\Services\BookingOpenGate;
 use App\Domains\Booking\Services\BookingPatientOverlap;
 use App\Domains\Booking\Services\BookingPhoneStanding;
+use App\Domains\Booking\Services\BookingPlatformPause;
 use App\Domains\Booking\Services\BookingPortalService;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
@@ -52,6 +53,7 @@ final class ChangeAppointmentByPatientAction
         private readonly BookingSettingsRepository $settings,
         private readonly BookingPortalService $portal,
         private readonly BookingOpenGate $gate,
+        private readonly BookingPlatformPause $pause,
     ) {}
 
     /** Whether the page offers it; execute() decides again under the lock. */
@@ -75,7 +77,9 @@ final class ChangeAppointmentByPatientAction
 
     private function offered(ManageLinkView $view): bool
     {
-        return $view->state === ManageLinkView::CONFIRMED
+        // A change is a new booking of a time: not while the platform has online booking paused.
+        return ! $this->pause->isPaused()
+            && $view->state === ManageLinkView::CONFIRMED
             && $view->canCancelAppointment
             && $view->appointment !== null
             && $view->request !== null

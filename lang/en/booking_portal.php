@@ -7,6 +7,8 @@ return [
     'back' => 'Back to your treatment',
     'none_title' => 'No clinic is taking online bookings for you right now.',
     'none_lead' => 'Your therapist may have turned online booking off. Please contact the clinic to book.',
+    'paused_title' => 'Online booking will be back soon',
+    'paused_lead' => 'Online booking is paused for a short while. Your visits below still work. To book now, contact your clinic.',
     'heading' => 'Book an appointment',
     'therapist' => 'Therapist',
     'with' => 'With :name',

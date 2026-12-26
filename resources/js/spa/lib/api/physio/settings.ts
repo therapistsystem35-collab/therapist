@@ -74,6 +74,8 @@ export type SettingsPayload = {
   reminders_enabled: boolean;
   reminders: SettingsReminders | null;
   booking_enabled: boolean;
+  /** Online booking paused for every clinic from the admin settings: the Booking tab shows a notice instead. */
+  booking_paused?: boolean;
   phone_countries: PhoneCountryOption[];
 };
 

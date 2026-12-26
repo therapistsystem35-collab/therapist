@@ -27,6 +27,7 @@ const settings = () => ({
 /** The sidebar entries in order: their `?section=` id and their title. Only the chosen section is on the page. */
 const SECTIONS = [
   ['general', 'General settings'],
+  ['booking', 'Online booking'],
   ['appearance', 'Appearance'],
   ['notifications', 'Notifications'],
   ['activation', 'Activation limits'],
@@ -122,6 +123,51 @@ describe('admin system settings: general and notifications', () => {
     await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
     await waitFor(() => page.api.last('PUT /admin/settings/notifications'));
     expect(page.api.last('PUT /admin/settings/notifications')?.data).toEqual({ payment_reminder: false, expiry_reminders: false });
+  });
+});
+
+describe('admin system settings: online booking', () => {
+  const withBooking = (onlineBooking: boolean) => {
+    const loaded = settings();
+    return { data: { ...loaded.data, general: { ...loaded.data.general, maintenance_mode: true, online_booking_enabled: onlineBooking } } };
+  };
+
+  it('pauses online booking from its own card, sending the other General values as last saved', async () => {
+    const page = await open({
+      [SETTINGS]: withBooking(true),
+      'PUT /admin/settings/general': { data: { maintenance_mode: true, plans_purchase_enabled: true, whatsapp_reminders_enabled: false, online_booking_enabled: false } },
+    }, 'booking');
+    const card = section(page, 'Online booking');
+    const toggle = byRole(card, 'switch', 'Accept new online bookings');
+
+    expect(toggle?.getAttribute('aria-checked')).toBe('true');
+    expect(byRole(card, 'button', 'Save')?.hasAttribute('disabled')).toBe(true);
+
+    await press(toggle);
+    const ask = await save(page, 'Online booking');
+    expect(hasText(ask as HTMLElement, 'Online booking')).toBe(true);
+    await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
+    await waitFor(() => page.api.last('PUT /admin/settings/general'));
+
+    expect(page.api.last('PUT /admin/settings/general')?.data).toEqual({ maintenance_mode: true, plans_purchase_enabled: true, whatsapp_reminders_enabled: false, online_booking_enabled: false });
+  });
+
+  it('never sends an unsaved booking change with the General card', async () => {
+    const page = await open({
+      [SETTINGS]: withBooking(true),
+      'PUT /admin/settings/general': { data: { maintenance_mode: true, plans_purchase_enabled: false, whatsapp_reminders_enabled: false, online_booking_enabled: true } },
+    }, 'booking');
+
+    await press(byRole(section(page, 'Online booking'), 'switch', 'Accept new online bookings'));
+    await goTo(page, 'General settings');
+    await press(byRole(section(page, 'General settings'), 'switch', 'Plans purchasing'));
+    const ask = await save(page, 'General settings');
+    await press(byRole(ask as HTMLElement, 'button', 'Confirm save'));
+    await waitFor(() => page.api.last('PUT /admin/settings/general'));
+
+    expect(page.api.last('PUT /admin/settings/general')?.data).toEqual({ maintenance_mode: true, plans_purchase_enabled: false, whatsapp_reminders_enabled: false, online_booking_enabled: true });
+    await goTo(page, 'Online booking');
+    expect(byRole(section(page, 'Online booking'), 'switch', 'Accept new online bookings')?.getAttribute('aria-checked')).toBe('false');
   });
 });
 
@@ -245,7 +291,7 @@ describe('admin system settings: frame', () => {
     const page = await open();
 
     const entries = Array.from(page.root.querySelectorAll('nav[aria-label="Settings sections"] button')).map((button) => button.textContent);
-    expect(entries).toEqual(['General settings', 'Appearance', 'Notifications', 'Activation limits', 'Profile', 'Password', 'Data export']);
+    expect(entries).toEqual(['General settings', 'Online booking', 'Appearance', 'Notifications', 'Activation limits', 'Profile', 'Password', 'Data export']);
     expect(byRole(page.root, 'button', 'General settings')?.getAttribute('aria-current')).toBe('page');
     expect(Array.from(page.root.querySelectorAll('section h2')).map((heading) => heading.textContent)).toEqual(['General settings', 'Maintenance mode']);
 

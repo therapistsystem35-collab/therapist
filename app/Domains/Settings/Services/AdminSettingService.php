@@ -41,6 +41,15 @@ class AdminSettingService
         return (bool) $this->getOrCreate()->login_turnstile_enabled;
     }
 
+    /**
+     * Whether new online bookings are open platform wide (admin Settings, Online booking). Off is a pause: booked
+     * appointments, manage links and waiting requests keep working. BOOKING_ENABLED still has to be on.
+     */
+    public function isOnlineBookingEnabled(): bool
+    {
+        return (bool) $this->getOrCreate()->online_booking_enabled;
+    }
+
     public function areWhatsAppRemindersEnabled(): bool
     {
         return (bool) $this->getOrCreate()->whatsapp_reminders_enabled;

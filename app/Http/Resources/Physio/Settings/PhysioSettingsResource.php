@@ -24,7 +24,8 @@ use Illuminate\Support\Collection;
 /**
  * The physio settings page: the visible tabs and the open one, then what the Profile, Practice,
  * Reminders, Exercises and Security tabs show. Categories and Booking load on their own.
- * `booking_enabled` is config('booking.enabled') for a physiotherapist; `reminders_enabled` is the
+ * `booking_enabled` is config('booking.enabled') for a physiotherapist; `booking_paused` is the platform pause
+ * of online booking (the Booking tab shows a notice instead); `reminders_enabled` is the
  * automation feature of the plan.
  */
 final class PhysioSettingsResource extends JsonResource
@@ -44,6 +45,7 @@ final class PhysioSettingsResource extends JsonResource
         private readonly bool $libraryEnabled,
         private readonly bool $remindersEnabled,
         private readonly bool $bookingEnabled,
+        private readonly bool $bookingPaused = false,
     ) {
         parent::__construct($user);
     }
@@ -88,6 +90,7 @@ final class PhysioSettingsResource extends JsonResource
             'reminders_enabled' => $this->remindersEnabled,
             'reminders' => $this->reminders($user),
             'booking_enabled' => $this->bookingEnabled,
+            'booking_paused' => $this->bookingPaused,
             'phone_countries' => PhoneCountryHelper::options(),
         ];
     }

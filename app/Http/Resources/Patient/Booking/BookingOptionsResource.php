@@ -23,7 +23,7 @@ final class BookingOptionsResource extends JsonResource
     /**
      * @param  list<array{therapist: User, cutoffHours: int, patients: list<array{id: int, userId: int, name: string, fileNo: string}>, locations: list<TherapistLocation>}>  $options
      */
-    public function __construct(array $options)
+    public function __construct(array $options, private readonly bool $paused = false)
     {
         parent::__construct($options);
     }
@@ -55,7 +55,7 @@ final class BookingOptionsResource extends JsonResource
                     'name' => (string) $location->name,
                 ], $option['locations']),
             ], $this->resource),
-            'copy' => BookingPortalCopy::labels(),
+            'copy' => BookingPortalCopy::labels($this->paused),
         ];
     }
 }

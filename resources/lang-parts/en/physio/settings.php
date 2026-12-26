@@ -14,6 +14,8 @@ return [
         'tab_practice_hint' => 'Locations and billing',
         'tab_booking' => 'Booking',
         'tab_booking_hint' => 'Online appointments',
+        'booking_paused_title' => 'Online booking is paused for now',
+        'booking_paused_lead' => 'Online booking is paused on TheraLink for every clinic for a short while, so your booking settings are closed. Your appointments and the requests already waiting in your calendar still work. It will be back soon.',
         'tab_reminders' => 'Reminders',
         'tab_reminders_hint' => 'WhatsApp messages',
         'tab_exercises' => 'Exercises',

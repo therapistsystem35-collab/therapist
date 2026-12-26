@@ -3,7 +3,7 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { Text } from '@/components/common/Text';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BellIcon, CircleUserIcon, DatabaseIcon, Icon, LockIcon, SendIcon, SettingsIcon, SlidersHorizontalIcon } from '@/components/common/icons';
+import { BellIcon, CalendarDaysIcon, CircleUserIcon, DatabaseIcon, Icon, LockIcon, SendIcon, SettingsIcon, SlidersHorizontalIcon } from '@/components/common/icons';
 import { SectionNav } from '@/components/common/SectionNav';
 import { Field } from '@/components/common/Field';
 import { Input } from '@/components/common/Input';
@@ -40,12 +40,13 @@ import { AdminStickyColumn } from '@/components/common/admin/AdminLayout';
 type GeneralForm = GeneralSettings;
 type NotificationsForm = NotificationSettings;
 
-type SaveTarget = 'maintenance' | 'general' | 'notifications' | 'profile' | 'activation';
+type SaveTarget = 'maintenance' | 'booking' | 'general' | 'notifications' | 'profile' | 'activation';
 
-type SectionId = 'general' | 'appearance' | 'notifications' | 'activation' | 'profile' | 'password' | 'data';
+type SectionId = 'general' | 'booking' | 'appearance' | 'notifications' | 'activation' | 'profile' | 'password' | 'data';
 
 const SECTIONS: { id: SectionId; icon: typeof SettingsIcon; label: () => string }[] = [
   { id: 'general', icon: SettingsIcon, label: () => t('admin.system_settings.general_settings') },
+  { id: 'booking', icon: CalendarDaysIcon, label: () => t('admin.system_settings.online_booking') },
   { id: 'appearance', icon: SlidersHorizontalIcon, label: () => t('admin.system_settings.appearance') },
   { id: 'notifications', icon: BellIcon, label: () => t('admin.system_settings.notifications') },
   { id: 'activation', icon: SendIcon, label: () => t('admin.system_settings.activation_limits') },
@@ -56,6 +57,7 @@ const SECTIONS: { id: SectionId; icon: typeof SettingsIcon; label: () => string 
 
 const SECTION_LABEL: Record<SaveTarget, () => string> = {
   maintenance: () => t('admin.system_settings.maintenance_mode'),
+  booking: () => t('admin.system_settings.online_booking'),
   general: () => t('admin.system_settings.general_settings'),
   notifications: () => t('admin.system_settings.notifications'),
   profile: () => t('admin.system_settings.profile'),
@@ -63,6 +65,19 @@ const SECTION_LABEL: Record<SaveTarget, () => string> = {
 };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** The General request's fields that have a card of their own; the General card saves the rest. */
+const OWN_CARD = { maintenance: 'maintenance_mode', booking: 'online_booking_enabled' } as const satisfies Partial<Record<SaveTarget, keyof GeneralSettings>>;
+const OWN_CARD_FIELDS = Object.values(OWN_CARD);
+
+/** A General form without the fields other cards own, to compare or send. */
+function generalOnly(form: GeneralSettings, from: GeneralSettings): GeneralSettings {
+  const next = { ...form };
+  for (const field of OWN_CARD_FIELDS) {
+    (next as Record<string, boolean>)[field] = from[field];
+  }
+  return next;
+}
 
 /**
  * One settings card: its own title and help, its own form, and a Save in the footer that stays off until the
@@ -159,21 +174,23 @@ export function SystemSettingsPage() {
   };
 
   const confirmSave = () => {
-    // The two General cards share one request, so each sends the other card's last saved values, not its unsaved ones.
-    if (pending === 'maintenance' && general !== null && base !== null) {
-      saveGeneral.mutate({ ...base.general, maintenance_mode: general.maintenance_mode }, {
+    // General, Maintenance and Online booking share one request, so each card sends the other cards' last saved values,
+    // not their unsaved ones, and keeps their unsaved edits after the save.
+    if ((pending === 'maintenance' || pending === 'booking') && general !== null && base !== null) {
+      const field = OWN_CARD[pending];
+      saveGeneral.mutate({ ...base.general, [field]: general[field] }, {
         ...done,
         onSuccess: (saved) => {
           setBase((current) => current && { ...current, general: saved });
-          setGeneral((current) => current && { ...current, maintenance_mode: saved.maintenance_mode });
+          setGeneral((current) => current && { ...current, [field]: saved[field] });
         },
       });
     } else if (pending === 'general' && general !== null && base !== null) {
-      saveGeneral.mutate({ ...general, maintenance_mode: base.general.maintenance_mode }, {
+      saveGeneral.mutate(generalOnly(general, base.general), {
         ...done,
         onSuccess: (saved) => {
           setBase((current) => current && { ...current, general: saved });
-          setGeneral((current) => current && { ...saved, maintenance_mode: current.maintenance_mode });
+          setGeneral((current) => current && generalOnly(saved, current));
         },
       });
     } else if (pending === 'notifications' && notifications !== null) {
@@ -189,8 +206,9 @@ export function SystemSettingsPage() {
     return <Page><ErrorState onRetry={() => void settings.refetch()} retrying={settings.isFetching} /></Page>;
   }
 
-  const generalChanged = general !== null && base !== null && !same({ ...general, maintenance_mode: false }, { ...base.general, maintenance_mode: false });
+  const generalChanged = general !== null && base !== null && !same(generalOnly(general, base.general), base.general);
   const maintenanceChanged = general !== null && base !== null && general.maintenance_mode !== base.general.maintenance_mode;
+  const bookingChanged = general !== null && base !== null && general.online_booking_enabled !== base.general.online_booking_enabled;
 
   return (
     <Page>
@@ -232,6 +250,12 @@ export function SystemSettingsPage() {
                   <ToggleRow id="maintenance-mode" label={t('admin.system_settings.maintenance_mode')} help={t('admin.system_settings.maintenance_toggle_help')} checked={general.maintenance_mode} onChange={(checked) => setGeneral({ ...general, maintenance_mode: checked })} />
                 </SettingsCard>
               </>
+            ) : null}
+
+            {section === 'booking' ? (
+              <SettingsCard title={t('admin.system_settings.online_booking')} description={t('admin.system_settings.online_booking_help')} changed={bookingChanged} onSave={(event) => requestSave(event, 'booking')}>
+                <ToggleRow id="online-booking-enabled" label={t('admin.system_settings.online_booking_toggle')} help={t('admin.system_settings.online_booking_toggle_help')} checked={general.online_booking_enabled} onChange={(checked) => setGeneral({ ...general, online_booking_enabled: checked })} />
+              </SettingsCard>
             ) : null}
 
             {section === 'appearance' ? (

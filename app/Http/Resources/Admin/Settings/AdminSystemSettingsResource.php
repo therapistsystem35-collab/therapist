@@ -48,6 +48,7 @@ final class AdminSystemSettingsResource extends JsonResource
             'plans_purchase_enabled' => (bool) $row->plans_purchase_enabled,
             'whatsapp_reminders_enabled' => (bool) $row->whatsapp_reminders_enabled,
             'login_turnstile_enabled' => (bool) $row->login_turnstile_enabled,
+            'online_booking_enabled' => (bool) $row->online_booking_enabled,
         ];
     }
 

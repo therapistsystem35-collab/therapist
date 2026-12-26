@@ -1,10 +1,11 @@
 import { WriteArea } from '@/components/common/WriteArea';
 import { useSearchParams } from 'react-router-dom';
+import { Alert } from '@/components/common/Alert';
 import { QueryBoundary } from '@/components/common/QueryBoundary';
 import { Stack } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { SectionNav, SectionNavLayout } from '@/components/common/SectionNav';
-import { Building2Icon, CalendarDaysIcon, CircleUserIcon, Icon, MessagesSquareIcon, PlayIcon, ShieldCheckIcon, TagIcon } from '@/components/common/icons';
+import { Building2Icon, CalendarDaysIcon, CalendarOffIcon, CircleUserIcon, Icon, MessagesSquareIcon, PlayIcon, ShieldCheckIcon, TagIcon } from '@/components/common/icons';
 import { useSettings, type SettingsPayload } from '../../lib/api/physio/settings';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { BookingPanel } from './settings/BookingTab';
@@ -108,7 +109,13 @@ function SettingsBody({ payload }: { payload: SettingsPayload }) {
             </Stack>
           </WriteArea>
         )}
-        {active === 'booking' && payload.booking_enabled && <BookingPanel />}
+        {active === 'booking' && payload.booking_enabled && (payload.booking_paused ? (
+          <div data-booking-paused>
+            <Alert tone="warning" icon={CalendarOffIcon} title={t('physio.settings.booking_paused_title')}>
+              {t('physio.settings.booking_paused_lead')}
+            </Alert>
+          </div>
+        ) : <BookingPanel />)}
         {active === 'profile' && <WriteArea><ProfileForm payload={payload} /></WriteArea>}
         {active === 'exercises' && <WriteArea><LibraryPanel enabled={payload.library_enabled} /></WriteArea>}
         {active === 'categories' && <CategoriesPanel />}

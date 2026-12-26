@@ -215,6 +215,8 @@ return [
     'closed' => [
         'title' => 'Online booking is off for now',
         'title_unavailable' => 'Online booking is not available right now',
+        'title_paused' => 'Online booking will be back soon',
+        'lead_paused' => 'Online booking is paused for a short while. To book now, contact :therapist directly.',
         'lead' => ':therapist is not taking online bookings right now. To book an appointment, contact them directly.',
         'call' => 'Call',
         'whatsapp' => 'WhatsApp',
@@ -733,6 +735,7 @@ return [
         'status_unsaved' => 'Changes not saved yet.',
         'status_unsaved_link' => 'Save changes',
         'status_site_off' => 'Online booking is switched off for the whole site.',
+        'status_platform_paused' => 'Online booking is paused for every clinic for now. It will be back soon.',
         // Sunday first, as `booking_working_hours.weekday` counts them.
         'days' => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
         'errors' => [

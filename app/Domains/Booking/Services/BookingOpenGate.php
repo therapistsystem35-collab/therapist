@@ -10,13 +10,16 @@ use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 
 /**
- * Whether a therapist's link accepts anything right now: feature flag on,
- * booking enabled, account active, subscription not locked out (spec 6.1.1, 15.3.4). The
- * post expiry grace window still counts as open.
+ * Whether a therapist's link accepts anything right now: feature flag on, not paused by the
+ * platform (BookingPlatformPause), booking enabled, account active, subscription not locked out
+ * (spec 6.1.1, 15.3.4). The post expiry grace window still counts as open.
  */
 final class BookingOpenGate
 {
-    public function __construct(private readonly BookingSettingsRepository $settings) {}
+    public function __construct(
+        private readonly BookingSettingsRepository $settings,
+        private readonly BookingPlatformPause $pause,
+    ) {}
 
     /**
      * The settings when open, null when closed. Read only: never creates a row.
@@ -31,7 +34,7 @@ final class BookingOpenGate
 
     public function openSettingsFor(int $therapistId): ?BookingSettings
     {
-        if (! (bool) config('booking.enabled')) {
+        if (! (bool) config('booking.enabled') || $this->pause->isPaused()) {
             return null;
         }
 

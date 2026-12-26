@@ -53,6 +53,15 @@ describe('SettingsPage', () => {
     await waitFor(() => page.location().search === '?section=exercises');
   });
 
+  it('shows a notice instead of the Booking tab while the platform has online booking paused', async () => {
+    const page = await open('?section=booking', { 'GET /physio/settings': { data: settingsPayload({ booking_paused: true }) } });
+    const notice = await waitFor(() => page.root.querySelector('[data-booking-paused]') as HTMLElement | null, 'the paused notice');
+
+    expect(hasText(notice, 'Online booking is paused for now')).toBe(true);
+    expect(hasText(notice, 'the requests already waiting in your calendar still work')).toBe(true);
+    expect(page.api.calls('GET /physio/settings/booking')).toHaveLength(0);
+  });
+
   it('allows leaving a saved profile without a second prompt', async () => {
     const page = await open('', {
       'GET /physio/settings': { data: settingsPayload() },

@@ -123,16 +123,17 @@ final class BookingPortalCopy
     }
 
     /**
+     * @param  bool  $paused  the platform paused online booking: the empty state says it is back soon
      * @return array<string, string>
      */
-    public static function labels(): array
+    public static function labels(bool $paused = false): array
     {
         return [
             'title' => __('booking_portal.title'),
             'home' => __('booking_portal.breadcrumb_home'),
             'back' => __('booking_portal.back'),
-            'noneTitle' => __('booking_portal.none_title'),
-            'noneLead' => __('booking_portal.none_lead'),
+            'noneTitle' => __($paused ? 'booking_portal.paused_title' : 'booking_portal.none_title'),
+            'noneLead' => __($paused ? 'booking_portal.paused_lead' : 'booking_portal.none_lead'),
             'heading' => __('booking_portal.heading'),
             'therapist' => __('booking_portal.therapist'),
             'with' => __('booking_portal.with'),

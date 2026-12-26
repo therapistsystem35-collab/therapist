@@ -21,7 +21,7 @@ final class ClosedScreen
     ) {}
 
     /**
-     * @param  string  $kind  'off' or 'unavailable' (BookingPageStatusService::closedKind)
+     * @param  string  $kind  'off', 'paused' or 'unavailable' (BookingPageStatusService::closedKind)
      * @return array<string, mixed>
      */
     public function present(User $therapist, string $kind = 'off'): array

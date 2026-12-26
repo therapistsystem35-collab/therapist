@@ -19,6 +19,8 @@ export type GeneralSettings = {
   plans_purchase_enabled: boolean;
   whatsapp_reminders_enabled: boolean;
   login_turnstile_enabled: boolean;
+  /** Off pauses new online bookings for every therapist; what is already booked keeps working. */
+  online_booking_enabled: boolean;
 };
 
 export type NotificationSettings = { payment_reminder: boolean; expiry_reminders: boolean };

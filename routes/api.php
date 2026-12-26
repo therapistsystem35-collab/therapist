@@ -113,6 +113,7 @@ use App\Http\Controllers\Api\Shared\ExportDownloadUrlController;
 use App\Http\Controllers\Api\Shared\NotificationUnreadCountController;
 use App\Http\Controllers\Api\Shared\ShellController;
 use App\Http\Middleware\EnsureBookingEnabled;
+use App\Http\Middleware\EnsureOnlineBookingNotPaused;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -340,7 +341,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::put('/settings/categories/{category}', [PhysioCategorySettingsController::class, 'update'])->name('settings.categories.update');
             Route::delete('/settings/categories/{category}', [PhysioCategorySettingsController::class, 'destroy'])->name('settings.categories.destroy');
             Route::put('/settings/reminders', [PhysioReminderSettingsController::class, 'update'])->name('settings.reminders');
-            Route::middleware(EnsureBookingEnabled::class)->group(function (): void {
+            Route::middleware([EnsureBookingEnabled::class, EnsureOnlineBookingNotPaused::class])->group(function (): void {
                 Route::get('/settings/booking', [PhysioBookingSettingsController::class, 'show'])->name('settings.booking');
                 Route::put('/settings/booking', [PhysioBookingSettingsController::class, 'update'])->name('settings.booking.update');
                 Route::post('/settings/booking/blocks', [PhysioBookingSettingsController::class, 'storeBlock'])->name('settings.booking.blocks.store');
