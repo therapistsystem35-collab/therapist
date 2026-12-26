@@ -246,6 +246,11 @@ it('never lets an activity-hour failure break the request', function (): void {
         {
             throw new RuntimeException('database is down');
         }
+
+        public function deleteBefore(string $beforeDate): int
+        {
+            return 0;
+        }
     });
     $user = User::query()->findOrFail($therapist->id);
 

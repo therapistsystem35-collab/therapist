@@ -14,6 +14,8 @@ use Illuminate\Support\Collection;
 
 final class NotificationRepository
 {
+    private const int PRUNE_BATCH = 2000;
+
     public function create(CreateNotificationData $data): Notification
     {
         $type = $data->type->value();
@@ -359,5 +361,78 @@ final class NotificationRepository
             'whatsapp_recipients_80', 'whatsapp_limit_changed' => 'warning',
             default => null,
         };
+    }
+
+    /** Deletes read notifications created before `$before`. Read means what the unread count treats as read. */
+    public function deleteReadCreatedBefore(Carbon $before): int
+    {
+        return $this->deleteInBatches(fn () => Notification::query()
+            ->where('created_at', '<', $before)
+            ->whereNotNull('read_at')
+            ->where('status', '!=', 'unread'));
+    }
+
+    /** Deletes every notification created before `$before`, read or not. */
+    public function deleteCreatedBefore(Carbon $before): int
+    {
+        return $this->deleteInBatches(fn () => Notification::query()->where('created_at', '<', $before));
+    }
+
+    /**
+     * Deletes "export ready" notifications whose download link expired before `$expiredBefore`. Their button
+     * no longer works (ExportReadyDownloadGate), so the row is only clutter. A missing or unreadable expiry
+     * keeps the row; the age rules still remove it later.
+     */
+    public function deleteExportReadyExpiredBefore(Carbon $expiredBefore): int
+    {
+        $ids = [];
+
+        Notification::query()
+            ->where('type', SystemNotificationType::EXPORT_READY->value)
+            ->select(['id', 'metadata'])
+            ->chunkById(self::PRUNE_BATCH, function (Collection $rows) use ($expiredBefore, &$ids): void {
+                foreach ($rows as $row) {
+                    $expiresAt = $row->metadata['action_expires_at'] ?? null;
+
+                    if (! is_string($expiresAt) || $expiresAt === '') {
+                        continue;
+                    }
+
+                    try {
+                        if (Carbon::parse($expiresAt)->lt($expiredBefore)) {
+                            $ids[] = (int) $row->id;
+                        }
+                    } catch (\Throwable) {
+                        // Unreadable date: leave it to the age rules.
+                    }
+                }
+            });
+
+        $deleted = 0;
+
+        foreach (array_chunk($ids, self::PRUNE_BATCH) as $chunk) {
+            $deleted += Notification::query()->whereIn('id', $chunk)->delete();
+        }
+
+        return $deleted;
+    }
+
+    /**
+     * Deletes in small id batches, so no single statement holds a long lock on the table people read
+     * their inbox from.
+     *
+     * @param  \Closure(): \Illuminate\Database\Eloquent\Builder<Notification>  $query
+     */
+    private function deleteInBatches(\Closure $query): int
+    {
+        $deleted = 0;
+
+        do {
+            $ids = $query()->orderBy('id')->limit(self::PRUNE_BATCH)->pluck('id');
+            $batch = $ids->isEmpty() ? 0 : Notification::query()->whereIn('id', $ids)->delete();
+            $deleted += $batch;
+        } while ($ids->count() === self::PRUNE_BATCH);
+
+        return $deleted;
     }
 }

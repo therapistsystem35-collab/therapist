@@ -140,6 +140,13 @@ Schedule::command('theralink:prune-system-errors')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Notification inbox and hourly activity retention (after the 01:00 backup). Audit logs are never pruned.
+Schedule::command('theralink:prune-activity-and-notifications')
+    ->dailyAt('03:50')
+    ->name('prune-activity-and-notifications')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Online booking (spec 18). Both jobs exit at once while BOOKING_ENABLED is off.
 // Expire pending requests past their response window, and void the pending requests of locked out therapists.
 Schedule::job(new ExpireBookingRequestsJob)
