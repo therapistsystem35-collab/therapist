@@ -8,9 +8,9 @@ use GdImage;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Turns an uploaded photo into the square WebP images the app shows. The EXIF orientation is applied
- * first, then the image is cropped to its centre square and re-encoded from pixels, so no EXIF or other
- * metadata (location, camera) survives.
+ * Turns an uploaded photo into the square WebP images the app shows. The centre square is resampled to
+ * each size, turned the way the EXIF orientation says and re-encoded from pixels, so no EXIF or other
+ * metadata (location, camera) survives. Only one full size image is ever held in memory.
  */
 final class TherapistPhotoProcessor
 {
@@ -51,16 +51,17 @@ final class TherapistPhotoProcessor
             throw ValidationException::withMessages(['photo' => 'This photo could not be read. Try another one.']);
         }
 
-        if ($info[2] === IMAGETYPE_JPEG) {
-            $image = $this->orient($image, $this->exifOrientation($bytes));
-        }
-
-        $square = $this->centreSquare($image);
+        $orientation = $info[2] === IMAGETYPE_JPEG ? $this->exifOrientation($bytes) : 1;
         $out = [];
 
+        // Each size is resampled straight from the centre square of the decoded photo, then turned. A flip
+        // or quarter turn keeps the centre square in place, so this matches turning first, without the
+        // full size rotated and cropped copies that held up to three 8000 px images in memory at once.
         foreach (self::SIZES as $size) {
-            $out[$size] = $this->webp($this->resize($square, $size));
+            $out[$size] = $this->webp($this->orient($this->centreSquareAt($image, $size), $orientation));
         }
+
+        unset($image);
 
         return $out;
     }
@@ -98,25 +99,25 @@ final class TherapistPhotoProcessor
 
         $rotated = imagerotate($image, $angle, 0);
 
-        return $rotated instanceof GdImage ? $rotated : $image;
+        if (! $rotated instanceof GdImage) {
+            return $image;
+        }
+
+        imagealphablending($rotated, false);
+        imagesavealpha($rotated, true);
+
+        return $rotated;
     }
 
-    private function centreSquare(GdImage $image): GdImage
+    /** The centre square of `$image`, resampled to `$size` x `$size`. */
+    private function centreSquareAt(GdImage $image, int $size): GdImage
     {
         $width = imagesx($image);
         $height = imagesy($image);
         $side = min($width, $height);
 
-        $square = $this->canvas($side);
-        imagecopy($square, $image, 0, 0, intdiv($width - $side, 2), intdiv($height - $side, 2), $side, $side);
-
-        return $square;
-    }
-
-    private function resize(GdImage $square, int $size): GdImage
-    {
         $out = $this->canvas($size);
-        imagecopyresampled($out, $square, 0, 0, 0, 0, $size, $size, imagesx($square), imagesy($square));
+        imagecopyresampled($out, $image, 0, 0, intdiv($width - $side, 2), intdiv($height - $side, 2), $size, $size, $side, $side);
 
         return $out;
     }
