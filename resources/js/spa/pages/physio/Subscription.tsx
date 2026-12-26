@@ -14,6 +14,7 @@ import { FilterSelect } from '@/components/common/FilterSelect';
 import { InlineLink } from '@/components/common/InlineLink';
 import { LabelledRowCard } from '@/components/common/LabelledRowCard';
 import { Meter } from '@/components/common/Meter';
+import { OrderSummaryCard } from '@/components/common/OrderSummaryCard';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { PlanBanner } from '@/components/common/PlanBanner';
 import { PricingCard } from '@/components/common/PricingCard';
@@ -548,45 +549,36 @@ function ConfirmNotes({ plan, months, data }: { plan: Plan; months: number; data
   );
 }
 
-/** The checkout's order summary: a plan header (name, description, discount), the plan's facts, then the total due. */
+/** The checkout's order summary: the plan (name, description, discount), its facts, then the total due. */
 function Summary({ plan, months }: { plan: Plan; months: number }) {
   const period = periodOf(plan, months);
   const discounted = !!period?.has_discount;
   return (
-    <section aria-label={t('physio.subscription.plan')} className="overflow-hidden rounded-xl border border-border bg-card">
-      <div className="flex items-start justify-between gap-3 bg-muted/50 px-4 py-3.5">
-        <div className="min-w-0">
-          <p className="m-0 text-label text-muted-foreground">{t('physio.subscription.plan')}</p>
-          <p className="m-0 mt-0.5 text-base font-semibold text-foreground">{plan.name}</p>
-          {plan.desc ? <p dir="auto" className="m-0 mt-1 text-sm leading-snug text-muted-foreground break-words">{plan.desc}</p> : null}
-        </div>
-        {plan.active_discount && discounted ? <span className="shrink-0"><Badge tone="success">{plan.active_discount.label}</Badge></span> : null}
-      </div>
-      <div className="border-t border-border px-4 py-3.5">
-        <DescriptionList
-          columns={2}
-          wrap
-          items={[
-            { label: t('physio.subscription.billing_period'), value: periodLabel(months) },
-            ...(months === 12
-              ? [{ label: t('physio.subscription.display_rate'), value: discounted ? <><s className="text-muted-foreground"><Ltr>{displayLabel(period, false)}</Ltr></s> <Ltr>{displayLabel(period, true)}</Ltr>{t('physio.subscription.month_2')}</> : <><Ltr>{displayLabel(period, false)}</Ltr>{t('physio.subscription.month_2')}</> }]
-              : []),
-            { label: t('physio.subscription.max_patients'), value: t('physio.subscription.up_to_patients', { count: formatNumber(Number(plan.max_patients || 0)) }) },
-            { label: t('physio.subscription.storage'), value: plan.max_storage_label },
-            // A discount on another period only: say where it applies (a discount on this one is the header's badge).
-            ...(plan.active_discount && !discounted
-              ? [{ label: t('physio.subscription.discount'), value: <>{plan.active_discount.label}{t('physio.subscription.applies_to_value', { value: plan.active_discount.periods_label || '' })}</> }]
-              : []),
-          ]}
-        />
-      </div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border bg-muted/50 px-4 py-3">
-        <span className="text-sm font-medium text-foreground">{t('physio.subscription.total_due')}</span>
-        <span className="flex items-baseline gap-2 tabular-nums">
-          {discounted ? <s className="text-sm text-muted-foreground">{period?.base_total_label}</s> : null}
-          <strong className="text-lg font-semibold text-foreground">{discounted ? period?.discounted_total_label : period?.base_total_label}</strong>
-        </span>
-      </div>
-    </section>
+    <OrderSummaryCard
+      label={t('physio.subscription.plan')}
+      name={plan.name}
+      description={plan.desc || undefined}
+      badge={plan.active_discount && discounted ? <Badge tone="success">{plan.active_discount.label}</Badge> : undefined}
+      totalLabel={t('physio.subscription.total_due')}
+      total={discounted ? period?.discounted_total_label : period?.base_total_label}
+      totalWas={discounted ? period?.base_total_label : undefined}
+    >
+      <DescriptionList
+        columns={2}
+        wrap
+        items={[
+          { label: t('physio.subscription.billing_period'), value: periodLabel(months) },
+          ...(months === 12
+            ? [{ label: t('physio.subscription.display_rate'), value: discounted ? <><s><Ltr>{displayLabel(period, false)}</Ltr></s> <Ltr>{displayLabel(period, true)}</Ltr>{t('physio.subscription.month_2')}</> : <><Ltr>{displayLabel(period, false)}</Ltr>{t('physio.subscription.month_2')}</> }]
+            : []),
+          { label: t('physio.subscription.max_patients'), value: t('physio.subscription.up_to_patients', { count: formatNumber(Number(plan.max_patients || 0)) }) },
+          { label: t('physio.subscription.storage'), value: plan.max_storage_label },
+          // A discount on another period only: say where it applies (a discount on this one is the header's badge).
+          ...(plan.active_discount && !discounted
+            ? [{ label: t('physio.subscription.discount'), value: <>{plan.active_discount.label}{t('physio.subscription.applies_to_value', { value: plan.active_discount.periods_label || '' })}</> }]
+            : []),
+        ]}
+      />
+    </OrderSummaryCard>
   );
 }
