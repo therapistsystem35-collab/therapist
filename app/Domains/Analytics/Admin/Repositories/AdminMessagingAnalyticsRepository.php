@@ -6,6 +6,7 @@ namespace App\Domains\Analytics\Admin\Repositories;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsBuckets;
+use App\Core\Audit\Enums\AuditAction;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\Models\OutboundMessage;
 use App\Domains\Patients\Models\Patient;
@@ -120,7 +121,7 @@ final class AdminMessagingAnalyticsRepository
                 $join->on('appointment_schedules.id', '=', 'audit_logs.entity_id')
                     ->where('audit_logs.entity_type', AppointmentSchedule::class);
             })
-            ->where('audit_logs.action', 'reminder.failed_final')
+            ->where('audit_logs.action', AuditAction::ReminderFailedFinal)
             ->where('audit_logs.created_at', '>=', $period->storageFrom())
             ->where('audit_logs.created_at', '<', $period->storageTo());
 
@@ -168,16 +169,16 @@ final class AdminMessagingAnalyticsRepository
                 $join->on('appointment_schedules.id', '=', 'audit_logs.entity_id')
                     ->where('audit_logs.entity_type', AppointmentSchedule::class);
             })
-            ->whereIn('audit_logs.action', ['reminder.sent', 'reminder.failed_final'])
+            ->whereIn('audit_logs.action', [AuditAction::ReminderSent, AuditAction::ReminderFailedFinal])
             ->where('audit_logs.created_at', '>=', $from)
             ->where('audit_logs.created_at', '<', $end);
 
         return $this->facts->scopeOwnedFact($query, 'appointment_schedules.therapist_id', $period)
             ->selectRaw(AnalyticsBuckets::keySql($period, 'audit_logs.created_at').' AS bucket_key')
             ->selectRaw("CASE WHEN audit_logs.new_values->>'location_type' = 'private' THEN 'reminder_private' ELSE 'reminder_clinic' END AS template_key")
-            ->selectRaw("COUNT(*) FILTER (WHERE audit_logs.action = 'reminder.sent') AS sent")
+            ->selectRaw('COUNT(*) FILTER (WHERE audit_logs.action = ?) AS sent', [AuditAction::ReminderSent->value])
             ->selectRaw('0 AS delivered')
-            ->selectRaw("COUNT(*) FILTER (WHERE audit_logs.action = 'reminder.failed_final') AS failed")
+            ->selectRaw('COUNT(*) FILTER (WHERE audit_logs.action = ?) AS failed', [AuditAction::ReminderFailedFinal->value])
             ->groupBy('bucket_key', 'template_key')
             ->get();
     }
@@ -192,7 +193,7 @@ final class AdminMessagingAnalyticsRepository
                 $join->on('patients.id', '=', 'audit_logs.entity_id')
                     ->where('audit_logs.entity_type', Patient::class);
             })
-            ->where('audit_logs.action', 'patient.portal_activation_sent')
+            ->where('audit_logs.action', AuditAction::PatientPortalActivationSent)
             ->where('audit_logs.created_at', '>=', $from)
             ->where('audit_logs.created_at', '<', $end);
 

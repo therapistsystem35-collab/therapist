@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Repositories;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
+use App\Core\Audit\Enums\AuditAction;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions as Rules;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\Models\OutboundMessage;
@@ -125,11 +126,11 @@ final class AdminAnalyticsSnapshotRepository
                     ->where('audit_logs.entity_type', AppointmentSchedule::class);
             })
             ->whereIn('appointment_schedules.therapist_id', $ids)
-            ->whereIn('audit_logs.action', ['reminder.sent', 'reminder.failed_final'])
+            ->whereIn('audit_logs.action', [AuditAction::ReminderSent, AuditAction::ReminderFailedFinal])
             ->where('audit_logs.created_at', '>=', $from)
             ->where('audit_logs.created_at', '<', $to)
             ->groupBy('appointment_schedules.therapist_id')
-            ->selectRaw("appointment_schedules.therapist_id, COUNT(*) FILTER (WHERE audit_logs.action = 'reminder.sent') AS sent, COUNT(*) FILTER (WHERE audit_logs.action = 'reminder.failed_final') AS failed")
+            ->selectRaw('appointment_schedules.therapist_id, COUNT(*) FILTER (WHERE audit_logs.action = ?) AS sent, COUNT(*) FILTER (WHERE audit_logs.action = ?) AS failed', [AuditAction::ReminderSent->value, AuditAction::ReminderFailedFinal->value])
             ->get()
             ->keyBy('therapist_id');
 
