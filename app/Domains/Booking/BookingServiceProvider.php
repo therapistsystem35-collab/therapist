@@ -11,7 +11,6 @@ use App\Domains\Automation\Events\WhatsAppMessageFailed;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
-use App\Domains\Booking\Interface\Services\IBookingSendGuard;
 use App\Domains\Booking\Listeners\BookingNotificationSubscriber;
 use App\Domains\Booking\Listeners\NotifyBookingPatientOfChangeListener;
 use App\Domains\Booking\Listeners\RecordFailedBookingConfirmationListener;
@@ -23,7 +22,6 @@ use App\Domains\Booking\Policies\BookingRequestPolicy;
 use App\Domains\Booking\Repositories\BookingRequestRepository;
 use App\Domains\Booking\Repositories\StrikeRepository;
 use App\Domains\Booking\Services\AvailabilityService;
-use App\Domains\Booking\Services\BookingSendGuard;
 use App\Domains\Booking\Support\BookingConfigGuard;
 use App\Domains\Booking\Support\BookingRateLimits;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -56,7 +54,6 @@ final class BookingServiceProvider extends ServiceProvider
         $this->app->bind(IBookingRequestRepository::class, BookingRequestRepository::class);
 
         // Cost and spam rules of the booking WhatsApp templates.
-        $this->app->bind(IBookingSendGuard::class, BookingSendGuard::class);
 
     }
 

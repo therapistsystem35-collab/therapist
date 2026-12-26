@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Jobs\Concerns;
 
 use App\Domains\Booking\DTO\BookingSendDecision;
-use App\Domains\Booking\Interface\Services\IBookingSendGuard;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Services\BookingSendGuard;
 use App\Domains\Booking\Services\BookingTherapistNotifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -47,7 +47,7 @@ trait GuardsBookingSends
      */
     protected function bookingSendAllowed(BookingRequest $request, string $templateKey, string $phone, CarbonImmutable $deadline): bool
     {
-        $guard = app(IBookingSendGuard::class);
+        $guard = app(BookingSendGuard::class);
         $decision = $guard->decide($request, $phone, $deadline);
 
         if ($decision->isSend()) {

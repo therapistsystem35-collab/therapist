@@ -9,7 +9,6 @@ use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
 use App\Domains\Automation\Services\WhatsAppAdminAlertService;
 use App\Domains\Automation\Support\WhatsAppRecipientHash;
 use App\Domains\Booking\DTO\BookingSendDecision;
-use App\Domains\Booking\Interface\Services\IBookingSendGuard;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use Carbon\CarbonImmutable;
@@ -21,7 +20,7 @@ use Illuminate\Support\Facades\RateLimiter;
  * and day, and a one second window for the send rate. Only booking templates are counted. Nothing here
  * touches the verification code job.
  */
-final class BookingSendGuard implements IBookingSendGuard
+final class BookingSendGuard
 {
     private const string RATE_KEY = 'booking:whatsapp:second';
 

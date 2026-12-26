@@ -19,11 +19,11 @@ use App\Domains\Automation\Jobs\Concerns\DefersWhatsAppSends;
 use App\Domains\Booking\DTO\BookingSendDecision;
 use App\Domains\Booking\Enums\BookingPatientMessage;
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Interface\Services\IBookingSendGuard;
 use App\Domains\Booking\Jobs\Concerns\GuardsBookingSends;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingPatientMessageBuilder;
 use App\Domains\Booking\Services\BookingPatientMessages;
+use App\Domains\Booking\Services\BookingSendGuard;
 use App\Domains\Booking\Services\BookingTherapistNotifier;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Therapists\Models\TherapistLocation;
@@ -79,7 +79,7 @@ final class SendBookingPatientMessageJob implements ShouldQueue
 
     public function handle(IMessageChannel $channel, BookingPatientMessageBuilder $builder, AdminSettingService $settings): void
     {
-        $guard = app(IBookingSendGuard::class);
+        $guard = app(BookingSendGuard::class);
         $clock = app(AppointmentClock::class);
         $kind = BookingPatientMessage::from($this->kind);
         $request = BookingRequest::query()->with('therapist.therapistProfile')->find($this->bookingRequestId);
