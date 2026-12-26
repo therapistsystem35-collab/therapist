@@ -136,6 +136,7 @@
 @source not '../components/common/Meter.tsx';
 @source not '../components/common/NationalitySelect.tsx';
 @source not '../components/common/NotificationRow.tsx';
+@source not '../components/common/OrderSummaryCard.tsx';
 @source not '../components/common/PageSkeleton.tsx';
 @source not '../components/common/Pagination.tsx';
 @source not '../components/common/PeriodPicker.tsx';
