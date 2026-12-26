@@ -52,7 +52,7 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/components/common/canvas/survey/surveyjs-physio.css' => [
-            'styling_rules' => 3,
+            'styling_rules' => 2,
             'hex' => 0,
             'apply' => 0,
         ],

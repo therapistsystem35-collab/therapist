@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { CALENDAR_EVENT_SELECTOR } from '@/components/common/canvas/calendar/calendarDefaults';
 import { describe, expect, it } from 'vitest';
 import { invalid } from '@/test/api';
 import { allByRole, byLabel, byRole, choose, hasText, press, textOf, typeInto, waitFor } from '@/test/dom';
@@ -663,14 +664,13 @@ describe('physio booking requests: opened from the calendar', () => {
           title: 'Request · Sami Khoury',
           start: '2026-06-10T10:00:00',
           end: '2026-06-10T10:45:00',
-          className: 'appt-fc-event appt-fc-event--pending',
           // The encrypted id never equals the row's: only the key does.
           extendedProps: { status: 'pending', pending_request: true, request_id: 'other', request_key: 'k2' },
         }] } },
         'GET /physio/booking-requests': { data: { rows: [row({ key: 'k1' }), row({ id: 'r2', key: 'k2', name: 'Sami Khoury' })], recent: [], reasons: [] } },
       },
     });
-    const entry = await waitFor(() => page.root.querySelector<HTMLElement>('.appt-fc-event--pending'), 'the calendar entry');
+    const entry = await waitFor(() => page.root.querySelector<HTMLElement>(CALENDAR_EVENT_SELECTOR), 'the calendar entry');
     await press(entry);
     const panel = await waitFor(() => byRole(page.root, 'dialog', 'Booking requests'), 'the requests drawer');
     await waitFor(() => hasText(panel, 'Sami Khoury'), 'the pressed request');
