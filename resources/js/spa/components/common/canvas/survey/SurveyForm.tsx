@@ -76,6 +76,12 @@ function themeFrom(host: HTMLElement | null) {
       '--sjs-general-forecolor-light': token('--muted-foreground'),
       '--sjs-border-default': token('--border'),
       '--sjs-special-red': token('--destructive'),
+      // SurveyJS 3 input boxes (.sd-formbox): fill, hover fill, border and icons. Left out, they kept the light
+      // gray-100 fill in dark mode. --muted is that same gray in light mode.
+      '--sjs2-color-bg-basic-secondary': token('--muted'),
+      '--sjs2-color-bg-basic-secondary-dim': token('--muted'),
+      '--sjs2-color-border-basic-secondary': token('--input'),
+      '--sjs2-color-fg-basic-tertiary': token('--muted-foreground'),
       // SurveyJS 3 sets every font through this one variable, default "Open Sans" with no fallback. The fontless
       // stylesheet never loads Open Sans, so titles fell back to the browser's serif. Use the page's own font.
       '--sjs2-typography-font-family-text': styles.fontFamily,
@@ -162,7 +168,12 @@ export function SurveyForm({ schema, data, errors, readOnly = false, readAnswers
   useImperativeHandle(readAnswers, () => () => model.data as Record<string, unknown>, [model]);
 
   useEffect(() => {
-    model.applyTheme(themeFrom(hostRef.current));
+    const apply = () => model.applyTheme(themeFrom(hostRef.current));
+    apply();
+    // The colours are read from the page tokens, so switching light/dark with a form open re-reads them.
+    const observer = new MutationObserver(apply);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
   }, [model]);
 
   // SurveyJS's own strings (required notice, "Select…", rating hints) follow the app language. English keeps the built-in
