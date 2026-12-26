@@ -10,6 +10,7 @@ describe('booking answers', () => {
 
     expect(toAnswer(200, screen)).toEqual({ kind: 'screen', payload: screen });
     expect(toAnswer(429, recorded('notice'))).toMatchObject({ kind: 'screen' });
+    expect(toAnswer(200, { ...screen, url: '/book/x/time' })).toEqual({ kind: 'screen', payload: screen, url: '/book/x/time' });
     expect(toAnswer(200, { redirect: '/book/x/location' })).toEqual({ kind: 'redirect', to: '/book/x/location', external: false });
     expect(toAnswer(200, { redirect: 'https://maps.example', external: true })).toEqual({ kind: 'redirect', to: 'https://maps.example', external: true });
     expect(toAnswer(422, { message: 'x', errors: { consent: ['Tick the box.'] } })).toEqual({ kind: 'invalid', errors: { consent: ['Tick the box.'] } });

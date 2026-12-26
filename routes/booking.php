@@ -41,7 +41,7 @@ Route::middleware([PrivatePageHeaders::class, 'throttle:appointment-links'])
 // place in the middleware priority list, bootstrap/app.php), so a disabled link is never counted, and
 // before PrivatePageHeaders, so that 404 keeps the default headers. PrivatePageHeaders runs before the
 // throttle, so its 429 is private too.
-Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public'])
+Route::middleware(['web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public', BookingJsonRedirect::class])
     ->prefix('book/{slug}')
     ->where(['slug' => '[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*'])
     ->name('booking.public.')
@@ -70,7 +70,7 @@ Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, 
 // The Accept and Reject buttons of the time proposed message. Same wrapper and token as the manage link.
 // Opening one writes nothing (link previewers and bots open links): the page shows the proposal with that
 // choice highlighted, and the patient taps once to confirm.
-Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public'])
+Route::middleware(['web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public', BookingJsonRedirect::class])
     ->prefix('booking')
     ->where(['token' => '[A-Za-z0-9_-]{20,128}'])
     ->name('booking.manage.')
@@ -81,7 +81,7 @@ Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, 
 
 // The patient's private manage link (spec 13). Same wrapper: flag 404 before the throttle, noindex, no
 // referrer, no cache.
-Route::middleware([BookingJsonRedirect::class, 'web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public'])
+Route::middleware(['web', BookingPublicPage::class, PrivatePageHeaders::class, 'throttle:booking-public', BookingJsonRedirect::class])
     ->prefix('booking/{token}')
     ->where(['token' => '[A-Za-z0-9_-]{20,128}'])
     ->name('booking.manage.')

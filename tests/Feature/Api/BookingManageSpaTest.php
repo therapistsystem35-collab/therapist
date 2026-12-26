@@ -50,7 +50,8 @@ it('returns the confirm step as JSON and keeps a browser cancel as a redirect', 
 
     $this->postJson("/booking/{$token}/cancel/request")
         ->assertOk()
-        ->assertJsonPath('redirect', "/booking/{$token}");
+        ->assertJsonPath('screen', 'manage')
+        ->assertJsonPath('url', "/booking/{$token}");
 });
 
 it('serves the manage host on its real URL', function (): void {

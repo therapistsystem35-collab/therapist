@@ -32,19 +32,20 @@ it('sends back the field errors and the typed answers after a failed step', func
     [, , $slug] = publicFlowSetUp();
     publicFlowPickSlot($slug);
 
-    $this->postJson("/book/{$slug}/details", [
+    // A JSON client gets the screen in the answer to its post, with the address to show.
+    $answer = $this->postJson("/book/{$slug}/details", [
         'full_name' => '',
         'phone' => '71 123 456',
         'country' => 'LB',
         'cf-turnstile-response' => 'tok',
         'website' => '',
-    ])->assertJsonPath('redirect', "/book/{$slug}/details");
-
-    $props = $this->getJson("/book/{$slug}/details")->assertOk()->json('props');
+    ])->assertOk()->assertJsonPath('screen', 'details')->assertJsonPath('url', "/book/{$slug}/details");
+    $props = $answer->json('props');
 
     expect($props['errors'])->toHaveKey('full_name')
         ->and($props['old'])->toBe(['phone' => '71 123 456', 'full_name' => '']);
 
+    // Shown once: the next visit to the step starts clean.
     $again = $this->getJson("/book/{$slug}/details")->json('props');
 
     expect($again)->not->toHaveKey('errors')

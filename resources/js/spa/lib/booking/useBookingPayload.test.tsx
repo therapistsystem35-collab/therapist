@@ -80,6 +80,33 @@ describe('useBookingPayload', () => {
     expect(current.payload?.screen).toBe('time');
   });
 
+  it('shows the next step a post answered at its address, without asking again', async () => {
+    answers({ kind: 'screen', payload: screen('landing') }, { kind: 'screen', payload: screen('time'), url: '/book/demo/time' }, { kind: 'screen', payload: screen('time', { fresh: true }) });
+    const page = await open();
+
+    await run(() => current.actions.submit('/book/demo/type', { patient_type: 'new' }));
+
+    expect(page.location().pathname).toBe('/book/demo/time');
+    expect(current.payload?.screen).toBe('time');
+    expect(bookingRequest).toHaveBeenCalledTimes(2);
+
+    // Only that once: opening the address again (back, a link) asks the server.
+    await run(() => page.visit('/book/demo/time'));
+    expect(bookingRequest).toHaveBeenNthCalledWith(3, 'get', '/book/demo/time');
+    expect(current.payload?.props.fresh).toBe(true);
+  });
+
+  it('keeps the address when a post answers the screen it came from', async () => {
+    answers({ kind: 'screen', payload: screen('details') }, { kind: 'screen', payload: screen('details', { errors: { full_name: ['Required'] } }), url: '/book/demo/details' });
+    const page = await open('/book/demo/details');
+
+    await run(() => current.actions.submit('/book/demo/details', { full_name: '' }));
+
+    expect(page.location().pathname).toBe('/book/demo/details');
+    expect(current.payload?.props.errors).toEqual({ full_name: ['Required'] });
+    expect(bookingRequest).toHaveBeenCalledTimes(2);
+  });
+
   it('loads an external or non-booking redirect as a page', async () => {
     answers({ kind: 'screen', payload: screen('landing') }, { kind: 'redirect', to: '/book/demo/done', external: true }, { kind: 'redirect', to: '/login', external: false });
     await open();

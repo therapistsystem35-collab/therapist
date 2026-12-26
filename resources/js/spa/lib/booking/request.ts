@@ -3,7 +3,8 @@ import type { BookingPayload } from './types';
 
 /** What a booking URL answered. */
 export type BookingAnswer =
-  | { kind: 'screen'; payload: BookingPayload }
+  /** `url`: the address of the screen when a post moved on to another step (shown without a second request). */
+  | { kind: 'screen'; payload: BookingPayload; url?: string }
   | { kind: 'redirect'; to: string; external: boolean }
   | { kind: 'invalid'; errors: Record<string, string[]> }
   | { kind: 'failed' }
@@ -19,7 +20,7 @@ const client = axios.create({
   validateStatus: () => true,
 });
 
-/** Reads one answer: a screen (any status), a redirect (BookingJsonRedirect), or 422 field errors. */
+/** Reads one answer: a screen (any status, with `url` when a post moved on), a redirect (BookingJsonRedirect), or 422 field errors. */
 export function toAnswer(status: number, data: unknown): BookingAnswer {
   const body = (data ?? {}) as Record<string, unknown>;
 
@@ -28,7 +29,11 @@ export function toAnswer(status: number, data: unknown): BookingAnswer {
   }
 
   if (typeof body.screen === 'string' && typeof body.props === 'object' && body.props !== null) {
-    return { kind: 'screen', payload: body as unknown as BookingPayload };
+    const { url, ...payload } = body;
+
+    return typeof url === 'string'
+      ? { kind: 'screen', payload: payload as unknown as BookingPayload, url }
+      : { kind: 'screen', payload: payload as unknown as BookingPayload };
   }
 
   if (status === 422 && typeof body.errors === 'object' && body.errors !== null) {
