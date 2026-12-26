@@ -56,6 +56,42 @@ jobs:
       - name: Run Pint
         run: vendor/bin/pint --test
 
+  # Static analysis (Larastan, level 5). Errors that existed when it was added live in
+  # phpstan-baseline.neon; any new one fails the job. Fix it; never add it to the baseline.
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    environment: Testing
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, bcmath, intl, gd, pdo, pdo_pgsql, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Prepare storage and cache directories
+        run: |
+          mkdir -p storage/framework/views storage/framework/cache storage/framework/sessions storage/logs bootstrap/cache
+          chmod -R 777 storage bootstrap/cache
+
+      - name: Install Dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      # Larastan boots the app to read facades and container bindings, so it gets the same .env as the tests.
+      - name: Copy Environment File
+        run: cp .env.example .env
+
+      - name: Generate Application Key
+        run: php artisan key:generate
+
+      - name: Run PHPStan
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=2G --error-format=github
+
   # PHP is here only because `npm run build` exports lang/*.php to JSON (php artisan i18n:export) first.
   frontend:
     name: Frontend (TypeScript, Oxlint, build, Vitest)

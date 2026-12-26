@@ -12,3 +12,12 @@ Rules:
 ## Frozen pages
 
 Admin Leads and WhatsApp Messages pages are frozen. Never change their design, files or behaviour unless I ask for that page by name.
+
+## PHPStan and tests
+
+Larastan (level 5) runs on `app/` in CI; existing errors are frozen in `phpstan-baseline.neon`. Full plan: `docs/[12] Instructions/static-analysis-phpstan.md`.
+
+- After changing PHP in `app/`, run `composer analyse` (in the app container). New errors must be fixed, never added to the baseline. A confirmed false positive gets a line `@phpstan-ignore <identifier>` with a reason.
+- Regenerate the baseline only after fixing errors; its diff must contain removals only.
+- New or changed models declare `@property` for every column and put date columns in `casts()`.
+- Tests to add with a change: Pest Unit for new calculations, queries and branching service methods (exact values, not ranges); Pest Feature for new or changed routes, jobs, commands and listeners; Vitest for new components with logic and new API hooks; a regression test with every bug fix.
