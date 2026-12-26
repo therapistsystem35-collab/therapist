@@ -42,9 +42,10 @@ export function AdminNotificationRow({ checkbox, from, subject, preview = '', su
       data-selected={selected ? 'true' : undefined}
       className={cn(
         'relative flex min-h-12 items-stretch border-b border-border last:border-b-0 hover:bg-muted/60',
-        unread && "bg-primary/5 before:absolute before:inset-y-0 before:start-0 before:w-[3px] before:bg-primary before:content-['']",
-        ready && 'border-s-[3px] border-s-primary',
-        failed && 'border-s-[3px] border-s-destructive bg-destructive/5 hover:bg-destructive/10',
+        // One 3px inset start bar for unread, ready and failed alike, so bars never stack or shift the content.
+        (unread || ready || failed) && "before:absolute before:inset-y-0 before:start-0 before:w-[3px] before:bg-primary before:content-['']",
+        unread && 'bg-primary/5',
+        failed && 'before:bg-destructive bg-destructive/5 hover:bg-destructive/10',
         selected && 'bg-primary-soft!',
       )}
     >

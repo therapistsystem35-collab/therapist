@@ -31,9 +31,12 @@ type NotificationRowProps = {
   onOpen: () => void;
 };
 
+// Every start bar (unread or export tone) is the same 3px inset overlay, so bars never stack or shift the row's
+// content. The tone colour is important so it wins over the physio unread bar's primary.
+const BAR = "before:absolute before:inset-y-0 before:start-0 before:w-[3px] before:content-['']";
 const TONE = {
-  'export-ready': 'border-s-[3px] border-s-primary',
-  'export-failed': 'border-s-[3px] border-s-destructive',
+  'export-ready': `${BAR} before:bg-primary!`,
+  'export-failed': `${BAR} before:bg-destructive!`,
 } as const;
 
 /**
