@@ -176,6 +176,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 # PHP configuration
 COPY docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
 COPY docker/php/uploads.ini /usr/local/etc/php/conf.d/uploads.ini
+COPY docker/php/zz-opcache.prod.ini /usr/local/etc/php/conf.d/zz-opcache.prod.ini
+COPY docker/php/zz-pool.prod.conf /usr/local/etc/php-fpm.d/zz-pool.prod.conf
 
 # Stack traces keep no call arguments (names, phones, tokens). Exceptions serialised into
 # failed_jobs.exception are the one copy the app's own redaction cannot reach.

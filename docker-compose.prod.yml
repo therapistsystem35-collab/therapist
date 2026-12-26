@@ -28,6 +28,7 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
 
+      REDIS_CLIENT: phpredis
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_DB: "0"
@@ -137,6 +138,7 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
 
+      REDIS_CLIENT: phpredis
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_DB: "0"
@@ -181,6 +183,7 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
 
+      REDIS_CLIENT: phpredis
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_DB: "0"
@@ -222,6 +225,7 @@ services:
       APP_DEBUG: "false"
       OPENAI_LOG_ENABLED: "false"
 
+      REDIS_CLIENT: phpredis
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_DB: "0"
