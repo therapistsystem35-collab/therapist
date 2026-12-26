@@ -1,0 +1,48 @@
+{
+    "status": 200,
+    "json": {
+        "screen": "closed",
+        "locale": "ar",
+        "dir": "rtl",
+        "nav": {
+            "logo_alt": "TheraLink",
+            "locale_en": "English",
+            "locale_ar": "العربية",
+            "locale_menu": "اختر اللغة"
+        },
+        "turnstile_enabled": true,
+        "turnstile_site_key": "1x00000000000000000000AA",
+        "props": {
+            "therapist": {
+                "id": "{id}",
+                "name": "د. Margarete Carter",
+                "initials": "MC"
+            },
+            "closedKind": "off",
+            "clinicPhone": "",
+            "contacts": [
+                {
+                    "name": "Hamra Clinic",
+                    "phone": "+961 1 345 678",
+                    "call": "tel:+9611345678",
+                    "whatsApp": "https://wa.me/9611345678"
+                },
+                {
+                    "name": "Achrafieh Clinic",
+                    "phone": "+961 1 876 543",
+                    "call": "tel:+9611876543",
+                    "whatsApp": "https://wa.me/9611876543"
+                }
+            ],
+            "therapistName": "د. Margarete Carter",
+            "header": {
+                "mode": "auto",
+                "photoUrl": null,
+                "location": null,
+                "locationCount": 2,
+                "directions": null,
+                "changeUrl": null
+            }
+        }
+    }
+}

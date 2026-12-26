@@ -39,15 +39,3 @@ it('stores discharge_summary encrypted in the database', function () {
 
     assertRawColumnEncrypted('injuries', (int) $injury->id, 'discharge_summary', $plaintext);
 });
-
-it('stores per-case referral detail columns encrypted in the database', function (string $column, string $plaintext) {
-    $injury = Injury::factory()->create([$column => $plaintext]);
-
-    expect($injury->fresh()->{$column})->toBe($plaintext);
-
-    assertRawColumnEncrypted('injuries', (int) $injury->id, $column, $plaintext);
-})->with([
-    'referral_diagnosis' => ['referral_diagnosis', 'Suspected rotator cuff tendinopathy'],
-    'family_history' => ['family_history', 'Mother with rheumatoid arthritis'],
-    'referral_medication' => ['referral_medication', 'Ibuprofen 400 mg as needed'],
-]);

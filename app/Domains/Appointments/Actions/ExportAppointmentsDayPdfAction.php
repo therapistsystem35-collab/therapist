@@ -6,61 +6,44 @@ namespace App\Domains\Appointments\Actions;
 
 use App\Core\Export\ExportBinary;
 use App\Core\Export\ExportLogoHelper;
-use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Domains\Appointments\Support\AppointmentsSchedulePrintProps;
+use App\Domains\Appointments\Support\RenderAppointmentsSchedulePdf;
 use Carbon\Carbon;
 
 final class ExportAppointmentsDayPdfAction
 {
     public function __construct(
         private readonly AppointmentRepository $repository,
+        private readonly AppointmentsSchedulePrintProps $props,
+        private readonly RenderAppointmentsSchedulePdf $render,
     ) {}
 
     public function execute(int $therapistId, string $therapistName, Carbon $date): ExportBinary
     {
         $date = $date->copy()->startOfDay();
-
-        $appointments = $this->repository
-            ->getForDate(
-                therapistId: $therapistId,
-                date: $date->format('Y-m-d'),
-            )
-            ->sortBy('time')
-            ->values();
-
-        $totalMinutes = (int) $appointments
-            ->reject(fn ($a): bool => $a->status === AppointmentStatus::Cancelled)
-            ->sum(fn ($a): int => (int) $a->duration);
-
-        $hours = intdiv($totalMinutes, 60);
-        $minutes = $totalMinutes % 60;
-        $hoursLabel = match (true) {
-            $totalMinutes === 0 => '0m booked',
-            $hours === 0 => "{$minutes}m booked",
-            $minutes === 0 => "{$hours}h booked",
-            default => "{$hours}h {$minutes}m booked",
-        };
-
-        $dayLabel = $date->format('l, F j, Y');
-        $header = ExportLogoHelper::pdfHeader($therapistName, $dayLabel);
-
-        $pdf = Pdf::loadView(
-            'filament.physio.appointments.day-print',
-            [
-                'appointments' => $appointments,
-                'dayLabel' => $dayLabel,
-                'apptCount' => $appointments->count(),
-                'hoursLabel' => $hoursLabel,
-                'therapistName' => $header['therapistName'],
-                'header' => $header,
-            ],
-        )->setPaper('A4', 'portrait');
-
-        return new ExportBinary(
-            contents: $pdf->output(),
-            fileName: 'theralink-day-'.$date->format('Y-m-d').'.pdf',
-            mimeType: 'application/pdf',
+        $appointments = $this->repository->getForDate(
+            therapistId: $therapistId,
+            date: $date->format('Y-m-d'),
         );
+        $dayLabel = $date->format('l, F j, Y');
+        $generatedAt = Carbon::now()->format('M d, Y \a\t g:i A');
+        $rows = $this->props->rows($appointments);
+
+        return $this->render->execute([
+            'logo' => ExportLogoHelper::logoDataUri(),
+            'therapistName' => $therapistName,
+            'title' => __('print.appointments_schedule.daily_title', [], 'en'),
+            'period' => $dayLabel,
+            'summary' => count($rows).' '.(count($rows) === 1 ? 'appointment' : 'appointments')
+                .' · '.$this->props->hoursLabel($appointments),
+            'days' => [[
+                'label' => $dayLabel,
+                'rows' => $rows,
+            ]],
+            'generatedAt' => $generatedAt,
+            'footer' => __('print.appointments_schedule.footer', ['date' => $generatedAt], 'en'),
+            'empty' => __('print.appointments_schedule.empty', [], 'en'),
+        ], 'theralink-day-'.$date->format('Y-m-d').'.pdf');
     }
 }

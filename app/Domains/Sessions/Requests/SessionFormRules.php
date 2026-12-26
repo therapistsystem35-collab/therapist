@@ -45,26 +45,110 @@ final class SessionFormRules
     }
 
     /**
+     * Physio case page "add session" modal.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function caseSessionStoreRules(Injury $case): array
+    {
+        return array_merge(
+            ['date' => self::sessionDateRules($case)],
+            self::sharedSessionFieldRules(),
+        );
+    }
+
+    /**
+     * Physio case page session edit.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function caseSessionUpdateRules(Injury $case, ?string $currentProgression): array
+    {
+        return array_merge(
+            ['date' => self::sessionDateRules($case)],
+            self::sharedSessionFieldRules(withTreatment: true, currentProgression: $currentProgression),
+        );
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public static function caseSessionTreatmentRules(): array
+    {
+        return ['treatment' => self::treatmentRule()];
+    }
+
+    /**
+     * Inline notes/feedback on the session panel (same max as the session edit notes/feedback).
+     *
+     * @return array<string, list<string>>
+     */
+    public static function caseSessionNotesRules(): array
+    {
+        return [
+            'notes' => self::treatmentRule(),
+            'feedback' => self::treatmentRule(),
+        ];
+    }
+
+    /**
+     * Physio case page "add exercise": the exercise id may be an EncryptedId.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function caseSessionExerciseRules(): array
+    {
+        $rules = self::exerciseFormRules();
+        $rules['exercise_id'] = ['required', 'string'];
+
+        return $rules;
+    }
+
+    /**
+     * Physio case page "record payment" modal.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function caseSessionPaymentRules(): array
+    {
+        return [
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'transaction_date' => ['required', 'date'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function caseSessionPaymentMessages(): array
+    {
+        return [
+            'amount.required' => 'Amount is required.',
+            'amount.min' => 'Amount must be greater than zero.',
+            'transaction_date.required' => 'Payment date is required.',
+        ];
+    }
+
+    /**
      * @return array<string, list<mixed>>
      */
     public static function sharedSessionFieldRules(
-        string $prefix,
         bool $withTreatment = false,
         ?string $currentProgression = null,
     ): array {
         $progressionOptions = SessionProgressionEvaluations::optionsFor($currentProgression);
 
         $rules = [
-            "{$prefix}_duration" => ['nullable', 'integer', 'min:1', 'max:480'],
-            "{$prefix}_pain_before" => ['nullable', 'integer', 'min:0', 'max:10'],
-            "{$prefix}_pain_after" => ['nullable', 'integer', 'min:0', 'max:10'],
-            "{$prefix}_progression" => ['nullable', 'string', 'max:500', Rule::in($progressionOptions)],
-            "{$prefix}_notes" => ['nullable', 'string', 'max:5000'],
-            "{$prefix}_feedback" => ['nullable', 'string', 'max:5000'],
+            'duration' => ['nullable', 'integer', 'min:1', 'max:480'],
+            'pain_before' => ['nullable', 'integer', 'min:0', 'max:10'],
+            'pain_after' => ['nullable', 'integer', 'min:0', 'max:10'],
+            'progression' => ['nullable', 'string', 'max:500', Rule::in($progressionOptions)],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'feedback' => ['nullable', 'string', 'max:5000'],
         ];
 
         if ($withTreatment) {
-            $rules["{$prefix}_treatment"] = ['nullable', 'string', 'max:5000'];
+            $rules['treatment'] = ['nullable', 'string', 'max:5000'];
         }
 
         return $rules;
@@ -73,62 +157,63 @@ final class SessionFormRules
     /**
      * @return array<string, string>
      */
-    public static function sharedSessionFieldMessages(string $prefix): array
+    public static function sharedSessionFieldMessages(): array
     {
         return [
-            "{$prefix}_date.required" => 'Session date is required.',
-            "{$prefix}_duration.min" => 'Duration must be at least 1 minute.',
-            "{$prefix}_duration.max" => 'Duration may not be greater than 480 minutes.',
-            "{$prefix}_pain_before.min" => 'Pain before must be between 0 and 10.',
-            "{$prefix}_pain_before.max" => 'Pain before must be between 0 and 10.',
-            "{$prefix}_pain_after.min" => 'Pain after must be between 0 and 10.',
-            "{$prefix}_pain_after.max" => 'Pain after must be between 0 and 10.',
-            "{$prefix}_progression.in" => 'Select a valid progression evaluation.',
+            'date.required' => 'Session date is required.',
+            'duration.min' => 'Duration must be at least 1 minute.',
+            'duration.max' => 'Duration may not be greater than 480 minutes.',
+            'pain_before.min' => 'Pain before must be between 0 and 10.',
+            'pain_before.max' => 'Pain before must be between 0 and 10.',
+            'pain_after.min' => 'Pain after must be between 0 and 10.',
+            'pain_after.max' => 'Pain after must be between 0 and 10.',
+            'progression.in' => 'Select a valid progression evaluation.',
         ];
     }
 
     /**
      * @return array<string, list<mixed>>
      */
-    public static function exerciseFormRules(string $prefix): array
+    public static function exerciseFormRules(): array
     {
         return [
-            "{$prefix}_exercise_id" => ['required', 'integer', 'exists:exercise,id'],
-            "{$prefix}_sets" => ['nullable', 'integer', 'min:1', 'max:20'],
-            "{$prefix}_reps" => ['nullable', 'integer', 'min:1', 'max:500'],
-            "{$prefix}_duration_seconds" => ['nullable', 'integer', 'min:1', 'max:86400'],
-            "{$prefix}_times_per_day" => ['nullable', 'integer', 'min:1', 'max:10'],
-            "{$prefix}_days_per_week" => ['nullable', 'integer', 'min:1', 'max:7'],
-            "{$prefix}_side" => ['nullable', 'string', Rule::in(ExerciseSide::values())],
-            "{$prefix}_weight" => ['nullable', 'numeric', 'min:0', 'max:1000'],
-            "{$prefix}_equipment" => ['nullable', 'string', 'max:255'],
-            "{$prefix}_notes" => ['nullable', 'string', 'max:1000'],
+            'exercise_id' => ['required', 'integer', 'exists:exercise,id'],
+            'sets' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'reps' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'duration_seconds' => ['nullable', 'integer', 'min:1', 'max:86400'],
+            'times_per_day' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'days_per_week' => ['nullable', 'integer', 'min:1', 'max:7'],
+            'side' => ['nullable', 'string', Rule::in(ExerciseSide::values())],
+            'weight' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'equipment' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'is_homework' => ['sometimes', 'boolean'],
         ];
     }
 
     /**
      * @return array<string, string>
      */
-    public static function exerciseFormMessages(string $prefix): array
+    public static function exerciseFormMessages(): array
     {
         return [
-            "{$prefix}_exercise_id.required" => 'Please select an exercise.',
-            "{$prefix}_exercise_id.exists" => 'The selected exercise is invalid.',
-            "{$prefix}_sets.min" => 'Sets must be at least 1.',
-            "{$prefix}_sets.max" => 'Sets cannot exceed 20.',
-            "{$prefix}_reps.min" => 'Reps must be at least 1.',
-            "{$prefix}_reps.max" => 'Reps cannot exceed 500.',
-            "{$prefix}_duration_seconds.min" => 'Duration must be at least 1 second.',
-            "{$prefix}_duration_seconds.max" => 'Duration cannot exceed 86,400 seconds.',
-            "{$prefix}_times_per_day.min" => 'Times per day must be at least 1.',
-            "{$prefix}_times_per_day.max" => 'Times per day cannot exceed 10.',
-            "{$prefix}_days_per_week.min" => 'Days per week must be at least 1.',
-            "{$prefix}_days_per_week.max" => 'Days per week cannot exceed 7.',
-            "{$prefix}_side.in" => 'Select a valid side.',
-            "{$prefix}_weight.min" => 'Weight cannot be negative.',
-            "{$prefix}_weight.max" => 'Weight cannot exceed 1,000 kg.',
-            "{$prefix}_equipment.max" => 'Equipment cannot exceed 255 characters.',
-            "{$prefix}_notes.max" => 'Notes cannot exceed 1,000 characters.',
+            'exercise_id.required' => 'Please select an exercise.',
+            'exercise_id.exists' => 'The selected exercise is invalid.',
+            'sets.min' => 'Sets must be at least 1.',
+            'sets.max' => 'Sets cannot exceed 20.',
+            'reps.min' => 'Reps must be at least 1.',
+            'reps.max' => 'Reps cannot exceed 500.',
+            'duration_seconds.min' => 'Duration must be at least 1 second.',
+            'duration_seconds.max' => 'Duration cannot exceed 86,400 seconds.',
+            'times_per_day.min' => 'Times per day must be at least 1.',
+            'times_per_day.max' => 'Times per day cannot exceed 10.',
+            'days_per_week.min' => 'Days per week must be at least 1.',
+            'days_per_week.max' => 'Days per week cannot exceed 7.',
+            'side.in' => 'Select a valid side.',
+            'weight.min' => 'Weight cannot be negative.',
+            'weight.max' => 'Weight cannot exceed 1,000 kg.',
+            'equipment.max' => 'Equipment cannot exceed 255 characters.',
+            'notes.max' => 'Notes cannot exceed 1,000 characters.',
         ];
     }
 }

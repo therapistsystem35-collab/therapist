@@ -12,8 +12,10 @@ use App\Core\Audit\Listeners\RecordPaymentAmountAuditLogs;
 use App\Core\Audit\Listeners\RecordSubscriptionPlanAuditLogs;
 use App\Core\Audit\Listeners\UpdateLastLoginAt;
 use App\Core\Auth\Listeners\IndexAuthenticatedSessionForRevocationListener;
+use App\Core\Database\PostgresStatementTimeout;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Health\Listeners\CheckDependencyHealth;
+use App\Core\Health\Listeners\CheckRendererHealth;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\Listeners\ApplyPatientReminderPreferenceListener;
 use App\Domains\Appointments\Listeners\ApplyReminderMessageStatusListener;
@@ -56,13 +58,12 @@ use App\Domains\Users\Events\AdminUserCreated;
 use App\Domains\Users\Events\AdminUserUpdated;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\View;
-use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -76,24 +77,19 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(\App\Core\Audit\Presentation\ActivityEntityResolverRegistry::class);
 
         // Scoped: its report-once memo resets per request / queued job.
-        $this->app->scoped(
-            \App\Domains\Appointments\Interface\Services\IAppointmentClock::class,
-            \App\Domains\Appointments\Services\AppointmentClock::class,
-        );
-
-        $this->app->bind(
-            \App\Domains\Therapists\Interface\Support\IGoogleMapsUrlParser::class,
-            \App\Domains\Therapists\Support\GoogleMapsUrlParser::class,
-        );
-
-        $this->app->bind(
-            \App\Domains\Therapists\Interface\Support\IClinicLocationLinkResolver::class,
-            \App\Domains\Therapists\Support\ClinicLocationLinkResolver::class,
-        );
+        $this->app->scoped(\App\Domains\Appointments\Services\AppointmentClock::class);
 
         $this->app->bind(
             \App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway::class,
             \App\Domains\Subscriptions\Gateways\DemoSubscriptionPaymentGateway::class,
+        );
+
+        // Singleton so a test's FakeRenderer keeps the calls it recorded.
+        $this->app->singleton(
+            \App\Core\Render\Interface\IRenderer::class,
+            fn ($app) => config('renderer.fake')
+                ? new \App\Core\Render\Testing\FakeRenderer
+                : $app->make(\App\Core\Render\Services\HttpRenderer::class),
         );
 
         $this->app->bind(
@@ -123,26 +119,16 @@ class AppServiceProvider extends ServiceProvider
     {
         app(\App\Core\Bootstrap\AssertProductionInfraConfiguration::class)($this->app);
 
+        // A lazy loaded relation (an N+1 query in a list) throws in local and in tests, so it is
+        // caught before it ships. Production only loads lazily, never throws.
+        \Illuminate\Database\Eloquent\Model::preventLazyLoading(! $this->app->isProduction());
+
+        \App\Domains\Therapists\Models\TherapistProfile::observe(
+            \App\Domains\Subscriptions\History\EndDateHistoryObserver::class,
+        );
         \App\Domains\Users\Models\User::observe(
             \App\Domains\Users\Observers\UserObserver::class,
         );
-
-        \Illuminate\Support\Facades\Blade::directive('eid', function (string $expression) {
-            return "<?php echo rawurlencode(\App\Core\Support\EncryptedId::encode($expression)); ?>";
-        });
-
-        \Illuminate\Support\Facades\Blade::directive('phoneDisplay', function (string $expression) {
-            return "<?php echo e(app(\\App\\Domains\\Patients\\Support\\PhoneDisplayFormatter::class)->format($expression)); ?>";
-        });
-
-        \Illuminate\Support\Facades\Blade::directive('arabicText', function (string $expression) {
-            return "<?php echo \\App\\Core\\Export\\ArabicTextShaper::render($expression); ?>";
-        });
-
-        // Same as @arabicText, plus a column width in characters: @arabicTextWrapped($text, 80).
-        \Illuminate\Support\Facades\Blade::directive('arabicTextWrapped', function (string $expression) {
-            return "<?php echo \\App\\Core\\Export\\ArabicTextShaper::render($expression); ?>";
-        });
 
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Subscriptions\Models\SubscriptionPlan::class,
@@ -198,11 +184,6 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Automation\Models\OutboundMessage::class,
             \App\Domains\Automation\Policies\OutboundMessagePolicy::class,
-        );
-
-        \Illuminate\Support\Facades\Gate::policy(
-            \App\Domains\Appointments\Models\AppointmentReminderMessage::class,
-            \App\Domains\Appointments\Policies\AppointmentReminderMessagePolicy::class,
         );
 
         \Illuminate\Support\Facades\Gate::policy(
@@ -296,6 +277,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Exports\Models\PatientExportRequest::class,
+            \App\Domains\Exports\Policies\PatientExportRequestPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Exports\Models\AdminExportRequest::class,
             \App\Domains\Exports\Policies\AdminExportRequestPolicy::class,
         );
@@ -310,6 +296,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\PatientPortal\Policies\AccountActivationTokenPolicy::class,
         );
 
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Appointments\Models\AppointmentReminderMessage::class,
+            \App\Domains\Appointments\Policies\AppointmentReminderMessagePolicy::class,
+        );
+
         // Non-model domain abilities (Phase 6) — no empty Policies/ folders.
         \Illuminate\Support\Facades\Gate::define(
             'downloadDatabaseBackup',
@@ -319,24 +310,6 @@ class AppServiceProvider extends ServiceProvider
             'runCatalogSeeder',
             static fn (\App\Domains\Users\Models\User $user): bool => $user->isAdmin(),
         );
-
-        View::composer('*', function (\Illuminate\View\View $view): void {
-            if (! $view->offsetExists('cspNonce')) {
-                $view->with('cspNonce', Vite::cspNonce() ?? Vite::useCspNonce());
-            }
-        });
-
-        // Role-aware 404. The exception handler renders it as errors::404, view('errors.404') as the
-        // dotted name. resolve() never throws; the guest version is the fallback for anything else.
-        View::composer(['errors.404', 'errors::404'], function (\Illuminate\View\View $view): void {
-            try {
-                $context = \App\Core\ErrorPages\NotFoundPageContext::resolve(app()->bound('request') ? request() : null);
-            } catch (\Throwable) {
-                $context = \App\Core\ErrorPages\NotFoundPageContext::guest();
-            }
-
-            $view->with('notFound', $context);
-        });
 
         Event::listen(AdminUserCreated::class, [RecordAdminUserAuditLogs::class, 'handleCreated']);
         Event::listen(AdminUserUpdated::class, [RecordAdminUserAuditLogs::class, 'handleUpdated']);
@@ -361,9 +334,9 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(CaseClosedWithReport::class, QueueCaseReportEmailOnCaseClosedListener::class);
         Event::listen(TherapistReminderTimingChanged::class, RearmUpcomingRemindersOnTimingChangedListener::class);
         Event::listen(TherapistTimezoneChanged::class, RearmUpcomingRemindersOnTimezoneChangedListener::class);
-        Event::listen(TherapistPlanChanged::class, ReconcileRemindersOnPlanChangedListener::class);
         Event::listen(PatientAppointmentRemindersChanged::class, ApplyPatientReminderPreferenceListener::class);
         Event::listen(WhatsAppMessageFailed::class, RecordFailedReminderDeliveryListener::class);
+        Event::listen(TherapistPlanChanged::class, ReconcileRemindersOnPlanChangedListener::class);
         Event::listen(WhatsAppTemplateAccepted::class, RecordReminderMessageAcceptedListener::class);
         Event::listen(WhatsAppTemplateRefused::class, RecordReminderMessageRefusedListener::class);
         Event::listen(WhatsAppStatusReceived::class, ApplyReminderMessageStatusListener::class);
@@ -371,6 +344,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(WhatsAppButtonReplied::class, RecordReminderButtonReplyListener::class);
 
         Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);
+        Event::listen(DiagnosingHealth::class, CheckRendererHealth::class);
 
         Event::listen(Login::class, UpdateLastLoginAt::class);
         Event::listen(Login::class, IndexAuthenticatedSessionForRevocationListener::class);
@@ -394,8 +368,8 @@ class AppServiceProvider extends ServiceProvider
             },
         );
 
-        // Patient portal DomPDF view/download routes (PatientPanelProvider).
-        // 10/min/user — expensive DomPDF renders must not be hammered.
+        // Patient portal PDF view/download routes (routes/panels.php).
+        // 10/min/user — every view or download is a Chromium render in the renderer service.
         \Illuminate\Support\Facades\RateLimiter::for(
             'pdf-exports',
             function (\Illuminate\Http\Request $request): \Illuminate\Cache\RateLimiting\Limit {
@@ -405,12 +379,11 @@ class AppServiceProvider extends ServiceProvider
             },
         );
 
-        // Physio/Admin exercise JSON islands (routes/web.php). Configurable so
-        // Feature rate-limit tests can use a small ceiling without changing prod.
+        // React SPA JSON API (routes/api.php).
         \Illuminate\Support\Facades\RateLimiter::for(
-            'exercises-api',
+            'api',
             function (\Illuminate\Http\Request $request): \Illuminate\Cache\RateLimiting\Limit {
-                $max = max(1, (int) config('theralink.rate_limits.exercises_api_per_minute', 60));
+                $max = max(1, (int) config('theralink.rate_limits.api_per_minute', 300));
                 $key = (string) ($request->user()?->getAuthIdentifier() ?: $request->ip());
 
                 return \Illuminate\Cache\RateLimiting\Limit::perMinute($max)->by($key);
@@ -428,6 +401,10 @@ class AppServiceProvider extends ServiceProvider
                     ->execute($event->user);
             }
         );
+
+        Event::listen(ConnectionEstablished::class, function (ConnectionEstablished $event): void {
+            PostgresStatementTimeout::applyDefaults($event->connection);
+        });
 
         if (config('app.env') !== 'testing') {
             DB::listen(function ($query): void {
@@ -447,7 +424,7 @@ class AppServiceProvider extends ServiceProvider
                     'connection' => $event->connectionName,
                     'queue' => $event->job->getQueue(),
                     'exception' => $event->exception->getMessage(),
-                    'trace' => $event->exception->getTraceAsString(),
+                    // No raw trace here: the reporter writes the exception's own trace, without call arguments.
                 ], $event->exception);
             });
         }

@@ -25,6 +25,10 @@ final class VerifyTurnstileTokenAction
 
     public function execute(string $token, ?string $remoteIp = null): void
     {
+        if (! (bool) config('services.turnstile.enabled')) {
+            return;
+        }
+
         $token = trim($token);
 
         if ($token === '') {

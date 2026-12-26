@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Repositories;
 
+use App\Core\Support\Like;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
@@ -100,10 +101,17 @@ final class NotificationRepository
         $this->applyDateRangeFilter($query, $filters);
         $this->applySearchFilter($query, $filters);
 
+        // Cap deep OFFSET so inbox pages stay index-friendly with
+        // (to_user_id|user_id, created_at). Full keyset can follow when the
+        // The inbox drops numbered totals.
+        $maxOffset = 2000;
+        $offset = min(max(0, $filters->offset), $maxOffset);
+
         return $query
             ->with('fromUser')
             ->orderByDesc('created_at')
-            ->skip(max(0, $filters->offset))
+            ->orderByDesc('id')
+            ->skip($offset)
             ->take(max(1, $filters->limit))
             ->get();
     }
@@ -311,7 +319,7 @@ final class NotificationRepository
             return;
         }
 
-        $like = '%'.$term.'%';
+        $like = Like::contains($term);
 
         $query->where(function ($searchQuery) use ($like): void {
             $searchQuery
@@ -345,6 +353,8 @@ final class NotificationRepository
             'export_ready' => 'success',
             'export_failed' => 'danger',
             'backup_failed' => 'danger',
+            'booking_link_paused' => 'warning',
+            'booking_confirmation_failed', 'booking_request_expiring' => 'warning',
             'whatsapp_recipients_95', 'whatsapp_quality_dropped', 'whatsapp_account_update' => 'danger',
             'whatsapp_recipients_80', 'whatsapp_limit_changed' => 'warning',
             default => null,

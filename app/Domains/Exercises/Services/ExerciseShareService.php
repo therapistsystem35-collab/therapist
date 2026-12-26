@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Services;
 
-use App\Domains\Exercises\Interface\Repositories\IExerciseShareRepository;
-use App\Domains\Exercises\Interface\Services\IExerciseShareService;
+use App\Domains\Exercises\Repositories\ExerciseShareRepository;
 use App\Domains\Sessions\Models\SessionExercise;
 use Illuminate\Support\Collection;
 
@@ -13,16 +12,21 @@ use Illuminate\Support\Collection;
  * Share tokens of assigned exercises: 64 hex characters from random_bytes,
  * created on the first PDF export that includes the row, cleared on removal.
  */
-class ExerciseShareService implements IExerciseShareService
+class ExerciseShareService
 {
     public const int TOKEN_BYTES = 32;
 
     private const string TOKEN_PATTERN = '/\A[a-f0-9]{64}\z/';
 
     public function __construct(
-        private readonly IExerciseShareRepository $repository,
+        private readonly ExerciseShareRepository $repository,
     ) {}
 
+    /**
+     * Gives every assignment a share token if it has none, and sets it on the model.
+     *
+     * @param  Collection<int, SessionExercise>  $assignments
+     */
     public function ensureTokens(Collection $assignments): void
     {
         foreach ($assignments as $assignment) {
@@ -50,6 +54,7 @@ class ExerciseShareService implements IExerciseShareService
         return $this->repository->findByToken($token);
     }
 
+    /** The link stops working: the token is cleared. */
     public function revoke(int $sessionExerciseId): void
     {
         $this->repository->revoke($sessionExerciseId);

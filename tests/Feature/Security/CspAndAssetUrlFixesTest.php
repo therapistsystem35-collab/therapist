@@ -106,8 +106,7 @@ it('renders admin patients rows without inline event handler attributes', functi
 
     expect($html)->not->toContain('onclick=')
         ->and($html)->not->toContain('onkeydown=')
-        ->and($html)->toContain('x-on:click=')
-        ->and($html)->toContain('x-on:keydown=');
+        ->and($html)->toContain('id="root"', false);
 });
 
 it('renders a scheme-relative favicon on filament panels', function (): void {
@@ -131,7 +130,7 @@ it('generates https asset URLs when the request is served over https', function 
     expect(parse_url(asset('Images/icon.png'), PHP_URL_SCHEME))->toBe('https');
 });
 
-it('marks one-time Filament SPA layout inline scripts with data-navigate-once on admin panel', function (): void {
+it('runs the admin host document boot script under the request nonce', function (): void {
     $admin = User::factory()->admin()->create();
 
     $html = $this->actingAs($admin)
@@ -140,18 +139,12 @@ it('marks one-time Filament SPA layout inline scripts with data-navigate-once on
         ->getContent();
 
     expect($html)
-        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*window\.__theralinkCsp/s')
-        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*document\.documentElement\.classList\.add\(\'tl-css-pending\'\)/s')
-        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*var collapsedGroups/s')
-        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*window\.filamentData/s')
-        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*\(\(\) => \{\s*const register = \(\) => \{\s*Alpine\.data\(\'panelPageSearch\'/s')
-        ->toContain('window.__theralinkSpaNavListenersReady')
-        ->toContain('window.__theralinkCspNavigateBridgeReady')
-        // Livewire SPA mode stamps Vite module tags with data-navigate-track (reload), not data-navigate-once.
-        ->toMatch('/<script(?=[^>]*data-navigate-track)(?=[^>]*nonce="[^"]+")[^>]*filament-realtime[^"]*\.js/');
+        ->toContain('id="root"', false)
+        ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>(?:(?!<\/script>).)*window\.__theralinkCsp=/s')
+        ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>(?:(?!<\/script>).)*document\.documentElement\.classList\.add\("tl-css-pending"\)/s');
 });
 
-it('marks one-time Filament SPA layout inline scripts with data-navigate-once on physio panel', function (): void {
+it('runs the physio host document boot script under the request nonce', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -161,18 +154,9 @@ it('marks one-time Filament SPA layout inline scripts with data-navigate-once on
         ->getContent();
 
     expect($html)
-        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*window\.__theralinkCsp/s')
-        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*document\.documentElement\.classList\.add\(\'tl-css-pending\'\)/s')
-        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*var collapsedGroups/s')
-        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*window\.filamentData/s')
-        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*\(\(\) => \{\s*const register = \(\) => \{\s*Alpine\.data\(\'panelPageSearch\'/s')
-        ->toContain('window.__theralinkCspNavigateBridgeReady')
-        ->toContain('const mintedScripts = new WeakSet()')
-        ->toContain('const seenOnce = new Set()')
-        ->toContain('fresh.nonce = nonce')
-        ->toContain('fresh.textContent = node.textContent ?? \'\'')
-        ->toMatch('/<script(?=[^>]*data-navigate-track)(?=[^>]*nonce="[^"]+")[^>]*filament-realtime[^"]*\.js/')
-        ->toMatch('/<script(?=[^>]*data-navigate-once)(?=[^>]*nonce="[^"]+")[^>]*>\s*\(\(\) => \{\s*const registerFormDraftsStore/');
+        ->toContain('id="root"', false)
+        ->toContain('data-portal="physio"', false)
+        ->toMatch('/<script(?=[^>]*nonce="[^"]+")[^>]*>(?:(?!<\/script>).)*window\.__theralinkCsp=/s');
 });
 
 it('does not render a per-navigation therapists scroll inline script on the therapists page', function (): void {
@@ -185,7 +169,7 @@ it('does not render a per-navigation therapists scroll inline script on the ther
 
     expect($html)
         ->not->toMatch('/<script[^>]*>\s*\/\/ Scroll to top of table after Livewire page change/s')
-        ->toContain('therapists-table-section');
+        ->toContain('id="root"', false);
 });
 
 it('uses json payload nodes instead of executable inline scripts on admin templates page', function (): void {
@@ -197,29 +181,35 @@ it('uses json payload nodes instead of executable inline scripts on admin templa
         ->getContent();
 
     expect($html)
-        ->toContain('id="admin-templates-rows-payload"')
-        ->toContain('type="application/json"')
-        ->toContain('syncTemplatesById()')
-        ->not->toContain('window.adminTemplatesPayload');
+        ->toContain('id="root"', false)
+        ->not->toContain('window.adminTemplatesPayload')
+        ->not->toContain('syncTemplatesById()');
 });
 
 it('uses json payload nodes instead of executable inline scripts on admin plan details page', function (): void {
     $admin = User::factory()->admin()->create();
     $plan = \App\Domains\Subscriptions\Models\SubscriptionPlan::factory()->create();
 
-    $html = $this->actingAs($admin)
+    $redirect = $this->actingAs($admin)
         ->get('/admin-dashboard/plan-details?plan_id='.$plan->id)
+        ->assertRedirect();
+    $location = (string) $redirect->headers->get('Location');
+    $target = (string) parse_url($location, PHP_URL_PATH);
+    $query = parse_url($location, PHP_URL_QUERY);
+
+    $html = $this->actingAs($admin)
+        ->get($target.(is_string($query) && $query !== '' ? '?'.$query : ''))
         ->assertSuccessful()
         ->getContent();
 
     expect($html)
-        ->toContain('id="admin-plan-subscriptions-payload"')
-        ->toContain('type="application/json"')
-        ->toContain('syncSubscriptionsById()')
-        ->not->toContain('window.adminPlanSubscriptionsPayload');
+        ->toContain('id="root"', false)
+        ->not->toContain('window.adminPlanSubscriptionsPayload')
+        ->not->toContain('syncSubscriptionsById()');
 });
 
 it('does not render an executable inline payload script on physio subscription page', function (): void {
+    config(['theralink.react_preview' => false]);
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 

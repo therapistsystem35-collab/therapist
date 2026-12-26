@@ -22,7 +22,7 @@ describe('TherapistProfilePresenter', function (): void {
         $profile = new TherapistProfile;
         $profile->setRelation('user', $user);
 
-        expect(TherapistProfilePresenter::reminderDisplayName($profile))->toBe('John Doe');
+        expect(TherapistProfilePresenter::reminderDisplayName($profile))->toBe('Dr. John Doe');
     });
 
     it('falls back to fallbackUser when profile user is missing', function (): void {
@@ -33,7 +33,7 @@ describe('TherapistProfilePresenter', function (): void {
             'last_name' => 'Roe',
         ]);
 
-        expect(TherapistProfilePresenter::reminderDisplayName($profile, $fallbackUser))->toBe('Jane Roe');
+        expect(TherapistProfilePresenter::reminderDisplayName($profile, $fallbackUser))->toBe('Dr. Jane Roe');
     });
 
     it('returns Therapist when profile and fallback user are null or have empty names', function (): void {

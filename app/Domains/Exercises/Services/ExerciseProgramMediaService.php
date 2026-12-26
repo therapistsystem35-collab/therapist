@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Services;
 
 use App\Domains\Exercises\DTO\ExerciseProgramMedia;
-use App\Domains\Exercises\Interface\Repositories\IExerciseProgramRepository;
 use App\Domains\Exercises\Interface\Services\IExerciseFrameExtractor;
-use App\Domains\Exercises\Interface\Services\IExerciseProgramMediaService;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
+use App\Domains\Exercises\Repositories\ExerciseProgramRepository;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use League\Flysystem\UnableToReadFile;
@@ -20,7 +19,7 @@ use Throwable;
  * document id and updated_at, so repeated exports skip the decoding; the
  * stored file itself is only ever read.
  */
-class ExerciseProgramMediaService implements IExerciseProgramMediaService
+class ExerciseProgramMediaService
 {
     /** Larger source files are not decoded (memory guard). */
     public const int MAX_SOURCE_BYTES = 10_000_000;
@@ -39,10 +38,14 @@ class ExerciseProgramMediaService implements IExerciseProgramMediaService
     private array $memo = [];
 
     public function __construct(
-        private readonly IExerciseProgramRepository $repository,
+        private readonly ExerciseProgramRepository $repository,
         private readonly IExerciseFrameExtractor $extractor,
     ) {}
 
+    /**
+     * Picture block for one exercise card, or null when there is no usable
+     * media. Never throws: any failure is logged and the card goes without media.
+     */
     public function mediaFor(Exercise $exercise): ?ExerciseProgramMedia
     {
         $exerciseId = (int) $exercise->getKey();

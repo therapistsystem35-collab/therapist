@@ -1,0 +1,20 @@
+/*
+ * Patient therapist detail (/patient-dashboard/therapist/{id}): what is still plain CSS after the CSS → Tailwind port
+ * (batch 4). The page is utilities (components/patient/therapist/*, PatientPageHeader, PatientPageBreadcrumb).
+ * The contact link is utilities now (TherapistDetailView; `contact-link` stays as the hook its test reads).
+ * What is left is the empty state's colour variables. Production values: Filament Patient panel on origin/main, therapist-detail.css +
+ * treatment-experience.css + patient-panel.css + dark-overrides.css, resolved. Logical properties only, so Arabic mirrors.
+ */
+
+/* Empty state (x-ui.empty-state) colours. */
+[data-portal="patient"] .td-empty {
+    --td-empty-icon-surface: #f3f4f6;
+    --td-empty-icon-color: #9ca3af;
+    --td-empty-title: #111827;
+    --td-empty-muted: #6b7280;
+}
+
+[data-portal="patient"][data-theme="dark"] .td-empty {
+    --td-empty-icon-surface: rgba(148, 163, 184, 0.12);
+    --td-empty-icon-color: #94a3b8;
+}

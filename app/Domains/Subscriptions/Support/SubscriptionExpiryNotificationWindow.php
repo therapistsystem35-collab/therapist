@@ -33,11 +33,6 @@ final class SubscriptionExpiryNotificationWindow
         return null;
     }
 
-    public static function isSevenDayWindow(Carbon $endsAt): bool
-    {
-        return self::resolveNotificationType($endsAt) === self::TYPE_EXPIRY_7D;
-    }
-
     public static function daysUntilExpiry(Carbon $endsAt): int
     {
         return (int) now()->startOfDay()->diffInDays($endsAt->copy()->startOfDay());

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Observers;
 
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsSectionCache;
+use App\Domains\Analytics\Admin\Support\AdminDashboardCache;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Models\Payment;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
@@ -21,6 +22,9 @@ final class PaymentAnalyticsCacheObserver implements ShouldHandleEventsAfterComm
         if ($payment->status === PaymentStatus::Paid) {
             $this->cache->bumpVersion();
         }
+
+        // Failed / overdue rows feed Admin Dashboard attention_stats.
+        AdminDashboardCache::forget();
     }
 
     public function updated(Payment $payment): void
@@ -32,5 +36,7 @@ final class PaymentAnalyticsCacheObserver implements ShouldHandleEventsAfterComm
         if (in_array($payment->status, [PaymentStatus::Paid, PaymentStatus::Refunded], true)) {
             $this->cache->bumpVersion();
         }
+
+        AdminDashboardCache::forget();
     }
 }

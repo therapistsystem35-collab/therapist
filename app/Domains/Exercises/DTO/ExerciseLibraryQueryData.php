@@ -33,7 +33,7 @@ final readonly class ExerciseLibraryQueryData
 
     /**
      * Physio library filters from query-string style input (JSON endpoint and
-     * Livewire bulk actions share this so counts and lists use one filter set).
+     * Bulk actions share this so counts and lists use one filter set).
      *
      * @param  array<string, mixed>  $input
      */

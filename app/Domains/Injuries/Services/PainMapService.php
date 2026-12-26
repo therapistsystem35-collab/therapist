@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Injuries\Services;
 
 use App\Domains\Injuries\DTO\SavePainMapData;
+use App\Domains\Injuries\Enums\CaseSeverity;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Repositories\PainPointRepository;
@@ -13,8 +14,6 @@ use App\Domains\Injuries\Support\CaseMutationGuard;
 class PainMapService
 {
     private const MAX_POINTS = 50;
-
-    private const VALID_SEVERITIES = ['mild', 'moderate', 'severe'];
 
     public function __construct(
         private readonly PainPointRepository $repository,
@@ -59,7 +58,7 @@ class PainMapService
         }
 
         foreach ($points as $point) {
-            if (! in_array($point['severity'] ?? null, self::VALID_SEVERITIES, true)) {
+            if (! in_array($point['severity'] ?? null, CaseSeverity::values(), true)) {
                 throw PainMapCannotBeSavedException::invalidPoint('Invalid pain point severity.');
             }
 

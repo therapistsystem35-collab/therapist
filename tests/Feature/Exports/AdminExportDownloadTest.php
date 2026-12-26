@@ -45,7 +45,7 @@ it('redirects the admin to a signed url when ready and not expired', function ()
     );
 
     $response = $this->actingAs($admin)
-        ->get(route('filament.admin.exports.download', $request));
+        ->get(route('admin.exports.download', $request));
 
     $response->assertRedirect();
     expect($response->headers->get('Location'))->toContain('admin-exports/1/fixture.xlsx');
@@ -65,7 +65,7 @@ it('rejects downloads for non-ready or expired admin exports', function (string 
     );
 
     $this->actingAs($admin)
-        ->get(route('filament.admin.exports.download', $request))
+        ->get(route('admin.exports.download', $request))
         ->assertStatus(409);
 
     expect(AuditLog::query()->where('action', 'admin.export_downloaded')->exists())->toBeFalse();
@@ -91,6 +91,6 @@ it('forbids another admin from downloading an admin export', function (): void {
     );
 
     $this->actingAs($intruder)
-        ->get(route('filament.admin.exports.download', $request))
+        ->get(route('admin.exports.download', $request))
         ->assertForbidden();
 });

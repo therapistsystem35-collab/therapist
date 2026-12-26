@@ -50,6 +50,11 @@ it('never blocks or fails a send when the outbound log breaks', function (): voi
             throw new RuntimeException('log table is down');
         }
 
+        public function recordNotSent(string $templateKey, ?int $therapistId, string $reason, ?MessageContext $context = null, ?string $recipientHash = null): void
+        {
+            throw new RuntimeException('log table is down');
+        }
+
         public function existsForProviderSid(string $providerSid): bool
         {
             return false;

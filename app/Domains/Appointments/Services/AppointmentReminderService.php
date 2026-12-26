@@ -12,7 +12,6 @@ use App\Domains\Appointments\Actions\RecordReminderMessageNotSentAction;
 use App\Domains\Appointments\Actions\RecordReminderMessageQueuedAction;
 use App\Domains\Appointments\DTO\AppointmentWhatsAppMessage;
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
@@ -58,7 +57,7 @@ class AppointmentReminderService
         private readonly AdminSettingService $adminSettingService,
         private readonly AppointmentReminderEligibility $reminderEligibility,
         private readonly TherapistLocationService $therapistLocationService,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
         private readonly AppointmentWhatsAppMessageBuilder $messageBuilder,
         private readonly RecordReminderMessageQueuedAction $recordQueuedMessage,
         private readonly RecordReminderMessageDeferredAction $recordDeferredMessage,
@@ -164,6 +163,16 @@ class AppointmentReminderService
     public function invalidate(int $appointmentId): void
     {
         $this->repository->clearJobId($appointmentId);
+    }
+
+    /**
+     * Cancel paths: clear the pending reminder unless a send() already claimed the row, so a cancel
+     * racing an in-flight send cannot wipe the claim and leave a stuck or duplicate reminder
+     * (spec 13.8, edge 38).
+     */
+    public function invalidateKeepingClaim(int $appointmentId): void
+    {
+        $this->repository->clearJobIdUnlessClaimed($appointmentId);
     }
 
     private function auditPatientOptedOut(AppointmentSchedule $appointment, ?int $actorId, string $trigger): void

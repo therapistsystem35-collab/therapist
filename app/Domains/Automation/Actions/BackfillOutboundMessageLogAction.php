@@ -10,8 +10,8 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\WhatsAppLogBackfillResult;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
-use App\Domains\Automation\Interface\Repositories\IWhatsAppLogBackfillSourceRepository;
 use App\Domains\Automation\Models\OutboundMessage;
+use App\Domains\Automation\Repositories\WhatsAppLogBackfillSourceRepository;
 use App\Domains\Automation\Support\WhatsAppProvider;
 use App\Domains\Automation\Support\WhatsAppTemplateKey;
 use App\Domains\Patients\Models\Patient;
@@ -64,7 +64,7 @@ final class BackfillOutboundMessageLogAction
     private array $handled;
 
     public function __construct(
-        private readonly IWhatsAppLogBackfillSourceRepository $sources,
+        private readonly WhatsAppLogBackfillSourceRepository $sources,
         private readonly IOutboundMessageRepository $messages,
     ) {}
 

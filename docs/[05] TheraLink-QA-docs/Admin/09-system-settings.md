@@ -16,7 +16,7 @@
 - `payment_reminder` toggle — confirm it visibly has no effect anywhere in the app currently (documented as orphaned config), so it isn't mistaken for a working feature during a demo; consider whether it should be hidden entirely until wired up.
 - Confirm all settings fields have sensible defaults pre-filled on first admin visit (no field showing blank/null when a reasonable default like the system timezone should already be set).
 - `allowed_file_types` input — confirm the UI clarifies the expected format (comma-separated extensions? MIME types?) rather than leaving the admin to guess the right syntax.
-- Confirm changing `primary_color` here (if it affects branding) doesn't unintentionally clash with or override the deliberately-distinct per-panel Filament colors (Admin `#3E6AB3`, Physio `#207FBF`, Patient `#0EA5E9`).
+- Confirm changing `primary_color` here (if it affects branding) doesn't unintentionally clash with or override the deliberately-distinct per-portal `--primary` colors (Admin `#3e6ab3`, Physio `#1a6b9e`, Patient `#0369a1`).
 
 ## ⚡ Performance
 

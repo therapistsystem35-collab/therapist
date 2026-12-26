@@ -12,8 +12,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\Reports;
-use Livewire\Livewire;
 
 function phaseDMakeTherapist(string $first = 'Sam', string $last = 'Therapist'): array
 {
@@ -75,23 +73,22 @@ describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
 describe('Reports page — 7-day pending approval UI', function (): void {
     it('shows approve and decline within the 7-day window', function (): void {
         ['patientUser' => $patientUser] = phaseDMakePendingPatient(now()->subDays(3)->toDateTimeString());
-        $this->actingAs($patientUser);
+        $row = collect($this->actingAs($patientUser)->getJson('/api/patient/home')->assertOk()->json('data.relationships'))
+            ->firstWhere('status', 'pending');
 
-        Livewire::test(Reports::class)
-            ->assertSee('Approve')
-            ->assertSee('Decline')
-            ->assertSee('remaining to approve')
-            ->assertDontSee('Expired');
+        expect($row['expired'])->toBeFalse()
+            ->and($row['countdownValue'])->toBe(4)
+            ->and($row['countdownUnit'])->toBe('day');
     });
 
     it('shows Expired and hides actions after 7 days', function (): void {
         ['patientUser' => $patientUser] = phaseDMakePendingPatient(now()->subDays(8)->toDateTimeString());
-        $this->actingAs($patientUser);
+        $row = collect($this->actingAs($patientUser)->getJson('/api/patient/home')->assertOk()->json('data.relationships'))
+            ->firstWhere('status', 'pending');
 
-        Livewire::test(Reports::class)
-            ->assertSee('Expired')
-            ->assertDontSeeHtml('wire:click="approveAccess')
-            ->assertDontSeeHtml('wire:click="declineAccess');
+        expect($row['expired'])->toBeTrue()
+            ->and($row['countdownValue'])->toBeNull()
+            ->and($row['countdownUnit'])->toBeNull();
     });
 });
 
@@ -197,11 +194,11 @@ describe('new therapist link notification', function (): void {
             (int) $patientUser->id,
         );
 
-        $this->actingAs($patientUser);
-
-        Livewire::test(Reports::class)
-            ->assertSee('New therapist on your care team')
-            ->assertSee('Dr. Carla Clark has been added to your care team.');
+        $this->actingAs($patientUser)
+            ->getJson('/api/patient/home')
+            ->assertOk()
+            ->assertJsonFragment(['title' => 'New therapist on your care team'])
+            ->assertJsonFragment(['message' => 'Dr. Carla Clark has been added to your care team.']);
     });
 });
 

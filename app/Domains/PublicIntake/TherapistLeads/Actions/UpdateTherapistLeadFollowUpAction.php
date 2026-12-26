@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\PublicIntake\TherapistLeads\Actions;
 
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
+use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadDate;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 final class UpdateTherapistLeadFollowUpAction
 {
     public function __construct(
-        private readonly ITherapistLeadRepository $repository,
+        private readonly TherapistLeadRepository $repository,
     ) {}
 
     /**

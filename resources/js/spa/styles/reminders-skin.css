@@ -1,0 +1,111 @@
+/*
+ * The physio WhatsApp reminders page's variables (CSS → Tailwind track, batch 3: every styling rule moved to utilities in
+ * components/physio/reminders/remindersClasses.ts). Ported from public/css/filament/Physio/Pages/reminders.css and
+ * feature-lock-screen.css. The --physio-* / --tl-panel-* tokens the Filament sheets read are defined here on .rm-page
+ * (Filament defines them on .fi-panel-physio); the dark values key on [data-portal="physio"][data-theme="dark"].
+ * tokens.css names them for Tailwind (`text-physio-text`, `bg-rm-amber-soft`, …); they only resolve inside .rm-page.
+ */
+
+/* The rm-page container's content-width steps, inclusive like the old @container rules (Tailwind's @max-* is width <). */
+@custom-variant rm-cards (@container rm-page (max-width: 54rem));
+@custom-variant rm-phone (@container rm-page (max-width: 30rem));
+
+/* The Filament physio tokens these sheets use (theme-tokens.css + physio-panel.css; colored and white share them). */
+.rm-page {
+    --physio-primary: #1a6b9e;
+    --physio-primary-hover: #155a7f;
+    /* A solid primary fill (current page, lock button) and its hover; text and links read --physio-primary. */
+    --rm-fill: var(--physio-primary);
+    --rm-fill-hover: var(--physio-primary-hover);
+    --physio-primary-soft-bg: #e8f2f8;
+    --physio-primary-border-soft: color-mix(in srgb, #1a6b9e 35%, #ffffff);
+    --physio-primary-tint: color-mix(in srgb, #1a6b9e 8%, #ffffff);
+    --physio-muted: #6b7280;
+    --physio-text: #0f172a;
+    --physio-surface: #ffffff;
+    --physio-surface-muted: #f8fafc;
+    --physio-border: #e5e7eb;
+    --physio-table-head: #f8fafc;
+    --physio-table-hover: #f8fafc;
+    --physio-radius-card: 0.875rem;
+    --physio-radius-sm: 8px;
+    --physio-radius-md: 12px;
+    --physio-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --physio-font-xs: 12px;
+    --physio-font-sm: 13px;
+    --physio-font-base: 14px;
+    --tl-panel-input-bg: #ffffff;
+    --tl-panel-input-text: #0f172a;
+    --tl-panel-input-border: #d1d5db;
+    --tl-panel-accent-contrast: #ffffff;
+}
+
+[data-portal="physio"][data-theme="dark"] .rm-page {
+    /* Brand blue on dark: the fill is --dark-primary-physio (white text 4.52:1); text and links on the dark page use the ink step (10.2:1), since the fill as text is 3.95:1. */
+    --rm-fill: var(--dark-primary-physio);
+    --rm-fill-hover: color-mix(in srgb, var(--dark-primary-physio) 82%, black);
+    --physio-primary: var(--dark-primary-ink-physio);
+    --physio-primary-hover: color-mix(in srgb, var(--dark-primary-ink-physio) 80%, white);
+    --physio-primary-soft-bg: color-mix(in srgb, var(--dark-primary-physio) 24%, transparent);
+    --physio-primary-border-soft: color-mix(in srgb, var(--dark-primary-physio) 45%, #0f172a);
+    --physio-primary-tint: color-mix(in srgb, var(--dark-primary-physio) 12%, #0f172a);
+    --physio-muted: #94a3b8;
+    --physio-text: #f8fafc;
+    --physio-surface: #0f172a;
+    --physio-surface-muted: #0b1326;
+    --physio-border: rgba(148, 163, 184, 0.15);
+    --physio-table-head: #111c34;
+    --physio-table-hover: rgba(148, 163, 184, 0.08);
+    --tl-panel-input-bg: #111c34;
+    --tl-panel-input-text: #f8fafc;
+    --tl-panel-input-border: rgba(148, 163, 184, 0.22);
+    --tl-panel-accent-contrast: #08111f;
+}
+
+/* The page's own steps: radius, gap, tap size, card shadow and the tone colours (chips, progress, timeline). */
+.rm-page {
+    --rm-radius: 12px;
+    --rm-gap: 16px;
+    --rm-touch: 36px;
+    --rm-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --rm-blue: #1a6b9e;
+    --rm-blue-ink: #155a7f;
+    --rm-blue-soft: rgba(26, 107, 158, 0.12);
+    --rm-teal: #0f766e;
+    --rm-teal-soft: rgba(15, 118, 110, 0.12);
+    --rm-green: #3b6d11;
+    --rm-green-soft: #eaf3de;
+    --rm-amber: #854f0b;
+    --rm-amber-soft: #faeeda;
+    --rm-red: #b91c1c;
+    --rm-red-soft: rgba(220, 38, 38, 0.1);
+    --rm-muted-ink: #475569;
+    --rm-muted-soft: #f1f5f9;
+    --rm-step-idle: #cbd5e1;
+    --rm-bar-idle: var(--rm-step-idle);
+}
+
+[data-portal="physio"][data-theme="dark"] .rm-page {
+    --rm-shadow: none;
+    --rm-blue: var(--dark-primary-physio);
+    --rm-blue-ink: var(--dark-primary-ink-physio);
+    --rm-blue-soft: color-mix(in srgb, var(--dark-primary-physio) 26%, transparent);
+    --rm-teal: #5eead4;
+    --rm-teal-soft: rgba(94, 234, 212, 0.14);
+    --rm-green: #94c748;
+    --rm-green-soft: rgba(148, 199, 72, 0.16);
+    --rm-amber: #fbbf24;
+    --rm-amber-soft: rgba(251, 191, 36, 0.14);
+    --rm-red: #f87171;
+    --rm-red-soft: rgba(248, 113, 113, 0.14);
+    --rm-muted-ink: #cbd5e1;
+    --rm-muted-soft: rgba(148, 163, 184, 0.14);
+    --rm-step-idle: #475569;
+}
+
+/* Touch: 44px targets. */
+@media (hover: none) and (pointer: coarse) {
+    .rm-page {
+        --rm-touch: 44px;
+    }
+}

@@ -50,4 +50,16 @@ final class PatientUniqueConstraint
     {
         return 'Email already in use by another account.';
     }
+
+    /**
+     * Field an identity-edit conflict belongs on. Null when the message is not one of those two.
+     */
+    public static function identityField(string $message): ?string
+    {
+        return match ($message) {
+            self::emailInUseByAnotherAccountMessage() => 'email',
+            self::phoneInUseByAnotherAccountMessage() => 'phone',
+            default => null,
+        };
+    }
 }

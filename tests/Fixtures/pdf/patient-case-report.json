@@ -1,0 +1,13 @@
+{
+    "export": "patient-case-report",
+    "pages": 1,
+    "strings": [
+        "Left knee rehabilitation",
+        "Rana",
+        "Saleh",
+        "Maya Haddad"
+    ],
+    "arabic": [
+        "التواء في الركبة اليسرى"
+    ]
+}

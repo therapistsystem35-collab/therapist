@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Repositories;
 
-use App\Domains\Exercises\Interface\Repositories\IExerciseVisibilityRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\TherapistExerciseVisibility;
 use App\Domains\Exercises\Support\ExerciseVisibilityResolver;
@@ -12,10 +11,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
-final class ExerciseVisibilityRepository implements IExerciseVisibilityRepository
+/**
+ * Per-therapist default-library mode and per-exercise visibility overrides.
+ */
+final class ExerciseVisibilityRepository
 {
     private const string TABLE = 'therapist_exercise_visibility';
 
+    /**
+     * therapist_profiles.default_library_enabled; true when no profile row exists.
+     */
     public function isDefaultLibraryEnabled(int $therapistUserId): bool
     {
         $value = DB::table('therapist_profiles')
@@ -25,22 +30,15 @@ final class ExerciseVisibilityRepository implements IExerciseVisibilityRepositor
         return $value === null ? true : (bool) $value;
     }
 
+    /**
+     * @return bool Whether the stored value changed.
+     */
     public function setDefaultLibraryEnabled(int $therapistUserId, bool $enabled): bool
     {
         return DB::table('therapist_profiles')
             ->where('user_id', $therapistUserId)
             ->where('default_library_enabled', '<>', $enabled)
             ->update(['default_library_enabled' => $enabled, 'updated_at' => now()]) > 0;
-    }
-
-    public function findOverride(int $therapistUserId, int $exerciseId): ?bool
-    {
-        $value = TherapistExerciseVisibility::query()
-            ->where('therapist_user_id', $therapistUserId)
-            ->where('exercise_id', $exerciseId)
-            ->value('is_visible');
-
-        return $value === null ? null : (bool) $value;
     }
 
     public function upsertOverride(int $therapistUserId, int $exerciseId, bool $isVisible): void
@@ -68,6 +66,11 @@ final class ExerciseVisibilityRepository implements IExerciseVisibilityRepositor
             ->delete();
     }
 
+    /**
+     * Upserts is_visible for every default exercise in the scope.
+     *
+     * @param  Builder<Exercise>  $scope
+     */
     public function upsertOverridesForDefaultsIn(Builder $scope, int $therapistUserId, bool $isVisible): int
     {
         $select = $this->defaultIdsIn($scope)
@@ -83,6 +86,12 @@ final class ExerciseVisibilityRepository implements IExerciseVisibilityRepositor
         );
     }
 
+    /**
+     * Deletes overrides of default exercises in the scope whose stored value
+     * contradicts $isVisible. Overrides that already agree are left in place.
+     *
+     * @param  Builder<Exercise>  $scope
+     */
     public function deleteContradictingOverridesIn(Builder $scope, int $therapistUserId, bool $isVisible): int
     {
         return TherapistExerciseVisibility::query()
@@ -92,6 +101,11 @@ final class ExerciseVisibilityRepository implements IExerciseVisibilityRepositor
             ->delete();
     }
 
+    /**
+     * Default exercises in the scope whose effective state differs from $isActive.
+     *
+     * @param  Builder<Exercise>  $scope
+     */
     public function countDefaultsChangingIn(Builder $scope, int $therapistUserId, bool $isActive): int
     {
         $builder = (clone $scope)->where('exercise.is_default', true);
@@ -99,6 +113,11 @@ final class ExerciseVisibilityRepository implements IExerciseVisibilityRepositor
         return ExerciseVisibilityResolver::whereEffectiveActive($builder, $therapistUserId, ! $isActive)->count();
     }
 
+    /**
+     * Own custom exercises in the scope whose is_active differs from $isActive.
+     *
+     * @param  Builder<Exercise>  $scope
+     */
     public function countOwnCustomsChangingIn(Builder $scope, int $therapistUserId, bool $isActive): int
     {
         return (clone $scope)

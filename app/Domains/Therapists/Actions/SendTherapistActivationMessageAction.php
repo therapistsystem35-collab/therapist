@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
+use App\Domains\Automation\Channels\QueueingMessageChannel;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\DTO\WhatsAppQueuedAudit;
 use App\Domains\Automation\DTO\WhatsAppSendReceipt;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
-use App\Domains\Automation\Interface\Channels\IQueueableMessageChannel;
 use App\Domains\Automation\Support\ActivationWhatsAppVariables;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Settings\Services\AdminSettingService;
@@ -20,7 +20,7 @@ final class SendTherapistActivationMessageAction
 {
     public function __construct(
         private readonly AccountActivationService $activationService,
-        private readonly IQueueableMessageChannel $messageChannel,
+        private readonly QueueingMessageChannel $messageChannel,
         private readonly AdminSettingService $adminSettingService,
     ) {}
 

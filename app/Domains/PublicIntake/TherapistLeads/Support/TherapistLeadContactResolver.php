@@ -9,7 +9,7 @@ use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadEma
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadInstagramException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
+use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 
 /**
  * Normalizes and checks the contact fields of a hand-entered lead (create and edit).
@@ -27,7 +27,7 @@ final class TherapistLeadContactResolver
     public const string MESSAGE_WEBSITE_INVALID = 'Website must be a link starting with http:// or https://.';
 
     public function __construct(
-        private readonly ITherapistLeadRepository $repository,
+        private readonly TherapistLeadRepository $repository,
         private readonly TherapistLeadPhone $leadPhone,
     ) {}
 

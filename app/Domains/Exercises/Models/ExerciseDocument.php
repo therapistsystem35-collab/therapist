@@ -52,9 +52,4 @@ class ExerciseDocument extends Model
     {
         return $this->resolvedCategory() === 'image';
     }
-
-    public function isPdf(): bool
-    {
-        return $this->resolvedCategory() === 'pdf';
-    }
 }

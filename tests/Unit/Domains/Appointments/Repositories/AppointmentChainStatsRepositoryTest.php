@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Domains\Appointments\DTO\AppointmentChainStatsData;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentChainStatsRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\AppointmentUpcomingRule;
@@ -65,7 +64,7 @@ function chainStats(TherapistProfile $therapist, Patient $patient, ?string $from
 // ═════════════════════════════════════════════════════════════════════════════
 
 it('is bound to the repository behind its interface', function (): void {
-    expect(app(IAppointmentChainStatsRepository::class))->toBeInstanceOf(AppointmentRepository::class);
+    expect(app(AppointmentRepository::class))->toBeInstanceOf(AppointmentRepository::class);
 });
 
 it('counts each status for the patient', function (): void {

@@ -64,6 +64,21 @@ it('masks phone substrings inside exception traces', function (): void {
         ]);
 });
 
+it('writes exception traces without the call arguments', function (): void {
+    $exception = null;
+
+    try {
+        (fn (string $name, string $digits, string $token) => throw new RuntimeException('boom'))('Rami Khoury', '96171123456', 'secret-token');
+    } catch (RuntimeException $exception) {
+    }
+
+    $context = LogRedactor::exceptionContext($exception, null, null);
+
+    expect($exception->getTraceAsString())->toContain('Rami Khoury')
+        ->and($context['trace'])->toStartWith('#0 ')->toMatch('/\{closure[^}]*\}\(\)/')->toEndWith('{main}')
+        ->not->toContain('Rami')->not->toContain('96171123456')->not->toContain('secret-token');
+});
+
 it('truncates exception traces to 65000 characters', function (): void {
     $recurse = null;
     $recurse = function (int $remaining) use (&$recurse): void {

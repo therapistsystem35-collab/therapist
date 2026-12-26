@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Core\Support\Like;
 use App\Core\Support\NameSearchService;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\Concerns\ConstrainsPatientOpenCases;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\UserPhoneComparableQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -89,6 +92,12 @@ class PhysioPatientListRepository
         'role',
     ];
 
+    /** Arabic-Indic and Persian digits to Latin, for the calendar patient search. */
+    private const EASTERN_DIGITS = [
+        '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+        '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+    ];
+
     public function __construct(
         private readonly NameSearchService $nameSearchService,
         private readonly TherapistPortalStatusResolver $therapistPortalStatusResolver,
@@ -110,7 +119,7 @@ class PhysioPatientListRepository
      *     (2 queries total) instead of folding the join into the
      *     hydration step. This is what kills the previous N+1: every
      *     row no longer triggers a per-patient SELECT on users for
-     *     name/phone/email display in the blade.
+     *     name/phone/email in the list response.
      *
      *  2. Narrow `select(LIST_COLUMNS)` is mandatory whenever we join `users`.
      *     Without a patients-prefixed select, `users.id` overwrites `patients.id`
@@ -123,10 +132,10 @@ class PhysioPatientListRepository
      *     `orderBy('patients.id')` only. Cursors need a stable unique
      *     tiebreaker — `patients.id` always remains last in the order.
      *
-     *  4. `$cursor` is passed in by the caller (the Livewire page) and
+     *  4. `$cursor` is passed in by the caller (the API controller) and
      *     forwarded as the 4th argument of cursorPaginate(). Letting
      *     cursorPaginate() pull it from the request would build the
-     *     "next" URL from the current request path — inside a Livewire
+     *     "next" URL from the current request path — inside an API
      *     update that path already includes `/physio-dashboard/...`,
      *     so href-based Next links double the prefix and 404. Keeping
      *     the cursor in component state instead avoids URL generation
@@ -140,18 +149,12 @@ class PhysioPatientListRepository
     ): CursorPaginator {
         $query = $this->buildFilteredPatientQuery($therapistUserId, $filters)
             ->select(self::LIST_COLUMNS)
-            ->addSelect(['next_appointment_at' => DB::table('appointment_schedules')
-                ->selectRaw("CONCAT(date, ' ', time)")
-                ->whereColumn('patient_id', 'patients.id')
-                ->where('therapist_id', $therapistUserId)
-                ->where('status', 'scheduled')
-                ->where(function ($query): void {
-                    $now = now();
-                    $query->where('date', '>', $now->toDateString())
-                        ->orWhere(fn ($today) => $today->where('date', $now->toDateString())
-                            ->where('time', '>=', $now->format('H:i:s')));
-                })
-                ->orderBy('date')->orderBy('time')->limit(1),
+            ->addSelect(['next_appointment_at' => AppointmentSchedule::query()
+                ->selectRaw("CONCAT(appointment_schedules.date, ' ', appointment_schedules.time)")
+                ->whereColumn('appointment_schedules.patient_id', 'patients.id')
+                ->where('appointment_schedules.therapist_id', $therapistUserId)
+                ->upcoming()
+                ->limit(1),
             ])
             ->with(['user:'.implode(',', self::LIST_USER_COLUMNS)])
             ->withExists([
@@ -222,7 +225,7 @@ class PhysioPatientListRepository
 
         if (! blank($filters->search)) {
             $term = $filters->search;
-            $like = '%'.$term.'%';
+            $like = Like::contains($term);
             $tier = $this->nameSearchService->resolveMatchingTier(
                 $query,
                 'users.',
@@ -242,7 +245,7 @@ class PhysioPatientListRepository
                 }
 
                 $inner->orWhere('users.phone', 'like', $like)
-                    ->orWhereRaw("LOWER(COALESCE(users.email, '')) LIKE LOWER(?)", [$like]);
+                    ->orWhereRaw('users.email ILIKE ?', [$like]);
             });
 
             if ($tier !== null && $tier >= 2) {
@@ -263,7 +266,7 @@ class PhysioPatientListRepository
      *
      * Powers the dashboard "Recent Patients" panel. Always bounded by
      * `$limit`, never paginated — the dashboard never needs more than
-     * a handful. Eager loads `user` to keep the blade free of N+1.
+     * a handful. Eager loads `user` so the response has no N+1.
      */
     public function recentForTherapist(int $therapistUserId, int $limit = 5): Collection
     {
@@ -414,6 +417,16 @@ class PhysioPatientListRepository
             ->get();
     }
 
+    /**
+     * Exact full-name match for appointment guest→patient linking.
+     * Returns at most 2 ids (enough for callers to distinguish none / single /
+     * ambiguous) — never hydrates the caseload.
+     *
+     * SQL mirrors {@see \App\Domains\Users\Models\User::fullName()}: trim parts,
+     * drop empty middle, join with single spaces, case-insensitive compare.
+     *
+     * @return list<int>
+     */
     public function listOwnedPatientIdsByExactFullName(int $therapistUserId, string $fullName): array
     {
         $needle = mb_strtolower(trim($fullName));
@@ -423,22 +436,27 @@ class PhysioPatientListRepository
         }
 
         return Patient::query()
-            ->where('therapist_id', $therapistUserId)
-            ->select(self::LIST_COLUMNS)
-            ->with('user:id,first_name,middle_name,last_name')
-            ->get()
-            ->filter(
-                fn (Patient $patient): bool => mb_strtolower(trim($patient?->fullName() ?? '')) === $needle,
+            ->where('patients.therapist_id', $therapistUserId)
+            ->join('users', 'users.id', '=', 'patients.user_id')
+            ->whereRaw(
+                "LOWER(TRIM(CONCAT_WS(' ',
+                    NULLIF(TRIM(users.first_name), ''),
+                    NULLIF(TRIM(users.middle_name), ''),
+                    NULLIF(TRIM(users.last_name), '')
+                ))) = ?",
+                [$needle],
             )
-            ->map(fn (Patient $patient): int => (int) $patient->id)
-            ->values()
+            ->orderBy('patients.id')
+            ->limit(2)
+            ->pluck('patients.id')
+            ->map(static fn (mixed $id): int => (int) $id)
             ->all();
     }
 
     public function searchForTherapist(int $therapistUserId, string $term, int $limit = 10): SupportCollection
     {
-        $term = trim($term);
-        $termLower = strtolower($term);
+        // Arabic-Indic and Persian digits count as digits ("٠٣١٢" finds 0312).
+        $term = trim(strtr($term, self::EASTERN_DIGITS));
         $digitTerm = (string) preg_replace('/\D/', '', $term);
 
         // Two distinct strategies depending on what the therapist typed.
@@ -447,43 +465,87 @@ class PhysioPatientListRepository
         // SQL on users.phone_normalized (partial comparable match) with LIMIT.
         // Null-phone_normalized PHP fallbacks stay deferred (Phase 7).
         //
-        // Name-like input (anything containing letters) stays in SQL on
-        // first_name / last_name (plaintext) with the same LIMIT.
+        // Name-like input (anything containing a letter, Latin or Arabic) stays in
+        // SQL on the name columns (plaintext) with the same LIMIT.
         $isPhoneSearch = strlen($digitTerm) >= 2
-            && preg_match('/[a-zA-Z]/', $term) === 0;
+            && preg_match('/\p{L}/u', $term) === 0;
+
+        $base = fn (): Builder => Patient::query()
+            ->where('patients.therapist_id', $therapistUserId)
+            ->select(self::LIST_COLUMNS)
+            ->with('user:id,first_name,middle_name,last_name,phone');
 
         if ($isPhoneSearch) {
-            return Patient::query()
-                ->where('therapist_id', $therapistUserId)
-                ->select(self::LIST_COLUMNS)
-                ->with('user:id,first_name,middle_name,last_name,phone')
-                ->whereHas('user', function ($q) use ($digitTerm): void {
-                    UserPhoneComparableQuery::applyPartialComparableMatch($q, $digitTerm);
+            $candidates = $this->phoneSearchCandidates($term, $digitTerm);
+
+            return $base()
+                ->whereHas('user', function (Builder $q) use ($candidates): void {
+                    $q->where(function (Builder $any) use ($candidates): void {
+                        foreach ($candidates as $candidate) {
+                            $any->orWhere(function (Builder $one) use ($candidate): void {
+                                UserPhoneComparableQuery::applyPartialComparableMatch($one, $candidate);
+                            });
+                        }
+                    });
                 })
                 ->limit($limit)
                 ->get();
         }
 
-        $needle = '%'.$termLower.'%';
+        // Every word must appear somewhere in the full name, in any order ("sarah gg" and "gg sarah").
+        $words = preg_split('/\s+/u', mb_strtolower($term), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $fullName = "LOWER(CONCAT_WS(' ', users.first_name, users.middle_name, users.last_name))";
 
-        return Patient::query()
-            ->where('therapist_id', $therapistUserId)
-            ->select(self::LIST_COLUMNS)
-            ->with('user:id,first_name,middle_name,last_name,phone')
-            ->whereHas('user', function ($q) use ($needle): void {
-                $q->whereRaw(
-                    "LOWER(CONCAT(users.first_name, ' ', COALESCE(users.middle_name, ''), ' ', users.last_name)) LIKE ?",
-                    [$needle],
-                )
-                    ->orWhereRaw(
-                        "LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE ?",
-                        [$needle],
-                    )
-                    ->orWhereRaw('LOWER(users.first_name) LIKE ?', [$needle])
-                    ->orWhereRaw('LOWER(users.last_name) LIKE ?', [$needle])
-                    ->orWhereRaw('LOWER(users.middle_name) LIKE ?', [$needle]);
+        $found = $base()
+            ->whereHas('user', function (Builder $q) use ($words, $fullName): void {
+                foreach ($words as $word) {
+                    $q->whereRaw("{$fullName} LIKE ?", ['%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $word).'%']);
+                }
             })
             ->limit($limit)
             ->get();
+
+        if ($found->isNotEmpty() || mb_strlen($term) < 3) {
+            return $found;
+        }
+
+        // Nothing contains the words: fall back to the patient list's typo-tolerant tiers
+        // (trigram similarity, then phonetic), ranked by similarity.
+        $fuzzy = $base()->join('users', 'users.id', '=', 'patients.user_id');
+        $tier = $this->nameSearchService->resolveMatchingTier($fuzzy, 'users.', $term, includeMiddleName: true);
+
+        if ($tier === null) {
+            return $found;
+        }
+
+        $this->nameSearchService->applyTier($fuzzy, 'users.', $term, includeMiddleName: true, tier: $tier);
+
+        if ($tier >= 2) {
+            $this->nameSearchService->applyScoreOrdering($fuzzy, 'users.', $term, includeMiddleName: true);
+        }
+
+        return $fuzzy->limit($limit)->get();
+    }
+
+    /**
+     * The digit strings to look for in users.phone_normalized, so any typed format finds the number:
+     * the bare digits, the digits without leading zeros ("00 44 7911…", "07911…" against "+447911…"),
+     * and the stored comparable form ("+961 3 123 456" and "961 3 123456" against "03123456").
+     *
+     * @return list<string>
+     */
+    private function phoneSearchCandidates(string $term, string $digits): array
+    {
+        $candidates = [$digits, ltrim($digits, '0')];
+        $comparable = ltrim(app(PhoneE164Normalizer::class)->comparable($term), '+');
+
+        if (ctype_digit($comparable)) {
+            $candidates[] = $comparable;
+        }
+
+        return array_values(array_unique(array_filter(
+            $candidates,
+            static fn (string $candidate): bool => strlen($candidate) >= 2,
+        )));
     }
 }

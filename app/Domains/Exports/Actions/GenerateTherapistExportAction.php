@@ -32,6 +32,9 @@ final class GenerateTherapistExportAction
 
     private const int PATIENT_LOOP_PROGRESS_CAP = 95;
 
+    /** Persist progress every N patients (plus first + end-of-chunk). */
+    private const int PROGRESS_SAVE_EVERY = 10;
+
     public function __construct(
         private readonly PatientDocumentService $patientDocumentService,
         private readonly ExportPatientRecordAction $exportPatientRecordAction,
@@ -96,38 +99,41 @@ final class GenerateTherapistExportAction
                             ->orderByDesc('id')
                             ->limit(PatientRecordExportLimits::MAX_CASES),
                         'injuries.painPoints',
+                        // Nested case graph: one eager load per chunk (not N+1 per injury).
+                        // Eloquent hasMany limits are global, so cap per injury in PHP below.
+                        'injuries.workoutSessions' => static fn ($q) => $q
+                            ->orderBy('session_date')
+                            ->orderBy('id'),
+                        'injuries.workoutSessions.sessionExercises.exercise',
+                        'injuries.formEntries',
+                        'injuries.formEntries.template',
+                        'injuries.formEntries.answers.templateField',
+                        'injuries.lifestyles',
+                        'injuries.psychologicalRecords',
                     ]);
 
                     foreach ($patients as $patient) {
-                        foreach ($patient->injuries as $injury) {
-                            $injury->load([
-                                'workoutSessions' => static fn ($q) => $q
-                                    ->orderBy('session_date')
-                                    ->orderBy('id')
-                                    ->limit(PatientRecordExportLimits::MAX_SESSIONS_PER_CASE),
-                                'workoutSessions.sessionExercises.exercise',
-                                'formEntries' => static fn ($q) => $q
-                                    ->with(['template', 'answers.templateField'])
-                                    ->limit(PatientRecordExportLimits::MAX_FORM_ENTRIES_PER_CASE),
-                                'lifestyles',
-                                'psychologicalRecords',
-                            ]);
-                        }
+                        $this->capInjuryExportRelations($patient);
                     }
 
-                    foreach ($patients as $patient) {
+                    $chunkLastIndex = $patients->count() - 1;
+
+                    foreach ($patients as $index => $patient) {
                         $patientCount++;
                         $this->exportPatient($patient, $therapistId, $generatedBy, $zip);
 
-                        $progressPercent = $totalPatients > 0
-                            ? min(self::PATIENT_LOOP_PROGRESS_CAP, (int) round(($patientCount / $totalPatients) * 100))
-                            : self::PATIENT_LOOP_PROGRESS_CAP;
+                        $isLastInChunk = $index === $chunkLastIndex;
+                        if ($this->shouldPersistProgress($patientCount, $isLastInChunk)) {
+                            $progressPercent = $totalPatients > 0
+                                ? min(self::PATIENT_LOOP_PROGRESS_CAP, (int) round(($patientCount / $totalPatients) * 100))
+                                : self::PATIENT_LOOP_PROGRESS_CAP;
 
-                        $request->forceFill([
-                            'progress_percent' => $progressPercent,
-                            'current_step' => "Processing patient {$patientCount} of {$totalPatients}",
-                            'patients_processed' => $patientCount,
-                        ])->save();
+                            $request->forceFill([
+                                'progress_percent' => $progressPercent,
+                                'current_step' => "Processing patient {$patientCount} of {$totalPatients}",
+                                'patients_processed' => $patientCount,
+                            ])->save();
+                        }
                     }
                 });
         } catch (Throwable $exception) {
@@ -163,6 +169,40 @@ final class GenerateTherapistExportAction
         );
     }
 
+    private function shouldPersistProgress(int $patientCount, bool $isLastInChunk): bool
+    {
+        return $patientCount === 1
+            || $isLastInChunk
+            || ($patientCount % self::PROGRESS_SAVE_EVERY === 0);
+    }
+
+    /**
+     * Apply per-case caps after chunk eager-load. HasMany `limit()` on nested
+     * eager loads is global across parents, so we truncate in PHP instead.
+     */
+    private function capInjuryExportRelations(Patient $patient): void
+    {
+        foreach ($patient->injuries as $injury) {
+            if ($injury->relationLoaded('workoutSessions')
+                && $injury->workoutSessions->count() > PatientRecordExportLimits::MAX_SESSIONS_PER_CASE
+            ) {
+                $injury->setRelation(
+                    'workoutSessions',
+                    $injury->workoutSessions->take(PatientRecordExportLimits::MAX_SESSIONS_PER_CASE)->values(),
+                );
+            }
+
+            if ($injury->relationLoaded('formEntries')
+                && $injury->formEntries->count() > PatientRecordExportLimits::MAX_FORM_ENTRIES_PER_CASE
+            ) {
+                $injury->setRelation(
+                    'formEntries',
+                    $injury->formEntries->take(PatientRecordExportLimits::MAX_FORM_ENTRIES_PER_CASE)->values(),
+                );
+            }
+        }
+    }
+
     private function exportPatient(Patient $patient, int $therapistId, string $generatedBy, TherapistExportZipBuilder $zip): void
     {
         $user = $patient->user;
@@ -188,7 +228,7 @@ final class GenerateTherapistExportAction
 
         $intakePdf = $this->exportPatientRecordAction->execute($patient, [
             'personal_info', 'referral', 'medications', 'medical_history', 'surgical_history', 'rehabilitation',
-        ], $generatedBy)->output();
+        ], $generatedBy);
 
         $zip->addPatientFile($folder, 'Clinical_Data/clinical_intake.pdf', $intakePdf);
         $zip->addPatientJson($folder, 'Clinical_Data/patient_data.json', $this->buildPatientJsonData($patient, $isActive));
@@ -209,7 +249,7 @@ final class GenerateTherapistExportAction
                 self::formatCsvPainPoints($case->painPoints),
             ]);
 
-            $casePdf = $this->renderCaseReportAction->execute($case, $generatedBy)->output();
+            $casePdf = $this->renderCaseReportAction->execute($case, $generatedBy);
             $label = Str::slug((string) ($case->title ?: $case->body_area ?: 'case'));
             $zip->addPatientFile(
                 $folder,
@@ -299,14 +339,6 @@ final class GenerateTherapistExportAction
                 'body_area' => $case->body_area,
                 'severity' => $case->severity,
                 'diagnosis' => $case->diagnose,
-                'referred_by_dr' => $case->referred_by_dr,
-                'date_of_referral' => self::formatCsvDate($case->date_of_referral),
-                'referral_diagnosis' => $case->referral_diagnosis,
-                'chief_complaint' => $case->chief_complaint,
-                'past_medical_history' => $case->past_medical_history,
-                'family_history' => $case->family_history,
-                'general_health_status' => $case->general_health_status,
-                'referral_medication' => $case->referral_medication,
                 'activities_personal' => $case->activities_personal,
                 'activities_work' => $case->activities_work,
                 'activities_devices' => $case->activities_devices,
@@ -384,10 +416,9 @@ final class GenerateTherapistExportAction
 
     /**
      * Flattens a case's pain-map points into one CSV/JSON-friendly cell.
-     * The visual body map itself isn't reproduced here — dompdf export has
-     * no compositing step for the marker image, so this favors keeping the
-     * underlying coordinate/severity data present over guessing at a body
-     * region label.
+     * The visual body map itself isn't reproduced here (the case report PDF
+     * lists the points too), so this favors keeping the underlying
+     * coordinate/severity data present over guessing at a body region label.
      *
      * @param  iterable<int, \App\Domains\Injuries\Models\PainPoint>  $painPoints
      */

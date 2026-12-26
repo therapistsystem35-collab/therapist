@@ -1,0 +1,5 @@
+/*
+ * Intentionally empty. The patient portal's dialog overlay (rgba(15, 23, 42, .55) with a 4px blur) is the
+ * `in-data-[portal=patient]:` variant on DialogOverlay in components/ui/dialog.tsx.
+ * The "Session exercises" modal frame is utilities in pages/patient/components/CaseExercisesModal.tsx.
+ */

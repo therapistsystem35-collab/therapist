@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Repositories;
 
 use App\Domains\Appointments\DTO\AppointmentChainStatsData;
+use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentChainStatsRepository;
+use App\Domains\Appointments\Events\AppointmentDeleting;
+use App\Domains\Appointments\Events\AppointmentStatusChanged;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Models\AppointmentStatusEvent;
 use Carbon\Carbon;
@@ -16,7 +18,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-class AppointmentRepository implements IAppointmentChainStatsRepository
+class AppointmentRepository
 {
     private readonly AppointmentStatusEventRepository $statusEvents;
 
@@ -80,6 +82,7 @@ class AppointmentRepository implements IAppointmentChainStatsRepository
         ?int $patientId = null,
         ?string $locationType = null,
         ?string $guestName = null,
+        ?string $source = null,
     ): Collection {
         $this->assertRangeWithinMaxDays($start, $end);
 
@@ -96,6 +99,7 @@ class AppointmentRepository implements IAppointmentChainStatsRepository
             ->when($patientId !== null, fn ($q) => $q->where('appointment_schedules.patient_id', $patientId))
             ->when($guestName !== null, fn ($q) => $q->where('appointment_schedules.guest_patient_name', $guestName))
             ->when($locationType !== null, fn ($q) => $q->where('appointment_schedules.location_type', $locationType))
+            ->when($source !== null, fn ($q) => $q->where('appointment_schedules.source', $source))
             ->orderBy('appointment_schedules.date')
             ->orderBy('appointment_schedules.time')
             ->get();
@@ -140,6 +144,7 @@ class AppointmentRepository implements IAppointmentChainStatsRepository
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
             ->with([
+                'patient.user',
                 'injury:id,title',
                 'therapistLocation' => static fn ($query) => $query->withTrashed()->select('id', 'name'),
             ])
@@ -151,6 +156,31 @@ class AppointmentRepository implements IAppointmentChainStatsRepository
             ->get();
     }
 
+    /** The patient's next scheduled visit that has not started yet (the patient list shows the same one). */
+    public function nextForPatient(int $patientId): ?AppointmentSchedule
+    {
+        return AppointmentSchedule::query()
+            ->where('patient_id', $patientId)
+            ->upcoming()
+            ->first();
+    }
+
+    /**
+     * The physio profile's "Next visit": the patient's first visit dated today or later that is not
+     * cancelled, whatever its time or other status (a visit completed earlier today still counts).
+     * Unlike {@see nextForPatient()}, which only takes scheduled visits that have not started.
+     */
+    public function nextNonCancelledForPatient(int $patientId, ?string $today = null): ?AppointmentSchedule
+    {
+        return AppointmentSchedule::query()
+            ->where('patient_id', $patientId)
+            ->where('status', '!=', AppointmentStatus::Cancelled->value)
+            ->whereDate('date', '>=', $today ?? now()->toDateString())
+            ->orderBy('date')
+            ->orderBy('time')
+            ->first();
+    }
+
     /**
      * Distinct walk-in names the therapist has booked, matching $term.
      * Walk-ins have no patient row, so they can only be filtered by the
@@ -160,12 +190,17 @@ class AppointmentRepository implements IAppointmentChainStatsRepository
      */
     public function searchGuestNames(int $therapistId, string $term, int $limit = 5): array
     {
-        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $term);
+        // Every word must appear in the name, in any order, like the patient file search.
+        $words = preg_split('/\s+/u', trim($term), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
         return AppointmentSchedule::query()
             ->where('therapist_id', $therapistId)
             ->whereNotNull('guest_patient_name')
-            ->where('guest_patient_name', 'ilike', '%'.$escaped.'%')
+            ->where(function ($query) use ($words): void {
+                foreach ($words as $word) {
+                    $query->where('guest_patient_name', 'ilike', '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $word).'%');
+                }
+            })
             ->distinct()
             ->orderBy('guest_patient_name')
             ->limit($limit)
@@ -204,13 +239,14 @@ class AppointmentRepository implements IAppointmentChainStatsRepository
     {
         $data['status'] = AppointmentStatus::Scheduled->value;
         $data['workout_session_id'] = null;
+        $data['source'] = $data['source'] ?? AppointmentSource::Manual->value;
 
         return AppointmentSchedule::query()->create($data);
     }
 
     /**
      * Update mutable fields on an existing appointment.
-     * Status, therapist_id, and workout_session_id are stripped —
+     * Status, therapist_id, workout_session_id, timezone and source are stripped —
      * each has its own dedicated mutation path. patient_id may be
      * rewritten when the service explicitly reassigns the booking.
      *
@@ -223,6 +259,7 @@ class AppointmentRepository implements IAppointmentChainStatsRepository
             $data['therapist_id'],
             $data['workout_session_id'],
             $data['timezone'],
+            $data['source'],
         );
 
         $appointment = AppointmentSchedule::query()->findOrFail($id);
@@ -317,6 +354,18 @@ class AppointmentRepository implements IAppointmentChainStatsRepository
         ])->save();
 
         $this->statusEvents->record($appointment, $from, $status, $source, $actorId);
+
+        $id = (int) $appointment->id;
+        $therapistId = (int) $appointment->therapist_id;
+        // The status is already committed. A listener that cannot even be built must not turn a
+        // finished status change (calendar drag, no show, auto close, cancel) into an error.
+        DB::afterCommit(function () use ($id, $therapistId, $from, $status, $source, $actorId): void {
+            try {
+                AppointmentStatusChanged::dispatch($id, $therapistId, $from, $status, $source, $actorId);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     /**
@@ -359,6 +408,10 @@ class AppointmentRepository implements IAppointmentChainStatsRepository
                 $source,
                 $actorId,
             );
+
+            // Inside the transaction, before the row goes: rows of other domains that the delete removes
+            // with it (foreign key cascades) can still be read and recorded, and roll back with it.
+            AppointmentDeleting::dispatch((int) $appointment->id, (int) $appointment->therapist_id, $source, $actorId);
 
             $appointment->delete();
         });

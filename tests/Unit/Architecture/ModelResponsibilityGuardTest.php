@@ -13,8 +13,6 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 | Model Responsibility Architecture Guard (Pragmatic Architecture — Phase 2)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[01] Checkpoints/pragmatic-architecture/[02] phased-simplification-plan.md
-|
 | Guard 1 — No database queries inside Eloquent accessors (get*Attribute).
 | Guard 2 — Target models may (and must) expose pure in-memory accessors +
 |           relations; cleaned-away mutation/query helpers must stay gone.

@@ -1,0 +1,248 @@
+/*
+ * The shared base of every site page sheet (styles/site/*.css import it; it is not a Vite input).
+ * Marketing site, blog and site error pages (resources/js/site), on data-portal="site".
+ * The site has one look: no dark theme, so these
+ * tokens need no dark block. Site-only colors live here.
+ *
+ * --site-accent is decoration (gradients, rules, icons): text on it fails WCAG AA.
+ * Text on a solid site fill uses --site-on-solid on --site-navy or --primary.
+ *
+ * Tailwind scans nothing by itself (source(none)): this file names the shared sources and each page sheet
+ * adds its own directories, so a page's CSS holds only the classes that page uses.
+ */
+@import 'tailwindcss' source(none);
+/* Production's nav, drawer, language list, footer and buttons (home.css), with production's class names. */
+@import './site-chrome.css';
+
+/* P:home.css:4-13 and 38-45: production's two font files. IBM Plex Sans Arabic is one variable file. */
+@font-face {
+    font-family: 'Manrope';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('/fonts/manrope/manrope-latin-wght-normal.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+                   U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+                   U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'IBM Plex Sans Arabic';
+    font-style: normal;
+    font-weight: 100 700;
+    font-display: swap;
+    src: url('/fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2') format('woff2');
+    unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+/* A bare `border` is #e5e7eb (the former panel --border). The page reads production's body, focus ring and scroll rules (P:home.css:143-189, 355-358). */
+@layer base {
+    *, ::after, ::before, ::backdrop, ::file-selector-button {
+        border-color: #e5e7eb;
+    }
+
+    ::selection {
+        background: var(--tl-blue);
+        color: #ffffff;
+    }
+
+    html {
+        overflow-x: clip;
+        scroll-padding-top: var(--tl-nav-scroll-clearance);
+        scrollbar-width: thin;
+        scrollbar-color: var(--tl-blue) transparent;
+        /* Production sets no line-height on html: the browser default (normal). */
+        line-height: normal;
+    }
+
+    html::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    html::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    html::-webkit-scrollbar-thumb {
+        background: var(--tl-blue);
+        border-radius: 9999px;
+        border: 2px solid transparent;
+        background-clip: content-box;
+    }
+
+    html::-webkit-scrollbar-thumb:hover {
+        background: var(--tl-blue-dark);
+        background-clip: content-box;
+        border: 2px solid transparent;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        html {
+            scroll-behavior: smooth;
+        }
+    }
+
+    body {
+        margin: 0;
+        overflow-x: clip;
+        font-family: var(--tl-font);
+        color: var(--tl-navy);
+        background: var(--tl-surface);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    a,
+    button {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    :focus-visible {
+        outline: 3px solid rgba(76, 175, 147, 0.48);
+        outline-offset: 4px;
+    }
+
+    /* An icon left at Lucide's default 24 follows its text (1em). */
+    svg.lucide[width="24"] {
+        width: 1em;
+        height: 1em;
+        flex-shrink: 0;
+    }
+}
+
+/* Shared sources: the site layout and its two shared helpers. Each page sheet adds its own directories. */
+@source '../../site/components/layout';
+@source '../../site/ui';
+@source '../../site/marketing/ui.tsx';
+@source '../../site/marketing/RichText.tsx';
+
+@theme {
+    /* The site's own layout steps, beside Tailwind's sm and md. */
+    --breakpoint-phone-sm: 23.75rem;
+    --breakpoint-phone: 26.875rem;
+    --breakpoint-phone-lg: 30rem;
+    --breakpoint-tablet-sm: 37.5rem;
+    --breakpoint-tablet: 60rem;
+    --breakpoint-desktop-sm: 67.5rem;
+    --breakpoint-desktop: 70rem;
+
+    --text-micro: 0.625rem;
+    --text-caption: 0.6875rem;
+    --text-small: 0.8125rem;
+    --text-body-sm: 0.9375rem;
+    --text-body-lg: 1.0625rem;
+}
+
+/* Production's palette as utilities (text-tl-blue, bg-tl-surface, shadow-tl-soft); the values stay in :root below. */
+@theme inline {
+    --color-tl-text: var(--tl-text);
+    --color-tl-muted: var(--tl-text-secondary);
+    --color-tl-blue: var(--tl-blue);
+    --color-tl-blue-dark: var(--tl-blue-dark);
+    --color-tl-green: var(--tl-green);
+    --color-tl-mint: var(--hero-accent-green);
+    --color-tl-navy: var(--hero-grad-1);
+    --color-tl-ink: var(--tl-navy);
+    --color-tl-surface: var(--tl-surface);
+    --color-tl-cream: var(--hero-cream);
+    --color-tl-pale-blue: var(--tl-pale-blue);
+    --color-tl-pale-green: var(--tl-pale-green);
+    --color-tl-border: var(--tl-border);
+    --shadow-tl: var(--tl-shadow);
+    --shadow-tl-soft: var(--tl-shadow-soft);
+}
+
+/* The page column of a marketing section. */
+@utility w-site {
+    width: min(100% - 2.5rem, 72rem);
+}
+
+:root,
+[data-portal='site'] {
+    /* P:home.css:47-126, production's own token names (the chrome and page sheets read these). */
+    --tl-blue: #1A6B9E;
+    --tl-green: #4CAF93;
+    --tl-blue-dark: color-mix(in srgb, var(--tl-blue) 84%, var(--tl-text));
+    --tl-blue-deep: color-mix(in srgb, var(--tl-blue) 68%, var(--tl-text));
+    --tl-green-dark: color-mix(in srgb, var(--tl-green) 72%, var(--tl-text));
+    --tl-blue-tint: rgba(26, 107, 158, 0.07);
+    --tl-green-tint: rgba(76, 175, 147, 0.07);
+    --tl-blue-soft: color-mix(in srgb, var(--tl-blue) 18%, var(--tl-surface));
+    --tl-green-soft: color-mix(in srgb, var(--tl-green) 18%, var(--tl-surface));
+    --tl-navy: #1F2A37;
+    --tl-ivory: color-mix(in srgb, var(--tl-surface) 82%, var(--tl-page-bg));
+    --tl-surface: #FFFFFF;
+    --tl-pale-blue: color-mix(in srgb, var(--tl-blue) 10%, var(--tl-surface));
+    --tl-pale-green: color-mix(in srgb, var(--tl-green) 10%, var(--tl-surface));
+    --tl-section-tint-blue: color-mix(in srgb, var(--tl-blue) 8%, var(--tl-surface));
+    --tl-section-tint-green: color-mix(in srgb, var(--tl-green) 8%, var(--tl-surface));
+    --tl-footer-text: #FFFFFF;
+    --tl-footer-link: #ecf5fa;
+    --tl-footer-muted: #b5cbd8;
+    --tl-soft-gray: color-mix(in srgb, var(--tl-text-secondary) 24%, var(--tl-surface));
+    --tl-charcoal: color-mix(in srgb, var(--tl-text) 90%, var(--tl-surface));
+    --tl-wood: #B78961;
+    --tl-walnut: #8B6548;
+    --tl-floor: #D7CCBE;
+    --tl-page-bg: #EBF5EE;
+    --tl-text: #1F2A37;
+    --tl-text-secondary: #6B7280;
+    --tl-input-border: color-mix(in srgb, var(--tl-text-secondary) 26%, var(--tl-surface));
+    --tl-danger: #DC2626;
+    --tl-border: rgba(31, 42, 55, 0.1);
+    --tl-shadow: 0 28px 80px rgba(31, 42, 55, 0.14);
+    --tl-shadow-soft: 0 18px 40px rgba(31, 42, 55, 0.1);
+    --tl-nav-height: 62px;
+    --tl-nav-top-offset: calc(12px + env(safe-area-inset-top));
+    --tl-nav-clearance: calc(var(--tl-nav-top-offset) + var(--tl-nav-height));
+    --tl-nav-scroll-clearance: calc(var(--tl-nav-clearance) + 16px);
+    --tl-hero-safe-top: calc(var(--tl-nav-clearance) + 26px);
+    --tl-font: "Manrope", "Segoe UI", sans-serif;
+    --tl-font-ar: "IBM Plex Sans Arabic", "Segoe UI", sans-serif;
+    --marketing-ink: #0F172A;
+    --marketing-accent: #1A6B9E;
+    --marketing-accent-soft: #4CAF93;
+    --marketing-surface: #FAF9F6;
+    --marketing-muted: #94A3B8;
+    --hero-grad-1: #0A1F2E;
+    --hero-grad-2: #0B4F8A;
+    --hero-grad-3: #1A6B9E;
+    --hero-grad-4: #4CAF93;
+    --hero-accent-green: #5FD3AE;
+    --hero-cream: #FAF9F6;
+    --hero-cream-muted: rgba(250, 249, 246, 0.72);
+    --tl-footer-bg: var(--hero-grad-1);
+    --tl-section-solid-blue: color-mix(in srgb, var(--tl-blue) 80%, var(--hero-grad-1));
+    --tl-section-solid-green: var(--tl-green);
+    --tl-on-solid: var(--hero-cream);
+    --tl-on-solid-muted: rgba(250, 249, 246, 0.88);
+
+    --primary: #1a6b9e;
+    --site-accent: #4caf93;
+    --site-accent-bright: #5fd3ae;
+    --site-navy: #0a1f2e;
+    --site-blue-deep: #0b4f8a;
+    --site-surface: #faf9f6;
+    --site-on-solid: #faf9f6;
+    --hero-gradient: linear-gradient(
+        135deg,
+        var(--site-navy) 0%,
+        var(--site-blue-deep) 45%,
+        var(--primary) 72%,
+        var(--site-accent) 100%
+    );
+}
+
+/* P:home.css:178-180: Arabic pages read IBM Plex first. Unlayered, like the :root token it overrides. */
+html[dir='rtl'] {
+    --tl-font: var(--tl-font-ar);
+}
+
+/* Reserve the expanded height even when the floating bar compacts on scroll. */
+@media (max-width: 72rem) {
+    :root {
+        --tl-nav-height: 52px;
+        --tl-nav-scroll-clearance: calc(var(--tl-nav-clearance) + 14px);
+        --tl-hero-safe-top: calc(var(--tl-nav-clearance) + 18px);
+    }
+}

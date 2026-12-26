@@ -90,7 +90,8 @@ final class ApplyTherapistSubscriptionChangesAction
                 'status' => SubscriptionStatus::Active,
             ]);
 
-            $this->paymentGateway->charge($subscription, $totalPrice);
+            // An admin grant is free: the row records the plan, no money.
+            $this->paymentGateway->charge($subscription, 0.0);
 
             $this->logPlanChange($profile, null, $dto->planId);
             $planChanged = true;

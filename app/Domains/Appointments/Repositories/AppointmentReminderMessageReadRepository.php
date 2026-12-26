@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Repositories;
 
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderMessageReadRepository;
 use App\Domains\Appointments\Models\AppointmentLinkClick;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Collection;
 
-final class AppointmentReminderMessageReadRepository implements IAppointmentReminderMessageReadRepository
+final class AppointmentReminderMessageReadRepository
 {
     public function findWithEvents(int $id): ?AppointmentReminderMessage
     {

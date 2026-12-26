@@ -9,17 +9,13 @@ use App\Domains\Templates\DTO\CreateAdminTemplateData;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\DTO\UpdateCustomTemplateData;
-use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Enums\TemplateType;
-use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeDeactivatedException;
 use App\Domains\Templates\Exceptions\TemplateHasAnsweredDataException;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Repositories\TemplateRepository;
-use App\Domains\Templates\Support\SurveyJsTemplateMapper;
-use App\Domains\Templates\Support\TemplateAnswerValidator;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\NameCasing;
 use Exception;
@@ -34,14 +30,6 @@ class TemplateService
         private readonly AuditLogService $auditLogService,
     ) {}
 
-    public function getAvailableTemplates(int $therapistId, string $context): array
-    {
-        return [
-            'system' => $this->templateRepository->getSystemTemplates($context, $therapistId),
-            'custom' => $this->templateRepository->getCustomTemplates($therapistId, $context),
-        ];
-    }
-
     public function getAllCustomTemplates(int $therapistId): Collection
     {
         return $this->templateRepository->getAllCustomTemplates($therapistId);
@@ -50,6 +38,19 @@ class TemplateService
     public function listVisibleToTherapist(int $therapistId): Collection
     {
         return $this->templateRepository->listVisibleToTherapist($therapistId);
+    }
+
+    /**
+     * Active templates the therapist may assign to a case (`$forCase`) or to a session.
+     *
+     * @return Collection<int, Template>
+     */
+    public function listAssignableToTherapist(int $therapistId, bool $forCase): Collection
+    {
+        return $this->listVisibleToTherapist($therapistId)
+            ->filter(static fn (Template $template): bool => $template->isActive()
+                && ($forCase ? (bool) $template->applies_to_case : (bool) $template->applies_to_session))
+            ->values();
     }
 
     public function listAllForAdmin(): Collection
@@ -236,13 +237,6 @@ class TemplateService
         return ! $this->templateRepository->templateHasAnsweredData($template);
     }
 
-    public function canHideSystemTemplate(Template $template, int $therapistId): bool
-    {
-        return $template->type === TemplateType::System
-            && $template->isActive()
-            && ! $this->templateRepository->isSystemTemplateHiddenForTherapist((int) $template->id, $therapistId);
-    }
-
     public function hideSystemTemplateForTherapist(Template $template, int $therapistId): void
     {
         if ($template->type !== TemplateType::System) {
@@ -348,15 +342,6 @@ class TemplateService
         return true;
     }
 
-    public function canMutateCustomTemplateFields(Template $template, int $actingUserId): bool
-    {
-        if (! $this->canEditCustomTemplateMetadata($template, $actingUserId)) {
-            return false;
-        }
-
-        return ! $this->templateRepository->templateHasAnsweredData($template);
-    }
-
     public function answeredFieldIds(Template $template): array
     {
         return $this->templateRepository->answeredFieldIds($template->fields->pluck('id')->all());
@@ -365,110 +350,6 @@ class TemplateService
     public function hasAnsweredData(Template $template): bool
     {
         return $this->templateRepository->templateHasAnsweredData($template);
-    }
-
-    /**
-     * @return array{id: int|null, uid: string, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int, grid_rows: list<array{key: string, label: string}>, grid_columns: list<array{key: string, label: string}>, grid_input: array{type: string, min: int, max: int, suffix: string|null}}
-     */
-    public function emptyBuilderFieldRow(): array
-    {
-        return [
-            'id' => null,
-            'uid' => bin2hex(random_bytes(8)),
-            'label' => '',
-            'type' => TemplateFieldType::Text->value,
-            'required' => false,
-            'options' => [],
-            'scale_min' => 0,
-            'scale_max' => 10,
-            'scale_step' => 1,
-            'grid_rows' => [],
-            'grid_columns' => [],
-            'grid_input' => ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null],
-            'archived' => false,
-        ];
-    }
-
-    /**
-     * @return array{id: int|null, uid: string, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int, grid_rows: list<array{key: string, label: string}>, grid_columns: list<array{key: string, label: string}>, grid_input: array{type: string, min: int, max: int, suffix: string|null}}
-     */
-    public function builderFieldRowFromModel(TemplateField $field): array
-    {
-        $row = $this->emptyBuilderFieldRow();
-        $optionJson = is_array($field->option_json) ? $field->option_json : null;
-        $type = TemplateFieldType::tryFrom((string) $field->type);
-        $row['id'] = (int) $field->id;
-        $row['label'] = (string) $field->label;
-        $row['type'] = (string) $field->type;
-        $row['required'] = (bool) $field->required;
-        $row['archived'] = $field->archived_at !== null;
-
-        if ($type?->bearsOptions()) {
-            $row['options'] = TemplateAnswerValidator::normalizeSelectOptions($optionJson);
-        }
-
-        if ($type?->bearsScaleConfig()) {
-            $scale = TemplateAnswerValidator::normalizeScaleConfig($optionJson);
-            $row['scale_min'] = $scale['min'];
-            $row['scale_max'] = $scale['max'];
-            $row['scale_step'] = $scale['step'];
-        }
-
-        if ($type?->bearsGridConfig()) {
-            $grid = TemplateAnswerValidator::normalizeGridConfig($optionJson);
-            $row['grid_rows'] = $grid['rows'];
-            $row['grid_columns'] = $grid['columns'];
-            $row['grid_input'] = $grid['input'];
-        }
-
-        return $row;
-    }
-
-    /**
-     * @return list<array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}>
-     */
-    public function builderFieldRowsFromTemplate(Template $template): array
-    {
-        return $template->fields
-            ->map(fn (TemplateField $field): array => $this->builderFieldRowFromModel($field))
-            ->values()
-            ->all();
-    }
-
-    /**
-     * Validate SurveyJS preview answers against normalized draft fields.
-     *
-     * @param  list<array<string, mixed>>  $normalizedFields
-     * @param  array<string, mixed>  $surveyData
-     * @return array<string, string> keyed by SurveyJS question name
-     */
-    public function validatePreviewSurveyAnswers(array $normalizedFields, array $surveyData): array
-    {
-        $mapper = new SurveyJsTemplateMapper;
-        $answers = $mapper->toAnswerStrings($normalizedFields, $surveyData);
-        $errors = [];
-
-        foreach ($normalizedFields as $index => $field) {
-            $type = TemplateFieldType::tryFrom((string) ($field['type'] ?? ''));
-
-            if ($type === null || ! $type->isAnswerable()) {
-                continue;
-            }
-
-            try {
-                TemplateAnswerValidator::assert(
-                    $type,
-                    (bool) ($field['required'] ?? false),
-                    (string) ($field['label'] ?? ''),
-                    is_array($field['option_json'] ?? null) ? $field['option_json'] : null,
-                    $answers[$index] ?? '',
-                );
-            } catch (FormEntryAnswerCannotBeSavedException $exception) {
-                $errors[$mapper->fieldName($index)] = $exception->getMessage();
-            }
-        }
-
-        return $errors;
     }
 
     public function archiveField(TemplateField $field): TemplateField
@@ -485,141 +366,6 @@ class TemplateService
         }
 
         $this->templateRepository->deleteField($field);
-    }
-
-    public function normalizeCustomTemplateFields(array $fields): array
-    {
-        if ($fields === []) {
-            throw ValidationException::withMessages([
-                'newTemplate_fields' => 'Add at least one field.',
-            ]);
-        }
-
-        $normalized = [];
-        $errors = [];
-
-        foreach ($fields as $index => $field) {
-            $type = TemplateFieldType::tryFrom((string) ($field['type'] ?? ''));
-
-            if ($type === null || $type === TemplateFieldType::Grid) {
-                $errors["newTemplate_fields.{$index}.type"] = 'The selected field type is invalid.';
-
-                continue;
-            }
-
-            $label = trim((string) ($field['label'] ?? ''));
-            $fieldErrors = [];
-
-            if ($label === '') {
-                $fieldErrors["newTemplate_fields.{$index}.label"] = 'The label field is required.';
-            } elseif (strlen($label) > TemplateAnswerValidator::LABEL_MAX_LENGTH) {
-                $fieldErrors["newTemplate_fields.{$index}.label"] = sprintf(
-                    'The label may not be greater than %d characters.',
-                    TemplateAnswerValidator::LABEL_MAX_LENGTH,
-                );
-            }
-
-            $required = $type === TemplateFieldType::Section
-                ? false
-                : (bool) ($field['required'] ?? false);
-
-            $optionJson = null;
-
-            if ($type->bearsOptions()) {
-                $options = array_values(array_filter(
-                    array_map(
-                        static fn ($option): string => trim((string) $option),
-                        $field['options'] ?? [],
-                    ),
-                    static fn (string $option): bool => $option !== '',
-                ));
-
-                if ($options === []) {
-                    $fieldErrors["newTemplate_fields.{$index}.options"] = 'Select fields need at least one option.';
-                } elseif (count($options) > TemplateAnswerValidator::OPTIONS_MAX_COUNT) {
-                    $fieldErrors["newTemplate_fields.{$index}.options"] = sprintf(
-                        'Select fields may have at most %d options.',
-                        TemplateAnswerValidator::OPTIONS_MAX_COUNT,
-                    );
-                } else {
-                    foreach ($options as $option) {
-                        if (strlen($option) > TemplateAnswerValidator::OPTION_MAX_LENGTH) {
-                            $fieldErrors["newTemplate_fields.{$index}.options"] = sprintf(
-                                'Each option may not be greater than %d characters.',
-                                TemplateAnswerValidator::OPTION_MAX_LENGTH,
-                            );
-
-                            break;
-                        }
-                    }
-                }
-
-                $optionJson = ['options' => $options];
-            }
-
-            if ($type->bearsScaleConfig()) {
-                $min = (int) ($field['scale_min'] ?? 0);
-                $max = (int) ($field['scale_max'] ?? 10);
-                $step = (int) ($field['scale_step'] ?? 1);
-
-                if ($step < TemplateAnswerValidator::SCALE_STEP_MIN) {
-                    $fieldErrors["newTemplate_fields.{$index}.scale_step"] = sprintf(
-                        'Scale step must be at least %d.',
-                        TemplateAnswerValidator::SCALE_STEP_MIN,
-                    );
-                } elseif ($step > TemplateAnswerValidator::SCALE_STEP_MAX) {
-                    $fieldErrors["newTemplate_fields.{$index}.scale_step"] = sprintf(
-                        'Scale step may not be greater than %d.',
-                        TemplateAnswerValidator::SCALE_STEP_MAX,
-                    );
-                }
-
-                if ($min < TemplateAnswerValidator::SCALE_VALUE_MIN || $min > TemplateAnswerValidator::SCALE_VALUE_MAX) {
-                    $fieldErrors["newTemplate_fields.{$index}.scale_min"] = sprintf(
-                        'Scale minimum must be between %d and %d.',
-                        TemplateAnswerValidator::SCALE_VALUE_MIN,
-                        TemplateAnswerValidator::SCALE_VALUE_MAX,
-                    );
-                }
-
-                if ($max < TemplateAnswerValidator::SCALE_VALUE_MIN || $max > TemplateAnswerValidator::SCALE_VALUE_MAX) {
-                    $fieldErrors["newTemplate_fields.{$index}.scale_max"] = sprintf(
-                        'Scale maximum must be between %d and %d.',
-                        TemplateAnswerValidator::SCALE_VALUE_MIN,
-                        TemplateAnswerValidator::SCALE_VALUE_MAX,
-                    );
-                } elseif ($max < $min) {
-                    $fieldErrors["newTemplate_fields.{$index}.scale_max"] = 'Scale maximum must be greater than or equal to minimum.';
-                }
-
-                $optionJson = [
-                    'min' => $min,
-                    'max' => $max,
-                    'step' => $step,
-                ];
-            }
-
-            if ($fieldErrors !== []) {
-                $errors = [...$errors, ...$fieldErrors];
-
-                continue;
-            }
-
-            $normalized[] = [
-                'id' => isset($field['id']) ? (int) $field['id'] : null,
-                'label' => $label,
-                'type' => $type->value,
-                'required' => $required,
-                'option_json' => $optionJson,
-                'archived' => (bool) ($field['archived'] ?? false),
-            ];
-        }
-
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
-        }
-
-        return $normalized;
     }
 
     /**

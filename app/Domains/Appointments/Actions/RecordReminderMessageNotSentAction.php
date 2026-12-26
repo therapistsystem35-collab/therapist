@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\Enums\ReminderMessageEventType;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderMessageRepository;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\AppointmentReminderMessageRepository;
 use App\Domains\Appointments\Services\AppointmentReminderTemplateResolver;
 use App\Domains\Appointments\Support\ReminderMessageLogGuard;
 use App\Domains\Appointments\Support\ReminderMessageSnapshot;
@@ -35,7 +35,7 @@ final class RecordReminderMessageNotSentAction
     public const string REASON_NO_CONTACT = 'no_contact';
 
     public function __construct(
-        private readonly IAppointmentReminderMessageRepository $messages,
+        private readonly AppointmentReminderMessageRepository $messages,
         private readonly AppointmentReminderTemplateResolver $templateResolver,
         private readonly CloseReminderMessageAction $closeMessage,
     ) {}

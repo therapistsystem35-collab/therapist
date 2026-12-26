@@ -1,0 +1,18 @@
+{
+    "subject": "Your TheraLink case report",
+    "from": [
+        "\"TheraLink\" <hello@theralink.test>"
+    ],
+    "reply_to": [],
+    "to": [
+        "recipient@theralink.test"
+    ],
+    "cc": [],
+    "bcc": [],
+    "attachments": [
+        "case-report.pdf (application/pdf)"
+    ],
+    "text": "YOUR THERALINK CASE REPORT\n\nHello Rami Haddad,\n\nThe case report for Rami Haddad is attached as a PDF.\n\nPlease keep this medical document private and store it securely.\n\nTheraLink",
+    "html_text": "Your TheraLink case reportHello Rami Haddad,The case report for Rami Haddad is attached as a PDF.Please keep this medical document private and store it securely.TheraLink",
+    "links": []
+}

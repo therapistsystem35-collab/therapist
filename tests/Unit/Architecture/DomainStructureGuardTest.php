@@ -7,8 +7,6 @@ declare(strict_types=1);
 | Domain structure architecture guards (Phase 7)
 |--------------------------------------------------------------------------
 |
-| Source: docs/[01] Checkpoints/domain-structure/[01] phased-domain-structure-plan.md
-|
 | - No DTOs/ folders (canonical is DTO/)
 | - No *Request.php rule bags under Domains Requests/Validation
 | - Domains with Models/ must have Policies/ (except Phase 6 non-model allowlist —

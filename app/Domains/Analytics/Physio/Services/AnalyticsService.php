@@ -7,7 +7,10 @@ namespace App\Domains\Analytics\Physio\Services;
 use App\Core\Export\ResolvesPeriodDateRange;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
+use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Str;
 
 class AnalyticsService
@@ -39,6 +42,55 @@ class AnalyticsService
         private readonly AnalyticsRepository $repository,
     ) {}
 
+    /**
+     * Analysis first-paint bag: one Redis pack for period metrics + unbooked list.
+     * Callers gate individual keys by plan; omitted metrics stay computed in the
+     * pack so a plan upgrade within TTL does not need a second cold fill.
+     *
+     * @return array{
+     *     statCards: array<string, mixed>,
+     *     caseCompletionRate: array<string, mixed>,
+     *     clinicalPainChange: array<string, mixed>,
+     *     unbookedPatients: array<string, mixed>,
+     *     remindersSent: array<string, mixed>,
+     *     exerciseUsage: array<string, mixed>,
+     *     bodyAreas: array<string, mixed>,
+     *     keyInsight: array{message: string},
+     * }
+     */
+    public function getFirstPaintDashboard(AnalyticsFilterData $filter): array
+    {
+        $pack = $this->repository->getDashboardSummaryPack(
+            $filter->therapistId,
+            $filter->from,
+            $filter->to,
+        );
+
+        $statCards = $this->presentStatCards($pack['stat_cards'], $pack['stat_cards_previous']);
+        $unbookedPatients = $this->getUnbookedPatients($filter);
+        $busiest = $this->presentBusiestDays($pack['busiest_days']);
+
+        return [
+            'statCards' => $statCards,
+            'caseCompletionRate' => $this->presentCaseCompletionRate($filter, $pack['case_completion_rate']),
+            'clinicalPainChange' => $this->presentClinicalPainChange($pack['pain_change']),
+            'unbookedPatients' => $unbookedPatients,
+            'remindersSent' => $this->presentRemindersSentStat(
+                $pack['reminders_sent'],
+                $pack['reminders_sent_previous'],
+            ),
+            'exerciseUsage' => $this->presentExerciseUsage($pack['exercise_usage']),
+            'bodyAreas' => $this->presentBodyAreas($pack['body_areas']),
+            'keyInsight' => $this->presentKeyInsight(
+                $filter,
+                $busiest,
+                $unbookedPatients,
+                $pack['stat_cards'],
+                $pack['stat_cards_previous'],
+            ),
+        ];
+    }
+
     public function getStatCards(AnalyticsFilterData $filter): array
     {
         $current = $this->repository->getStatCards(
@@ -55,6 +107,16 @@ class AnalyticsService
             $prevTo,
         );
 
+        return $this->presentStatCards($current, $previous);
+    }
+
+    /**
+     * @param  array<string, int>  $current
+     * @param  array<string, int>  $previous
+     * @return array<string, mixed>
+     */
+    private function presentStatCards(array $current, array $previous): array
+    {
         $sessionsTrend = $this->countTrendDelta($current['sessions_completed'], $previous['sessions_completed']);
         $activePatientsTrend = $this->countTrendDelta($current['active_patients'], $previous['active_patients']);
         $newTrend = $this->countTrendDelta($current['new_patients'], $previous['new_patients']);
@@ -85,15 +147,27 @@ class AnalyticsService
      */
     public function getRemindersSentStat(AnalyticsFilterData $filter): array
     {
-        $current = array_sum($this->repository->getRemindersSent($filter->therapistId, $filter->from, $filter->to)['sent']);
+        $current = $this->repository->getRemindersSent($filter->therapistId, $filter->from, $filter->to);
 
         [$prevFrom, $prevTo] = $this->previousPeriod($filter->from, $filter->to);
-        $previous = array_sum($this->repository->getRemindersSent($filter->therapistId, $prevFrom, $prevTo)['sent']);
+        $previous = $this->repository->getRemindersSent($filter->therapistId, $prevFrom, $prevTo);
 
-        $trend = $this->countTrendDelta($current, $previous);
+        return $this->presentRemindersSentStat($current, $previous);
+    }
+
+    /**
+     * @param  array{labels: list<string>, sent: list<int>}  $current
+     * @param  array{labels: list<string>, sent: list<int>}  $previous
+     * @return array{count: int, trend: string, trend_up: bool}
+     */
+    private function presentRemindersSentStat(array $current, array $previous): array
+    {
+        $currentCount = array_sum($current['sent']);
+        $previousCount = array_sum($previous['sent']);
+        $trend = $this->countTrendDelta($currentCount, $previousCount);
 
         return [
-            'count' => $current,
+            'count' => $currentCount,
             'trend' => $trend['label'],
             'trend_up' => $trend['positive'],
         ];
@@ -333,6 +407,37 @@ class AnalyticsService
     }
 
     /**
+     * Cached pending follow-ups for Dashboard + daily briefing.
+     *
+     * @return SupportCollection<int, PendingFollowUpData>
+     */
+    public function getPendingFollowUps(
+        int $therapistId,
+        int $limit = AnalyticsRepository::PENDING_FOLLOW_UPS_UI_LIMIT,
+    ): SupportCollection {
+        return collect($this->repository->getPendingFollowUps($therapistId, $limit))
+            ->map(static function (array $row): PendingFollowUpData {
+                $lastSession = filled($row['last_session_date'] ?? null)
+                    ? CarbonImmutable::parse((string) $row['last_session_date'])->startOfDay()
+                    : null;
+
+                return new PendingFollowUpData(
+                    patientId: (int) $row['patient_id'],
+                    patientName: (string) $row['patient_name'],
+                    patientInitials: (string) $row['patient_initials'],
+                    caseId: (int) $row['case_id'],
+                    caseTitle: (string) $row['case_title'],
+                    caseStatus: (string) $row['case_status'],
+                    lastSessionDate: $lastSession,
+                    daysSinceLastSession: isset($row['days_since_last_session'])
+                        ? (int) $row['days_since_last_session']
+                        : null,
+                );
+            })
+            ->values();
+    }
+
+    /**
      * "Mid-treatment, nothing booked" list for the Analysis page (capped).
      *
      * @return array{patients: list<array<string, mixed>>, flagged_count: int, truncated: bool, list_limit: int}
@@ -407,14 +512,77 @@ class AnalyticsService
         ];
     }
 
-    public function getCaseCompletionRate(AnalyticsFilterData $filter): array
+    /**
+     * Morning appointment activity (8am–12pm): per-hour counts plus a running cumulative total
+     * for the filtered period. Always available on the analysis page.
+     *
+     * @return array{
+     *     has_data: bool,
+     *     labels: list<string>,
+     *     counts: list<int>,
+     *     cumulative: list<int>,
+     *     total: int,
+     *     rate: float,
+     *     peak_index: int,
+     *     peak_value: int,
+     *     peak_label: string|null
+     * }
+     */
+    public function getMorningAppointmentActivity(AnalyticsFilterData $filter): array
     {
-        $data = $this->repository->getCaseCompletionRate(
+        $rows = collect($this->repository->getPeakHours(
             $filter->therapistId,
             $filter->from,
             $filter->to,
-        );
+        ))->keyBy('hour');
 
+        $labels = [];
+        $counts = [];
+        $cumulative = [];
+        $running = 0;
+
+        for ($hour = 8; $hour <= 12; $hour++) {
+            $count = (int) ($rows->get($hour)['count'] ?? 0);
+            $running += $count;
+            $labels[] = $this->formatHourLabel($hour);
+            $counts[] = $count;
+            $cumulative[] = $running;
+        }
+
+        $total = $running;
+        $meta = $this->uniquePeakMeta($counts);
+
+        return [
+            'has_data' => $total > 0,
+            'labels' => $labels,
+            'counts' => $counts,
+            'cumulative' => $cumulative,
+            'total' => $total,
+            'rate' => round($total / max(count($counts), 1), 1),
+            'peak_index' => $meta['peak_index'],
+            'peak_value' => $meta['peak_value'],
+            'peak_label' => $meta['peak_index'] >= 0 ? $labels[$meta['peak_index']] : null,
+        ];
+    }
+
+    public function getCaseCompletionRate(AnalyticsFilterData $filter): array
+    {
+        return $this->presentCaseCompletionRate(
+            $filter,
+            $this->repository->getCaseCompletionRate(
+                $filter->therapistId,
+                $filter->from,
+                $filter->to,
+            ),
+        );
+    }
+
+    /**
+     * @param  array{closed_this_period: int, caseload_in_period: int, previous_closed: int}  $data
+     * @return array<string, mixed>
+     */
+    private function presentCaseCompletionRate(AnalyticsFilterData $filter, array $data): array
+    {
         $closed = $data['closed_this_period'];
         $caseloadInPeriod = $data['caseload_in_period'];
         $previousClosed = $data['previous_closed'];
@@ -455,11 +623,22 @@ class AnalyticsService
 
     public function getBusiestDays(AnalyticsFilterData $filter): array
     {
-        $rows = collect($this->repository->getBusiestDays(
-            $filter->therapistId,
-            $filter->from,
-            $filter->to,
-        ))->keyBy('dow');
+        return $this->presentBusiestDays(
+            $this->repository->getBusiestDays(
+                $filter->therapistId,
+                $filter->from,
+                $filter->to,
+            ),
+        );
+    }
+
+    /**
+     * @param  list<array{dow: int, count: int}>  $rows
+     * @return array{has_data: bool, labels: list<string>, counts: list<int>, peak_index?: int, ...}
+     */
+    private function presentBusiestDays(array $rows): array
+    {
+        $indexed = collect($rows)->keyBy('dow');
 
         $dayMap = [
             1 => 'Mon',
@@ -476,13 +655,11 @@ class AnalyticsService
 
         foreach ($dayMap as $dow => $label) {
             $labels[] = $label;
-            $counts[] = (int) ($rows->get($dow)['count'] ?? 0);
+            $counts[] = (int) ($indexed->get($dow)['count'] ?? 0);
         }
 
-        $hasData = array_sum($counts) > 0;
-
         return [
-            'has_data' => $hasData,
+            'has_data' => array_sum($counts) > 0,
             'labels' => $labels,
             'counts' => $counts,
             ...$this->uniquePeakMeta($counts),
@@ -526,12 +703,21 @@ class AnalyticsService
      */
     public function getExerciseUsage(AnalyticsFilterData $filter): array
     {
-        $rows = $this->repository->getExerciseUsage(
-            $filter->therapistId,
-            $filter->from,
-            $filter->to,
+        return $this->presentExerciseUsage(
+            $this->repository->getExerciseUsage(
+                $filter->therapistId,
+                $filter->from,
+                $filter->to,
+            ),
         );
+    }
 
+    /**
+     * @param  list<array{exercise_id: int, name: string, times_prescribed: int, patients: int}>  $rows
+     * @return array<string, mixed>
+     */
+    private function presentExerciseUsage(array $rows): array
+    {
         $peak = $rows === [] ? 0 : max(array_column($rows, 'times_prescribed'));
 
         return [
@@ -564,12 +750,21 @@ class AnalyticsService
      */
     public function getBodyAreas(AnalyticsFilterData $filter): array
     {
-        $rows = $this->repository->getBodyAreas(
-            $filter->therapistId,
-            $filter->from,
-            $filter->to,
+        return $this->presentBodyAreas(
+            $this->repository->getBodyAreas(
+                $filter->therapistId,
+                $filter->from,
+                $filter->to,
+            ),
         );
+    }
 
+    /**
+     * @param  list<array{body_area: string, count: int}>  $rows
+     * @return array<string, mixed>
+     */
+    private function presentBodyAreas(array $rows): array
+    {
         $peak = $rows === [] ? 0 : max(array_column($rows, 'count'));
 
         return [
@@ -611,6 +806,23 @@ class AnalyticsService
             $prevTo,
         );
 
+        return $this->presentKeyInsight($filter, $busiest, $unbooked, $current, $previous);
+    }
+
+    /**
+     * @param  array<string, mixed>  $busiest
+     * @param  array<string, mixed>  $unbooked
+     * @param  array<string, int>  $current
+     * @param  array<string, int>  $previous
+     * @return array{message: string}
+     */
+    private function presentKeyInsight(
+        AnalyticsFilterData $filter,
+        array $busiest,
+        array $unbooked,
+        array $current,
+        array $previous,
+    ): array {
         $window = ResolvesPeriodDateRange::describe($filter->from, $filter->to);
         $comparison = ResolvesPeriodDateRange::comparisonLabel($filter->from, $filter->to);
         $sessionsDelta = $current['sessions_completed'] - $previous['sessions_completed'];
@@ -672,8 +884,17 @@ class AnalyticsService
      */
     public function getClinicalPainChange(AnalyticsFilterData $filter): array
     {
-        $data = $this->repository->getPainChange($filter->therapistId, $filter->from, $filter->to);
+        return $this->presentClinicalPainChange(
+            $this->repository->getPainChange($filter->therapistId, $filter->from, $filter->to),
+        );
+    }
 
+    /**
+     * @param  array{scored_sessions: int, relief_sum: float, case_deltas: list<float|int|string>}  $data
+     * @return array<string, mixed>
+     */
+    private function presentClinicalPainChange(array $data): array
+    {
         $sessions = (int) $data['scored_sessions'];
         $reliefSum = (float) $data['relief_sum'];
         $caseDeltas = array_map('floatval', $data['case_deltas']);

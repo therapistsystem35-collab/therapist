@@ -6,20 +6,24 @@ namespace App\Http\Controllers\Exports;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Analytics\Physio\Support\PhysioAnalyticsMetricGate;
+use App\Domains\Exercises\Actions\ExportExerciseProgramAction;
+use App\Domains\Exercises\Enums\ExerciseProgramScope;
+use App\Domains\Exercises\Exceptions\ExerciseProgramTooLargeException;
 use App\Domains\Exports\Actions\RequestPhysioExportAction;
 use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Exports\Models\PhysioExportRequest;
+use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
-use Filament\Notifications\Notification;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class PhysioExportController extends Controller
 {
@@ -27,6 +31,7 @@ final class PhysioExportController extends Controller
 
     public function __construct(
         private readonly RequestPhysioExportAction $requestExportAction,
+        private readonly PhysioCaseSessionGuard $guard,
     ) {}
 
     public function analyticsPdf(Request $request): RedirectResponse|JsonResponse
@@ -68,7 +73,7 @@ final class PhysioExportController extends Controller
         $this->authorizeDocumentExports();
 
         $patientId = EncryptedId::decode((string) $request->input('patient_id'));
-        $this->authorizePatientOwnership($patientId);
+        $this->guard->authorizePatientOwnership($patientId, (int) auth()->id());
 
         return $this->queueExport(PhysioExportType::PatientRecordPdf, [
             'patient_id' => (string) $request->input('patient_id'),
@@ -87,10 +92,7 @@ final class PhysioExportController extends Controller
 
         $patientId = EncryptedId::decode((string) $request->input('patient_id'));
         $caseId = EncryptedId::decode((string) $request->input('case_id'));
-        $this->authorizePatientOwnership($patientId);
-
-        $patient = Patient::query()->findOrFail($patientId);
-        $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
+        $this->authorizeCase($patientId, $caseId);
 
         return $this->queueExport(PhysioExportType::CaseReportPdf, [
             'patient_id' => (string) $request->input('patient_id'),
@@ -98,6 +100,52 @@ final class PhysioExportController extends Controller
             'sections' => $this->normalizedSections($request, [
                 'personal_info', 'referral', 'cases', 'notes',
             ]),
+        ]);
+    }
+
+    /**
+     * This session's program for the patient. The size gate runs here, so an oversized program gets a
+     * message at once instead of a failed job. Rendering re-checks the whole ownership chain.
+     */
+    public function exerciseProgram(Request $request): RedirectResponse|JsonResponse
+    {
+        $this->authorizeTherapistProfile();
+        $this->authorizeDocumentExports();
+
+        $patientId = EncryptedId::decode((string) $request->input('patient_id'));
+        $caseId = EncryptedId::decode((string) $request->input('case_id'));
+        $sessionId = EncryptedId::decode((string) $request->input('session_id'));
+        $this->authorizeCase($patientId, $caseId);
+        $this->guard->authorizeSessionBelongsToCase($sessionId, $caseId);
+        $scope = ExerciseProgramScope::tryFrom((string) $request->input('scope', ExerciseProgramScope::All->value));
+
+        if ($scope === null) {
+            throw ValidationException::withMessages(['scope' => 'Choose homework, in clinic or both.']);
+        }
+
+        $exerciseCount = $scope->apply(SessionExercise::query())->where('session_id', $sessionId)->count();
+
+        // A homework-only or in-clinic-only program with nothing in it is refused; "all" keeps its old behaviour.
+        if ($exerciseCount === 0 && $scope !== ExerciseProgramScope::All) {
+            throw ValidationException::withMessages(['scope' => $scope === ExerciseProgramScope::Homework
+                ? 'This session has no homework exercises.'
+                : 'This session has no in-clinic exercises.']);
+        }
+
+        if ($exerciseCount > ExportExerciseProgramAction::MAX_EXERCISES) {
+            throw ValidationException::withMessages([
+                'session_id' => ExerciseProgramTooLargeException::overLimit(
+                    $exerciseCount,
+                    ExportExerciseProgramAction::MAX_EXERCISES,
+                )->getMessage(),
+            ]);
+        }
+
+        return $this->queueExport(PhysioExportType::ExerciseProgramPdf, [
+            'patient_id' => $patientId,
+            'case_id' => $caseId,
+            'session_id' => $sessionId,
+            'scope' => $scope->value,
         ]);
     }
 
@@ -109,7 +157,7 @@ final class PhysioExportController extends Controller
         $currency = (string) $request->input('currency', 'USD');
 
         if (! in_array($currency, ['USD', 'LBP'], true)) {
-            abort(422);
+            throw ValidationException::withMessages(['currency' => 'Choose USD or LBP.']);
         }
 
         return $this->queueExport(PhysioExportType::IncomeStatementPdf, [
@@ -212,11 +260,7 @@ final class PhysioExportController extends Controller
                 ]);
             }
 
-            Notification::make()
-                ->title($title)
-                ->body($body)
-                ->info()
-                ->send();
+            session()->flash('status', $title.': '.$body);
         } catch (PhysioExportAlreadyInProgressException $exception) {
             $title = 'Export already in progress';
             $body = $exception->getMessage();
@@ -229,11 +273,7 @@ final class PhysioExportController extends Controller
                 ]);
             }
 
-            Notification::make()
-                ->title($title)
-                ->body($body)
-                ->warning()
-                ->send();
+            session()->flash('status', $title.': '.$body);
         }
 
         return redirect()->back();
@@ -253,7 +293,7 @@ final class PhysioExportController extends Controller
     }
 
     /**
-     * The six non-analytics exports. Granted to every tier in this release;
+     * The non-analytics exports. Granted to every tier in this release;
      * the check exists so a plan can switch them off later.
      */
     private function authorizeDocumentExports(): void
@@ -280,28 +320,12 @@ final class PhysioExportController extends Controller
         );
     }
 
-    private function authorizePatientOwnership(int $patientId): void
+    private function authorizeCase(int $patientId, int $caseId): void
     {
         $therapistUserId = (int) auth()->id();
+        $this->guard->authorizePatientOwnership($patientId, $therapistUserId);
 
-        abort_unless(
-            $therapistUserId !== 0
-                && Patient::query()
-                    ->where('id', $patientId)
-                    ->where('therapist_id', $therapistUserId)
-                    ->exists(),
-            403,
-        );
-    }
-
-    private function authorizeCaseBelongsToPatient(int $caseId, int $patientUserId): void
-    {
-        abort_unless(
-            DB::table('injuries')
-                ->where('id', $caseId)
-                ->where('user_id', $patientUserId)
-                ->exists(),
-            403,
-        );
+        $patient = Patient::query()->findOrFail($patientId);
+        $this->guard->authorizeCaseOwnership($caseId, (int) $patient->user_id, $therapistUserId);
     }
 }

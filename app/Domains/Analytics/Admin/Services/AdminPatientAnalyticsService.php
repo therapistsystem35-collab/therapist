@@ -6,15 +6,15 @@ namespace App\Domains\Analytics\Admin\Services;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsBuckets;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminPatientAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminPatientAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminTherapistAnalyticsRepository;
 
 /** Platform growth: cumulative therapists and patients plus new patients per bucket. */
 final class AdminPatientAnalyticsService
 {
     public function __construct(
-        private readonly IAdminPatientAnalyticsRepository $patients,
-        private readonly IAdminTherapistAnalyticsRepository $therapists,
+        private readonly AdminPatientAnalyticsRepository $patients,
+        private readonly AdminTherapistAnalyticsRepository $therapists,
     ) {}
 
     /** @return array{view: array<string, mixed>, export: list<array<string, mixed>>} */

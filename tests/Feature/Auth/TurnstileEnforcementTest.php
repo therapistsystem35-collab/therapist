@@ -8,6 +8,7 @@ use App\Core\Security\Interface\Services\ITurnstileService;
 use App\Core\Security\Services\TurnstileService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\ResetPasswordNotification;
@@ -88,6 +89,20 @@ describe('login', function (): void {
 
         test()->assertGuest();
         expect($user->fresh()->login_attempts)->toBe(0);
+    });
+
+    it('skips the turnstile check on login when the admin setting is off', function (): void {
+        AdminSetting::query()->updateOrCreate(['id' => 1], ['login_turnstile_enabled' => false]);
+
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        test()->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect('/physio-dashboard');
+
+        test()->assertAuthenticatedAs($user);
     });
 
     it('rejects login when Cloudflare siteverify rejects the token via the real service', function (): void {
@@ -212,8 +227,9 @@ describe('activate account', function (): void {
             'password_confirmation' => 'SecurePass1!',
         ]);
 
-        $response->assertOk();
-        expect($response->getContent())->toContain(VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE);
+        $response
+            ->assertRedirect()
+            ->assertSessionHasErrors(['password' => VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE]);
 
         expect($user->fresh()->password)->toBe($originalPasswordHash);
         expect(AccountActivationToken::query()->where('user_id', $user->id)->first()?->consumed_at)->toBeNull();
@@ -236,8 +252,9 @@ describe('activate account', function (): void {
             'cf-turnstile-response' => 'garbage-token-from-attacker',
         ]);
 
-        $response->assertOk();
-        expect($response->getContent())->toContain(VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE);
+        $response
+            ->assertRedirect()
+            ->assertSessionHasErrors(['password' => VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE]);
 
         expect($user->fresh()->password)->toBe($originalPasswordHash);
         expect(AccountActivationToken::query()->where('user_id', $user->id)->first()?->consumed_at)->toBeNull();

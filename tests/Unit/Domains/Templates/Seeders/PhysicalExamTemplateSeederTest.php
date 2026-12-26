@@ -8,7 +8,7 @@ use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use Database\Seeders\PhysicalExamTemplateSeeder;
 
-it('seeds the three system physical exam templates with their fields', function (): void {
+it('seeds the four system physical exam templates with their fields', function (): void {
     $this->seed(PhysicalExamTemplateSeeder::class);
 
     foreach (PhysicalExamSystemTemplates::names() as $name) {
@@ -20,14 +20,21 @@ it('seeds the three system physical exam templates with their fields', function 
             ->and($template->applies_to_session)->toBe($template->name === 'Pain Assessment');
     }
 
-    $romTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::ROM_STRENGTH_NAME)->firstOrFail();
+    $romTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::ROM_NAME)->firstOrFail();
     $romFields = TemplateField::query()->where('template_id', $romTemplate->id)->orderBy('order_indx')->get();
 
-    expect($romFields)->toHaveCount(2)
+    expect($romFields)->toHaveCount(1)
+        ->and($romFields[0]->field_key)->toBe('range_of_motion')
         ->and($romFields[0]->type)->toBe(TemplateFieldType::Grid->value)
-        ->and($romFields[0]->option_json['input'])->toBe(['type' => 'number', 'min' => 0, 'max' => 360, 'suffix' => '°'])
-        ->and($romFields[1]->type)->toBe(TemplateFieldType::Grid->value)
-        ->and($romFields[1]->option_json['input'])->toBe(['type' => 'number', 'min' => 0, 'max' => 5, 'suffix' => '/5']);
+        ->and($romFields[0]->option_json['input'])->toBe(['type' => 'number', 'min' => 0, 'max' => 360, 'suffix' => '°']);
+
+    $strengthTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::STRENGTH_NAME)->firstOrFail();
+    $strengthFields = TemplateField::query()->where('template_id', $strengthTemplate->id)->orderBy('order_indx')->get();
+
+    expect($strengthFields)->toHaveCount(1)
+        ->and($strengthFields[0]->field_key)->toBe('muscle_strength')
+        ->and($strengthFields[0]->type)->toBe(TemplateFieldType::Grid->value)
+        ->and($strengthFields[0]->option_json['input'])->toBe(['type' => 'number', 'min' => 0, 'max' => 5, 'suffix' => '/5']);
 
     $painTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::PAIN_ASSESSMENT_NAME)->firstOrFail();
     $painFields = TemplateField::query()->where('template_id', $painTemplate->id)->orderBy('order_indx')->get();
@@ -45,13 +52,15 @@ it('is idempotent — re-running the seeder does not duplicate templates or fiel
     $this->seed(PhysicalExamTemplateSeeder::class);
     $this->seed(PhysicalExamTemplateSeeder::class);
 
-    expect(Template::query()->whereIn('name', PhysicalExamSystemTemplates::names())->count())->toBe(3);
+    expect(Template::query()->whereIn('name', PhysicalExamSystemTemplates::names())->count())->toBe(4);
 
-    $romTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::ROM_STRENGTH_NAME)->firstOrFail();
+    $romTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::ROM_NAME)->firstOrFail();
+    $strengthTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::STRENGTH_NAME)->firstOrFail();
     $painTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::PAIN_ASSESSMENT_NAME)->firstOrFail();
     $inspectionTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::INSPECTION_PALPATION_NAME)->firstOrFail();
 
-    expect(TemplateField::query()->where('template_id', $romTemplate->id)->count())->toBe(2)
+    expect(TemplateField::query()->where('template_id', $romTemplate->id)->count())->toBe(1)
+        ->and(TemplateField::query()->where('template_id', $strengthTemplate->id)->count())->toBe(1)
         ->and(TemplateField::query()->where('template_id', $painTemplate->id)->count())->toBe(5)
         ->and(TemplateField::query()->where('template_id', $inspectionTemplate->id)->count())->toBe(2);
 });

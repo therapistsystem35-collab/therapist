@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Repositories;
 
-use App\Domains\Automation\Interface\Repositories\IWhatsAppOrphanEventRepository;
 use App\Domains\Automation\Models\WhatsAppOrphanEvent;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
-final class WhatsAppOrphanEventRepository implements IWhatsAppOrphanEventRepository
+final class WhatsAppOrphanEventRepository
 {
     public function store(string $wamid, string $type, CarbonImmutable $occurredAt, string $dedupeKey, array $fields = []): void
     {

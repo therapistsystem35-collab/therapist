@@ -6,7 +6,7 @@ namespace App\Core\Support;
 
 /**
  * Per-HTTP-request memo for repeated domain lookups (e.g. patient/case
- * resolves across nested Livewire islands). Uses request attributes so
+ * resolves across nested callers). Uses request attributes so
  * values never leak across Octane workers / subsequent requests.
  */
 final class RequestMemo

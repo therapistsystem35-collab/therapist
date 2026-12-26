@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\DTO\ReminderMessageLogPruneResult;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentLinkClickRepository;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderMessageRepository;
+use App\Domains\Appointments\Repositories\AppointmentLinkClickRepository;
+use App\Domains\Appointments\Repositories\AppointmentReminderMessageRepository;
 use Carbon\CarbonImmutable;
 
 /**
@@ -17,8 +17,8 @@ use Carbon\CarbonImmutable;
 final class PruneReminderMessageLogAction
 {
     public function __construct(
-        private readonly IAppointmentReminderMessageRepository $messages,
-        private readonly IAppointmentLinkClickRepository $clicks,
+        private readonly AppointmentReminderMessageRepository $messages,
+        private readonly AppointmentLinkClickRepository $clicks,
     ) {}
 
     public function execute(?CarbonImmutable $now = null): ReminderMessageLogPruneResult

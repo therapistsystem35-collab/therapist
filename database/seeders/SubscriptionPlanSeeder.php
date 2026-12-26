@@ -16,6 +16,8 @@ class SubscriptionPlanSeeder extends Seeder
 
     public const FREE_TRIAL_PLAN_NAME = 'Free Trial';
 
+    public const FREE_TRIAL_DURATION_DAYS = 14;
+
     /**
      * Admin-assigned demo plan: visible in admin assignment UI only.
      *
@@ -28,11 +30,11 @@ class SubscriptionPlanSeeder extends Seeder
             'price' => 0.00,
             'max_patients' => 50,
             'max_storage_mb' => 1024,
-            'desc' => '3-day free demo access — admin-assigned only',
+            'desc' => '14-day free demo access — admin-assigned only',
             'is_active' => true,
             'has_1_month' => false,
             'has_12_month' => false,
-            'duration_days' => 3,
+            'duration_days' => self::FREE_TRIAL_DURATION_DAYS,
             'is_free_trial' => true,
             'features' => SubscriptionPlanFeatureCatalog::freeTrialFeatures(),
         ];

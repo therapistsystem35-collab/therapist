@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Admin\Actions;
 
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminAnalyticsSnapshotRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminAnalyticsSnapshotRepository;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions;
 use Carbon\CarbonImmutable;
 
 final class CaptureAdminAnalyticsDailySnapshotAction
 {
     public function __construct(
-        private readonly IAdminAnalyticsSnapshotRepository $snapshots,
+        private readonly AdminAnalyticsSnapshotRepository $snapshots,
     ) {}
 
     /**

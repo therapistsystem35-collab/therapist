@@ -12,17 +12,10 @@ it('converts western digits to eastern arabic-indic digits', function (): void {
 });
 
 it('localizes numeric translation placeholders for arabic public strings', function (): void {
-    $message = PublicTranslator::trans('public/waitlist.validation_full_name_max', ['max' => 120], 'ar');
+    $message = PublicTranslator::trans('marketing.contact.validation_name_max', ['max' => 120], 'ar');
 
     expect($message)->toContain('١٢٠')
         ->and($message)->not->toContain('120');
-});
-
-it('renders real arabic copy on the arabic public home route', function (): void {
-    $this->get('/ar/home')
-        ->assertOk()
-        ->assertSee('dir="rtl"', false)
-        ->assertSee('الرئيسية', false);
 });
 
 it('serves localized public home routes with correct text direction', function (string $locale, string $direction): void {
@@ -44,11 +37,12 @@ it('redirects bare root and legacy home paths to the english home route', functi
 ]);
 
 it('keeps english and arabic public translation keys in parity for home sections', function (): void {
-    $sections = ['nav', 'seo', 'hero', 'features', 'waitlist', 'footer'];
+    $sections = ['nav', 'seo', 'hero', 'features', 'footer'];
 
     foreach ($sections as $section) {
-        $englishKeys = array_keys(require lang_path("en/public/{$section}.php"));
-        $arabicKeys = array_keys(require lang_path("ar/public/{$section}.php"));
+        $file = in_array($section, ['nav', 'seo', 'footer'], true) ? 'site' : 'marketing';
+        $englishKeys = array_keys((require lang_path("en/{$file}.php"))[$section]);
+        $arabicKeys = array_keys((require lang_path("ar/{$file}.php"))[$section]);
 
         sort($englishKeys);
         sort($arabicKeys);

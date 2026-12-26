@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Console\Commands\EncryptExistingPatientData;
 use App\Domains\Patients\Models\MedicalHistory;
-use Illuminate\Support\Facades\DB;
 
 it('stores allergies encrypted in the database', function (): void {
     $plaintext = 'Penicillin';
@@ -28,24 +26,4 @@ it('stores chronic_disease and notes encrypted in the database', function (): vo
         expect($record->{$field})->toBe($plaintext);
         assertRawColumnEncrypted('medical_history', (int) $record->id, $field, $plaintext);
     }
-});
-
-it('encrypts existing plaintext allergies without double-encrypting', function (): void {
-    $record = MedicalHistory::factory()->allergy()->create();
-    $recordId = (int) $record->id;
-    $plaintext = 'Shellfish';
-
-    DB::table('medical_history')->where('id', $recordId)->update(['allergies' => $plaintext]);
-
-    $this->artisan(EncryptExistingPatientData::class)->assertSuccessful();
-
-    expect(MedicalHistory::query()->findOrFail($recordId)->allergies)->toBe($plaintext);
-    assertRawColumnEncrypted('medical_history', $recordId, 'allergies', $plaintext);
-
-    $alreadyEncryptedRaw = DB::table('medical_history')->where('id', $recordId)->value('allergies');
-
-    $this->artisan(EncryptExistingPatientData::class)->assertSuccessful();
-
-    expect(MedicalHistory::query()->findOrFail($recordId)->allergies)->toBe($plaintext)
-        ->and(DB::table('medical_history')->where('id', $recordId)->value('allergies'))->toBe($alreadyEncryptedRaw);
 });

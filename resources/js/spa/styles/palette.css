@@ -1,0 +1,107 @@
+/*
+ * The raw brand and dark-surface colors, and the only place they are spelled out. Everything else
+ * reads these: tokens.css and the portal sheets through var(), the critical physio theme (boot.ts
+ * inlines this file ahead of it, before any stylesheet loads) and, as literals, mail and print
+ * (scripts/tokens-export.mjs).
+ */
+:root {
+    --brand: #1a6b9e;
+    --brand-deep: #155a7f;
+    --brand-admin: #3e6ab3;
+    /* Admin blue one step darker (Filament --admin-primary-hover): letters on its 15% tint reach 4.5:1. */
+    --brand-admin-deep: #355a99;
+    --brand-patient: #0369a1;
+    /* The colored sidebar's gradient. */
+    --brand-rail: #2080be;
+    --brand-rail-accent: #4eae92;
+    /* The colored theme's gradient ends (its swatch in the theme picker). */
+    --brand-hero-sky: #2281bf;
+    --brand-hero-mint: #47ad95;
+    /*
+     * Clinical blue's tint and outline steps, from the Filament patient record pages: the soft fill
+     * (--tl-panel-accent-soft-solid), the lighter hover tint, and the view button's outline and hover outline.
+     */
+    --brand-soft: #e8f2f8;
+    --brand-tint: #eef5fa;
+    --brand-line: #b5d4f4;
+    --brand-line-strong: #a8cce0;
+
+    --dark-page: #0f172a;
+    --dark-raised: #1e293b;
+    --dark-rail: #111827;
+    --dark-text: #f8fafc;
+    --dark-muted: #94a3b8;
+    --dark-line: rgba(148, 163, 184, 0.15);
+    --dark-rail-line: rgba(255, 255, 255, 0.08);
+    /* Record pages in dark (Filament --tl-panel-table-head-bg, --tl-panel-border-strong, --tl-panel-text-soft). */
+    --dark-table-head: #111c34;
+    --dark-line-strong: rgba(148, 163, 184, 0.24);
+    --dark-soft-text: #64748b;
+    --dark-faint: #9ca3af;
+    /* White text on these fills passes AA: physio 4.52:1, patient 4.54:1. */
+    --dark-primary-physio: #2a7ac0;
+    --dark-primary-patient: #0a7cbc;
+    /* Accent as small text on the dark page (physio --primary-ink): 9.4:1 on --dark-page. */
+    --dark-primary-ink-physio: #9ec9ea;
+    /*
+     * Dark status colors carry dark-page text, so the badge text and the color as text on the dark
+     * page are the same pair: success 9.29:1, warning 8.31:1, destructive 6.63:1, info 7.02:1.
+     * Status and data colors come from the app palette: emerald (success), amber (warning), rose (danger),
+     * blue (info), slate (neutral), plus teal, violet, orange, indigo, fuchsia and lime for chart series.
+     */
+    --dark-success: #34d399;
+    --dark-warning: #f59e0b;
+    --dark-destructive: #fb7185;
+    --dark-info: #60a5fa;
+    /*
+     * The record pages' status dot with text (Filament --tl-panel-status-* in dark; the on-hold text is amber-400),
+     * and the "Active" pill, which the Filament page keeps light in dark.
+     */
+    --dark-success-dot: #94c748;
+    --dark-success-dot-text: #b9de81;
+    --dark-warning-dot-text: #fbbf24;
+    --dark-success-pill: #d1fae5;
+    --dark-success-pill-text: #065f46;
+    /* Violet action fill (analytics export); white text on light, dark-page text on dark. */
+    --dark-violet: #a78bfa;
+
+    /* Tailwind-scale steps the Filament physio components use (modals, soft buttons, status and day pills). */
+    --white: #ffffff;
+    --gray-500: #6b7280;
+    --gray-900: #111827;
+    --slate-200: #e2e8f0;
+    --slate-300: #cbd5e1;
+    --slate-400: #94a3b8;
+    --slate-500: #64748b;
+    --slate-600: #475569;
+    --red-50: #fef2f2;
+    --red-100: #fee2e2;
+    --red-300: #fca5a5;
+    --red-400: #f87171;
+    --red-600: #dc2626;
+    --red-700: #b91c1c;
+    --red-800: #991b1b;
+    --green-300: #86efac;
+    --green-500: #22c55e;
+    --green-600: #16a34a;
+    --emerald-50: #ecfdf5;
+    --emerald-700: #047857;
+    --amber-50: #fffbeb;
+    --amber-100: #fef3c7;
+    --amber-300: #fcd34d;
+    --amber-600: #d97706;
+    --amber-700: #b45309;
+    --amber-800: #92400e;
+    /* Clinical blue's mist fill and soft line (Filament soft-info hover, quiet control hover border). */
+    --brand-mist: #d6e8f2;
+    --brand-line-soft: #c5dce6;
+    /* Filament status colors (theme-tokens.css): success, warning and danger tints with their ink and dots. */
+    --clinical-success: #eaf3de;
+    --clinical-success-ink: #3b6d11;
+    --clinical-warning: #faeeda;
+    --clinical-warning-ink: #854f0b;
+    --clinical-warning-line: #ef9f27;
+    --clinical-warning-dot: #b8791f;
+    --clinical-danger: #fcebeb;
+    --clinical-danger-ink: #a32d2d;
+}

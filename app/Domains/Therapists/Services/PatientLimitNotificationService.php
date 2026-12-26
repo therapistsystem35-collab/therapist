@@ -7,7 +7,6 @@ namespace App\Domains\Therapists\Services;
 use App\Domains\Notifications\Events\System\PatientLimitReached;
 use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Notifications\Services\NotificationService;
-use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
@@ -20,7 +19,6 @@ final class PatientLimitNotificationService
 {
     public function __construct(
         private readonly TherapistRepository $therapistRepository,
-        private readonly PhysioPatientListRepository $patientRepository,
         private readonly NotificationRepository $notificationRepository,
         private readonly NotificationService $notificationService,
     ) {}
@@ -51,33 +49,6 @@ final class PatientLimitNotificationService
         }
 
         return $this->dispatch($profile, $currentCount, $maxPatients);
-    }
-
-    public function reconcileAlreadyAtOrOverLimit(): int
-    {
-        $notified = 0;
-
-        foreach ($this->therapistRepository->getAll() as $profile) {
-            $maxPatients = $this->finiteMaxPatients($profile);
-
-            if ($maxPatients === null) {
-                continue;
-            }
-
-            $therapistUserId = (int) $profile->user_id;
-            $currentCount = $this->patientRepository->countForTherapist($therapistUserId);
-
-            if ($currentCount < $maxPatients
-                || $this->notificationRepository->hasPatientLimitNotification($therapistUserId, $maxPatients)) {
-                continue;
-            }
-
-            if ($this->dispatch($profile, $currentCount, $maxPatients)) {
-                $notified++;
-            }
-        }
-
-        return $notified;
     }
 
     private function finiteMaxPatients(?TherapistProfile $profile): ?int

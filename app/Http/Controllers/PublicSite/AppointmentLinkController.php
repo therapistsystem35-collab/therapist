@@ -9,7 +9,6 @@ use App\Domains\Appointments\Actions\ResolveAppointmentContactLinkAction;
 use App\Domains\Appointments\Actions\ResolveAppointmentMapLinkAction;
 use App\Domains\Appointments\DTO\AppointmentLinkTarget;
 use App\Domains\Appointments\Enums\AppointmentLinkPurpose;
-use App\Support\Localization\PublicLocale;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -39,30 +38,42 @@ final class AppointmentLinkController
         }
 
         $purpose = $linkPurpose->value;
-        $locale = self::locale($request);
-        // The public site's language switcher partial reads its labels in the app locale.
-        app()->setLocale($locale);
-        $data = ['target' => $target, 'purpose' => $purpose, 'locale' => $locale];
 
-        return match (true) {
-            ! $target->found => response()->view('appointment-links.show', $data, 404),
-            $target->redirectUrl !== null => redirect()->away($target->redirectUrl),
-            default => response()->view('appointment-links.show', $data),
-        };
+        if ($request->wantsJson()) {
+            if ($target->redirectUrl !== null) {
+                return response()->json([
+                    'redirect' => $target->redirectUrl,
+                ]);
+            }
+
+            return response()->json($this->payload($target, $purpose), $target->found ? 200 : 404);
+        }
+
+        if ($target->redirectUrl !== null) {
+            return redirect()->away($target->redirectUrl);
+        }
+
+        return app(\App\Http\Controllers\Spa\SpaController::class)
+            ->appointmentLink()
+            ->setStatusCode($target->found ? 200 : 404);
     }
 
     /**
-     * The page's own EN | عربي switch (?lang=), then the public site's tl_locale cookie, then the
-     * browser's languages, then English. Read only: the page sets no cookie.
+     * @return array<string, mixed>
      */
-    private static function locale(Request $request): string
+    private function payload(AppointmentLinkTarget $target, string $purpose): array
     {
-        foreach ([$request->query('lang'), $request->cookie(PublicLocale::COOKIE_NAME)] as $choice) {
-            if (is_string($choice) && PublicLocale::isSupported($choice)) {
-                return $choice;
-            }
-        }
-
-        return $request->getPreferredLanguage(PublicLocale::SUPPORTED) ?? PublicLocale::DEFAULT;
+        return [
+            'found' => $target->found,
+            'purpose' => $purpose,
+            'location_name' => $target->locationName,
+            'address' => $target->address,
+            'phone_display' => $target->phoneDisplay,
+            'phone_e164' => $target->phoneE164,
+            'copy' => [
+                'en' => trans('appointment_links', [], 'en'),
+                'ar' => trans('appointment_links', [], 'ar'),
+            ],
+        ];
     }
 }

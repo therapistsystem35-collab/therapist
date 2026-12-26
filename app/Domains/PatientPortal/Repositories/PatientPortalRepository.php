@@ -16,6 +16,19 @@ use Illuminate\Support\Collection;
 
 final class PatientPortalRepository
 {
+    /** Latest session with homework in active care, scoped by both the clinical user and therapist. In-clinic exercises never show. */
+    public function latestExerciseSession(Patient $file): ?WorkoutSession
+    {
+        return WorkoutSession::query()
+            ->with('injury')
+            ->whereIn('injury_id', $file->injuries()->select('id')->where('status', 'active'))
+            ->whereHas('sessionExercises', static fn ($query) => $query->homework()->whereHas('exercise'))
+            ->whereNotNull('session_date')
+            ->orderByDesc('session_date')
+            ->orderByDesc('id')
+            ->first();
+    }
+
     public function findWithUser(int $patientId): Patient
     {
         /** @var Patient */
@@ -81,6 +94,8 @@ final class PatientPortalRepository
                         ->orderByDesc('id')
                         ->limit(PortalCaseDetailLimits::MAX_SESSIONS);
                 },
+                // The patient sees homework only; in-clinic exercises stay on the therapist's side.
+                'workoutSessions.sessionExercises' => static fn ($query) => $query->homework(),
                 'workoutSessions.sessionExercises.exercise',
             ])
             ->findOrFail($injuryId);
@@ -90,6 +105,11 @@ final class PatientPortalRepository
         });
 
         return $injury;
+    }
+
+    public function findSessionWithInjury(int $sessionId): ?WorkoutSession
+    {
+        return WorkoutSession::query()->with('injury')->find($sessionId);
     }
 
     /**
@@ -105,6 +125,7 @@ final class PatientPortalRepository
             ->whereKey($sessionId)
             ->where('injury_id', $injuryId)
             ->with([
+                'sessionExercises' => static fn ($query) => $query->homework(),
                 'sessionExercises.exercise.documents' => static fn ($q) => $q
                     ->orderBy('created_at')
                     ->orderBy('id'),

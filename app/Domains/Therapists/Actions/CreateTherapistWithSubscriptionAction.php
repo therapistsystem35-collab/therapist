@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
-use App\Core\Auth\Actions\SendLoginReadyMessageAction;
+use App\Core\Auth\Jobs\SendLoginReadyWhatsAppJob;
 use App\Core\ExceptionHandling\UncaughtExceptionReporter;
 use App\Domains\Notifications\Events\System\TherapistCreationPostCommitFailed;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Events\TherapistPlanChanged;
+use App\Domains\Subscriptions\History\EndDateChangeReason;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -114,7 +115,10 @@ final class CreateTherapistWithSubscriptionAction
                 $profileData['max_storage'] = (int) $plan->max_storage_mb;
             }
 
-            $profile = $this->therapistRepository->create($user, $profileData);
+            $profile = EndDateChangeReason::because(
+                EndDateChangeReason::ADMIN_NEW_THERAPIST,
+                fn () => $this->therapistRepository->create($user, $profileData),
+            );
 
             // Re-validate the discount server-side: only an active, non-expired
             // discount that belongs to the chosen plan may be applied.
@@ -170,7 +174,8 @@ final class CreateTherapistWithSubscriptionAction
                 'status' => SubscriptionStatus::Active,
             ]);
 
-            $this->paymentGateway->charge($subscription, $totalPrice);
+            // An admin grant is free: the row records the plan, no money.
+            $this->paymentGateway->charge($subscription, 0.0);
 
             event(new TherapistPlanChanged((int) $user->id));
 
@@ -197,6 +202,7 @@ final class CreateTherapistWithSubscriptionAction
             $postCommitStep = 'statistics cache invalidation';
             cache()->forget('admin:therapists:stats');
             cache()->forget('admin:dashboard:subscription_stats');
+            \App\Domains\Analytics\Admin\Services\AdminDashboardService::forgetCaches();
 
             $adminPassword = trim((string) ($dto->password ?? ''));
 
@@ -217,8 +223,8 @@ final class CreateTherapistWithSubscriptionAction
                     ['user_id' => (int) $user->id],
                 );
 
-                $postCommitStep = 'login-ready WhatsApp';
-                app(SendLoginReadyMessageAction::class)->execute($user);
+                $postCommitStep = 'login-ready WhatsApp queue';
+                SendLoginReadyWhatsAppJob::dispatch((int) $user->id)->afterCommit();
             } else {
                 $postCommitStep = 'activation WhatsApp dispatch';
                 TherapistAccountCreated::dispatch($profile->user);

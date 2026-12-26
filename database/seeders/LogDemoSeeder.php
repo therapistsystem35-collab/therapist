@@ -51,7 +51,7 @@ final class LogDemoSeeder extends Seeder
 
         SystemErrorReporter::report('whatsapp.send_failed', 'error', [
             'user_id' => $patient?->id,
-            'message' => 'Simulated WhatsApp failure',
+            'message' => 'Simulated Twilio failure',
         ]);
 
         SystemErrorReporter::report('csp.violation', 'warning', [

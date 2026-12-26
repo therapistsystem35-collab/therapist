@@ -12,15 +12,6 @@ enum SubscriptionPlan: string
     {
         return match ($this) {
             self::Basic => 'Basic',
-
-        };
-    }
-
-    public function monthlyPriceUsd(): int
-    {
-        return match ($this) {
-            self::Basic => 30,
-
         };
     }
 }

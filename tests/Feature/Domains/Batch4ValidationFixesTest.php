@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
@@ -15,11 +14,7 @@ use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Livewire\AppointmentBookingModal;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Carbon\Carbon;
-use Livewire\Livewire;
-use Mockery\MockInterface;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function batch4MakeTherapist(): array
@@ -189,29 +184,6 @@ describe('Batch 4 - calendar walk-in trim and guest name', function (): void {
         Carbon::setTestNow();
     });
 
-    it('rejects whitespace-only newPatient at Livewire with a field error', function (): void {
-        [$user] = batch4MakeTherapist();
-        $this->actingAs($user);
-
-        Livewire::test(AppointmentBookingModal::class)
-            ->call('openSlideover')
-            ->set('newPatient', '  ')
-            ->set('newDate', '2026-06-10')
-            ->call('saveAppointment')
-            ->assertNotified();
-    });
-
-    it('rejects guest name over 150 characters on calendar create', function (): void {
-        [$user] = batch4MakeTherapist();
-        $this->actingAs($user);
-
-        Livewire::test(AppointmentBookingModal::class)
-            ->call('openSlideover')
-            ->set('newPatient', str_repeat('A', 151))
-            ->set('newDate', '2026-06-10')
-            ->call('saveAppointment')
-            ->assertNotified();
-    });
 });
 
 describe('Batch 4 - create with past dates allowed', function (): void {
@@ -223,78 +195,6 @@ describe('Batch 4 - create with past dates allowed', function (): void {
         Carbon::setTestNow();
     });
 
-    it('allows a past newDate on calendar create', function (): void {
-        [$user, $therapist] = batch4MakeTherapist();
-        $patient = batch4MakePatient($therapist);
-        $this->actingAs($user);
-
-        $this->mock(
-            CreateAppointmentAction::class,
-            function (MockInterface $mock) use ($therapist, $patient): void {
-                $mock->shouldReceive('execute')
-                    ->once()
-                    ->withArgs(fn (CreateAppointmentData $data): bool => $data->therapistId === $therapist->user_id
-                        && $data->patientId === $patient->id
-                        && $data->date === '2026-05-20');
-            },
-        );
-
-        Livewire::test(AppointmentBookingModal::class)
-            ->call('openSlideover')
-            ->set('selectedPatientId', $patient->id)
-            ->set('newDate', '2026-05-20')
-            ->call('saveAppointment')
-            ->assertHasNoErrors()
-            ->assertNotified();
-    });
-
-    it('allows a past create date from the month-cell entry point', function (): void {
-        [$user, $therapist] = batch4MakeTherapist();
-        $patient = batch4MakePatient($therapist);
-        $this->actingAs($user);
-
-        $this->mock(
-            CreateAppointmentAction::class,
-            function (MockInterface $mock) use ($patient): void {
-                $mock->shouldReceive('execute')
-                    ->once()
-                    ->withArgs(fn (CreateAppointmentData $data): bool => $data->patientId === $patient->id
-                        && $data->date === '2026-05-20');
-            },
-        );
-
-        Livewire::test(AppointmentBookingModal::class)
-            ->call('openSlideoverForDate', '2026-05-20')
-            ->set('selectedPatientId', $patient->id)
-            ->call('saveAppointment')
-            ->assertHasNoErrors()
-            ->assertNotified();
-    });
-
-    it('allows a past newDate when editing an existing appointment', function (): void {
-        [$user, $therapist] = batch4MakeTherapist();
-        $patient = batch4MakePatient($therapist);
-
-        $appt = AppointmentSchedule::create([
-            'therapist_id' => $therapist->user_id,
-            'patient_id' => $patient->id,
-            'date' => '2026-06-10',
-            'time' => '14:30:00',
-            'duration' => 60,
-            'type' => AppointmentType::Initial->value,
-            'status' => 'scheduled',
-        ]);
-
-        $this->actingAs($user);
-
-        Livewire::test(AppointmentBookingModal::class)
-            ->call('openEdit', EncryptedId::encode($appt->id))
-            ->set('newDate', '2026-05-20')
-            ->call('saveAppointment')
-            ->assertHasNoErrors();
-
-        expect($appt->fresh()->date->format('Y-m-d'))->toBe('2026-05-20');
-    });
 });
 
 describe('Batch 4 - PatientProfile saveBooking rules', function (): void {
@@ -306,62 +206,6 @@ describe('Batch 4 - PatientProfile saveBooking rules', function (): void {
         Carbon::setTestNow();
     });
 
-    it('rejects duration 999 on profile booking', function (): void {
-        $user = User::factory()->therapist()->create();
-        TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create(['user_id' => $user->id]);
-        $patient = makePatient((int) $user->id);
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode($patient->id)])
-            ->test(PatientProfile::class)
-            ->call('openBookingPanel')
-            ->set('bookingDate', '2026-06-10')
-            ->set('bookingTime', '10:00')
-            ->set('bookingDuration', '999')
-            ->call('saveBooking')
-            ->assertNotified();
-    });
-
-    it('rejects malformed bookingTime on profile booking', function (): void {
-        $user = User::factory()->therapist()->create();
-        TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create(['user_id' => $user->id]);
-        $patient = makePatient((int) $user->id);
-        $this->actingAs($user);
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode($patient->id)])
-            ->test(PatientProfile::class)
-            ->call('openBookingPanel')
-            ->set('bookingDate', '2026-06-10')
-            ->set('bookingTimePeriod', 'XX')
-            ->call('saveBooking')
-            ->assertNotified();
-    });
-
-    it('allows a past bookingDate on profile create', function (): void {
-        $user = User::factory()->therapist()->create();
-        TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create(['user_id' => $user->id]);
-        $patient = makePatient((int) $user->id);
-        $this->actingAs($user);
-
-        $this->mock(
-            CreateAppointmentAction::class,
-            function (MockInterface $mock) use ($patient): void {
-                $mock->shouldReceive('execute')
-                    ->once()
-                    ->withArgs(fn (CreateAppointmentData $data): bool => $data->patientId === $patient->id
-                        && $data->date === '2026-05-20');
-            },
-        );
-
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode($patient->id)])
-            ->test(PatientProfile::class)
-            ->call('openBookingPanel')
-            ->set('bookingDate', '2026-05-20')
-            ->set('bookingTime', '10:00')
-            ->call('saveBooking')
-            ->assertHasNoErrors()
-            ->assertNotified();
-    });
 });
 
 describe('Batch 4 - shared duration constants', function (): void {

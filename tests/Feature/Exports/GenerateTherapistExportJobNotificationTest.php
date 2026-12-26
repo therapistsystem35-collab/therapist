@@ -36,7 +36,7 @@ it('sends an export_ready notification carrying a working download link, sent fr
         ->where('type', 'export_ready')
         ->sole();
 
-    $expectedUrl = route('filament.admin.therapist-exports.download', $request);
+    $expectedUrl = route('admin.therapist-exports.download', $request);
     expect($notification->metadata['action_url'] ?? null)->toBe($expectedUrl);
 
     // The link must actually resolve to the real download route, not a dead end.

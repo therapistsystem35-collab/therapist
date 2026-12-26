@@ -5,16 +5,13 @@ declare(strict_types=1);
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
-use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-it('patients table has is_active column', function (): void {
-    expect(Schema::getColumnListing('patients'))->toContain('is_active');
-});
+// Whether a patient counts as active (hasActiveInjury) is ComputedPatientStatusTest's; this file is the
+// patients.is_active admin flag.
 
 it('is_active column defaults to true for new patients in the database', function (): void {
     $patient = Patient::factory()->create();
@@ -24,42 +21,6 @@ it('is_active column defaults to true for new patients in the database', functio
         ->value('is_active');
 
     expect((bool) $raw)->toBeTrue();
-});
-
-it('computed is_active is true when patient has an active case', function (): void {
-    $patient = Patient::factory()->create();
-
-    Injury::factory()->forPatient($patient)->create([
-        'status' => 'active',
-    ]);
-
-    expect(app(PatientRelationshipGuardRepository::class)->hasActiveInjury($patient->id))->toBeTrue();
-});
-
-it('computed is_active is false when patient has no active cases', function (): void {
-    $patient = Patient::factory()->create();
-
-    Injury::factory()->forPatient($patient)->create([
-        'status' => 'closed',
-    ]);
-
-    expect(app(PatientRelationshipGuardRepository::class)->hasActiveInjury($patient->id))->toBeFalse();
-});
-
-it('computed is_active is false when patient has no cases at all', function (): void {
-    $patient = Patient::factory()->create();
-
-    expect(app(PatientRelationshipGuardRepository::class)->hasActiveInjury($patient->id))->toBeFalse();
-});
-
-it('computed is_active ignores the patients.is_active column', function (): void {
-    $patient = Patient::factory()->create(['is_active' => false]);
-
-    Injury::factory()->forPatient($patient)->create([
-        'status' => 'active',
-    ]);
-
-    expect(app(PatientRelationshipGuardRepository::class)->hasActiveInjury($patient->id))->toBeTrue();
 });
 
 it('deactivates a patient column flag for admin use', function (): void {

@@ -77,6 +77,16 @@ final class OutboundMessageRepository implements IOutboundMessageRepository
         ]);
     }
 
+    public function recordNotSent(
+        string $templateKey,
+        ?int $therapistId,
+        string $reason,
+        ?MessageContext $context = null,
+        ?string $recipientHash = null,
+    ): void {
+        $this->recordFailedSend($templateKey, $therapistId, null, $reason, WhatsAppProvider::META, $context, $recipientHash);
+    }
+
     public function existsForProviderSid(string $providerSid): bool
     {
         return OutboundMessage::query()->where('provider_sid', $providerSid)->exists();

@@ -1,0 +1,909 @@
+{
+    "status": 200,
+    "json": {
+        "screen": "times",
+        "locale": "en",
+        "dir": "ltr",
+        "nav": {
+            "logo_alt": "TheraLink",
+            "locale_en": "English",
+            "locale_ar": "Arabic",
+            "locale_menu": "Select language"
+        },
+        "turnstile_enabled": true,
+        "turnstile_site_key": "1x00000000000000000000AA",
+        "props": {
+            "slug": "{slug}",
+            "progress": {
+                "step": 2,
+                "total": 4,
+                "back": "/book/{slug}/location",
+                "key": "time"
+            },
+            "therapist": {
+                "id": "{id}",
+                "name": "Dr. Margarete Carter",
+                "initials": "MC"
+            },
+            "location": {
+                "id": "{id}",
+                "name": "Hamra Clinic",
+                "address": "Hamra Street 5, Beirut"
+            },
+            "multipleLocations": true,
+            "headerMode": "chosen",
+            "headerLocation": {
+                "id": "{id}",
+                "name": "Hamra Clinic",
+                "address": "Hamra Street 5, Beirut"
+            },
+            "headerChangeUrl": "/book/{slug}/location",
+            "calendar": {
+                "label": "November 2026",
+                "hasBeyond": false,
+                "month": "2026-11",
+                "prev": null,
+                "next": "2026-12",
+                "weekdays": [
+                    "Mo",
+                    "Tu",
+                    "We",
+                    "Th",
+                    "Fr",
+                    "Sa",
+                    "Su"
+                ],
+                "weeks": [
+                    [
+                        {
+                            "date": "2026-11-02",
+                            "day": 2,
+                            "inMonth": true,
+                            "open": true,
+                            "today": true,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Monday 2 November"
+                        },
+                        {
+                            "date": "2026-11-03",
+                            "day": 3,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Tuesday 3 November"
+                        },
+                        {
+                            "date": "2026-11-04",
+                            "day": 4,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Wednesday 4 November"
+                        },
+                        {
+                            "date": "2026-11-05",
+                            "day": 5,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": true,
+                            "label": "Thursday 5 November"
+                        },
+                        {
+                            "date": "2026-11-06",
+                            "day": 6,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Friday 6 November"
+                        },
+                        {
+                            "date": "2026-11-07",
+                            "day": 7,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Saturday 7 November"
+                        },
+                        {
+                            "date": "2026-11-08",
+                            "day": 8,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Sunday 8 November"
+                        }
+                    ],
+                    [
+                        {
+                            "date": "2026-11-09",
+                            "day": 9,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Monday 9 November"
+                        },
+                        {
+                            "date": "2026-11-10",
+                            "day": 10,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Tuesday 10 November"
+                        },
+                        {
+                            "date": "2026-11-11",
+                            "day": 11,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Wednesday 11 November"
+                        },
+                        {
+                            "date": "2026-11-12",
+                            "day": 12,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Thursday 12 November"
+                        },
+                        {
+                            "date": "2026-11-13",
+                            "day": 13,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Friday 13 November"
+                        },
+                        {
+                            "date": "2026-11-14",
+                            "day": 14,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Saturday 14 November"
+                        },
+                        {
+                            "date": "2026-11-15",
+                            "day": 15,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Sunday 15 November"
+                        }
+                    ],
+                    [
+                        {
+                            "date": "2026-11-16",
+                            "day": 16,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Monday 16 November"
+                        },
+                        {
+                            "date": "2026-11-17",
+                            "day": 17,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Tuesday 17 November"
+                        },
+                        {
+                            "date": "2026-11-18",
+                            "day": 18,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Wednesday 18 November"
+                        },
+                        {
+                            "date": "2026-11-19",
+                            "day": 19,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Thursday 19 November"
+                        },
+                        {
+                            "date": "2026-11-20",
+                            "day": 20,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Friday 20 November"
+                        },
+                        {
+                            "date": "2026-11-21",
+                            "day": 21,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Saturday 21 November"
+                        },
+                        {
+                            "date": "2026-11-22",
+                            "day": 22,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Sunday 22 November"
+                        }
+                    ],
+                    [
+                        {
+                            "date": "2026-11-23",
+                            "day": 23,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Monday 23 November"
+                        },
+                        {
+                            "date": "2026-11-24",
+                            "day": 24,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Tuesday 24 November"
+                        },
+                        {
+                            "date": "2026-11-25",
+                            "day": 25,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Wednesday 25 November"
+                        },
+                        {
+                            "date": "2026-11-26",
+                            "day": 26,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Thursday 26 November"
+                        },
+                        {
+                            "date": "2026-11-27",
+                            "day": 27,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Friday 27 November"
+                        },
+                        {
+                            "date": "2026-11-28",
+                            "day": 28,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Saturday 28 November"
+                        },
+                        {
+                            "date": "2026-11-29",
+                            "day": 29,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Sunday 29 November"
+                        }
+                    ],
+                    [
+                        {
+                            "date": "2026-11-30",
+                            "day": 30,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Monday 30 November"
+                        },
+                        {
+                            "date": "2026-12-01",
+                            "day": 1,
+                            "inMonth": false,
+                            "open": false,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Tuesday 1 December"
+                        },
+                        {
+                            "date": "2026-12-02",
+                            "day": 2,
+                            "inMonth": false,
+                            "open": false,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "Wednesday 2 December"
+                        },
+                        {
+                            "date": "2026-12-03",
+                            "day": 3,
+                            "inMonth": false,
+                            "open": false,
+                            "today": false,
+                            "past": false,
+                            "beyond": true,
+                            "selected": false,
+                            "label": "Thursday 3 December"
+                        },
+                        {
+                            "date": "2026-12-04",
+                            "day": 4,
+                            "inMonth": false,
+                            "open": false,
+                            "today": false,
+                            "past": false,
+                            "beyond": true,
+                            "selected": false,
+                            "label": "Friday 4 December"
+                        },
+                        {
+                            "date": "2026-12-05",
+                            "day": 5,
+                            "inMonth": false,
+                            "open": false,
+                            "today": false,
+                            "past": false,
+                            "beyond": true,
+                            "selected": false,
+                            "label": "Saturday 5 December"
+                        },
+                        {
+                            "date": "2026-12-06",
+                            "day": 6,
+                            "inMonth": false,
+                            "open": false,
+                            "today": false,
+                            "past": false,
+                            "beyond": true,
+                            "selected": false,
+                            "label": "Sunday 6 December"
+                        }
+                    ]
+                ]
+            },
+            "date": "2026-11-05",
+            "dateCarbon": {
+                "date": "2026-11-05",
+                "day": "Thursday 5 November",
+                "day_with_year": "Thursday 5 November 2026"
+            },
+            "dateShort": "Thu 5 Nov",
+            "grouped": {
+                "morning": [
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "08:00",
+                        "end_time": "09:00",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "8:00 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "08:15",
+                        "end_time": "09:15",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "8:15 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "08:30",
+                        "end_time": "09:30",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "8:30 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "08:45",
+                        "end_time": "09:45",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "8:45 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "09:00",
+                        "end_time": "10:00",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "9:00 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "09:15",
+                        "end_time": "10:15",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "9:15 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "09:30",
+                        "end_time": "10:30",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "9:30 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "09:45",
+                        "end_time": "10:45",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "9:45 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "10:00",
+                        "end_time": "11:00",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "10:00 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "10:15",
+                        "end_time": "11:15",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "10:15 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "10:30",
+                        "end_time": "11:30",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "10:30 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "10:45",
+                        "end_time": "11:45",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "10:45 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "11:00",
+                        "end_time": "12:00",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "11:00 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "11:15",
+                        "end_time": "12:15",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "11:15 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "11:30",
+                        "end_time": "12:30",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "11:30 AM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "11:45",
+                        "end_time": "12:45",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "Beirut time",
+                        "label": "11:45 AM"
+                    }
+                ],
+                "afternoon": [
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "12:00",
+                        "end_time": "13:00",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "12:00 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "12:15",
+                        "end_time": "13:15",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "12:15 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "12:30",
+                        "end_time": "13:30",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "12:30 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "12:45",
+                        "end_time": "13:45",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "12:45 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "13:00",
+                        "end_time": "14:00",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "1:00 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "13:15",
+                        "end_time": "14:15",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "1:15 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "13:30",
+                        "end_time": "14:30",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "1:30 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "13:45",
+                        "end_time": "14:45",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "1:45 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "14:00",
+                        "end_time": "15:00",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "2:00 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "14:15",
+                        "end_time": "15:15",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "2:15 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "14:30",
+                        "end_time": "15:30",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "2:30 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "14:45",
+                        "end_time": "15:45",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "2:45 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "15:00",
+                        "end_time": "16:00",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "3:00 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "15:15",
+                        "end_time": "16:15",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "3:15 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "15:30",
+                        "end_time": "16:30",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "3:30 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "15:45",
+                        "end_time": "16:45",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "3:45 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "16:00",
+                        "end_time": "17:00",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "4:00 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "16:15",
+                        "end_time": "17:15",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "4:15 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "16:30",
+                        "end_time": "17:30",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "4:30 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "16:45",
+                        "end_time": "17:45",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "Beirut time",
+                        "label": "4:45 PM"
+                    }
+                ],
+                "evening": [
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "17:00",
+                        "end_time": "18:00",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "Beirut time",
+                        "label": "5:00 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "17:15",
+                        "end_time": "18:15",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "Beirut time",
+                        "label": "5:15 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "17:30",
+                        "end_time": "18:30",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "Beirut time",
+                        "label": "5:30 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "17:45",
+                        "end_time": "18:45",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "Beirut time",
+                        "label": "5:45 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "18:00",
+                        "end_time": "19:00",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "Beirut time",
+                        "label": "6:00 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "18:15",
+                        "end_time": "19:15",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "Beirut time",
+                        "label": "6:15 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "18:30",
+                        "end_time": "19:30",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "Beirut time",
+                        "label": "6:30 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "18:45",
+                        "end_time": "19:45",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "Beirut time",
+                        "label": "6:45 PM"
+                    },
+                    {
+                        "date": "2026-11-05",
+                        "start_time": "19:00",
+                        "end_time": "20:00",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "Beirut time",
+                        "label": "7:00 PM"
+                    }
+                ]
+            },
+            "selectedTime": null,
+            "nextDate": {
+                "date": "2026-11-06",
+                "carbon": {
+                    "date": "2026-11-06",
+                    "day": "Friday 6 November",
+                    "day_with_year": "Friday 6 November 2026"
+                },
+                "month": "2026-11"
+            },
+            "duration": 60,
+            "zoneLabel": "Beirut time",
+            "hasAny": true,
+            "horizonDays": 30,
+            "clinicPhone": "+961 1 345 678",
+            "notice": null,
+            "therapistName": "Dr. Margarete Carter",
+            "header": {
+                "mode": "chosen",
+                "photoUrl": null,
+                "location": {
+                    "id": "{id}",
+                    "name": "Hamra Clinic",
+                    "address": "Hamra Street 5, Beirut"
+                },
+                "locationCount": 0,
+                "directions": null,
+                "changeUrl": "/book/{slug}/location"
+            },
+            "clinicLinks": {
+                "call": "tel:+9611345678",
+                "whatsApp": "https://wa.me/9611345678"
+            }
+        }
+    }
+}

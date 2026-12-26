@@ -232,12 +232,9 @@ final class CaseAgentContextAssembler
             'injury_date' => $this->date($case->injury_date),
             'end_date' => $this->date($case->end_date),
             'diagnose' => $this->text($case->diagnose),
-            'referral_diagnosis' => $this->text($case->referral_diagnosis),
             'chief_complaint' => $this->text($case->chief_complaint),
             'past_medical_history' => $this->text($case->past_medical_history),
-            'family_history' => $this->text($case->family_history),
             'general_health_status' => $this->text($case->general_health_status),
-            'referral_medication' => $this->text($case->referral_medication),
             'activities_personal' => $this->text($case->activities_personal),
             'activities_work' => $this->text($case->activities_work),
             'activities_leisure' => $this->text($case->activities_leisure),
@@ -338,6 +335,8 @@ final class CaseAgentContextAssembler
             'duration_seconds' => $row->duration_seconds !== null ? (int) $row->duration_seconds : null,
             'session_equipment' => $this->text($row->eequipment),
             'notes' => $this->text($row->notes),
+            // Homework is what the patient sees in the portal; false means it is done in clinic only.
+            'homework' => (bool) ($row->is_homework ?? true),
         ];
     }
 

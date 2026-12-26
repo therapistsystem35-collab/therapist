@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Repositories;
 
 use App\Domains\Appointments\Enums\AppointmentLinkPurpose;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentLinkCodeRepository;
 use App\Domains\Appointments\Models\AppointmentLinkCode;
 use Carbon\CarbonInterface;
 
-final class AppointmentLinkCodeRepository implements IAppointmentLinkCodeRepository
+final class AppointmentLinkCodeRepository
 {
     public function upsert(
         int $appointmentId,
@@ -28,6 +27,10 @@ final class AppointmentLinkCodeRepository implements IAppointmentLinkCodeReposit
         );
     }
 
+    /**
+     * The unexpired code with this hash and purpose, with its appointment, therapist and
+     * location loaded. Marks it used.
+     */
     public function findValid(string $codeHash, AppointmentLinkPurpose $purpose, CarbonInterface $now): ?AppointmentLinkCode
     {
         /** @var AppointmentLinkCode|null $code */

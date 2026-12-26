@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
-use App\Domains\Patients\Interface\IRecentPatientsRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Collection;
 
-final class RecentPatientsRepository implements IRecentPatientsRepository
+final class RecentPatientsRepository
 {
     public function findOpenableByIds(array $patientIds, int $therapistUserId): Collection
     {

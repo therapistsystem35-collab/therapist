@@ -12,15 +12,15 @@ use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Subscriptions\Events\TherapistPlanChanged;
+use App\Domains\Subscriptions\History\EndDateChangeReason;
 use App\Domains\Therapists\Actions\ApplyTherapistSubscriptionChangesAction;
 use App\Domains\Therapists\Actions\CreateTherapistWithSubscriptionAction;
-use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
-use App\Domains\Therapists\Interface\ITherapistIdentityPermissionRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Repositories\TherapistDeletionGuardRepository;
+use App\Domains\Therapists\Repositories\TherapistIdentityPermissionRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Support\TherapistFieldGuard;
 use App\Domains\Users\Enums\UserRole;
@@ -49,12 +49,34 @@ class TherapistService
         private readonly R2ObjectCleanupService $objectCleanupService,
         private readonly CreateTherapistWithSubscriptionAction $createTherapistWithSubscriptionAction,
         private readonly ApplyTherapistSubscriptionChangesAction $applyTherapistSubscriptionChangesAction,
-        private readonly ITherapistIdentityPermissionRepository $identityPermissionRepository,
+        private readonly TherapistIdentityPermissionRepository $identityPermissionRepository,
     ) {}
 
-    public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
+    /**
+     * Admin switch "Can edit patient identity". Audited only when the value changes.
+     */
+    public function setPatientIdentityPermission(int $therapistProfileId, bool $enabled, ?int $actorUserId): bool
     {
-        return $this->createTherapistWithSubscriptionAction->execute($dto);
+        $profile = $this->therapistRepository->findById($therapistProfileId);
+        $previous = $this->identityPermissionRepository->canEditPatientIdentity((int) $profile->id);
+
+        if ($previous === $enabled) {
+            return $enabled;
+        }
+
+        DB::transaction(function () use ($profile, $previous, $enabled, $actorUserId): void {
+            $this->identityPermissionRepository->setCanEditPatientIdentity((int) $profile->id, $enabled);
+
+            $this->auditLogService->log(
+                'therapist.patient_identity_permission_updated',
+                $profile,
+                $actorUserId,
+                ['can_edit_patient_identity' => $previous],
+                ['can_edit_patient_identity' => $enabled],
+            );
+        });
+
+        return $enabled;
     }
 
     // kel shi mntrko fade bel dtos bthoto null d8re
@@ -88,12 +110,23 @@ class TherapistService
             $profile->user->update($userUpdates);
         }
 
-        $subscriptionChanges = $this->applyTherapistSubscriptionChangesAction->execute($profile, $dto);
+        // Locked before the new end date is worked out, so a payment landing now is not overwritten.
+        [$subscriptionChanges, $updated] = DB::transaction(function () use ($profile, $dto): array {
+            $this->therapistRepository->lockForUpdate($profile);
+            $subscriptionChanges = $this->applyTherapistSubscriptionChangesAction->execute($profile, $dto);
 
-        $updated = $this->therapistRepository->update(
-            $profile,
-            array_merge($dto->toArray(), $subscriptionChanges->profileUpdates),
-        );
+            $updated = EndDateChangeReason::because(
+                isset($subscriptionChanges->profileUpdates['subscription_ends_at'])
+                    ? EndDateChangeReason::ADMIN_PLAN
+                    : EndDateChangeReason::UNSPECIFIED,
+                fn () => $this->therapistRepository->update(
+                    $profile,
+                    array_merge($dto->toArray(), $subscriptionChanges->profileUpdates),
+                ),
+            );
+
+            return [$subscriptionChanges, $updated];
+        });
 
         // After the end date is saved too: the reminder reconcile reads plan and lockout together.
         if ($subscriptionChanges->entitlementChanged) {
@@ -103,33 +136,6 @@ class TherapistService
         $this->forgetStatsCache();
 
         return $updated;
-    }
-
-    /**
-     * Admin switch "Can edit patient identity". Audited only when the value changes.
-     */
-    public function setPatientIdentityPermission(int $therapistProfileId, bool $enabled, ?int $actorUserId): bool
-    {
-        $profile = $this->therapistRepository->findById($therapistProfileId);
-        $previous = $this->identityPermissionRepository->canEditPatientIdentity((int) $profile->id);
-
-        if ($previous === $enabled) {
-            return $enabled;
-        }
-
-        DB::transaction(function () use ($profile, $previous, $enabled, $actorUserId): void {
-            $this->identityPermissionRepository->setCanEditPatientIdentity((int) $profile->id, $enabled);
-
-            $this->auditLogService->log(
-                'therapist.patient_identity_permission_updated',
-                $profile,
-                $actorUserId,
-                ['can_edit_patient_identity' => $previous],
-                ['can_edit_patient_identity' => $enabled],
-            );
-        });
-
-        return $enabled;
     }
 
     public function toggleTherapistStatus(int $therapistId, bool $isActive): void
@@ -329,6 +335,7 @@ class TherapistService
     {
         cache()->forget(self::STATS_CACHE_KEY);
         cache()->forget(self::SUBSCRIPTION_DASHBOARD_STATS_CACHE_KEY);
+        \App\Domains\Analytics\Admin\Services\AdminDashboardService::forgetCaches();
     }
 
     private function systemUserId(): ?int

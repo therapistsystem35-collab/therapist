@@ -229,15 +229,17 @@ describe('play page', function (): void {
         $response = $this->get('/e/'.$fixture['token']);
 
         $response->assertOk()
-            ->assertSee('3/4 Sit-Up')
-            ->assertSee('How to do it')
-            ->assertSee('Lie on your back.')
-            ->assertSee('Curl up three quarters of the way.')
-            ->assertSee('Save to phone')
-            ->assertSee(route('exercise-share.media', ['token' => $fixture['token']]), false)
-            ->assertSee(route('exercise-share.download', ['token' => $fixture['token']]), false)
+            ->assertSee('id="root"', false)
+            ->assertSee('__theralinkSpa', false)
             ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+        $this->getJson('/e/'.$fixture['token'])
+            ->assertOk()
+            ->assertJsonPath('name', '3/4 Sit-Up')
+            ->assertJsonPath('steps.0', 'Lie on your back.')
+            ->assertJsonPath('steps.1', 'Curl up three quarters of the way.')
+            ->assertJsonPath('has_media', true);
 
         $html = $response->getContent();
 
@@ -256,10 +258,47 @@ describe('play page', function (): void {
         $row = SessionExercise::query()->create(['session_id' => $context['session']->id, 'exercise_id' => shareExercise(['instructions' => null])->id]);
         shareExport($context);
 
-        $this->get('/e/'.$row->fresh()->share_token)
+        $token = (string) $row->fresh()->share_token;
+
+        $this->get('/e/'.$token)
             ->assertOk()
-            ->assertSee('Your therapist will show you how to do this one.')
-            ->assertDontSee('Save to phone');
+            ->assertSee('id="root"', false);
+
+        $this->getJson('/e/'.$token)
+            ->assertOk()
+            ->assertJsonPath('has_media', false)
+            ->assertJsonPath('steps', []);
+    });
+
+    it('returns the name and steps as json and leaves out the patient', function (): void {
+        $context = shareContext();
+        $row = SessionExercise::query()->create([
+            'session_id' => $context['session']->id,
+            'exercise_id' => shareExercise()->id,
+            'sets' => 3,
+            'notes' => 'Private therapist note',
+        ]);
+        shareExport($context);
+        $token = (string) $row->fresh()->share_token;
+
+        $response = $this->getJson('/e/'.$token)
+            ->assertOk()
+            ->assertJsonPath('found', true)
+            ->assertJsonPath('name', '3/4 Sit-Up')
+            ->assertJsonPath('steps.0', 'Lie on your back.')
+            ->assertJsonPath('steps.1', 'Curl up three quarters of the way.')
+            ->assertJsonPath('has_media', false);
+
+        foreach (['Rana', 'Saleh', 'Maya', 'Haddad', 'Left knee rehab', 'Private therapist note', '3 sets'] as $private) {
+            expect($response->getContent())->not->toContain($private);
+        }
+
+        $this->getJson('/e/'.str_repeat('b', 64))
+            ->assertNotFound()
+            ->assertJsonPath('found', false);
+
+        $this->get('/e/'.$token)->assertOk()->assertSee('__theralinkSpa', false);
+        $this->get('/e/'.str_repeat('b', 64))->assertNotFound()->assertSee('data-portal="site"', false);
     });
 
     it('returns a plain 404 with noindex for unknown, malformed and revoked tokens', function (): void {

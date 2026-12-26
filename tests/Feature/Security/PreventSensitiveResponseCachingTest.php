@@ -48,6 +48,7 @@ it('adds no-store headers to admin panel html responses', function (): void {
 });
 
 it('adds no-store headers to physio panel html responses', function (): void {
+    config(['theralink.react_preview' => false]);
     $therapist = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
 
@@ -72,7 +73,7 @@ it('adds no-store headers to inline patient pdf responses', function (): void {
     ]);
 
     $response = $this->actingAs($patientUser)
-        ->get(route('filament.patient.report.case.view', EncryptedId::encode($case->id)))
+        ->get(route('patient.report.case.view', EncryptedId::encode($case->id)))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
 
@@ -84,7 +85,7 @@ it('adds no-store headers to authenticated physio json responses', function (): 
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
 
     $response = $this->actingAs($therapist)
-        ->getJson(route('physio.api.exercises'))
+        ->getJson(route('api.physio.exercises.index'))
         ->assertOk();
 
     expectNoStoreHeaders($response);
@@ -125,25 +126,6 @@ it('bypasses asset-like paths explicitly', function (): void {
         ->and($response->headers->get('Pragma'))->not->toBe('no-cache')
         ->and($response->headers->get('Expires'))->not->toBe('0')
         ->and($response->headers->get('X-Robots-Tag'))->toBeNull();
-});
-
-it('covers livewire update requests used for panel exports and updates', function (): void {
-    $middleware = new PreventSensitiveResponseCaching;
-    $request = Request::create('/livewire/update', 'POST');
-
-    $response = $middleware->handle($request, static fn () => response()->json(['ok' => true]));
-
-    $cacheControl = strtolower((string) $response->headers->get('Cache-Control'));
-
-    expect($cacheControl)->toContain('no-store')
-        ->and($cacheControl)->toContain('no-cache')
-        ->and($cacheControl)->toContain('must-revalidate')
-        ->and($cacheControl)->toContain('private')
-        ->and($response->headers->get('Pragma'))->toBe('no-cache')
-        ->and($response->headers->get('X-Robots-Tag'))->toBeNull();
-
-    $expires = (string) $response->headers->get('Expires');
-    expect($expires === '0' || strtotime($expires) <= time())->toBeTrue();
 });
 
 it('adds X-Robots-Tag on auth paths via middleware unit path', function (): void {

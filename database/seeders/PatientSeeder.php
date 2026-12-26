@@ -8,6 +8,7 @@ use App\Core\Support\ByteFormatter;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Users\Enums\UserRole;
@@ -16,6 +17,7 @@ use App\Domains\Users\Services\UserService;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class PatientSeeder extends Seeder
 {
@@ -174,6 +176,76 @@ class PatientSeeder extends Seeder
         $this->seedCases($patientUser, $therapistUserId);
         $this->seedDocuments($patientUser, $therapistUserId);
         $this->seedNotifications($patientUser, $therapistUserId);
+        $this->seedChild($patientUser, $therapistUserId);
+    }
+
+    /**
+     * patient1 is also the guardian (mother) of a child under the same therapist, so her account shows
+     * both her own care and her child's. The child has no login: no email, no phone, random password.
+     */
+    private function seedChild(User $guardianUser, int $therapistUserId): void
+    {
+        $childUser = GuardianPatient::query()
+            ->active()
+            ->where('guardian_user_id', $guardianUser->id)
+            ->with('patient.user')
+            ->get()
+            ->map(fn (GuardianPatient $link): ?User => $link->patient?->user)
+            ->first(fn (?User $user): bool => $user !== null && $user->first_name === 'Lina' && $user->last_name === 'Demo');
+
+        if ($childUser === null) {
+            $childUser = User::query()->create([
+                'first_name' => 'Lina',
+                'middle_name' => null,
+                'last_name' => 'Demo',
+                'email' => null,
+                'phone' => null,
+                'date_of_birth' => '2018-04-10',
+                'gender' => 'female',
+                'password' => Hash::make(Str::password(40)),
+                'is_active' => true,
+            ]);
+
+            app(UserService::class)->assignRole($childUser, UserRole::Patient);
+        }
+
+        $childPatient = Patient::firstOrCreate(
+            ['user_id' => $childUser->id, 'therapist_id' => $therapistUserId],
+            [
+                'file_no' => 'DEMO-P001-C1',
+                'first_visit_date' => '2026-03-05',
+                'is_active' => true,
+                'is_clinic_patient' => true,
+                'is_private_patient' => false,
+                'reports_access_status' => PatientReportsAccessStatus::Approved->value,
+            ],
+        );
+
+        GuardianPatient::query()->firstOrCreate(
+            ['guardian_user_id' => $guardianUser->id, 'patient_id' => $childPatient->id, 'revoked_at' => null],
+            ['relationship' => 'mother'],
+        );
+
+        if (! Injury::query()->where('user_id', $childUser->id)->exists()) {
+            $opened = Carbon::parse('2026-03-05');
+
+            Injury::query()->create([
+                'user_id' => $childUser->id,
+                'therapist_id' => $therapistUserId,
+                'title' => 'Ankle Sprain Recovery',
+                'diagnose' => 'Grade I lateral ankle sprain',
+                'injury_type' => 'Acute',
+                'body_area' => 'Ankle',
+                'severity' => 'mild',
+                'cause' => 'Twisted ankle playing football at school',
+                'injury_date' => $opened->toDateString(),
+                'end_date' => null,
+                'status' => 'active',
+                'notes' => 'Balance and strengthening exercises at home.',
+                'created_at' => $opened,
+                'updated_at' => $opened,
+            ]);
+        }
     }
 
     private function seedCases(User $patientUser, int $therapistUserId): void

@@ -34,6 +34,22 @@ enum WhatsAppTemplate
     /** Same params and buttons as AppointmentReminder. New online booking patients only. */
     case BookingConfirmed;
 
+    /** Online booking updates to the patient (BookingPatientMessage). Sent only once approved in Meta. */
+    case BookingAccepted;
+
+    case BookingRejected;
+
+    case BookingChanged;
+
+    case BookingCancelled;
+
+    /**
+     * A new patient is offered another time. Body 1 to 5 English half, 6 to 10 Arabic half, in
+     * BookingChanged order: name, date, time, therapist, location line. Button 0 manage token.
+     * NEEDS META APPROVAL.
+     */
+    case BookingTimeProposed;
+
     /** The language every approved template exists in. */
     public const string LANGUAGE = 'en';
 
@@ -59,6 +75,16 @@ enum WhatsAppTemplate
             self::AccountLocked => [0 => self::BUTTON_HOST.'/forgot-password'],
             self::AccountActivation => [0 => self::BUTTON_HOST.'/activate/{{1}}'],
             self::VerificationCode => [],
+            self::BookingAccepted, self::BookingChanged => [
+                0 => self::BUTTON_HOST.'/map/{{1}}',
+                1 => self::BUTTON_HOST.'/booking/{{1}}',
+            ],
+            self::BookingRejected, self::BookingCancelled => [0 => self::BUTTON_HOST.'/booking/{{1}}'],
+            // Accept and Reject: both carry the manage token, opening the page changes nothing.
+            self::BookingTimeProposed => [
+                0 => self::BUTTON_HOST.'/booking/accept/{{1}}',
+                1 => self::BUTTON_HOST.'/booking/reject/{{1}}',
+            ],
         };
     }
 
@@ -74,6 +100,11 @@ enum WhatsAppTemplate
             self::AccountActivation => 'account_activation',
             self::VerificationCode => 'verification_code',
             self::BookingConfirmed => 'booking_confirmed',
+            self::BookingAccepted => 'booking_accepted',
+            self::BookingRejected => 'booking_rejected',
+            self::BookingChanged => 'booking_changed',
+            self::BookingCancelled => 'booking_cancelled',
+            self::BookingTimeProposed => 'booking_time_proposed',
         };
     }
 }

@@ -5,19 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\PatientPortal\Services;
 
 use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
 use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
-use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
-use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Sessions\Models\WorkoutSession;
-use Symfony\Component\HttpFoundation\Response;
 
 final class PatientReportViewService
 {
     public function __construct(
-        private readonly PatientPortalRepository $repository,
+        private readonly PatientRecordAccessGuard $access,
         private readonly AuditLogService $auditLogService,
         private readonly RenderPatientCaseReportAction $renderCaseReport,
         private readonly RenderPatientSessionReportAction $renderSessionReport,
@@ -25,24 +19,7 @@ final class PatientReportViewService
 
     public function getCaseReportForViewing(int $injuryId, int $userId): array
     {
-        $injury = Injury::query()->find($injuryId);
-        abort_unless($injury instanceof Injury, Response::HTTP_NOT_FOUND);
-
-        $patient = $this->resolvePatient($injury);
-        abort_unless($patient instanceof Patient, Response::HTTP_NOT_FOUND);
-
-        abort_unless(
-            $this->repository->userOwnsPatient($userId, (int) $patient->id),
-            Response::HTTP_FORBIDDEN,
-        );
-        abort_unless(
-            $patient->reports_access_status === PatientReportsAccessStatus::Approved,
-            Response::HTTP_FORBIDDEN,
-        );
-        abort_unless(
-            $injury->status === 'closed',
-            Response::HTTP_FORBIDDEN,
-        );
+        [$injury] = $this->access->case($userId, $injuryId, closedOnly: true);
 
         $pdf = $this->renderCaseReport->execute($injury);
 
@@ -56,23 +33,7 @@ final class PatientReportViewService
 
     public function getSessionReportForViewing(int $sessionId, int $userId): array
     {
-        $session = WorkoutSession::query()->with('injury')->find($sessionId);
-        abort_unless($session instanceof WorkoutSession, Response::HTTP_NOT_FOUND);
-
-        $injury = $session->injury;
-        abort_unless($injury instanceof Injury, Response::HTTP_NOT_FOUND);
-
-        $patient = $this->resolvePatient($injury);
-        abort_unless($patient instanceof Patient, Response::HTTP_NOT_FOUND);
-
-        abort_unless(
-            $this->repository->userOwnsPatient($userId, (int) $patient->id),
-            Response::HTTP_FORBIDDEN,
-        );
-        abort_unless(
-            $patient->reports_access_status === PatientReportsAccessStatus::Approved,
-            Response::HTTP_FORBIDDEN,
-        );
+        [$session] = $this->access->session($userId, $sessionId);
 
         $pdf = $this->renderSessionReport->execute($session);
 
@@ -82,13 +43,5 @@ final class PatientReportViewService
             'pdf' => $pdf,
             'filename' => 'session-report-'.$sessionId.'-'.now()->format('Y-m-d').'.pdf',
         ];
-    }
-
-    private function resolvePatient(Injury $injury): ?Patient
-    {
-        return Patient::query()
-            ->where('user_id', $injury->user_id)
-            ->where('therapist_id', $injury->therapist_id)
-            ->first();
     }
 }

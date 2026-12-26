@@ -1,12 +1,8 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use App\Domains\Booking\Jobs\ExpireBookingRequestsJob;
+use App\Domains\Booking\Jobs\PurgeBookingRequestDataJob;
 use Illuminate\Support\Facades\Schedule;
-
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
 
 // Clear device_fingerprints.session_id when the session store no longer holds that session (idle expiry cleanup).
 Schedule::command('theralink:clear-stale-device-sessions')
@@ -14,7 +10,7 @@ Schedule::command('theralink:clear-stale-device-sessions')
     ->name('clear-stale-device-sessions')
     ->withoutOverlapping();
 
-// Ordering intent: backup (01:00) → reconcile-storage (02:00) → livewire-tmp (03:00) → clean-therapist-exports (04:00)
+// Ordering intent: backup (01:00) → reconcile-storage (02:00) → clean-therapist-exports (04:00)
 // Create an encrypted PostgreSQL dump and upload it to R2 (scheduled backups only).
 Schedule::command('theralink:backup-database')
     ->dailyAt('01:00')
@@ -35,7 +31,7 @@ Schedule::command('theralink:reconcile-storage')->dailyAt('02:00');
 
 // Delete R2 objects and expire therapist export requests past their expires_at.
 Schedule::command('theralink:clean-therapist-exports')
-    ->dailyAt('04:00') // after reconcile-storage (02:00) and livewire-tmp clean (03:00)
+    ->dailyAt('04:00') // after reconcile-storage (02:00)
     ->withoutOverlapping()
     ->onOneServer();
 
@@ -69,17 +65,18 @@ Schedule::command('theralink:reconcile-stuck-admin-exports')
     ->name('reconcile-stuck-admin-exports')
     ->withoutOverlapping();
 
-// Grant 3-day subscription grace and renewal notice when expiry is today or tomorrow.
-Schedule::command('theralink:grant-subscription-expiry-grace')
-    ->dailyAt('06:00')
-    ->withoutOverlapping()
-    ->onOneServer();
-
 // Send in-app notifications for subscription expiry at 7d, 1d, and past-due.
 Schedule::command('theralink:check-subscription-expiry')->dailyAt('08:00');
 
 // Process AI and other therapist add-on renewals, expiry, and 1-day reminders.
 Schedule::command('theralink:process-addon-expiry')->dailyAt('07:00');
+
+// Re-check unconfirmed Whish subscription payments, so a lost callback cannot leave a paid plan inactive.
+Schedule::command('theralink:reconcile-whish-payments')
+    ->everyTenMinutes()
+    ->name('reconcile-whish-payments')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Queue therapist WhatsApp alerts for subscriptions expiring in less than 24 hours.
 Schedule::command('theralink:send-subscription-expiry-whatsapp')
@@ -95,7 +92,8 @@ Schedule::command('theralink:send-fixed-time-appointment-reminders')
     ->withoutOverlapping()
     ->onOneServer();
 
-// Read the WhatsApp sender's quality rating (Meta only) and alert the admin when it drops.
+// Delete WhatsApp map and contact link codes 7 days after their appointment.
+// Read the WhatsApp sender's quality rating and alert the admin when it drops.
 Schedule::command('whatsapp:check-quality')
     ->hourly()
     ->name('whatsapp-check-quality')
@@ -110,7 +108,6 @@ Schedule::command('theralink:sweep-overdue-appointments')
     ->withoutOverlapping()
     ->onOneServer();
 
-// Delete WhatsApp map and contact link codes 7 days after their appointment.
 Schedule::command('theralink:prune-appointment-link-codes')->dailyAt('03:30');
 
 // WhatsApp message log: clear raw Meta payloads after 30 days and link clicks after 180; rows are kept (config/whatsapp_reminder_log.php).
@@ -143,7 +140,32 @@ Schedule::command('theralink:prune-system-errors')
     ->withoutOverlapping()
     ->onOneServer();
 
-// Delete Livewire temporary upload files older than 24 hours (paged, one directory level).
-Schedule::call(static function (): void {
-    app(\App\Core\Storage\Actions\CleanLivewireTemporaryUploadsAction::class)->execute();
-})->dailyAt('03:00')->name('clean-livewire-tmp')->withoutOverlapping();
+// Online booking (spec 18). Both jobs exit at once while BOOKING_ENABLED is off.
+// Expire pending requests past their response window, and void the pending requests of locked out therapists.
+Schedule::job(new ExpireBookingRequestsJob)
+    ->everyFiveMinutes()
+    ->name('booking-expire-requests')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Sends the time proposals whose delayed job was lost (booking.proposal_send_catchup_minutes overdue).
+Schedule::job(new \App\Domains\Booking\Jobs\CatchUpTimeProposalsJob)
+    ->everyMinute()
+    ->name('booking-catch-up-time-proposals')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Reports a stopped expiry sweep (BookingExpiryWatchdog). A command, so it runs in the scheduler itself and
+// works with no web traffic and with the queue worker down.
+Schedule::command('booking:expiry-heartbeat')
+    ->everyFiveMinutes()
+    ->name('booking-expiry-heartbeat')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Purge names and phone numbers 30 days after a request closed, and delete booking OTPs older than 24 hours.
+Schedule::job(new PurgeBookingRequestDataJob)
+    ->dailyAt('03:15')
+    ->name('booking-purge-request-data')
+    ->withoutOverlapping()
+    ->onOneServer();

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Core\Support\Like;
 use App\Core\Support\NameSearchService;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -69,6 +71,23 @@ class AdminPatientRepository
         ];
     }
 
+    /**
+     * The patient record behind an admin URL; `withTrashed` also finds a soft-deleted one (permanent delete).
+     */
+    public function findRecord(int $patientId, bool $withTrashed = false): ?Patient
+    {
+        $query = $withTrashed ? Patient::withTrashed() : Patient::query();
+
+        return $query->find($patientId);
+    }
+
+    public function latestRecordIdForUser(int $userId): ?int
+    {
+        $id = Patient::query()->where('user_id', $userId)->latest('id')->value('id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
     public function findWithIdentity(int $patientId): ?User
     {
         return User::query()
@@ -101,6 +120,7 @@ class AdminPatientRepository
     public function listGuardianLinks(int $patientId): Collection
     {
         return GuardianPatient::query()
+            ->active()
             ->where('patient_id', $patientId)
             ->with('guardianUser')
             ->get();
@@ -146,13 +166,14 @@ class AdminPatientRepository
         $therapistMatcher = null;
 
         if (! blank($filters->therapistSearch)) {
-            $term = '%'.$filters->therapistSearch.'%';
+            $term = Like::contains($filters->therapistSearch);
             $therapistMatcher = static function (Builder $tq) use ($term): void {
+                // ILIKE on the indexed expressions (users trigram indexes, see NameSearchService).
                 $tq->where(function (Builder $inner) use ($term): void {
-                    $inner->whereRaw('LOWER(users.first_name) LIKE LOWER(?)', [$term])
-                        ->orWhereRaw('LOWER(users.last_name) LIKE LOWER(?)', [$term])
-                        ->orWhereRaw("LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE LOWER(?)", [$term])
-                        ->orWhereRaw('LOWER(users.email) LIKE LOWER(?)', [$term])
+                    $inner->whereRaw('users.first_name ILIKE ?', [$term])
+                        ->orWhereRaw('users.last_name ILIKE ?', [$term])
+                        ->orWhereRaw("(users.first_name || ' ' || users.last_name) ILIKE ?", [$term])
+                        ->orWhereRaw('users.email ILIKE ?', [$term])
                         ->orWhere('users.phone', 'LIKE', $term);
                 });
             };
@@ -211,7 +232,7 @@ class AdminPatientRepository
 
         if (! blank($filters->search)) {
             $term = $filters->search;
-            $like = '%'.$term.'%';
+            $like = Like::contains($term);
             $tier = $this->nameSearchService->resolveMatchingTier(
                 $query,
                 'users.',
@@ -230,7 +251,7 @@ class AdminPatientRepository
                     );
                 }
 
-                $q->orWhereRaw('LOWER(users.email) LIKE LOWER(?)', [$like])
+                $q->orWhereRaw('users.email ILIKE ?', [$like])
                     ->orWhere('users.phone', 'LIKE', $like);
             });
 

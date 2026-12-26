@@ -12,8 +12,8 @@ use App\Domains\Appointments\Enums\TherapistReminderLabel;
  * Meta ids or errors, the template, pricing or raw payloads. Times are already formatted in the
  * therapist's practice zone. $hint is the line under the badge for this tab, or null.
  *
- * $rowKey is an opaque HMAC of the row (stable across renders, so Livewire keeps each row's open
- * state), never an id. $patientUrl is the patient's profile, carrying a freshly encrypted id; it
+ * $rowKey is an opaque HMAC of the row (stable across renders, so the page keeps each row's open
+ * state), never an id. $patientId is the patient's freshly encrypted id for the profile link; it
  * is set only when the patient is still the therapist's own and not removed, and the profile page
  * checks ownership again, so the link grants nothing.
  */
@@ -30,7 +30,7 @@ final readonly class TherapistReminderRowData
     public function __construct(
         public string $rowKey,
         public string $patientName,
-        public ?string $patientUrl,
+        public ?string $patientId,
         public string $appointmentLabel,
         public string $appointmentTimeLabel,
         public string $locationLabel,

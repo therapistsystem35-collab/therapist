@@ -6,13 +6,13 @@ namespace App\Domains\CompanyExpenses\Services;
 
 use App\Domains\CompanyExpenses\DTO\CompanyExpenseData;
 use App\Domains\CompanyExpenses\Models\CompanyExpense;
-use App\Domains\CompanyExpenses\Repositories\Contracts\ICompanyExpenseRepository;
+use App\Domains\CompanyExpenses\Repositories\CompanyExpenseRepository;
 use Carbon\CarbonImmutable;
 
 final class CompanyExpenseService
 {
     public function __construct(
-        private readonly ICompanyExpenseRepository $expenseRepository,
+        private readonly CompanyExpenseRepository $expenseRepository,
     ) {}
 
     public function create(CompanyExpenseData $data, ?int $createdBy): CompanyExpense

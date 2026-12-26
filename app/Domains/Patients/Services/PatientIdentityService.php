@@ -8,9 +8,8 @@ use App\Domains\Patients\DTO\Patient\PatientIdentityAccess;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Enums\PatientIdentityEditBasis;
 use App\Domains\Patients\Enums\PatientIdentityLockReason;
-use App\Domains\Patients\Interface\IPatientIdentityAccessRepository;
 use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\Therapists\Interface\ITherapistIdentityPermissionRepository;
+use App\Domains\Patients\Repositories\PatientIdentityAccessRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
@@ -41,8 +40,7 @@ final class PatientIdentityService
     public const SHARED_IDENTITY_FIELDS = [...self::IDENTITY_FIELDS, ...self::CONTACT_FIELDS];
 
     public function __construct(
-        private readonly IPatientIdentityAccessRepository $accessRepository,
-        private readonly ITherapistIdentityPermissionRepository $therapistPermissionRepository,
+        private readonly PatientIdentityAccessRepository $accessRepository,
         private readonly PatientContactUniquenessService $uniquenessService,
         private readonly PatientIdentityAuditService $identityAuditService,
     ) {}
@@ -241,7 +239,7 @@ final class PatientIdentityService
             return PatientIdentityAccess::none();
         }
 
-        $unlocked = $this->therapistPermissionRepository->canTherapistUserEditPatientIdentity($therapistUserId);
+        $unlocked = $this->accessRepository->therapistCanEditPatientIdentity($therapistUserId);
         $shared = $unlocked
             && $this->accessRepository->userFollowedByAnotherTherapist((int) $target->id, $therapistUserId);
 

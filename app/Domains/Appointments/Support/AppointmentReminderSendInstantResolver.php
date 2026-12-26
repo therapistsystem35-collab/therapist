@@ -14,7 +14,7 @@ use Carbon\CarbonInterface;
  * Relative and fixed-time modes share the same instant ladder once fixed-time window
  * gating (current vs future batch window) has already been applied by the caller.
  *
- * Pure instant math: callers pass zoned instants from IAppointmentClock, so the
+ * Pure instant math: callers pass zoned instants from AppointmentClock, so the
  * result is correct in any practice zone. The returned instant keeps the zone of
  * the input it was derived from.
  */

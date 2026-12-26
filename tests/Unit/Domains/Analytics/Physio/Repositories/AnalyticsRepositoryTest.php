@@ -386,4 +386,19 @@ describe('analytics cache', function () {
 
         expect(\Illuminate\Support\Facades\Cache::has($key))->toBeTrue();
     });
+
+    it('soft-caps the mid-treatment unbooked export path', function () {
+        expect(AnalyticsRepository::EXPORT_UNBOOKED_PATIENTS_MAX)->toBe(1000);
+
+        [$therapist] = analyticsMakeTherapist();
+        $patient = analyticsMakePatient($therapist, [
+            'created_at' => Carbon::today()->subDays(60),
+        ]);
+        analyticsMakeActiveInjury($therapist, $patient);
+
+        $rows = $this->repo->getUnbookedOpenCasePatientsForExport((int) $therapist->user_id);
+
+        expect($rows)->toHaveCount(1)
+            ->and(count($rows))->toBeLessThanOrEqual(AnalyticsRepository::EXPORT_UNBOOKED_PATIENTS_MAX);
+    });
 });

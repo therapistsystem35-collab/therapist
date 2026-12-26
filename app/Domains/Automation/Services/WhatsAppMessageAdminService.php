@@ -9,8 +9,8 @@ use App\Core\Support\PeriodPresetRange;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\DTO\WhatsAppMessageFilterData;
-use App\Domains\Automation\Interface\Repositories\IOutboundMessageReadRepository;
 use App\Domains\Automation\Models\OutboundMessage;
+use App\Domains\Automation\Repositories\OutboundMessageReadRepository;
 use App\Domains\Automation\Support\WhatsAppErrorExplanation;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -39,7 +39,7 @@ final class WhatsAppMessageAdminService
         OutboundMessage::TEMPLATE_AUTO_REPLY => 'Auto reply',
     ];
 
-    public function __construct(private readonly IOutboundMessageReadRepository $messages) {}
+    public function __construct(private readonly OutboundMessageReadRepository $messages) {}
 
     /**
      * @return array{0: CarbonImmutable|null, 1: CarbonImmutable}

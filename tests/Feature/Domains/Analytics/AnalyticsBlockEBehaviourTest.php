@@ -14,10 +14,8 @@ use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Analysis;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Queue;
-use Livewire\Livewire;
 
 /**
  * @param  array<string, mixed>  $features
@@ -96,76 +94,18 @@ it('names the period and marks the mid-treatment count as of today', function ()
 
 // ── 2.5.9 lock copy names the cheapest plan that actually grants the panel ──
 
-it('names the cheapest active plan that grants a locked panel', function (): void {
-    SubscriptionPlan::factory()->create([
-        'name' => 'Clinic Pro',
-        'price' => 90,
-        'is_active' => true,
-        'is_free_trial' => false,
-        'features' => SubscriptionPlanFeatureCatalog::basicFeatures(),
-    ]);
-    SubscriptionPlan::factory()->create([
-        'name' => 'Growth',
-        'price' => 45,
-        'is_active' => true,
-        'is_free_trial' => false,
-        'features' => SubscriptionPlanFeatureCatalog::basicFeatures(),
-    ]);
-    // A free trial grants everything but cannot be bought: never named.
-    SubscriptionPlan::factory()->create([
-        'name' => 'Trial Everything',
-        'price' => 0,
-        'is_active' => true,
-        'is_free_trial' => true,
-        'features' => SubscriptionPlanFeatureCatalog::freeTrialFeatures(),
-    ]);
-
-    $therapist = blockETherapist(['automation_enabled' => false, 'analytics_exports_enabled' => false, 'analytics_metrics' => ['stat_cards']]);
-    $this->actingAs($therapist);
-
-    $page = Livewire::test(Analysis::class);
-
-    expect($page->instance()->upgradePlanFor('session_peak_hours'))->toBe('Growth')
-        ->and($page->instance()->exportsUpgradePlan())->toBe('Growth');
-
-    $page->assertSee('Available on Growth plan')->assertDontSee('Available on Basic plan');
-});
-
-it('says a panel is not included when no purchasable plan grants it', function (): void {
-    $therapist = blockETherapist(['automation_enabled' => false, 'analytics_exports_enabled' => false, 'analytics_metrics' => ['stat_cards']]);
-    $this->actingAs($therapist);
-
-    expect(Livewire::test(Analysis::class)->instance()->upgradePlanFor('no_show_by_slot'))->toBeNull();
-
-    Livewire::test(Analysis::class)->assertSee('Not included in your plan');
-});
-
 // ── 2.2.2 locked export buttons are reachable ──
-
-it('renders locked exports as focusable buttons that explain the lock', function (): void {
-    $therapist = blockETherapist(SubscriptionPlanFeatureCatalog::starterFeatures());
-    $this->actingAs($therapist);
-
-    $html = Livewire::test(Analysis::class)->html();
-
-    expect($html)->toContain('aria-disabled="true"')
-        ->and($html)->toContain('aria-describedby="analytics-export-pdf-lock"')
-        ->and($html)->toContain('id="analytics-export-pdf-lock"')
-        // A native `disabled` would drop it from the tab order.
-        ->and($html)->not->toMatch('/<button[^>]*analytics-export-btn--locked[^>]*\sdisabled[\s>]/');
-});
 
 // ── 4 document exports lever ──
 
-it('refuses the six document exports when a plan switches them off', function (string $path): void {
+it('refuses the document exports when a plan switches them off', function (string $path): void {
     Queue::fake();
     $therapist = blockETherapist([...SubscriptionPlanFeatureCatalog::starterFeatures(), 'document_exports_enabled' => false]);
 
     $this->actingAs($therapist)->post($path)->assertForbidden();
 })->with([
-    'appointments day' => '/physio-dashboard/exports/appointments/day',
-    'appointments week' => '/physio-dashboard/exports/appointments/week',
-    'appointments month' => '/physio-dashboard/exports/appointments/month',
+    'patient record' => '/physio-dashboard/exports/patient-record',
+    'case report' => '/physio-dashboard/exports/case-report',
     'income statement' => '/physio-dashboard/exports/income-statement',
 ]);
 
@@ -174,7 +114,7 @@ it('keeps document exports open for every seeded tier', function (string $tier):
     $therapist = blockETherapist(SubscriptionPlanFeatureCatalog::seededPlanFeaturesByName()[$tier]);
 
     $this->actingAs($therapist)
-        ->post('/physio-dashboard/exports/appointments/day')
+        ->post('/physio-dashboard/exports/income-statement')
         ->assertRedirect();
 })->with(['Free Trial', 'Starter', 'Basic']);
 

@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Models;
 
 use App\Domains\Appointments\Enums\AppointmentLocationType;
+use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Database\Factories\AppointmentScheduleFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -44,6 +47,7 @@ class AppointmentSchedule extends Model
         'location_type',
         'therapist_location_id',
         'status',
+        'source',
         'notes',
         'workout_session_id',
     ];
@@ -54,6 +58,7 @@ class AppointmentSchedule extends Model
     {
         return [
             'status' => AppointmentStatus::class,
+            'source' => AppointmentSource::class,
             'type' => AppointmentType::class,
             'location_type' => AppointmentLocationType::class,
             'date' => 'date',
@@ -101,16 +106,41 @@ class AppointmentSchedule extends Model
         return $this->belongsTo(TherapistLocation::class, 'therapist_location_id');
     }
 
+    // ─── Scopes ───────────────────────────────────────────────────────────────
+
+    /**
+     * Scheduled visits that have not started yet, soonest first: what every "next appointment" means.
+     *
+     * @param  Builder<AppointmentSchedule>  $query
+     * @return Builder<AppointmentSchedule>
+     */
+    public function scopeUpcoming(Builder $query, ?CarbonInterface $now = null): Builder
+    {
+        $now ??= now();
+        $date = $query->qualifyColumn('date');
+        $time = $query->qualifyColumn('time');
+
+        return $query
+            ->where($query->qualifyColumn('status'), AppointmentStatus::Scheduled->value)
+            ->where(static fn (Builder $from) => $from
+                ->where($date, '>', $now->toDateString())
+                ->orWhere(static fn (Builder $today) => $today
+                    ->where($date, $now->toDateString())
+                    ->where($time, '>=', $now->format('H:i:s'))))
+            ->orderBy($date)
+            ->orderBy($time);
+    }
+
     // ─── Helper methods ───────────────────────────────────────────────────────
 
     /**
      * The instant this appointment ends: date + time in the therapist's
-     * practice zone, plus duration. Delegates to IAppointmentClock.
+     * practice zone, plus duration. Delegates to AppointmentClock.
      * Used by: status resolution on create/update, revert guard, UI display.
      */
     public function endTime(): Carbon
     {
-        return Carbon::instance(app(IAppointmentClock::class)->endAt($this));
+        return Carbon::instance(app(AppointmentClock::class)->endAt($this));
     }
 
     /**

@@ -1,5 +1,5 @@
 # Environment-agnostic service topology for TheraLink.
-# Local development: always combine with docker-compose.local.yml (see docs/local-docker.md).
+# Local development: always combine with docker-compose.local.yml.
 services:
   app:
     build:
@@ -10,6 +10,8 @@ services:
     working_dir: /var/www/html
     env_file:
       - .env.production
+    environment:
+      RENDERER_URL: "${RENDERER_URL:-http://renderer:3100}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -52,7 +54,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    # AOF: the delayed auto close jobs live only in Redis; snapshots alone lost them on a hard stop.
     command: redis-server --appendonly yes
     restart: unless-stopped
     volumes:
@@ -75,7 +76,27 @@ services:
     # Two queue:work processes in this one container — see docker/queue-workers.sh
     # for why a single worker can't safely cover both queues (RedisQueue's
     # retry_after is bound per connection instance, not per queue name).
-    command: bash docker/queue-workers.sh
+    #
+    # The checkout is a bind mount (\\wsl.localhost on Docker Desktop) that can still be empty when the
+    # container starts after a reboot, which crash-looped with "docker/queue-workers.sh: No such file".
+    # So wait (bounded: 120 x 2 s) for the script, log why, and only then start the workers.
+    command:
+      - bash
+      - -c
+      - |
+        n=0
+        until [ -f docker/queue-workers.sh ] && [ -f artisan ]; do
+          n=$$((n + 1))
+          if [ "$$n" -gt "$${QUEUE_WAIT_TRIES:-120}" ]; then
+            echo "queue: docker/queue-workers.sh still missing after $$n tries; exiting so Docker restarts the container" >&2
+            exit 1
+          fi
+          [ "$$((n % 5))" -eq 1 ] && echo "queue: waiting for docker/queue-workers.sh (bind mount not ready), try $$n"
+          sleep 2
+        done
+        exec bash docker/queue-workers.sh
+    environment:
+      RENDERER_URL: "${RENDERER_URL:-http://renderer:3100}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -93,6 +114,8 @@ services:
     env_file:
       - .env.production
     command: php artisan schedule:work
+    environment:
+      RENDERER_URL: "${RENDERER_URL:-http://renderer:3100}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -109,13 +132,38 @@ services:
     working_dir: /var/www/html
     env_file:
       - .env.production
-    # WebSocket server for in-app notification inbox (Filament Echo).
+    # WebSocket server for in-app notification inbox (Laravel Echo).
     command: php artisan reverb:start --host=0.0.0.0 --port=8080
     depends_on:
       redis:
         condition: service_healthy
       app:
         condition: service_started
+    networks:
+      - therapist
+
+  # React pages, mail and PDFs. Internal only:
+  # never publish a port; Laravel reaches it at http://renderer:3100 with RENDERER_TOKEN.
+  # The app does not depend on it: pages fall back to client rendering, mail/PDF jobs retry.
+  renderer:
+    build:
+      context: .
+      dockerfile: docker/renderer/Dockerfile
+    image: therapist-system-renderer:latest
+    restart: unless-stopped
+    environment:
+      RENDERER_TOKEN: "${RENDERER_TOKEN:-}"
+    expose:
+      - "3100"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: 1g
+    cpus: 1.0
+    shm_size: 256m
     networks:
       - therapist
 

@@ -1,0 +1,13 @@
+<?php
+
+// The Cloudflare Turnstile bot check (React: lib/auth/useTurnstile.ts).
+return [
+    // On the submit button until the check is done (booking pages).
+    'checking' => 'جارٍ التحقق…',
+    // Said once when the button is pressed before the check is done: nothing to do, it sends by itself.
+    'held' => 'لحظة من فضلك. سنرسل بياناتك تلقائياً فور انتهاء التحقق.',
+    'interactive' => 'يرجى إكمال التحقق أعلاه للمتابعة.',
+    'expired' => 'انتهت مدة التحقق. نتحقق من جديد…',
+    'failed' => 'تعذّر التحقق من أنك شخص حقيقي. اضغط حاول مجدداً. إذا تكرر ذلك، تأكد من اتصالك بالإنترنت وأعد تحميل الصفحة.',
+    'try_again' => 'حاول مجدداً',
+];

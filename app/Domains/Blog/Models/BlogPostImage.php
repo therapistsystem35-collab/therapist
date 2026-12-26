@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 final class BlogPostImage extends Model
 {
-    protected $fillable = ['uuid', 'blog_post_id', 'role', 'storage_prefix', 'width', 'height', 'alt', 'byte_size'];
+    protected $fillable = ['uuid', 'blog_post_id', 'role', 'storage_prefix', 'width', 'height', 'alt', 'caption', 'byte_size'];
 
     protected function casts(): array
     {

@@ -21,9 +21,6 @@ use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use Database\Factories\UserFactory;
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Models\Contracts\HasName;
-use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -32,7 +29,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
-class User extends Authenticatable implements FilamentUser, HasName
+class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
@@ -65,6 +62,7 @@ class User extends Authenticatable implements FilamentUser, HasName
         'nationality',
         'blood_type',
         'address',
+        'locale',
     ];
 
     /**
@@ -76,6 +74,8 @@ class User extends Authenticatable implements FilamentUser, HasName
         'two_factor_secret',
         'two_factor_recovery_codes',
         'remember_token',
+        'booking_code_hash',
+        'booking_code_encrypted',
     ];
 
     protected function casts(): array
@@ -96,15 +96,8 @@ class User extends Authenticatable implements FilamentUser, HasName
             'last_seen_at' => 'datetime',
             'date_of_birth' => 'date',
             'address' => 'encrypted',
+            'booking_code_encrypted' => 'encrypted',
         ];
-    }
-
-    /**
-     * @return list<string>
-     */
-    public static function allowedRoles(): array
-    {
-        return config('therapist.roles', ['admin', 'therapist', 'patient']);
     }
 
     /**
@@ -152,7 +145,7 @@ class User extends Authenticatable implements FilamentUser, HasName
     }
 
     /**
-     * Physio Filament panel: therapists whose profile type is Physical Therapist.
+     * Physio panel: therapists whose profile type is Physical Therapist.
      */
     public function isPhysioTherapist(): bool
     {
@@ -163,9 +156,9 @@ class User extends Authenticatable implements FilamentUser, HasName
         return $this->therapistProfile?->type === TherapistType::PhysicalTherapist;
     }
 
-    public function canAccessPanel(Panel $panel): bool
+    public function canAccessPanel(string $panel): bool
     {
-        return match ($panel->getId()) {
+        return match ($panel) {
             'admin' => $this->isAdmin() && (bool) $this->is_active,
             'physio' => $this->isPhysioTherapist()
                 && (bool) $this->is_active,
@@ -174,7 +167,7 @@ class User extends Authenticatable implements FilamentUser, HasName
         };
     }
 
-    public function getFilamentName(): string
+    public function getDisplayName(): string
     {
         return $this->fullName();
     }
@@ -202,14 +195,6 @@ class User extends Authenticatable implements FilamentUser, HasName
         $ln = mb_strtoupper(mb_substr(trim((string) $this->last_name), 0, 1));
 
         return ($fn.$ln) !== '' ? ($fn.$ln) : '?';
-    }
-
-    /**
-     * Legacy helper kept for middleware naming; only 'physio' is supported and maps to {@see isPhysioTherapist()}.
-     */
-    public function isTherapistType(string $type): bool
-    {
-        return $type === 'physio' && $this->isPhysioTherapist();
     }
 
     public function therapistProfile(): HasOne

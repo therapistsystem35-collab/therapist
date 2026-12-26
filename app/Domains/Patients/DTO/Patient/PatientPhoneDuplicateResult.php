@@ -9,7 +9,7 @@ final readonly class PatientPhoneDuplicateResult
     public function __construct(
         public bool $blocked,
         public string $message = '',
-        public string $errorField = 'addForm_phone',
+        public string $errorField = 'phone',
         public bool $shouldResetSearchState = false,
         public ?int $existingUserId = null,
     ) {}

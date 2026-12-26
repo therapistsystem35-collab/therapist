@@ -4,22 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Repositories;
 
-use App\Domains\Therapists\Interface\ITherapistIdentityPermissionRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 
-final class TherapistIdentityPermissionRepository implements ITherapistIdentityPermissionRepository
+final class TherapistIdentityPermissionRepository
 {
     public function canEditPatientIdentity(int $therapistProfileId): bool
     {
         return (bool) TherapistProfile::query()
             ->whereKey($therapistProfileId)
-            ->value('can_edit_patient_identity');
-    }
-
-    public function canTherapistUserEditPatientIdentity(int $therapistUserId): bool
-    {
-        return (bool) TherapistProfile::query()
-            ->where('user_id', $therapistUserId)
             ->value('can_edit_patient_identity');
     }
 

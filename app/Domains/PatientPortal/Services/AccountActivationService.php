@@ -18,6 +18,7 @@ use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\AccountBookingCodeService;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneNumberRules;
@@ -55,6 +56,7 @@ final class AccountActivationService
         private readonly AdminSettingService $adminSettingService,
         private readonly PatientPortalRepository $repository,
         private readonly AuditLogService $auditLogService,
+        private readonly AccountBookingCodeService $bookingCodes,
     ) {}
 
     public function resolveActivationTargetUser(User $patientUser): User
@@ -369,6 +371,10 @@ final class AccountActivationService
                 $user->forceFill([
                     'password' => $password,
                 ])->save();
+
+                if ($user->isPatient()) {
+                    $this->bookingCodes->assignIfMissing($user);
+                }
 
                 $record->forceFill(['consumed_at' => now()])->save();
             } catch (\Throwable $e) {

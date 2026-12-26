@@ -10,7 +10,8 @@ use Carbon\CarbonInterface;
 /**
  * Resolves appointment status after a schedule (date/time/duration) change.
  *
- * Therapist-set exceptional statuses (Cancelled, Missed) are preserved.
+ * Therapist-set exceptional statuses (Cancelled, Missed) are preserved, except that
+ * Missed needs a started appointment: moved to a start still ahead, it is Scheduled again.
  * Auto-managed statuses (Scheduled, Completed) follow the end-time clock:
  * past → Completed, future → Scheduled.
  */
@@ -19,7 +20,12 @@ final class AppointmentScheduleStatusResolver
     public static function afterScheduleChange(
         AppointmentStatus $current,
         CarbonInterface $endTime,
+        CarbonInterface $startTime,
     ): AppointmentStatus {
+        if ($current === AppointmentStatus::Missed && $startTime->isFuture()) {
+            return AppointmentStatus::Scheduled;
+        }
+
         if (self::isTherapistConditioned($current)) {
             return $current;
         }

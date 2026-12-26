@@ -1,0 +1,186 @@
+/*
+ * Public auth screens (login, forgot password, verify code, reset password).
+ * The look is Tailwind in components/auth (CSS → Tailwind track, batch 5); this file keeps what utilities cannot hold:
+ * the body/html classes useAuthDocument toggles, the .tl-login tokens (read through the @theme names in tokens.css,
+ * "Auth and booking" block) and the keyframes.
+ */
+
+body.auth-theme-gradient {
+    background: var(--background);
+}
+
+html.tl-fit-viewport,
+body.tl-fit-viewport {
+    height: 100%;
+    overflow: hidden;
+}
+
+.tl-login {
+    --login-accent: #1A6B9E;
+    --login-accent-hover: #155a7f;
+    --login-ring: rgba(26, 107, 158, 0.38);
+    --login-accent-soft: rgba(26, 107, 158, 0.08);
+    --login-success: #157359;
+    --login-success-soft: rgba(76, 175, 147, 0.12);
+    --login-notice: #794E00;
+    --login-notice-edge: #d99a22;
+    --login-notice-soft: rgba(217, 154, 34, 0.12);
+    --login-danger: #B13342;
+    --login-danger-soft: rgba(199, 91, 91, 0.08);
+    --login-text: #1F2A37;
+    --login-text-muted: #5B6472;
+    --login-border: #8191A5;
+    --login-border-hover: #536B85;
+    --login-surface: #FFFFFF;
+    --login-disabled: #637388;
+    --login-home-border: rgba(255, 255, 255, 0.45);
+    --login-home-surface: rgba(255, 255, 255, 0.94);
+    /* The ECG loader (production heartbeat-loader.css, md, on-primary); the sm one in Resend is --login-success. */
+    --login-heartbeat: #6FE0B8;
+    --login-radius-card: 22px;
+    --login-radius-input: 8px;
+    --login-brand-logo-height: 2.5rem;
+    --login-brand-logo-scale: 2.25;
+    --login-brand-logo-crop-width: 12rem;
+    --login-brand-logo-crop-height: 2.75rem;
+
+    --login-shadow-home: 0 1px 3px rgba(10, 31, 46, 0.25);
+    --login-shadow-home-hover: 0 2px 8px rgba(10, 31, 46, 0.3);
+    --login-shadow-home-focus: 0 0 0 3px var(--login-ring);
+    --login-shadow-card:
+        0 2px 6px rgba(10, 31, 46, 0.05),
+        0 16px 44px rgba(10, 31, 46, 0.10);
+    /* Focus rings: the input (4px), the eye toggle and the button (3px), the text links (2px). */
+    --login-shadow-focus: 0 0 0 4px var(--login-ring);
+    --login-shadow-danger-focus: 0 0 0 4px var(--login-danger-soft);
+    --login-shadow-ring-3: 0 0 0 3px var(--login-ring);
+    --login-shadow-ring-2: 0 0 0 2px var(--login-ring);
+}
+
+.tl-auth-gradient {
+    --login-gradient: linear-gradient(135deg, #16455F 0%, #2A6FA8 45%, #4C99C9 72%, #63BBA0 100%);
+    /* Motif layers (AuthLayout): the glow and three line layers, SVG copied verbatim from production. */
+    --login-glow:
+        radial-gradient(
+            ellipse 60vw 48vw at 50% 44%,
+            rgba(250, 249, 246, 0.12) 0%,
+            rgba(250, 249, 246, 0.04) 45%,
+            transparent 70%
+        ),
+        radial-gradient(
+            ellipse 74vw 62vw at 106% 106%,
+            rgba(95, 211, 174, 0.16) 0%,
+            transparent 66%
+        );
+    --login-motif-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='720' viewBox='0 0 960 720' fill='none'%3E%3Cpath d='M-40 200 C120 40 280 340 420 180 S700 20 820 160 S980 340 1020 260' stroke='%23FAF9F6' stroke-width='1.6' stroke-opacity='0.07' fill='none' stroke-linecap='round'/%3E%3Cpath d='M-20 420 C140 300 300 540 460 400 S720 280 880 420' stroke='%23FAF9F6' stroke-width='1.4' stroke-opacity='0.065' fill='none' stroke-linecap='round'/%3E%3Cpath d='M80 80 C240 160 360 20 520 100 S780 220 940 80' stroke='%23FAF9F6' stroke-width='1.2' stroke-opacity='0.06' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='420' cy='180' r='5' fill='%23FAF9F6' fill-opacity='0.08'/%3E%3Ccircle cx='820' cy='160' r='4' fill='%23FAF9F6' fill-opacity='0.065'/%3E%3Ccircle cx='460' cy='400' r='4.5' fill='%23FAF9F6' fill-opacity='0.07'/%3E%3Ccircle cx='520' cy='100' r='3.5' fill='%23FAF9F6' fill-opacity='0.06'/%3E%3C/svg%3E");
+    --login-motif-mid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='540' viewBox='0 0 720 540' fill='none'%3E%3Cpath d='M-20 160 C80 60 180 260 290 150 S480 40 580 130 S720 260 760 200' stroke='%23FAF9F6' stroke-width='1.5' stroke-opacity='0.14' fill='none' stroke-linecap='round'/%3E%3Cpath d='M-10 320 C90 250 190 400 310 330 S480 250 600 320 S700 400 750 360' stroke='%23FAF9F6' stroke-width='1.35' stroke-opacity='0.13' fill='none' stroke-linecap='round'/%3E%3Cpath d='M40 460 C150 400 240 510 370 450 S540 370 660 450' stroke='%23FAF9F6' stroke-width='0.9' stroke-opacity='0.09' fill='none' stroke-linecap='round'/%3E%3Cpath d='M60 70 C160 130 250 30 380 90 S540 170 680 70' stroke='%23FAF9F6' stroke-width='1.1' stroke-opacity='0.10' fill='none' stroke-linecap='round'/%3E%3Cpath d='M120 250 C220 200 280 310 400 250 S560 180 640 250' stroke='%23FAF9F6' stroke-width='0.85' stroke-opacity='0.08' fill='none' stroke-linecap='round'/%3E%3Cpath d='M290 150 L330 210 M580 130 L540 190 M310 330 L360 280 M400 250 L440 300' stroke='%23FAF9F6' stroke-width='0.7' stroke-opacity='0.07' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='290' cy='150' r='4.5' fill='%23FAF9F6' fill-opacity='0.18'/%3E%3Ccircle cx='580' cy='130' r='3.8' fill='%23FAF9F6' fill-opacity='0.16'/%3E%3Ccircle cx='310' cy='330' r='4.2' fill='%23FAF9F6' fill-opacity='0.17'/%3E%3Ccircle cx='600' cy='320' r='2.2' fill='%23FAF9F6' fill-opacity='0.12'/%3E%3Ccircle cx='370' cy='450' r='2.4' fill='%23FAF9F6' fill-opacity='0.12'/%3E%3Ccircle cx='380' cy='90' r='3.2' fill='%23FAF9F6' fill-opacity='0.14'/%3E%3Ccircle cx='400' cy='250' r='3.6' fill='%23FAF9F6' fill-opacity='0.16'/%3E%3Ccircle cx='330' cy='210' r='1.6' fill='%23FAF9F6' fill-opacity='0.10'/%3E%3Ccircle cx='540' cy='190' r='1.5' fill='%23FAF9F6' fill-opacity='0.09'/%3E%3Ccircle cx='360' cy='280' r='1.7' fill='%23FAF9F6' fill-opacity='0.10'/%3E%3Ccircle cx='440' cy='300' r='1.4' fill='%23FAF9F6' fill-opacity='0.09'/%3E%3Ccircle cx='180' cy='255' r='1.8' fill='%23FAF9F6' fill-opacity='0.09'/%3E%3Ccircle cx='500' cy='195' r='1.5' fill='%23FAF9F6' fill-opacity='0.08'/%3E%3C/svg%3E");
+    --login-motif-front: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='400' viewBox='0 0 520 400' fill='none'%3E%3Cpath d='M20 120 C100 40 180 200 280 110 S420 30 500 100' stroke='%23FAF9F6' stroke-width='1.3' stroke-opacity='0.12' fill='none' stroke-linecap='round'/%3E%3Cpath d='M40 280 C140 220 220 340 340 270 S460 220 510 290' stroke='%23FAF9F6' stroke-width='1.1' stroke-opacity='0.11' fill='none' stroke-linecap='round'/%3E%3Cpath d='M280 110 L310 160 M340 270 L300 230' stroke='%23FAF9F6' stroke-width='0.75' stroke-opacity='0.08' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='280' cy='110' r='3.5' fill='%23FAF9F6' fill-opacity='0.14'/%3E%3Ccircle cx='340' cy='270' r='3' fill='%23FAF9F6' fill-opacity='0.13'/%3E%3Ccircle cx='310' cy='160' r='1.5' fill='%23FAF9F6' fill-opacity='0.10'/%3E%3Ccircle cx='300' cy='230' r='1.4' fill='%23FAF9F6' fill-opacity='0.09'/%3E%3Ccircle cx='500' cy='100' r='2' fill='%23FAF9F6' fill-opacity='0.10'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 480px) {
+    .tl-login {
+        --login-brand-logo-height: 2.25rem;
+        --login-brand-logo-scale: 2.1;
+        --login-brand-logo-crop-width: 11rem;
+        --login-brand-logo-crop-height: 2.5rem;
+    }
+}
+
+@media (max-height: 720px) {
+    .tl-login--fit {
+        --login-brand-logo-height: 2.125rem;
+        --login-brand-logo-scale: 2;
+        --login-brand-logo-crop-width: 10.5rem;
+        --login-brand-logo-crop-height: 2.375rem;
+    }
+}
+
+@media (max-height: 640px) {
+    .tl-login--fit {
+        --login-brand-logo-height: 2rem;
+        --login-brand-logo-scale: 1.85;
+        --login-brand-logo-crop-width: 10rem;
+        --login-brand-logo-crop-height: 2.25rem;
+    }
+}
+
+@keyframes login-bg-drift-back {
+    0% {
+        transform: translate(0, 0);
+    }
+    100% {
+        transform: translate(-18px, 12px);
+    }
+}
+
+@keyframes login-bg-drift-mid {
+    0% {
+        transform: translate(0, 0);
+    }
+    100% {
+        transform: translate(-28px, 18px);
+    }
+}
+
+@keyframes login-bg-drift-front {
+    0% {
+        transform: translate(0, 0);
+    }
+    100% {
+        transform: translate(-36px, 22px);
+    }
+}
+
+@keyframes login-card-enter {
+    0% {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes tl-login-heartbeat-draw {
+    0% {
+        stroke-dashoffset: 100;
+        opacity: 0.45;
+    }
+
+    12% {
+        opacity: 1;
+    }
+
+    78% {
+        stroke-dashoffset: 0;
+        opacity: 1;
+    }
+
+    100% {
+        stroke-dashoffset: 0;
+        opacity: 0.35;
+    }
+}
+
+/* Keep sign-in, invitations and recovery comfortable on a phone, including with a keyboard open. */
+.auth-account {color:#102e46}
+.auth-account :is(input,button,a) {font-size:1rem;min-height:46px}
+.auth-account a {display:inline-flex;align-items:center;font-weight:700;color:#036497}
+.auth-account input {min-width:0}
+.auth-account :is(button,input) {border-radius:12px}
+.auth-account [type=submit] {width:100%;background:#036497;color:white;font-weight:700}
+.auth-account [type=password] {direction:ltr}
+@media (max-width:767px) {
+  .tl-login .tl-login__logo {max-width:100%}
+  .tl-login form input:not([type=hidden]) {font-size:1rem;min-height:48px}
+  .tl-login form a {display:inline-flex;align-items:center;min-height:44px}
+  .tl-login [type=submit]{min-height:49px}
+}
+@media (max-width:767px), (max-height:620px) {
+ .tl-login--fit .tl-login__body {flex-direction:column;gap:12px;padding-block:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-bottom))}
+ .tl-login__body>a {position:static;align-self:flex-start}
+ .tl-login__body>div {background:#fff;animation:none;overflow-wrap:anywhere}
+ .tl-login form :is(label,a) {font-size:.925rem}
+ .tl-login form input {max-width:100%}
+}

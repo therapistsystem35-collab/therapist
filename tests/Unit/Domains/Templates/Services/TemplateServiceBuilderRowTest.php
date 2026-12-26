@@ -3,11 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Templates\Models\TemplateField;
-use App\Domains\Templates\Services\TemplateService;
+use App\Domains\Templates\Support\TemplateBuilderFields;
 
 it('maps wrapped, flat, and choice-shaped select option_json into builder rows', function (): void {
-    $service = app(TemplateService::class);
-
     $wrapped = TemplateField::query()->make([
         'id' => 1,
         'label' => 'Status',
@@ -33,9 +31,9 @@ it('maps wrapped, flat, and choice-shaped select option_json into builder rows',
         ]],
     ]);
 
-    expect($service->builderFieldRowFromModel($wrapped)['options'])->toBe(['Improved', 'Same'])
-        ->and($service->builderFieldRowFromModel($flat)['options'])->toBe(['Daily', 'Rarely'])
-        ->and($service->builderFieldRowFromModel($choices)['options'])->toBe(['Left', 'Right']);
+    expect(TemplateBuilderFields::rowFromModel($wrapped)['options'])->toBe(['Improved', 'Same'])
+        ->and(TemplateBuilderFields::rowFromModel($flat)['options'])->toBe(['Daily', 'Rarely'])
+        ->and(TemplateBuilderFields::rowFromModel($choices)['options'])->toBe(['Left', 'Right']);
 });
 
 it('maps seeded grid option_json into builder rows', function (): void {
@@ -57,7 +55,7 @@ it('maps seeded grid option_json into builder rows', function (): void {
         ],
     ]);
 
-    $row = app(TemplateService::class)->builderFieldRowFromModel($field);
+    $row = TemplateBuilderFields::rowFromModel($field);
 
     expect($row['type'])->toBe('grid')
         ->and($row['grid_rows'])->toBe([
@@ -89,7 +87,7 @@ it('maps string grid rows and columns into keyed builder entries', function (): 
         ],
     ]);
 
-    $row = app(TemplateService::class)->builderFieldRowFromModel($field);
+    $row = TemplateBuilderFields::rowFromModel($field);
 
     expect($row['grid_rows'])->toBe([
         ['key' => 'deltoid', 'label' => 'Deltoid'],

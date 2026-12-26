@@ -12,6 +12,7 @@ use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use InvalidArgumentException;
 
 final class ListExerciseLibraryAction
@@ -23,7 +24,7 @@ final class ListExerciseLibraryAction
     /**
      * @return array{
      *     data: list<array<string, mixed>>,
-     *     meta: array{current_page: int, last_page: int, per_page: int, total: int, has_more: bool},
+     *     page: LengthAwarePaginator<int, Exercise>,
      *     stats?: array<string, mixed>,
      *     filterOptions?: array{body_areas: list<string>, difficulties: list<string>, target_muscles: list<string>, target_muscles_by_body_area?: array<string, list<string>>}
      * }
@@ -57,13 +58,7 @@ final class ListExerciseLibraryAction
 
         $response = [
             'data' => $rows,
-            'meta' => [
-                'current_page' => $paginator->currentPage(),
-                'last_page' => $paginator->lastPage(),
-                'per_page' => $paginator->perPage(),
-                'total' => $paginator->total(),
-                'has_more' => $paginator->hasMorePages(),
-            ],
+            'page' => $paginator,
         ];
 
         if ($data->panel === ExerciseApiPanel::Admin) {

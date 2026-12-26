@@ -13,7 +13,7 @@ use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadIns
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
-use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadRules;
+use App\Domains\PublicIntake\TherapistLeads\Requests\TherapistLeadRules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Validator;
 

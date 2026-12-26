@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WhishPaymentIntent extends Model
 {
+    /** The newest event_log entries kept on the row. */
+    public const int EVENT_LOG_MAX = 50;
+
     protected $fillable = [
         'external_id',
         'purpose',
@@ -69,6 +72,11 @@ class WhishPaymentIntent extends Model
             'type' => $type,
             'payload' => $payload,
         ];
+
+        // Public callbacks can append again and again: keep the newest entries, never an ever-growing row.
+        if (count($log) > self::EVENT_LOG_MAX) {
+            $log = array_slice($log, -self::EVENT_LOG_MAX);
+        }
 
         $this->forceFill(['event_log' => $log])->save();
     }

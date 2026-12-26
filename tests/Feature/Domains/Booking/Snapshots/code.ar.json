@@ -1,0 +1,63 @@
+{
+    "status": 200,
+    "json": {
+        "screen": "code",
+        "locale": "ar",
+        "dir": "rtl",
+        "nav": {
+            "logo_alt": "TheraLink",
+            "locale_en": "English",
+            "locale_ar": "العربية",
+            "locale_menu": "اختر اللغة"
+        },
+        "turnstile_enabled": true,
+        "turnstile_site_key": "1x00000000000000000000AA",
+        "props": {
+            "slug": "{slug}",
+            "progress": {
+                "step": 4,
+                "total": 5,
+                "back": "/book/{slug}/details",
+                "key": "code"
+            },
+            "therapist": {
+                "id": "{id}",
+                "name": "د. Margarete Carter",
+                "initials": "MC"
+            },
+            "headerMode": "chosen",
+            "headerLocation": {
+                "id": "{id}",
+                "name": "Hamra Clinic",
+                "address": "Hamra Street 5, Beirut"
+            },
+            "slot": {
+                "day": "السبت 7 تشرين الثاني",
+                "time": "10:00 صباحاً",
+                "duration": 60,
+                "location": "Hamra Clinic",
+                "changeUrl": "/book/{slug}/time?date=2026-11-07"
+            },
+            "maskedPhone": "+961 71 ••• 888",
+            "cooldown": 60,
+            "clinicPhone": "+961 1 345 678",
+            "therapistName": "د. Margarete Carter",
+            "header": {
+                "mode": "chosen",
+                "photoUrl": null,
+                "location": {
+                    "id": "{id}",
+                    "name": "Hamra Clinic",
+                    "address": "Hamra Street 5, Beirut"
+                },
+                "locationCount": 0,
+                "directions": null,
+                "changeUrl": null
+            },
+            "clinicLinks": {
+                "call": "tel:+9611345678",
+                "whatsApp": "https://wa.me/9611345678"
+            }
+        }
+    }
+}

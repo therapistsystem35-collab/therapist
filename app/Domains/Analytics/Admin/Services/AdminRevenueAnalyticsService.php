@@ -6,8 +6,8 @@ namespace App\Domains\Analytics\Admin\Services;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsBuckets;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminRevenueAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminSubscriptionAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminRevenueAnalyticsRepository;
+use App\Domains\Analytics\Admin\Repositories\AdminSubscriptionAnalyticsRepository;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsTime;
 use Carbon\CarbonImmutable;
 
@@ -30,8 +30,8 @@ final class AdminRevenueAnalyticsService
     private const float EPSILON = 0.005;
 
     public function __construct(
-        private readonly IAdminRevenueAnalyticsRepository $revenue,
-        private readonly IAdminSubscriptionAnalyticsRepository $subscriptions,
+        private readonly AdminRevenueAnalyticsRepository $revenue,
+        private readonly AdminSubscriptionAnalyticsRepository $subscriptions,
     ) {}
 
     /** @return array{view: array<string, mixed>, export: list<array<string, mixed>>} */

@@ -13,6 +13,8 @@
 
 $testEnv = [
     'APP_ENV' => 'testing',
+    // Docker injects the production cost (12): about 250 ms per hash, paid by every login and password test.
+    'BCRYPT_ROUNDS' => '4',
     'DB_CONNECTION' => 'pgsql',
     'DB_PORT' => '5432',
     'QUEUE_CONNECTION' => 'sync',
@@ -26,34 +28,39 @@ $testEnv = [
     'OPENAI_LOG_ENABLED' => 'false',
     'CONTACT_TO_EMAIL' => 'info@theralink.cloud',
     'WHISH_ENABLED' => 'false',
+    'BOOKING_MANAGE_TOKEN_KEY' => 'test-booking-manage-token-key-do-not-use',
     // WhatsApp: never a real Meta token or app secret from a developer .env (a Meta test without
     // Http::fake must not reach Graph).
     'META_WA_ACCESS_TOKEN' => '',
     'META_WA_VERIFY_TOKEN' => '',
     'META_APP_SECRET' => '',
+    // A developer .env may point Graph at the local fake inbox; tests fake graph.facebook.com.
+    'META_WA_BASE_URL' => 'https://graph.facebook.com',
+    'BOOKING_IP_HASH_KEY' => 'test-booking-ip-hash-key-do-not-use',
+    'BOOKING_CODE_HASH_KEY' => 'test-booking-code-hash-key-do-not-use',
+    'BOOKING_STATS_SALT' => 'test-booking-stats-salt-do-not-use',
+    // Booking tests switch the feature and the phone codes on themselves; a developer .env must not.
+    'BOOKING_ENABLED' => 'false',
+    'BOOKING_OTP_ENABLED' => 'false',
+    // A developer .env may switch Turnstile off; enforcement and widget tests need it on.
+    'TURNSTILE_ENABLED' => 'true',
     'TURNSTILE_SITE_KEY' => '1x00000000000000000000AA',
     'TURNSTILE_SECRET_KEY' => '1x0000000000000000000000000000000AA',
     // Keep rate-limit Feature tests cheap; production defaults live in config/theralink.php.
     // 10 is low enough to cut fill loops vs prod 60, high enough for multi-search Feature cases.
     'THERALINK_ADMIN_PATIENT_SEARCH_RATE_LIMIT' => '10',
-    'THERALINK_EXERCISE_API_RATE_LIMIT' => '10',
-    'THERALINK_LIVEWIRE_RATE_LIMIT_CAP' => '10',
+    'THERALINK_API_RATE_LIMIT_CAP' => '10',
 ];
 
 // Local Docker Compose: force host, database, and credentials that match the
 // compose network. On CI (GITHUB_ACTIONS), skip these so phpunit.xml and the
 // workflow env block supply theralink_test / theralink.
-// Browser runs use therapist_testing_iso so a Feature migrate:fresh cannot
-// drop tables under an in-flight Playwright request. PEST_DB_DATABASE overrides.
+// Two runs must never share one database: a Feature migrate:fresh drops tables
+// under the other run. Give each agent or job its own name with PEST_DB_DATABASE
+// (therapist_testing_<name>); it is created on first use.
 if (! getenv('GITHUB_ACTIONS')) {
-    $argv = implode(' ', array_map('strval', $_SERVER['argv'] ?? []));
-    $browserSuite = str_contains($argv, '--testsuite=Browser')
-        || str_contains($argv, '--testsuite Browser')
-        || str_contains($argv, 'tests/Browser')
-        || str_contains($argv, 'tests\\Browser');
-
     $testEnv['DB_HOST'] = getenv('PEST_DB_HOST') ?: 'postgres';
-    $testEnv['DB_DATABASE'] = getenv('PEST_DB_DATABASE') ?: ($browserSuite ? 'therapist_testing_iso' : 'therapist_testing');
+    $testEnv['DB_DATABASE'] = getenv('PEST_DB_DATABASE') ?: 'therapist_testing';
     $testEnv['DB_USERNAME'] = getenv('PEST_DB_USERNAME') ?: 'therapist';
     $testEnv['DB_PASSWORD'] = getenv('PEST_DB_PASSWORD') ?: 'secret';
 }
@@ -63,13 +70,13 @@ require_once __DIR__.'/Support/assert-test-database.php';
 // Applies to local Docker and CI alike: the effective database must be a test database.
 assertSafeTestDatabase((string) ($testEnv['DB_DATABASE'] ?? getenv('DB_DATABASE') ?: ''));
 
-if (($testEnv['DB_DATABASE'] ?? '') === 'therapist_testing_iso') {
+if (! getenv('GITHUB_ACTIONS')) {
     ensureTestingDatabaseExists(
         (string) $testEnv['DB_HOST'],
         (string) $testEnv['DB_PORT'],
         (string) $testEnv['DB_USERNAME'],
         (string) $testEnv['DB_PASSWORD'],
-        'therapist_testing_iso',
+        (string) $testEnv['DB_DATABASE'],
     );
 }
 
@@ -102,20 +109,17 @@ pest()->extend(Tests\TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->in('Unit/Core');
 
-// RefreshDatabase is used on PestBrowserTestCase itself (committed migrate:fresh).
-// Do not ->use(RefreshDatabase) here — a child trait would override and wrap tests
-// in beginDatabaseTransaction(), which Playwright HTTP cannot see.
-pest()->extend(Tests\Browser\PestBrowserTestCase::class)
-    ->beforeEach(function (): void {
-        // Feature/Unit keep SESSION_DRIVER=array from $testEnv above.
-        // Real browsers need a cookie-capable driver for session continuity.
-        config(['session.driver' => 'file']);
-    })
-    ->in('Browser');
+// Online booking: the public booking pages load their entry through @vite, and tests have no build
+// output, so Vite is faked here. WhatsApp sends go to the no-op channel bound in TestCase.
+pest()->beforeEach(function (): void {
+    $this->withoutVite();
+})->in('Feature/Domains/Booking');
 
 require_once __DIR__.'/Unit/Domains/Support/helpers.php';
 require_once __DIR__.'/Feature/Domains/Appointments/Support/AppointmentReminderTestHelpers.php';
 require_once __DIR__.'/Unit/Core/AgenticAi/Support/case-agent-brief-http.php';
+require_once __DIR__.'/Support/SpaDocument.php';
+require_once __DIR__.'/Feature/Domains/Booking/Support/BookingCodeTestHelpers.php';
 
 /*
 |--------------------------------------------------------------------------

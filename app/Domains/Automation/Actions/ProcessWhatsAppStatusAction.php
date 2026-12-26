@@ -7,8 +7,8 @@ namespace App\Domains\Automation\Actions;
 use App\Domains\Automation\Events\WhatsAppMessageFailed;
 use App\Domains\Automation\Events\WhatsAppStatusReceived;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
-use App\Domains\Automation\Interface\Repositories\IWhatsAppOrphanEventRepository;
 use App\Domains\Automation\Models\OutboundMessage;
+use App\Domains\Automation\Repositories\WhatsAppOrphanEventRepository;
 use App\Domains\Automation\Support\WhatsAppTemplateKey;
 use Carbon\CarbonImmutable;
 
@@ -22,7 +22,7 @@ final class ProcessWhatsAppStatusAction
 {
     public function __construct(
         private readonly IOutboundMessageRepository $messages,
-        private readonly IWhatsAppOrphanEventRepository $orphans,
+        private readonly WhatsAppOrphanEventRepository $orphans,
     ) {}
 
     /**

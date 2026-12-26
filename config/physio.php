@@ -6,7 +6,7 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Recent patients (Physio search bar)
+    | Recent patients (Physio patients search)
     |--------------------------------------------------------------------------
     |
     | How many patients the topbar search remembers per therapist. Stored in

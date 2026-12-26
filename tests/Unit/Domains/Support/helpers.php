@@ -117,6 +117,7 @@ function therapistCreatePatientData(
         guardianLastName: $overrides['guardianLastName'] ?? null,
         guardianPhone: $overrides['guardianPhone'] ?? null,
         guardianRelationship: $overrides['guardianRelationship'] ?? null,
+        guardianConfirmed: $overrides['guardianConfirmed'] ?? false,
         isClinicPatient: $overrides['isClinicPatient'] ?? true,
         isPrivatePatient: $overrides['isPrivatePatient'] ?? false,
     );
@@ -140,6 +141,7 @@ function adminCreatePatientData(
         guardianLastName: $overrides['guardianLastName'] ?? null,
         guardianPhone: $overrides['guardianPhone'] ?? null,
         guardianRelationship: $overrides['guardianRelationship'] ?? null,
+        guardianConfirmed: $overrides['guardianConfirmed'] ?? false,
         isClinicPatient: $overrides['isClinicPatient'] ?? true,
         isPrivatePatient: $overrides['isPrivatePatient'] ?? false,
     );

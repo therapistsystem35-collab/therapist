@@ -24,6 +24,8 @@ function postFailedLogin(string $email, string $password = 'wrong-password'): \I
 }
 
 it('locks a known account after five failed attempts and rejects further logins with retry messaging', function (): void {
+    // Frozen, so the minutes in the message cannot change between the request and the assertion.
+    $this->freezeTime();
     $user = User::factory()->create();
 
     for ($i = 1; $i <= 5; $i++) {
@@ -285,9 +287,14 @@ it('renders the countdown payload and disables the sign-in button during a tempo
         '_old_input' => ['email' => $user->email],
     ])->get(route('login'));
 
-    $followUp->assertSee('data-lockout-active="true"', false)
-        ->assertSee('data-lockout-seconds="300"', false)
-        ->assertSee('data-lockout-blocked="false"', false);
+    $html = $followUp->assertOk()->getContent();
+    expect($html)
+        ->toContain('id="root"')
+        ->toContain('data-portal="auth"');
+
+    $lockout = spaDocumentBootstrap($followUp)['spa']['login']['lockout'];
+    expect($lockout['seconds_remaining'])->toBe(300)
+        ->and($lockout['blocked'])->toBeFalse();
 
     Carbon::setTestNow();
 });

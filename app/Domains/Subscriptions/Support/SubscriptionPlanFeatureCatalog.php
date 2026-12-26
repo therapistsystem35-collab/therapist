@@ -9,7 +9,7 @@ namespace App\Domains\Subscriptions\Support;
  * seeded tiers.
  *
  * Tier intent:
- * - Free Trial demonstrates the whole product for three days — every metric
+ * - Free Trial demonstrates the whole product for fourteen days — every metric
  *   and automation on — but no analytics exports, which stay the paid lever.
  * - Starter is useful on its own: headline numbers plus the two panels behind
  *   the key insight (they ship together; the insight needs both).

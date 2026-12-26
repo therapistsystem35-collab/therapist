@@ -24,13 +24,6 @@ final class AddonCatalogRepository
         return AddonCatalog::query()->findOrFail($catalogId);
     }
 
-    public function findByKey(string $addonKey): AddonCatalog
-    {
-        return AddonCatalog::query()
-            ->where('addon_key', $addonKey)
-            ->firstOrFail();
-    }
-
     public function findActiveByKey(string $addonKey): ?AddonCatalog
     {
         return AddonCatalog::query()

@@ -2,37 +2,27 @@
 
 declare(strict_types=1);
 
-it('presents the complete connected-care story with physiotherapy-first availability', function (): void {
-    $response = $this->get('/en/about')
-        ->assertOk()
-        ->assertSee(__('public/about.meta_title'), false)
-        ->assertSee(__('public/about.hero_heading'))
-        ->assertSee(__('public/about.hero_lead'))
-        ->assertSee(__('public/about.capabilities_heading'))
-        ->assertSee(__('public/about.trust_heading'))
-        ->assertSee(__('public/about.availability_note'))
-        ->assertSee(__('public/about.final_heading'));
+use App\Core\Render\Interface\IRenderer;
 
-    expect(substr_count($response->getContent(), '<h1'))->toBe(1);
+/*
+| /{locale}/about is a React page (SitePage, Track B). This run uses FakeRenderer, so it checks
+| what Laravel sends the renderer; the copy and markup are checked against real HTML in
+| tests/Feature/Site/MarketingPagesRenderTest.php (renderer group).
+*/
+
+it('renders the About page with About as the current destination', function (): void {
+    $this->get('/en/about')->assertOk()->assertSee('data-portal="site"', false);
+
+    app(IRenderer::class)->assertRendered('marketing.about', fn (array $props): bool => $props['chrome']['current'] === 'about'
+        && $props['chrome']['links']['about'] === url('/en/about')
+        && $props['chrome']['links']['contact'] === url('/en/contact')
+        && $props['chrome']['links']['home'] === url('/en/home'));
 });
 
-it('marks About Us as the current shared navigation destination', function (): void {
-    $html = $this->get('/en/about')->assertOk()->getContent();
+it('sends the About head facts for the requested locale', function (): void {
+    $this->get('/ar/about')->assertOk()->assertSee('dir="rtl"', false);
 
-    expect($html)->toMatch('/<a[^>]+href="[^"]*\/en\/about"[^>]+aria-current="page"[^>]*>'.preg_quote(__('public/nav.about'), '/').'<\/a>/');
-});
-
-it('keeps unsupported phase-one claims off the About page', function (): void {
-    $this->get('/en/about')
-        ->assertOk()
-        ->assertDontSee('secure live messaging', false)
-        ->assertDontSee('online patient booking', false)
-        ->assertDontSee('online payments', false)
-        ->assertDontSee('AI clinical advice', false)
-        ->assertDontSee('HIPAA-compliant', false)
-        ->assertDontSee('GDPR-certified', false)
-        ->assertDontSee('end-to-end encrypted', false)
-        ->assertDontSee('all disciplines are available', false)
-        ->assertDontSee('Register')
-        ->assertDontSee('Create account');
+    app(IRenderer::class)->assertRendered('marketing.about', fn (array $props): bool => $props['seo']['canonical'] === url('/ar/about')
+        && $props['seo']['alternates'] === ['en' => url('/en/about'), 'ar' => url('/ar/about'), 'x-default' => url('/en/about')]
+        && $props['seo']['image']['url'] === asset('Images/homepage.webp'));
 });

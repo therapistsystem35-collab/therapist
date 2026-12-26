@@ -8,28 +8,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Schema;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Schema
-// ─────────────────────────────────────────────────────────────────────────────
-
-it('appointment_schedules table exists', function () {
-    expect(Schema::hasTable('appointment_schedules'))->toBeTrue();
-});
-
-it('has all required columns', function () {
-    $cols = Schema::getColumnListing('appointment_schedules');
-    $required = [
-        'id', 'therapist_id', 'patient_id', 'injury_id',
-        'date', 'time', 'timezone', 'duration', 'type', 'location_type', 'status',
-        'notes', 'workout_session_id',
-        'created_at', 'updated_at',
-    ];
-    foreach ($required as $col) {
-        expect($cols)->toContain($col);
-    }
-});
 
 it('persists explicit scheduled status and rehydrates as the enum case', function () {
     $user = User::factory()->create();

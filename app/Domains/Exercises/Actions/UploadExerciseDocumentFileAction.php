@@ -37,7 +37,7 @@ final class UploadExerciseDocumentFileAction
 
     /**
      * Library import/backfill image attach only. Hardcodes admin rate-limit bypass;
-     * must not be called from interactive Filament/Livewire upload paths.
+     * must not be called from interactive upload paths.
      */
     public function executeForLibraryImport(UploadExerciseDocumentFileData $data): ExerciseDocument
     {

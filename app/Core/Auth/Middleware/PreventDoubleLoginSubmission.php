@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Auth\Middleware;
 
 use App\Core\Auth\Services\LoginIdempotency;
+use App\Core\Auth\Support\LoginSpaResponse;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,9 +22,15 @@ class PreventDoubleLoginSubmission
         }
 
         if (LoginIdempotency::isDuplicate($request)) {
+            $message = 'Your request is already being processed. Please wait.';
+
+            if ($request->expectsJson()) {
+                return LoginSpaResponse::field('email', $message);
+            }
+
             return back()
                 ->withInput(['email' => (string) $request->input('email')])
-                ->withErrors(['email' => 'Your request is already being processed. Please wait.']);
+                ->withErrors(['email' => $message]);
         }
 
         return $next($request);

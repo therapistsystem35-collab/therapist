@@ -70,7 +70,7 @@ final class SendPatientCaseReportEmailAction
         }
 
         $patientName = trim($patient?->fullName() ?? '');
-        $pdfData = $this->renderReport->execute($injury)->output();
+        $pdfData = $this->renderReport->execute($injury);
         $filename = 'case-report-'.$injuryId.'-'.now()->format('Y-m-d').'.pdf';
 
         Mail::to($recipient->email)->send(new PatientCaseReportMail(

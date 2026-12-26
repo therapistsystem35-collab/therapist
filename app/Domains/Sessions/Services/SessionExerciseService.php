@@ -54,6 +54,7 @@ class SessionExerciseService
             'side' => $data->side,
             'eequipment' => $data->equipment,
             'notes' => $data->notes,
+            'is_homework' => $data->isHomework ?? true,
         ]);
     }
 
@@ -88,6 +89,7 @@ class SessionExerciseService
             'side' => $data->side,
             'eequipment' => $data->equipment,
             'notes' => $data->notes,
+            'is_homework' => $data->isHomework ?? (bool) $sessionExercise->is_homework,
         ]);
     }
 

@@ -3,9 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Finance\DTO\IncomeStatementPeriodCriteria;
-use App\Domains\Finance\DTO\TransactionsTableFilterCriteria;
 use App\Domains\Finance\Support\IncomeStatementPeriodResolver;
-use App\Domains\Finance\Support\TransactionsTableDateRangeResolver;
 use Illuminate\Support\Carbon;
 
 uses(Tests\TestCase::class);
@@ -62,37 +60,5 @@ describe('IncomeStatementPeriodResolver', function () {
         expect($range->from->toDateString())->toBe('2026-04-01')
             ->and($range->to->toDateString())->toBe('2026-04-10')
             ->and($range->bucket)->toBe('day');
-    });
-});
-
-describe('TransactionsTableDateRangeResolver', function () {
-
-    it('resolves weekly / monthly / yearly / all from statement sync values', function (): void {
-        $resolver = new TransactionsTableDateRangeResolver;
-
-        $weekly = $resolver->resolve(new TransactionsTableFilterCriteria(filter: 'weekly'));
-        $monthly = $resolver->resolve(new TransactionsTableFilterCriteria(filter: 'monthly'));
-        $yearly = $resolver->resolve(new TransactionsTableFilterCriteria(filter: 'yearly'));
-        $all = $resolver->resolve(new TransactionsTableFilterCriteria(filter: 'all'));
-
-        expect($weekly[0]->toDateString())->toBe('2026-05-11')
-            ->and($monthly[0]->toDateString())->toBe('2026-05-01')
-            ->and($yearly[0]->toDateString())->toBe('2026-01-01')
-            ->and($yearly[1]->toDateString())->toBe('2026-12-31')
-            ->and($all)->toBeNull();
-    });
-
-    it('resolves custom table range when both bounds present', function (): void {
-        $range = (new TransactionsTableDateRangeResolver)->resolve(
-            new TransactionsTableFilterCriteria(
-                filter: 'custom',
-                from: '2026-03-01',
-                to: '2026-03-15',
-            ),
-        );
-
-        expect($range)->not->toBeNull()
-            ->and($range[0]->toDateString())->toBe('2026-03-01')
-            ->and($range[1]->toDateString())->toBe('2026-03-15');
     });
 });

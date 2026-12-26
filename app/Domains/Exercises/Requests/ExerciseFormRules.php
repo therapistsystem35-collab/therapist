@@ -41,7 +41,7 @@ final class ExerciseFormRules
     public const CHOICE_COLUMNS = ['target_munscle', 'body_area', 'difficulety_klevel'];
 
     /**
-     * Admin library / details payload rules (flat keys, no Livewire prefix).
+     * Admin library / details payload rules (flat keys, no prefix).
      *
      * Differences from the physio rules, on purpose:
      *  - `is_default` is required: only an admin decides whether an exercise is in the default library.
@@ -138,7 +138,7 @@ final class ExerciseFormRules
     }
 
     /**
-     * Prefix flat rules for Livewire nested state (e.g. createData.name).
+     * Prefix flat rules for nested form state (e.g. createData.name).
      *
      * @param  array<string, list<mixed>>  $rules
      * @return array<string, list<mixed>>
@@ -155,7 +155,7 @@ final class ExerciseFormRules
     }
 
     /**
-     * Validation messages for the exercise fields under a Livewire prefix (admin and physio).
+     * Validation messages for the exercise fields under a nested prefix (admin and physio).
      *
      * @return array<string, string>
      */
@@ -176,7 +176,7 @@ final class ExerciseFormRules
     }
 
     /**
-     * HTML5 / Blade form limits shared by admin (and physio) exercise forms.
+     * HTML5 input limits shared by the admin and physio exercise forms.
      *
      * @return array{
      *     nameMax: int,

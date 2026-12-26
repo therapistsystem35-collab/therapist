@@ -7,6 +7,7 @@ namespace App\Domains\Subscriptions\Repositories;
 use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
 class SubscriptionPlanRepository
@@ -33,15 +34,16 @@ class SubscriptionPlanRepository
         return SubscriptionPlan::query()->find($id);
     }
 
-    public function findForDisplay(int $id): SubscriptionPlan
+    /**
+     * @return LengthAwarePaginator<int, Subscription>
+     */
+    public function paginateSubscriptions(int $planId, int $perPage, int $page): LengthAwarePaginator
     {
-        return SubscriptionPlan::query()
-            ->with([
-                'subscriptions' => static fn ($query) => $query
-                    ->with(['therapist:id,first_name,middle_name,last_name,email', 'plan:id,name'])
-                    ->orderByDesc('id'),
-            ])
-            ->findOrFail($id);
+        return Subscription::query()
+            ->where('plan_id', $planId)
+            ->with(['therapist:id,first_name,middle_name,last_name,email', 'plan:id,name'])
+            ->orderByDesc('id')
+            ->paginate(perPage: max(1, $perPage), page: max(1, $page));
     }
 
     public function existsByName(string $name): bool
@@ -60,46 +62,6 @@ class SubscriptionPlanRepository
         }
 
         return $query->get();
-    }
-
-    public function listActiveForPublicDisplay(): Collection
-    {
-        return SubscriptionPlan::query()
-            ->select([
-                'id',
-                'name',
-                'price',
-                'max_patients',
-                'max_storage_mb',
-                'desc',
-                'is_active',
-                'has_1_month',
-                'has_12_month',
-            ])
-            ->with([
-                'discounts' => static fn ($query) => $query
-                    ->select([
-                        'id',
-                        'subscription_plan_id',
-                        'has_1_month',
-                        'has_12_month',
-                        'is_active',
-                        'expiry_date',
-                        'discount_type',
-                        'discount_value',
-                    ])
-                    ->where('is_active', true)
-                    ->where(static function ($query): void {
-                        $query->whereNull('expiry_date')
-                            ->orWhereDate('expiry_date', '>=', now()->toDateString());
-                    })
-                    ->orderByDesc('id'),
-            ])
-            ->where('is_active', true)
-            ->where('is_free_trial', false)
-            ->orderBy('name')
-            ->orderBy('id')
-            ->get();
     }
 
     /**

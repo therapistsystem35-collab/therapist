@@ -11,9 +11,13 @@ use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\PatientPortal\Actions\QueuePatientCaseReportEmailAction;
+use App\Domains\PatientPortal\DTO\PatientActivationFlagsData;
+use App\Domains\PatientPortal\DTO\PatientHomeData;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
+use App\Domains\PatientPortal\Support\PatientPanelTheme;
+use App\Domains\PatientPortal\Support\ReportsAccessCountdown;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -21,6 +25,7 @@ use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserAccountStatusService;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,6 +40,7 @@ final class PatientPortalService
         private readonly AccountActivationService $accountActivationService,
         private readonly NotificationService $notificationService,
         private readonly QueuePatientCaseReportEmailAction $queueCaseReportEmail,
+        private readonly UserAccountStatusService $accountStatus,
     ) {}
 
     /**
@@ -78,6 +84,11 @@ final class PatientPortalService
     public function findInjuryForPortalCaseDetail(int $injuryId): Injury
     {
         return $this->repository->findInjuryForPortalCaseDetail($injuryId);
+    }
+
+    public function findSessionWithInjury(int $sessionId): ?WorkoutSession
+    {
+        return $this->repository->findSessionWithInjury($sessionId);
     }
 
     public function findSessionForPortalExercisesModal(int $sessionId, int $injuryId): ?WorkoutSession
@@ -295,6 +306,24 @@ final class PatientPortalService
         return $this->activationService->resolvePortalAccessBadge($patientUser);
     }
 
+    /** Nothing to offer once the patient (or the guardian holding the phone) has claimed the account. */
+    public function physioActivationFlags(Patient $patient): PatientActivationFlagsData
+    {
+        if ($patient->user === null || $this->activationTargetHasClaimedAccount((int) $patient->id)) {
+            return new PatientActivationFlagsData(canSend: false, canResend: false, phone: '');
+        }
+
+        $context = $this->activationContext((int) $patient->id);
+        $target = $this->accountActivationService->resolveActivationTargetUser($patient->user);
+        $pending = $this->accountStatus->canReceiveActivationResend($target);
+
+        return new PatientActivationFlagsData(
+            canSend: $context->showSection && trim($context->phone) !== '' && ! $pending,
+            canResend: trim((string) ($target->phone ?? '')) !== '' && $pending,
+            phone: $context->phone,
+        );
+    }
+
     public function activationTargetHasClaimedAccount(int $patientId): bool
     {
         $patient = $this->repository->findWithUser($patientId);
@@ -327,6 +356,50 @@ final class PatientPortalService
         );
 
         return true;
+    }
+
+    public function home(int $viewerUserId): PatientHomeData
+    {
+        $visible = $this->listVisiblePatientsForViewer($viewerUserId);
+        $visible->loadMissing(['user', 'therapist.therapistProfile']);
+
+        $countdowns = [];
+        foreach ($visible as $patient) {
+            if ($patient->reports_access_status !== PatientReportsAccessStatus::Pending) {
+                continue;
+            }
+
+            $countdowns[(int) $patient->id] = $patient->pending_since !== null && $this->repository->userOwnsPatient($viewerUserId, (int) $patient->id)
+                ? ReportsAccessCountdown::label($patient->pending_since)
+                : null;
+        }
+
+        return new PatientHomeData(
+            visible: $visible,
+            activeIds: $this->activeRelationshipPatientIds($visible),
+            caseCounts: $this->injuryCountsByPatientId($visible),
+            countdowns: $countdowns,
+            notices: $this->pendingCareTeamNoticesForPatients($visible, $viewerUserId),
+            files: $this->totalFilesCountForPatients($visible),
+            latestExercises: $visible
+                ->filter(static fn (Patient $file) => $file->reports_access_status === PatientReportsAccessStatus::Approved)
+                ->mapWithKeys(fn (Patient $file) => [$file->id => $this->repository->latestExerciseSession($file)])
+                ->all(),
+        );
+    }
+
+    /** Saves the theme on the user's own patients row; null when they have none. Answers the theme read back. */
+    public function savePanelTheme(User $user, string $theme): ?string
+    {
+        $patient = $user->patient()->first();
+
+        if ($patient === null) {
+            return null;
+        }
+
+        $patient->forceFill(['panel_theme' => PatientPanelTheme::stored($theme)])->save();
+
+        return PatientPanelTheme::preference((string) $patient->panel_theme);
     }
 
     public function promoteNotApplicableReportsAccessForPortalViewer(int $viewerUserId): void

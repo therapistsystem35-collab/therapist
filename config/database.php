@@ -96,6 +96,10 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Applied on ConnectionEstablished (see AppServiceProvider).
+            // Heavy export jobs may raise via PostgresStatementTimeout::raise().
+            'statement_timeout' => env('DB_STATEMENT_TIMEOUT', '30s'),
+            'idle_in_transaction_session_timeout' => env('DB_IDLE_IN_TRANSACTION_SESSION_TIMEOUT', '60s'),
         ],
 
         'sqlsrv' => [

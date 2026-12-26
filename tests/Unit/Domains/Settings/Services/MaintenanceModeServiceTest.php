@@ -29,7 +29,7 @@ it('allows every user and request while maintenance is off', function (): void {
 
     expect($service->allowsUser($therapist))->toBeTrue()
         ->and($service->allowsUser(null))->toBeTrue()
-        ->and($service->allowsRequest('filament.physio.pages.dashboard', 'physio-dashboard', $therapist))->toBeTrue()
+        ->and($service->allowsRequest('physio.pages.', 'physio-dashboard', $therapist))->toBeTrue()
         ->and($service->allowsRequest(null, 'activate/x', null))->toBeTrue();
 });
 
@@ -49,12 +49,12 @@ it('allows only active, not deleted admins while maintenance is on', function ()
         ->and($service->allowsUser(null))->toBeFalse();
 });
 
-it('decides shared endpoints by role, never by path', function (): void {
+it('decides panel endpoints by role, never by path alone', function (): void {
     $service = maintenanceServiceWith(true);
 
-    expect($service->allowsRequest('default.livewire.update', 'livewire/update', User::factory()->admin()->create()))->toBeTrue()
-        ->and($service->allowsRequest('default.livewire.update', 'livewire/update', User::factory()->therapist()->create()))->toBeFalse()
-        ->and($service->allowsRequest('filament.admin.pages.settings', 'admin-dashboard/settings', User::factory()->therapist()->create()))->toBeFalse();
+    expect($service->allowsRequest('admin.pages.settings', 'admin-dashboard/settings', User::factory()->admin()->create()))->toBeTrue()
+        ->and($service->allowsRequest('physio.pages.', 'physio-dashboard', User::factory()->therapist()->create()))->toBeFalse()
+        ->and($service->allowsRequest('admin.pages.settings', 'admin-dashboard/settings', User::factory()->therapist()->create()))->toBeFalse();
 });
 
 it('keeps allowlisted routes and paths open for anyone while maintenance is on', function (?string $routeName, string $path): void {
@@ -68,7 +68,6 @@ it('keeps allowlisted routes and paths open for anyone while maintenance is on',
     'whish callback' => ['whish.callback.success', 'whish/callback/success'],
     'meta webhook' => ['webhooks.meta-whatsapp.receive', 'webhooks/meta/whatsapp'],
     'public blog' => ['blog.show', 'en/blog/some-post'],
-    'waiting list' => ['waiting-list.store', 'waiting-list'],
     'health' => [null, 'up'],
     'root redirect' => [null, '/'],
 ]);
@@ -79,5 +78,5 @@ it('blocks token links and private routes for guests while maintenance is on', f
     'activation' => ['activate.show', 'activate/token'],
     'exercise share' => ['exercise-share.show', 'e/token'],
     'blog preview' => ['blog.preview', 'blog-preview/1'],
-    'livewire' => ['default.livewire.update', 'livewire/update'],
+    'physio dashboard' => ['physio.pages.', 'physio-dashboard'],
 ]);

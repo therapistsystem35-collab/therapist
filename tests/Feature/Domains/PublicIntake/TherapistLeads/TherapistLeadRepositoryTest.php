@@ -8,12 +8,11 @@ use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadSortColumn;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadSource;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadStatus;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadType;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
+use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadContactLinks;
 use App\Domains\Users\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
@@ -46,7 +45,7 @@ function trNames(array $input): array
 {
     $filters = TherapistLeadFilterData::fromArray($input);
 
-    return app(ITherapistLeadRepository::class)
+    return app(TherapistLeadRepository::class)
         ->paginate($filters, $filters->perPage)
         ->getCollection()
         ->pluck('name')
@@ -54,7 +53,7 @@ function trNames(array $input): array
 }
 
 it('binds the repository interface', function (): void {
-    expect(app(ITherapistLeadRepository::class))->toBeInstanceOf(App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository::class);
+    expect(app(TherapistLeadRepository::class))->toBeInstanceOf(App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository::class);
 });
 
 it('searches name, phone digits, Instagram handle, email and city', function (): void {
@@ -131,7 +130,7 @@ it('paginates with the leadsPage page name', function (): void {
         trLead('Lead '.$i);
     }
 
-    $page = app(ITherapistLeadRepository::class)->paginate(TherapistLeadFilterData::fromArray([]), 25, 2);
+    $page = app(TherapistLeadRepository::class)->paginate(TherapistLeadFilterData::fromArray([]), 25, 2);
 
     expect($page->getPageName())->toBe('leadsPage')
         ->and($page->total())->toBe(30)
@@ -146,7 +145,7 @@ it('returns summary stats in one query regardless of filters', function (): void
     trLead('Subscribed', ['status' => TherapistLeadStatus::Subscribed->value, 'follow_up_date' => now()->subDay()->toDateString(), 'created_at' => now()->subDays(20)]);
 
     DB::enableQueryLog();
-    $stats = app(ITherapistLeadRepository::class)->stats();
+    $stats = app(TherapistLeadRepository::class)->stats();
     $queries = count(DB::getQueryLog());
     DB::disableQueryLog();
 
@@ -166,7 +165,7 @@ it('filters to leads created within the new this week window, matching the stat 
 
     expect(trNames(['new_this_week' => true]))->toBe(['Fresh'])
         ->and(trNames(['new_this_week' => false]))->toHaveCount(2)
-        ->and(app(ITherapistLeadRepository::class)->stats()->newThisWeek)->toBe(1);
+        ->and(app(TherapistLeadRepository::class)->stats()->newThisWeek)->toBe(1);
 });
 
 it('lists distinct regions and import batches for the filters', function (): void {
@@ -174,7 +173,7 @@ it('lists distinct regions and import batches for the filters', function (): voi
     trLead('B', ['region' => 'Beirut', 'import_batch' => '2026-11-15']);
     trLead('C', ['region' => 'Metn']);
 
-    $repository = app(ITherapistLeadRepository::class);
+    $repository = app(TherapistLeadRepository::class);
 
     expect($repository->regionOptions())->toBe(['Beirut', 'Metn'])
         ->and($repository->importBatchOptions())->toBe(['2026-11-15', '2026-11-08']);
@@ -197,7 +196,7 @@ it('finds leads by email in bulk and therapist accounts by email ignoring case',
     User::factory()->therapist()->create(['email' => 'Therapist.One@Mail.Example']);
     User::factory()->admin()->create(['email' => 'admin.person@mail.example']);
 
-    $repository = app(ITherapistLeadRepository::class);
+    $repository = app(TherapistLeadRepository::class);
 
     expect($repository->findByEmails(['lead@mail.example', 'missing@mail.example', ''])->keys()->all())->toBe(['lead@mail.example'])
         ->and($repository->findByEmails(['lead@mail.example'])->first()?->id)->toBe($lead->id)
@@ -212,12 +211,12 @@ it('never links an Instagram-only lead by phone', function (): void {
     $instaOnly = trLead('Insta Only', ['phone' => null, 'phone_digits' => null, 'instagram_handle' => 'insta_only']);
     $match = trLead('Match', ['phone' => '+96170123456', 'phone_digits' => '96170123456']);
 
-    $linked = app(ITherapistLeadRepository::class)->linkConvertedUserByPhone('96170123456', '70123456', (int) $user->id);
+    $linked = app(TherapistLeadRepository::class)->linkConvertedUserByPhone('96170123456', '70123456', (int) $user->id);
 
     expect($linked)->toBe(1)
         ->and($match->refresh()->converted_user_id)->toBe($user->id)
         ->and($instaOnly->refresh()->converted_user_id)->toBeNull()
-        ->and(app(ITherapistLeadRepository::class)->linkConvertedUserByPhone('', '', (int) $user->id))->toBe(0);
+        ->and(app(TherapistLeadRepository::class)->linkConvertedUserByPhone('', '', (int) $user->id))->toBe(0);
 });
 
 it('leaves Instagram-only leads out of the backfill matches', function (): void {
@@ -225,14 +224,9 @@ it('leaves Instagram-only leads out of the backfill matches', function (): void 
     trLead('Insta Only', ['phone' => null, 'phone_digits' => null, 'instagram_handle' => 'insta_only']);
     $match = trLead('Match', ['phone' => '+96170123456', 'phone_digits' => '96170123456']);
 
-    $matches = app(ITherapistLeadRepository::class)->matchableUnlinkedLeads();
+    $matches = app(TherapistLeadRepository::class)->matchableUnlinkedLeads();
 
     expect($matches->pluck('lead_id')->map(fn ($id): int => (int) $id)->all())->toBe([(int) $match->id]);
-});
-
-it('renders an empty string for a null phone with the phoneDisplay directive', function (): void {
-    expect(Blade::render('[@phoneDisplay($phone)]', ['phone' => null]))->toBe('[]')
-        ->and(Blade::render('[@phoneDisplay($phone)]', ['phone' => '+96170123456']))->not->toBe('[]');
 });
 
 it('builds contact links and gives landlines no WhatsApp link', function (): void {

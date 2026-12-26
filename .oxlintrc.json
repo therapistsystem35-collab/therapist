@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "jsx-a11y"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+
+    // Baseline: these already had hits when Oxlint was added (count in each note). CI fails only on
+    // errors; switch a rule back to "error" once its hits are fixed.
+    "react/exhaustive-deps": "error",
+    "react/set-state-in-effect": "error",
+    "react/refs": "warn", // baseline: 9 existing
+    "react/immutability": "warn", // baseline: 7 existing
+    "react/purity": "warn", // baseline: 6 existing
+    "react/static-components": "warn", // baseline: 1 existing
+    "jsx-a11y/prefer-tag-over-role": "warn", // baseline: 56 existing
+    "jsx-a11y/control-has-associated-label": "warn", // baseline: 1 existing
+    "jsx-a11y/role-has-required-aria-props": "warn", // baseline: 3 existing
+    "jsx-a11y/no-static-element-interactions": "warn", // baseline: 3 existing
+    "jsx-a11y/no-noninteractive-tabindex": "warn", // baseline: 2 existing
+    "jsx-a11y/no-noninteractive-element-interactions": "warn", // baseline: 3 existing
+    "jsx-a11y/click-events-have-key-events": "warn", // baseline: 3 existing
+    "jsx-a11y/role-supports-aria-props": "warn", // baseline: 1 existing
+    "jsx-a11y/no-noninteractive-element-to-interactive-role": "warn", // baseline: 1 existing
+    "jsx-a11y/label-has-associated-control": "warn", // baseline: 1 existing
+    "jsx-a11y/aria-activedescendant-has-tabindex": "warn", // baseline: 1 existing
+    "jsx-a11y/anchor-has-content": "warn", // baseline: 1 existing
+    "no-unused-vars": "error"
+  },
+  "ignorePatterns": [
+    "resources/js/generated/**",
+    "bootstrap/ssr/**",
+    "public/build/**",
+    "**/__snapshots__/**"
+  ]
+}

@@ -17,14 +17,20 @@ class FormEntryRepository
      */
     public const int CASE_LIST_MAX = 50;
 
+    /**
+     * Soft cap for template response / case-usage lists (newest first).
+     */
+    public const int TEMPLATE_USAGE_LIST_MAX = 50;
+
     public function listForCase(int $injuryId): Collection
     {
         return FormEntry::query()
             ->where('injury_id', $injuryId)
             ->whereNull('session_id')
             ->where('is_active', true)
-            ->with('template')
+            ->with(['template.fields', 'answers:id,form_entry_id,template_field_id,value', 'answers.templateField'])
             ->orderByDesc('assigned_at')
+            ->orderByDesc('id')
             ->limit(self::CASE_LIST_MAX)
             ->get();
     }
@@ -34,8 +40,9 @@ class FormEntryRepository
         return FormEntry::query()
             ->where('session_id', $sessionId)
             ->where('is_active', true)
-            ->with('template')
+            ->with(['template.fields', 'answers:id,form_entry_id,template_field_id'])
             ->orderByDesc('assigned_at')
+            ->orderByDesc('id')
             ->get();
     }
 
@@ -163,11 +170,20 @@ class FormEntryRepository
             ->update(['filled_at' => now()]);
     }
 
-    public function listCaseUsagesForTemplate(int $templateId, int $therapistId): Collection
-    {
+    public function listCaseUsagesForTemplate(
+        int $templateId,
+        int $therapistId,
+        int $limit = self::TEMPLATE_USAGE_LIST_MAX,
+    ): Collection {
         return $this->caseUsagesForTemplateQuery($templateId, $therapistId)
-            ->with(['injury', 'patient'])
+            ->with([
+                'injury:id,title',
+                // patient() is User via patient_user_id — name columns only.
+                'patient:id,first_name,middle_name,last_name',
+            ])
             ->orderByDesc('assigned_at')
+            ->orderByDesc('id')
+            ->limit(max(1, $limit))
             ->get();
     }
 

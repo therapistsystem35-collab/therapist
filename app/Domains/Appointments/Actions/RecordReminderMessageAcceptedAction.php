@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Actions;
 
 use App\Domains\Appointments\Enums\ReminderMessageEventType;
-use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderMessageRepository;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
+use App\Domains\Appointments\Repositories\AppointmentReminderMessageRepository;
 use App\Domains\Appointments\Support\ReminderMessageLogGuard;
 use App\Domains\Appointments\Support\ReminderMessageStatusResolver;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
@@ -20,7 +20,7 @@ use App\Domains\Automation\Support\WhatsAppTemplateRenderer;
 final class RecordReminderMessageAcceptedAction
 {
     public function __construct(
-        private readonly IAppointmentReminderMessageRepository $messages,
+        private readonly AppointmentReminderMessageRepository $messages,
         private readonly WhatsAppTemplateRenderer $renderer,
     ) {}
 

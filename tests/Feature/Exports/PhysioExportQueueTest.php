@@ -10,12 +10,14 @@ use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 
 function physioExportTherapistWithBasicPlan(): User
 {
@@ -56,18 +58,6 @@ function physioExportPostRequestFor(User $therapist, PhysioExportType $type): ar
             'path' => '/physio-dashboard/exports/income-statement',
             'payload' => ['period' => 'monthly', 'currency' => 'USD'],
         ],
-        PhysioExportType::AppointmentsDayPdf => [
-            'path' => '/physio-dashboard/exports/appointments/day',
-            'payload' => ['year' => 2026, 'month' => 9, 'day' => 27],
-        ],
-        PhysioExportType::AppointmentsWeekPdf => [
-            'path' => '/physio-dashboard/exports/appointments/week',
-            'payload' => ['year' => 2026, 'month' => 9, 'day' => 27],
-        ],
-        PhysioExportType::AppointmentsMonthPdf => [
-            'path' => '/physio-dashboard/exports/appointments/month',
-            'payload' => ['year' => 2026, 'month' => 9],
-        ],
         PhysioExportType::PatientRecordPdf,
         PhysioExportType::CaseReportPdf => physioExportPatientRequestFor($therapist, $type),
     };
@@ -92,9 +82,7 @@ function physioExportPatientRequestFor(User $therapist, PhysioExportType $type):
         ];
     }
 
-    $case = Injury::factory()->create([
-        'user_id' => $patient->user_id,
-    ]);
+    $case = Injury::factory()->forPatient($patient)->create();
 
     return [
         'path' => '/physio-dashboard/exports/case-report',
@@ -106,10 +94,20 @@ function physioExportPatientRequestFor(User $therapist, PhysioExportType $type):
     ];
 }
 
+/**
+ * @return array{title: ?string, body: ?string}
+ */
 function physioExportNotificationPayload(): array
 {
-    return collect(session('filament.notifications', []))
-        ->last() ?? [];
+    $status = (string) session('status', '');
+
+    if ($status === '' || ! str_contains($status, ': ')) {
+        return ['title' => null, 'body' => null];
+    }
+
+    [$title, $body] = explode(': ', $status, 2);
+
+    return ['title' => $title, 'body' => $body];
 }
 
 it('queues a physio analytics pdf export on POST', function (): void {
@@ -152,9 +150,6 @@ it('uses type-aware queued toast copy for physio exports', function (PhysioExpor
     'patient record pdf' => [PhysioExportType::PatientRecordPdf],
     'case report pdf' => [PhysioExportType::CaseReportPdf],
     'income statement pdf' => [PhysioExportType::IncomeStatementPdf],
-    'daily appointments pdf' => [PhysioExportType::AppointmentsDayPdf],
-    'weekly appointments pdf' => [PhysioExportType::AppointmentsWeekPdf],
-    'monthly appointments pdf' => [PhysioExportType::AppointmentsMonthPdf],
 ]);
 
 it('rejects a second concurrent physio export for the same therapist', function (): void {
@@ -216,6 +211,77 @@ it('returns json already_in_progress without queueing a second xhr export', func
         ->assertJsonPath('title', 'Export already in progress');
 
     Queue::assertPushed(GeneratePhysioExportJob::class, 0);
+});
+
+/**
+ * One patient user linked to two therapists: the acting therapist's file, and a case
+ * the other therapist opened for the same person.
+ *
+ * @return array{patient: Patient, foreignCase: Injury, foreignSession: WorkoutSession}
+ */
+function physioExportSharedPatientWithForeignCase(User $therapist): array
+{
+    $patient = Patient::factory()->create(['therapist_id' => $therapist->id]);
+    $otherTherapist = User::factory()->therapist()->create();
+    $otherFile = Patient::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $otherTherapist->id,
+    ]);
+    $foreignCase = Injury::factory()->forPatient($otherFile)->create();
+    $foreignSession = WorkoutSession::factory()->create([
+        'injury_id' => $foreignCase->id,
+        'therapist_id' => $otherTherapist->id,
+    ]);
+
+    return compact('patient', 'foreignCase', 'foreignSession');
+}
+
+it('refuses to queue a case export for another therapist\'s case of a shared patient', function (string $path): void {
+    Queue::fake();
+
+    $therapist = physioExportTherapistWithBasicPlan();
+    ['patient' => $patient, 'foreignCase' => $case, 'foreignSession' => $session] = physioExportSharedPatientWithForeignCase($therapist);
+
+    $this->actingAs($therapist)
+        ->postJson($path, [
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+            'case_id' => EncryptedId::encode((int) $case->id),
+            'session_id' => EncryptedId::encode((int) $session->id),
+            'sections' => ['cases'],
+        ])
+        ->assertForbidden();
+
+    Queue::assertPushed(GeneratePhysioExportJob::class, 0);
+    expect(PhysioExportRequest::query()->count())->toBe(0);
+})->with([
+    'case report' => ['/physio-dashboard/exports/case-report'],
+    'exercise program' => ['/physio-dashboard/exports/exercise-program'],
+]);
+
+it('fails a queued case report whose case was opened by another therapist', function (): void {
+    Storage::fake('r2');
+
+    $therapist = physioExportTherapistWithBasicPlan();
+    ['patient' => $patient, 'foreignCase' => $case] = physioExportSharedPatientWithForeignCase($therapist);
+
+    $request = PhysioExportRequest::create([
+        'therapist_id' => $therapist->id,
+        'requested_by' => $therapist->id,
+        'export_type' => PhysioExportType::CaseReportPdf,
+        'payload' => [
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+            'case_id' => EncryptedId::encode((int) $case->id),
+            'sections' => ['cases'],
+        ],
+        'status' => TherapistExportStatus::Pending,
+        'requested_at' => now(),
+    ]);
+
+    app()->call([new GeneratePhysioExportJob($request->id), 'handle']);
+
+    expect($request->refresh()->status)->toBe(TherapistExportStatus::Failed)
+        ->and($request->r2_path)->toBeNull()
+        ->and(Storage::disk('r2')->allFiles())->toBe([]);
 });
 
 it('rejects GET requests to physio export routes', function (): void {

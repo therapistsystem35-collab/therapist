@@ -38,20 +38,6 @@ final class R2PathBuilder
         );
     }
 
-    public static function exerciseImagePath(
-        int $therapistUserId,
-        int $exerciseId,
-        string $extension,
-    ): string {
-        return sprintf(
-            'exercises/%d/%d/%s.%s',
-            $therapistUserId,
-            $exerciseId,
-            (string) Str::uuid(),
-            ltrim($extension, '.'),
-        );
-    }
-
     public static function exerciseDocumentPath(
         int $therapistUserId,
         int $exerciseId,
@@ -93,6 +79,18 @@ final class R2PathBuilder
         return sprintf(
             'physio-exports/%d/%s_%s_%s.%s',
             $therapistId,
+            $type,
+            $timestamp,
+            (string) Str::uuid(),
+            ltrim($extension, '.'),
+        );
+    }
+
+    public static function patientExportPath(int $patientUserId, string $type, string $timestamp, string $extension): string
+    {
+        return sprintf(
+            'patient-exports/%d/%s_%s_%s.%s',
+            $patientUserId,
             $type,
             $timestamp,
             (string) Str::uuid(),

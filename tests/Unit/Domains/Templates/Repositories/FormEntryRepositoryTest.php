@@ -234,3 +234,7 @@ it('toggles the active flag for a case usage via setActive', function () {
     expect($updated->isActive())->toBeFalse()
         ->and($entry->fresh()->isActive())->toBeFalse();
 });
+
+it('soft-caps case usage lists for the responses UI', function (): void {
+    expect(FormEntryRepository::TEMPLATE_USAGE_LIST_MAX)->toBe(50);
+});

@@ -20,7 +20,7 @@ final class RejectExpiredTherapistSubscription
             return $next($request);
         }
 
-        if (TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($request)) {
+        if (TherapistSubscriptionGuard::allowsWhileReadOnly($request)) {
             return $next($request);
         }
 

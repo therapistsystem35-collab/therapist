@@ -1,0 +1,319 @@
+/* Public booking pages: ported from the booking-appointment branch (booking-public.css). Scoped to data-portal=booking. */
+
+[data-portal='booking'] {
+    /* The system palette (palette.css, tokens.css); the old hex stays as the fallback. */
+    --tl-blue: var(--brand-rail, #2080be);
+    --tl-green: var(--brand-rail-accent, #4eae92);
+    --tl-text: var(--foreground, #0f172a);
+    --tl-navy: var(--foreground, #0f172a);
+    --tl-text-secondary: var(--muted-foreground, #667085);
+    --tl-surface: #fff;
+    --tl-primary: var(--brand, #1a6b9e);
+    --tl-primary-hover: var(--brand-deep, #155a7f);
+    --tl-page-bg: color-mix(in srgb, var(--brand-soft, #e8f2f8) 45%, #fff);
+    --tl-danger: #dc2626;
+    --tl-blue-dark: var(--tl-primary);
+    --tl-blue-deep: var(--tl-primary-hover);
+    /* Deep enough for small text on white (5.2:1) and on the pale green pill (4.8:1). */
+    --tl-green-dark: color-mix(in srgb, var(--tl-green) 58%, var(--tl-text));
+    --tl-pale-blue: color-mix(in srgb, var(--tl-blue) 10%, var(--tl-surface));
+    --tl-pale-green: color-mix(in srgb, var(--tl-green) 10%, var(--tl-surface));
+    --tl-section-tint-blue: color-mix(in srgb, var(--tl-blue) 8%, var(--tl-surface));
+    --tl-input-border: color-mix(in srgb, var(--tl-text-secondary) 26%, var(--tl-surface));
+    /* Secondary text: the system grey a step darker, so it still reads on the pale tints (>= 4.5:1). */
+    --tl-muted: color-mix(in srgb, var(--tl-text-secondary) 85%, var(--tl-text));
+    /* Warnings: amber, so they never look like the green "done" notice. */
+    --tl-warn: #b45309;
+    --tl-pale-warn: color-mix(in srgb, #f59e0b 10%, var(--tl-surface));
+    --tl-pale-danger: color-mix(in srgb, var(--tl-danger) 6%, var(--tl-surface));
+    /* A neutral box for answers that are over (passed, cancelled): no brand colour. */
+    --tl-page-soft: color-mix(in srgb, var(--tl-text-secondary) 6%, var(--tl-surface));
+    --tl-border: var(--border, #e5e7eb);
+    --tl-shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px -12px rgb(15 23 42 / 0.12);
+    --tl-font: 'Manrope', 'Segoe UI', sans-serif;
+    --tl-font-ar: 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif;
+
+    /* Buttons and cards: the public site's .tl-btn (12px, 50px tall) and .tl-notice (18px) radii. */
+    --tl-radius-control: 12px;
+    --tl-radius-card: 16px;
+    --tl-shadow-button: 0 1px 2px rgb(15 23 42 / 0.08);
+    --tl-shadow-button-hover: 0 2px 6px rgb(15 23 42 / 0.12);
+
+    /* Press and state changes: a strong ease-out, so feedback starts at once. */
+    --tl-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+    /* The dashboard sidebar's blue to teal gradient. */
+    --tl-brand-gradient: linear-gradient(100deg, var(--tl-blue) 0%, color-mix(in srgb, var(--tl-blue) 50%, var(--tl-green)) 55%, var(--tl-green) 100%);
+
+    /* State colours of the booking parts (lib/booking/classes.ts), mixed in srgb as the old rules were. */
+    --tl-focus-ring: color-mix(in srgb, var(--tl-blue) 45%, transparent);
+    --tl-primary-ring: color-mix(in srgb, var(--tl-primary) 45%, transparent);
+    --tl-primary-ring-strong: color-mix(in srgb, var(--tl-primary) 55%, transparent);
+    --tl-primary-tint: color-mix(in srgb, var(--tl-primary) 4%, var(--tl-surface));
+    --tl-primary-tint-strong: color-mix(in srgb, var(--tl-primary) 8%, var(--tl-surface));
+    --tl-primary-disabled: color-mix(in srgb, var(--tl-primary) 38%, var(--tl-surface));
+    --tl-danger-deep: color-mix(in srgb, var(--tl-danger) 80%, var(--tl-text));
+    --tl-danger-ink: color-mix(in srgb, var(--tl-danger) 88%, var(--tl-text));
+    --tl-danger-edge: color-mix(in srgb, var(--tl-danger) 30%, transparent);
+    --tl-locale-icon: color-mix(in srgb, var(--tl-blue) 78%, var(--tl-navy));
+    --tl-locale-menu-border: color-mix(in srgb, var(--tl-blue) 16%, transparent);
+    --tl-locale-code-active: color-mix(in srgb, var(--tl-blue) 72%, var(--tl-navy));
+    --tl-flag-bg: color-mix(in srgb, var(--tl-text-secondary) 16%, var(--tl-surface));
+    --tl-pill-border: color-mix(in srgb, var(--tl-green) 28%, #fff);
+    --tl-day-off: color-mix(in srgb, var(--tl-text-secondary) 55%, #fff);
+    --tl-day-past: color-mix(in srgb, var(--tl-text-secondary) 40%, #fff);
+    --tl-day-beyond-border: color-mix(in srgb, var(--tl-text-secondary) 38%, #fff);
+    --tl-swatch-beyond-border: color-mix(in srgb, var(--tl-text-secondary) 45%, #fff);
+    --tl-day-open: color-mix(in srgb, var(--tl-green) 13%, var(--tl-surface));
+    --tl-day-open-hover: color-mix(in srgb, var(--tl-green) 22%, var(--tl-surface));
+    --tl-day-open-active: color-mix(in srgb, var(--tl-green) 26%, var(--tl-surface));
+    --tl-shadow-input-focus: 0 0 0 3px color-mix(in srgb, var(--tl-primary) 18%, transparent);
+    --tl-shadow-input-danger: 0 0 0 3px color-mix(in srgb, var(--tl-danger) 18%, transparent);
+    --tl-shadow-avatar-ring: inset 0 0 0 1px color-mix(in srgb, var(--tl-text-secondary) 28%, transparent);
+    --tl-shadow-flag: 0 0 0 1px rgb(31 42 55 / 0.12);
+    --tl-shadow-today: inset 0 0 0 1px var(--tl-primary);
+    --tl-shadow-swatch-open: inset 0 0 0 1px color-mix(in srgb, var(--tl-green) 40%, var(--tl-surface));
+    --tl-shadow-locale-menu:
+        0 18px 40px rgb(15 23 42 / 0.12),
+        0 2px 8px rgb(15 23 42 / 0.04);
+}
+
+html[data-portal='booking'][dir='rtl'] {
+    --tl-font: var(--tl-font-ar);
+    --tl-brand-gradient: linear-gradient(260deg, var(--tl-blue) 0%, color-mix(in srgb, var(--tl-blue) 50%, var(--tl-green)) 55%, var(--tl-green) 100%);
+}
+
+@theme {
+    /* Manrope has no Arabic glyphs, so Arabic text falls through to Plex. */
+    --font-sans: 'Manrope', 'IBM Plex Sans Arabic', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+
+    --color-tl-surface: var(--tl-surface);
+    --color-tl-primary: var(--tl-primary);
+    --color-tl-primary-hover: var(--tl-primary-hover);
+    --color-tl-blue: var(--tl-blue);
+    --color-tl-blue-dark: var(--tl-blue-dark);
+    --color-tl-blue-deep: var(--tl-blue-deep);
+    --color-tl-green: var(--tl-green);
+    --color-tl-green-dark: var(--tl-green-dark);
+    --color-tl-navy: var(--tl-navy);
+    --color-tl-text: var(--tl-text);
+    --color-tl-muted: var(--tl-muted);
+    --color-tl-line: var(--tl-input-border);
+    --color-tl-border: var(--tl-border);
+    --color-tl-page: var(--tl-page-bg);
+    --color-tl-tint: var(--tl-pale-blue);
+    --color-tl-pale-green: var(--tl-pale-green);
+    --color-tl-danger: var(--tl-danger);
+    --color-tl-pale-danger: var(--tl-pale-danger);
+    --color-tl-warn: var(--tl-warn);
+    --color-tl-pale-warn: var(--tl-pale-warn);
+    --color-tl-page-soft: var(--tl-page-soft);
+
+    --color-tl-focus-ring: var(--tl-focus-ring);
+    --color-tl-primary-ring: var(--tl-primary-ring);
+    --color-tl-primary-ring-strong: var(--tl-primary-ring-strong);
+    --color-tl-primary-tint: var(--tl-primary-tint);
+    --color-tl-primary-tint-strong: var(--tl-primary-tint-strong);
+    --color-tl-primary-disabled: var(--tl-primary-disabled);
+    --color-tl-danger-deep: var(--tl-danger-deep);
+    --color-tl-danger-ink: var(--tl-danger-ink);
+    --color-tl-danger-edge: var(--tl-danger-edge);
+    --color-tl-locale-icon: var(--tl-locale-icon);
+    --color-tl-locale-menu-border: var(--tl-locale-menu-border);
+    --color-tl-locale-code-active: var(--tl-locale-code-active);
+    --color-tl-flag-bg: var(--tl-flag-bg);
+    --color-tl-pill-border: var(--tl-pill-border);
+    --color-tl-day-off: var(--tl-day-off);
+    --color-tl-day-past: var(--tl-day-past);
+    --color-tl-day-beyond-border: var(--tl-day-beyond-border);
+    --color-tl-swatch-beyond-border: var(--tl-swatch-beyond-border);
+    --color-tl-day-open: var(--tl-day-open);
+    --color-tl-day-open-hover: var(--tl-day-open-hover);
+    --color-tl-day-open-active: var(--tl-day-open-active);
+
+    --radius-brand-control: var(--tl-radius-control);
+    --radius-brand-card: var(--tl-radius-card);
+    --shadow-tl-soft: var(--tl-shadow-soft);
+    --shadow-tl-input-focus: var(--tl-shadow-input-focus);
+    --shadow-tl-input-danger: var(--tl-shadow-input-danger);
+    --shadow-tl-avatar-ring: var(--tl-shadow-avatar-ring);
+    --shadow-tl-flag: var(--tl-shadow-flag);
+    --shadow-tl-today: var(--tl-shadow-today);
+    --shadow-tl-swatch-open: var(--tl-shadow-swatch-open);
+    --shadow-tl-locale-menu: var(--tl-shadow-locale-menu);
+}
+
+@layer base {
+    html[data-portal='booking'] {
+        -webkit-text-size-adjust: 100%;
+        overflow-x: clip;
+        /* A focused field or chip scrolls into view above the sticky action bar (note line, button, safe area), not under it. */
+        scroll-padding-block-end: calc(8rem + env(safe-area-inset-bottom));
+        -webkit-tap-highlight-color: color-mix(in srgb, var(--tl-blue) 14%, transparent);
+    }
+
+    /* Guard: nothing on a booking page may make the page scroll sideways (iOS Safari, in-app browsers). */
+    html[data-portal='booking'] body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow-x: clip;
+        font-family: var(--tl-font);
+    }
+
+    /* Exact-match CSS: a descendant-wide accessibility reset; element utilities cannot cover the same elements and pseudo-elements. */
+    /* Buttons drop their 1px press here too (lib/booking/classes.ts, motion-reduce:active). */
+    @media (prefers-reduced-motion: reduce) {
+        [data-portal='booking'] *, [data-portal='booking'] *::before, [data-portal='booking'] *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+/*
+ * The booking parts are Tailwind in lib/booking/classes.ts (CSS → Tailwind track, batch 6). What stays here is drawn by
+ * the server's first paint too (app/Domains/Booking/Presentation/BookingDocumentShell.php prints these class names
+ * before React mounts, and BookingLayout uses the same ones so the app replaces it with no shift), plus the keyframes.
+ */
+@layer components {
+    /* Phone steps sit directly on the gradient. Keep the curves faint behind the form. */
+    @media (max-width: 39.999rem) {
+        .tl-support-background::before,
+        .tl-support-background::after {
+            opacity: 0.35;
+        }
+    }
+
+    /* One content column: 16px gutters on a phone (more where the notch or the home bar needs it in
+       landscape), a centred 640px column from tablet up. */
+    .tlb-gutter {
+        padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    }
+
+    /* Shared by the server loading screen and the interactive booking header. */
+    .tlb-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-block-start: max(1rem, env(safe-area-inset-top));
+        padding-block: 0.375rem;
+        padding-inline: clamp(1rem, 4vw, 1.5rem) 0.5rem;
+        background: var(--tl-surface);
+        border: 1px solid var(--tl-locale-menu-border);
+        border-radius: 999px;
+        box-shadow: var(--tl-shadow-soft);
+    }
+
+    .tl-nav__logo {
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+        max-width: min(11rem, 48vw);
+        min-height: 44px;
+        text-decoration: none;
+    }
+
+    .tl-nav__logo:focus-visible {
+        border-radius: 0.5rem;
+        outline: 3px solid var(--tl-primary);
+        outline-offset: 2px;
+    }
+
+    /* The therapist block is a white card on every width, below the header (main carries the gap).
+       The step stays full-width on phones and has its own card from tablet up. */
+    .tlb-headcard {
+        margin-block: 0 1rem;
+        border: 1px solid var(--tl-border);
+        border-radius: var(--tl-radius-card);
+        background: var(--tl-surface);
+        box-shadow: var(--tl-shadow-soft);
+        padding: 1rem;
+    }
+
+    /* The first paint shell (BookingDocumentShell): the same card, empty, held at its final height. */
+    .tlb-headcard--ghost {
+        height: 5.125rem;
+        padding: 0;
+    }
+
+    .tlb-ghost-line {
+        height: 1.25rem;
+        width: 100%;
+        margin-block-end: 0.75rem;
+    }
+
+    .tlb-ghost-line--title {
+        height: 2rem;
+        width: 60%;
+        margin-block-end: 1rem;
+    }
+
+    .tlb-ghost-line--short {
+        width: 40%;
+    }
+
+    .tlb-ghost-pill {
+        display: block;
+        width: 5.25rem;
+        height: 2.75rem;
+        border-radius: 999px;
+        background: var(--tl-primary-tint);
+        border: 1px solid var(--tl-locale-menu-border);
+    }
+
+    @media (min-width: 40rem) {
+        .tlb-headcard {
+            padding: 1.25rem;
+        }
+
+        .tlb-headcard--ghost {
+            height: 6.125rem;
+            padding: 0;
+        }
+
+        .tlb-card {
+            background: var(--tl-surface);
+            border: 1px solid var(--tl-border);
+            border-radius: var(--tl-radius-card);
+            box-shadow: var(--tl-shadow-soft);
+        }
+    }
+
+    /* While a day's times load (and in the first paint): neutral blocks in the shape of the heading and the chips. */
+    .tlb-skeleton {
+        border-radius: var(--tl-radius-control);
+        background: var(--tl-page-soft);
+        animation: tlb-pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes tlb-pulse {
+        50% {
+            opacity: 0.5;
+        }
+    }
+
+    /* The busy spinner of a booking button and the "Checking…" spinner. */
+    @keyframes tlb-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+}
+
+@media (max-width:767px) {
+  [data-portal=booking] [data-screen] {overflow-wrap:anywhere}
+  [data-portal=booking] [data-screen] :is(input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea) {font-size:1rem}
+  [data-portal=booking] [data-screen] :is(button[type=submit], [data-choices]>button, [data-manage-box] button, [data-manage-box] a) {min-height:48px;height:auto;white-space:normal}
+  [data-portal=booking] [data-screen] :is(button,a,input,select) {scroll-margin-block:5rem}
+  [data-portal=booking] [data-screen] :focus-visible {outline:3px solid var(--tl-primary);outline-offset:3px}
+}
+@media (max-width:767px) {
+  [data-portal=booking] [data-location-choice] {min-height:44px}
+  [data-portal=booking] [role=alertdialog] {max-height:92dvh;overflow-y:auto}
+  [data-portal=booking] [role=alertdialog] :is(button,a) {min-height:46px;white-space:normal;height:auto}
+  [data-portal=booking] [role=alertdialog] a {display:inline-flex;align-items:center}
+  [data-portal=booking] [data-screen] label:has(input[type=radio],input[type=checkbox]) {min-height:46px}
+}

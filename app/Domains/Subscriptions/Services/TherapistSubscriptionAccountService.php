@@ -7,6 +7,7 @@ namespace App\Domains\Subscriptions\Services;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
+use App\Domains\Subscriptions\Support\PlatformMoney;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Subscriptions\Support\SubscriptionTableRowFormatter;
 use App\Domains\Users\Models\User;
@@ -16,6 +17,7 @@ final class TherapistSubscriptionAccountService
 {
     public function __construct(
         private readonly SubscriptionRepository $subscriptionRepository,
+        private readonly SubscriptionRenewalGate $renewalGate,
     ) {}
 
     public function buildAccountContext(User $therapistUser): array
@@ -36,13 +38,10 @@ final class TherapistSubscriptionAccountService
         $canCancelSubscription = $hasActiveSubscription
             && $this->subscriptionRepository->findLatestCancellablePlanSubscriptionForTherapist((int) $therapistUser->id) !== null;
 
-        $cancellationGraceEndsAtLabel = $isCancelledGracePeriod && $endsAt !== null
-            ? $endsAt->format('M j, Y')
-            : now()
-                ->addDays(TherapistSubscriptionCancellationService::CANCELLATION_GRACE_DAYS)
-                ->format('M j, Y');
+        // Days with no plan record came from an admin: there is a date to show, but no plan.
+        $adminGranted = $latestPlanSubscription === null && $endsAt !== null;
 
-        $currentPlan = $latestSubscription !== null
+        $currentPlan = $latestSubscription !== null && ! $adminGranted
             ? $this->formatCurrentPlan($latestSubscription, $hasActiveSubscription, $isCancelledGracePeriod)
             : null;
 
@@ -53,7 +52,11 @@ final class TherapistSubscriptionAccountService
             'days_remaining' => $this->resolveDaysRemaining($endsAt),
             'can_cancel_subscription' => $canCancelSubscription,
             'is_cancelled_grace_period' => $isCancelledGracePeriod,
-            'cancellation_grace_ends_at_label' => $cancellationGraceEndsAtLabel,
+            // The page reads this as the date access lasts to after a cancel: the end date itself.
+            'cancellation_grace_ends_at_label' => (string) $endsAt?->format('M j, Y'),
+            'renewal_opens_at_label' => $this->renewalGate->renewalOpensAt($therapistUser)?->format('M j, Y'),
+            'renewal_opens_at_time_label' => $this->renewalGate->renewalOpensAt($therapistUser)?->format('g:i A'),
+            'admin_granted' => $adminGranted,
             'current_plan_id' => $latestPlanSubscription?->plan_id !== null
                 ? (int) $latestPlanSubscription->plan_id
                 : null,
@@ -99,7 +102,7 @@ final class TherapistSubscriptionAccountService
             'plan_name' => $planName !== '—' ? $planName : 'Current plan',
             'duration_months' => $subscription->duration !== null ? (int) $subscription->duration : null,
             'duration_label' => SubscriptionTableRowFormatter::formatDuration($subscription->duration),
-            'total_price_label' => SubscriptionTableRowFormatter::formatMoney($subscription->total_price),
+            'total_price_label' => PlatformMoney::format($subscription->total_price),
             'display_price_label' => $this->formatSubscriptionDisplayPrice($subscription),
             'supporting_price_label' => $this->formatSubscriptionSupportingPrice($subscription),
             'status_label' => $statusLabel,
@@ -137,18 +140,18 @@ final class TherapistSubscriptionAccountService
         $total = (float) $subscription->total_price;
 
         if ($duration === 12) {
-            return SubscriptionPlanPricing::formatMoney(
+            return PlatformMoney::format(
                 SubscriptionPlanPricing::monthlyEquivalent($total, $duration),
             );
         }
 
-        return SubscriptionTableRowFormatter::formatMoney($total);
+        return PlatformMoney::format($total);
     }
 
     private function formatSubscriptionSupportingPrice(Subscription $subscription): string
     {
         $duration = (int) ($subscription->duration ?? 0);
-        $total = SubscriptionTableRowFormatter::formatMoney($subscription->total_price);
+        $total = PlatformMoney::format($subscription->total_price);
 
         return $duration === 12
             ? 'billed annually · '.$total

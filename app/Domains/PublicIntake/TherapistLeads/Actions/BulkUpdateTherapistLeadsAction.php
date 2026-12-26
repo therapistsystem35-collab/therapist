@@ -7,7 +7,7 @@ namespace App\Domains\PublicIntake\TherapistLeads\Actions;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadBulkUpdateData;
 use App\Domains\PublicIntake\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
-use App\Domains\PublicIntake\TherapistLeads\Interface\Repositories\ITherapistLeadRepository;
+use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadAudit;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadBulkGuard;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadDate;
@@ -23,7 +23,7 @@ final class BulkUpdateTherapistLeadsAction
     public const string MESSAGE_NOTHING_TO_CHANGE = 'Choose a status or a follow-up date to apply.';
 
     public function __construct(
-        private readonly ITherapistLeadRepository $repository,
+        private readonly TherapistLeadRepository $repository,
         private readonly AuditLogService $auditLogService,
     ) {}
 

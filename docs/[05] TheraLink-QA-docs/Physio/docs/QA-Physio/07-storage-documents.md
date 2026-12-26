@@ -12,7 +12,7 @@ Per-therapist R2 quota, document upload/download for patients (`patient_document
 
 ## 🎨 UI
 
-- Upload boundary at exactly 20MB — confirm the exact-limit file succeeds and a 1-byte-over file fails with a clear message consistent across Livewire, PHP ini, and validator layers (documented as already consistent — regression-check, don't assume forever).
+- Upload boundary at exactly 20MB — confirm the exact-limit file succeeds and a 1-byte-over file fails with a clear message consistent across the upload control, PHP ini, and validator layers (documented as already consistent — regression-check, don't assume forever).
 - Disallowed file type — confirm a clear, specific error ("File type not allowed — accepted types: ...") rather than a generic upload failure.
 - Storage widget on Settings — confirm the visual warning/full badges (80/95/100%) update promptly after an upload/delete and match the actual computed usage, not a stale cached percentage.
 - Document list per patient/case — confirm file size is shown in human-readable form (`formatted_file_size`) consistently, and file type icons are correct (PDF vs image vs other).

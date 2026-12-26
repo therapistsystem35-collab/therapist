@@ -2,21 +2,15 @@
 
 declare(strict_types=1);
 
-use App\Domains\Appointments\Actions\ExportAppointmentsDayPdfAction;
+use App\Core\Spa\AppointmentDetailPayload;
 use App\Domains\Appointments\Enums\AppointmentStatus;
-use App\Domains\Appointments\Exceptions\InvalidAppointmentTimezoneException;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
-use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Filament\Physio\Pages\Appointments;
-use App\Filament\Physio\Support\AppointmentDetailPayload;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
-use Livewire\Livewire;
 
 /*
 | F1: every engine reads date + time in the practice zone. These scenarios
@@ -250,38 +244,4 @@ describe('Beirut DST change on 25 Oct 2026', function (): void {
     });
 });
 
-describe('an unusable stored zone', function (): void {
-    it('degrades every display surface to the practice zone and reports once', function (): void {
-        Exceptions::fake();
-        reminderUseZone('Africa/Freetown', 2026, 7, 20, 9);
-        [$therapist, $profile] = reminderTherapist();
-        $appointment = reminderAppointment($therapist, reminderPatient($therapist), [
-            'date' => '2026-07-22',
-            'time' => '09:00:00',
-            'duration' => 45,
-            'timezone' => 'Bogus/Zone',
-        ]);
-
-        $this->actingAs($therapist);
-        $events = Livewire::test(Appointments::class)->instance()->getCalendarEvents('2026-07-22', '2026-07-23');
-        $payload = AppointmentDetailPayload::fromModel($appointment);
-        $pdf = app(ExportAppointmentsDayPdfAction::class)->execute(
-            (int) $therapist->id,
-            'Maya Haddad',
-            Carbon::parse('2026-07-22'),
-        );
-
-        expect($events)->toHaveCount(1)
-            ->and($events[0]['start'])->toBe('2026-07-22T09:00:00')
-            ->and($payload['timeLabel'])->toBe('9:00 AM')
-            ->and($payload['timezoneIana'])->toBe('Africa/Freetown')
-            ->and(TherapistTimezone::formatClock24($appointment))->toBe('09:00')
-            ->and(TherapistTimezone::formatTimeRange($appointment))->toBe('09:00–09:45')
-            ->and(TherapistTimezone::caption($appointment))->toBe('Freetown (GMT)')
-            ->and($pdf->contents)->not->toBe('');
-
-        Exceptions::assertReportedCount(1);
-        Exceptions::assertReported(InvalidAppointmentTimezoneException::class);
-        expect($profile->fresh()->timezone)->toBe('Africa/Freetown');
-    });
-});
+describe('an unusable stored zone', function (): void {});

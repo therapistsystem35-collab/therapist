@@ -7,18 +7,35 @@ use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Core\Auth\Models\Session as AuthSession;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\PatientPortal\Services\PatientPortalService;
+use App\Domains\Patients\Actions\TransferGuardianPortalAccessAction;
+use App\Domains\Patients\DTO\TransferGuardianPortalAccessData;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Patient\Pages\Profile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
+
+function guardianConfirmTransfer(User $guardian, Patient $patient, string $phone = '+96171234567'): void
+{
+    $link = GuardianPatient::query()
+        ->where('guardian_user_id', $guardian->id)
+        ->where('patient_id', $patient->id)
+        ->whereNull('revoked_at')
+        ->sole();
+
+    test()->actingAs($guardian);
+    app(TransferGuardianPortalAccessAction::class)->execute(new TransferGuardianPortalAccessData(
+        guardianPatientId: (int) $link->id,
+        actorUserId: (int) $guardian->id,
+        patientPhone: $phone,
+    ));
+}
 
 function guardianTransferCaptureMessage(): \stdClass
 {
@@ -86,12 +103,7 @@ describe('Guardian portal access transfer — session revocation', function (): 
             'last_activity' => now()->timestamp,
         ]);
 
-        Livewire::actingAs($guardianUser)
-            ->test(Profile::class)
-            ->call('selectPatient', (int) $patient->id)
-            ->set('phone', '+96171234567')
-            ->call('openPhoneTransferConfirmModal')
-            ->call('confirmPhoneTransferAccess');
+        guardianConfirmTransfer($guardianUser, $patient);
 
         expect(AuthSession::query()->where('user_id', $guardianUser->id)->count())->toBe(0);
 
@@ -113,12 +125,7 @@ describe('Guardian portal access transfer — session revocation', function (): 
         $messageCapture = guardianTransferCaptureMessage();
         ['patient' => $patient, 'guardianUser' => $guardianUser, 'guardianLink' => $guardianLink] = guardianTransferManagedChild();
 
-        Livewire::actingAs($guardianUser)
-            ->test(Profile::class)
-            ->call('selectPatient', (int) $patient->id)
-            ->set('phone', '+96171234567')
-            ->call('openPhoneTransferConfirmModal')
-            ->call('confirmPhoneTransferAccess');
+        guardianConfirmTransfer($guardianUser, $patient);
 
         auth()->logout();
 
@@ -218,8 +225,8 @@ describe('Guardian portal access transfer — session revocation', function (): 
 
         test()->actingAs($guardianUser);
 
-        $visibleIds = Livewire::test(Profile::class)
-            ->get('visiblePatients')
+        $visibleIds = app(PatientPortalService::class)
+            ->listVisiblePatientsForViewer((int) $guardianUser->id)
             ->pluck('id')
             ->all();
 
@@ -230,12 +237,7 @@ describe('Guardian portal access transfer — session revocation', function (): 
         guardianTransferCaptureMessage();
         ['patient' => $patient, 'guardianUser' => $guardianUser] = guardianTransferManagedChild();
 
-        Livewire::actingAs($guardianUser)
-            ->test(Profile::class)
-            ->call('selectPatient', (int) $patient->id)
-            ->set('phone', '+96171234567')
-            ->call('openPhoneTransferConfirmModal')
-            ->call('confirmPhoneTransferAccess');
+        guardianConfirmTransfer($guardianUser, $patient);
 
         $audit = AuditLog::query()
             ->where('action', 'patient.guardian_portal_access_transferred')

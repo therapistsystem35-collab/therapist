@@ -9,6 +9,8 @@ use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Events\TherapistPlanChanged;
+use App\Domains\Subscriptions\History\EndDateChange;
+use App\Domains\Subscriptions\History\EndDateChangeReason;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -21,6 +23,7 @@ use App\Domains\Subscriptions\Support\SubscriptionPlanUsageGuard;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
+use App\Domains\Subscriptions\Whish\Repositories\WhishPaymentIntentRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +40,8 @@ final class WhishSubscriptionFulfillmentService
         private readonly PaymentRepository $paymentRepository,
         private readonly AuditLogService $auditLogService,
         private readonly SubscriptionPlanUsageGuard $planUsageGuard,
+        private readonly WhishPaymentIntentRepository $intentRepository,
+        private readonly WhishPaymentNotifier $notifier,
     ) {}
 
     public function fulfillSubscriptionIntent(WhishPaymentIntent $intent): WhishPaymentIntent
@@ -87,9 +92,12 @@ final class WhishSubscriptionFulfillmentService
 
         $discount = $this->resolveDiscountForPeriod($planId, $durationMonths);
         $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($durationMonths);
-        $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
+        $newEndsAt = $profile->subscription_ends_at;
         $totalPrice = round((float) $intent->amount, 2);
         $profileLimits = $this->planUsageGuard->profileLimitsFromPlan($plan, $therapistUserId);
+
+        $rejected = WhishPaymentNotifier::NOT_APPLIED;
+        $alreadyApplied = false;
 
         $subscription = DB::transaction(function () use (
             $intent,
@@ -99,15 +107,55 @@ final class WhishSubscriptionFulfillmentService
             $therapistUserId,
             $planId,
             $durationMonths,
-            $newEndsAt,
+            $daysToAdd,
+            &$newEndsAt,
             $totalPrice,
             $profileLimits,
-        ): Subscription {
+            &$rejected,
+            &$alreadyApplied,
+        ): ?Subscription {
             $locked = WhishPaymentIntent::query()->whereKey($intent->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status === WhishPaymentIntentStatus::Success && $locked->subscription_id !== null) {
+                $alreadyApplied = true;
+
                 return Subscription::query()->findOrFail((int) $locked->subscription_id);
             }
+
+            // Locked so that two payments cannot both extend from the same end date.
+            $endsAt = $this->therapistRepository->lockForUpdate($profile)->subscription_ends_at;
+            $latestPlanId = $this->subscriptionRepository->findLatestPlanSubscriptionForTherapist($therapistUserId)?->plan_id;
+
+            // Checked under the profile lock: a second payment for one period must not replace the plan.
+            $applied = $this->intentRepository->findSubscriptionFulfilledSinceCreationOf($locked);
+            if ($applied !== null) {
+                $locked->forceFill([
+                    'status' => WhishPaymentIntentStatus::Error,
+                    'last_error' => "Not applied: {$applied->external_id} was fulfilled after this checkout was created.",
+                ])->save();
+                $locked->appendEvent('subscription.second_payment_rejected', [
+                    'applied_external_id' => $applied->external_id,
+                ]);
+
+                return null;
+            }
+
+            // Under the same lock as the admin's assignment, so the admin's choice is never overwritten.
+            if ($this->intentRepository->planAssignedByAdminSince($locked)) {
+                $rejected = WhishPaymentNotifier::PLAN_CHANGED;
+                $locked->forceFill([
+                    'status' => WhishPaymentIntentStatus::Error,
+                    'last_error' => 'Not applied: an admin assigned a plan after this checkout was created. Refund it or check it by hand.',
+                ])->save();
+                $locked->appendEvent('subscription.plan_changed_rejected', []);
+
+                return null;
+            }
+
+            // Renewing the same plan keeps the time left; another plan starts now.
+            $newEndsAt = (int) $latestPlanId === $planId
+                ? SubscriptionDurationCalculator::renewal($endsAt, $daysToAdd)
+                : SubscriptionDurationCalculator::fromNow($daysToAdd);
 
             $this->subscriptionRepository->cancelActiveRowsForTherapist($therapistUserId);
 
@@ -138,13 +186,23 @@ final class WhishSubscriptionFulfillmentService
                     'external_id' => $intent->external_id,
                     'payer_phone' => $intent->payer_phone,
                     'collect_status' => 'success',
+                    'amount_verified' => (bool) (($locked->context ?? [])['amount_verified'] ?? false),
                 ],
             ]);
 
-            $this->therapistRepository->update($profile, [
+            EndDateChangeReason::because(EndDateChangeReason::WHISH_PAYMENT, fn () => $this->therapistRepository->update($profile, [
                 'subscription_ends_at' => $newEndsAt,
                 'max_patients' => $profileLimits['max_patients'],
                 'max_storage' => $profileLimits['max_storage'],
+            ]), (int) $payment->id, (int) $locked->id);
+
+            // A payment always leaves its row, even when the end date comes out unchanged.
+            EndDateChange::query()->firstOrCreate(['whish_payment_intent_id' => (int) $locked->id], [
+                'therapist_user_id' => $therapistUserId,
+                'old_ends_at' => $endsAt,
+                'new_ends_at' => $newEndsAt,
+                'reason' => EndDateChangeReason::WHISH_PAYMENT,
+                'payment_id' => (int) $payment->id,
             ]);
 
             $locked->forceFill([
@@ -152,6 +210,10 @@ final class WhishSubscriptionFulfillmentService
                 'subscription_id' => (int) $subscription->id,
                 'payment_id' => (int) $payment->id,
                 'last_error' => null,
+                // Closes the admin task, when there was one.
+                'context' => isset($locked->context['needs_review'])
+                    ? [...$locked->context, 'resolved_at' => now()->toIso8601String()]
+                    : $locked->context,
             ])->save();
 
             $locked->appendEvent('subscription.fulfilled', [
@@ -165,6 +227,17 @@ final class WhishSubscriptionFulfillmentService
             return $subscription;
         });
 
+        if ($subscription === null) {
+            $this->notifier->tellOnce($intent, $rejected);
+
+            return $intent->fresh() ?? $intent;
+        }
+
+        // A second caller that found the work done records nothing.
+        if ($alreadyApplied) {
+            return $intent->fresh() ?? $intent;
+        }
+
         $this->auditLogService->log(
             'therapist.subscription_subscribed_whish',
             $profile,
@@ -176,9 +249,11 @@ final class WhishSubscriptionFulfillmentService
                 'duration_months' => $durationMonths,
                 'total_price' => $totalPrice,
                 'external_id' => $intent->external_id,
-                'subscription_ends_at' => $newEndsAt->toIso8601String(),
+                'subscription_ends_at' => $newEndsAt?->toIso8601String(),
             ],
         );
+
+        $this->notifier->confirm($intent);
 
         return $intent->fresh() ?? $intent;
     }

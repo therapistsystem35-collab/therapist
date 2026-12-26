@@ -6,12 +6,11 @@ namespace App\Domains\Finance\Services;
 
 use App\Domains\Finance\DTO\IncomeStatementData;
 use App\Domains\Finance\DTO\IncomeStatementPeriodCriteria;
-use App\Domains\Finance\DTO\IncomeStatementPeriodRange;
 use App\Domains\Finance\Support\IncomeStatementPeriodResolver;
 
 /**
  * Assembles Physio Income Statement stats + chart series for a period.
- * Uses cached stat cards (same path as the Livewire page historically).
+ * Uses cached stat cards (same path as the API page).
  */
 final class IncomeStatementReportService
 {
@@ -46,10 +45,5 @@ final class IncomeStatementReportService
             expenseBreakdown: $charts['expenseBreakdown'],
             series: $charts['series'],
         );
-    }
-
-    public function resolveRange(IncomeStatementPeriodCriteria $criteria): IncomeStatementPeriodRange
-    {
-        return $this->periods->resolve($criteria);
     }
 }

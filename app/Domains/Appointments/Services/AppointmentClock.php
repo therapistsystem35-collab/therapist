@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Services;
 
 use App\Domains\Appointments\Exceptions\InvalidAppointmentTimezoneException;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -16,10 +15,20 @@ use DateTimeZone;
 use Throwable;
 
 /**
+ * Single source of truth for appointment time.
+ *
+ * An appointment's `date` + `time` are a wall clock. Every instant an engine
+ * acts on (reminders, auto-close, past/future status) reads that wall clock in
+ * the therapist's CURRENT practice zone (`therapist_profiles.timezone`), so a
+ * practice zone change moves those instants without rewriting any row.
+ *
+ * `appointment_schedules.timezone` is a display label captured at create. It
+ * only feeds the display* methods and never drives scheduling.
+ *
  * Bound as a scoped service: the report-once memo and the instant cache live
  * for one request or one queued job.
  */
-final class AppointmentClock implements IAppointmentClock
+final class AppointmentClock
 {
     /** Two days either side of a wall clock covers every zone offset (UTC-12 … UTC+14). */
     private const int TRANSITION_SCAN_SECONDS = 172_800;
@@ -33,6 +42,10 @@ final class AppointmentClock implements IAppointmentClock
     /** @var array<string, list<int>> */
     private array $candidateCache = [];
 
+    /**
+     * The zone that governs the appointment's instants: its therapist's
+     * current practice zone.
+     */
     public function zoneFor(AppointmentSchedule $appointment): string
     {
         $therapistId = (int) $appointment->therapist_id;
@@ -42,6 +55,11 @@ final class AppointmentClock implements IAppointmentClock
             : TherapistTimezone::DEFAULT;
     }
 
+    /**
+     * The zone the appointment is labelled in (its stored snapshot). An
+     * invalid or empty stored value falls back to the practice zone, then the
+     * default zone, and is reported once. Display only.
+     */
     public function displayZoneFor(AppointmentSchedule $appointment): string
     {
         $raw = $appointment->timezone;
@@ -59,6 +77,9 @@ final class AppointmentClock implements IAppointmentClock
         return $this->zoneFor($appointment);
     }
 
+    /**
+     * The therapist's current practice zone (therapist FK is users.id).
+     */
     public function practiceZone(int $therapistId): string
     {
         $stored = trim((string) (TherapistProfile::query()
@@ -94,6 +115,10 @@ final class AppointmentClock implements IAppointmentClock
         return self::$validZones[$zone];
     }
 
+    /**
+     * Start instant in the practice zone. Bulk callers that already resolved
+     * the therapist's practice zone pass it to skip the per-row lookup.
+     */
     public function startAt(AppointmentSchedule $appointment, ?string $practiceZone = null): CarbonImmutable
     {
         return $this->localToInstant(
@@ -115,6 +140,10 @@ final class AppointmentClock implements IAppointmentClock
         );
     }
 
+    /**
+     * The wall clock read in the display zone, so a label's clock value and
+     * abbreviation come from the same instant. Never for scheduling.
+     */
     public function displayStartAt(AppointmentSchedule $appointment): CarbonImmutable
     {
         return $this->localToInstant(
@@ -124,6 +153,11 @@ final class AppointmentClock implements IAppointmentClock
         );
     }
 
+    /**
+     * Interpret a wall clock in a zone. A repeated local time (autumn DST)
+     * resolves to its first occurrence; a non-existent local time (spring
+     * gap) moves forward by the length of the gap.
+     */
     public function localToInstant(string $date, string $time, string $zone): CarbonImmutable
     {
         $zone = $this->isValidZone($zone) ? $zone : TherapistTimezone::DEFAULT;
@@ -148,6 +182,10 @@ final class AppointmentClock implements IAppointmentClock
         return $this->nowFor($therapistId)->startOfDay();
     }
 
+    /**
+     * Friendly display-zone name plus the abbreviation in force at the
+     * appointment's wall clock, e.g. "Beirut Time (EEST)".
+     */
     public function labelFor(AppointmentSchedule $appointment): string
     {
         $zone = $this->displayZoneFor($appointment);
@@ -173,6 +211,11 @@ final class AppointmentClock implements IAppointmentClock
         return count($this->localCandidates($date, $this->normalizeTime($time), $zone)) > 1;
     }
 
+    /**
+     * Current instant in the storage zone. Only for writing naive
+     * `timestamp without time zone` columns, which Laravel stores in the app
+     * zone; never for wall-clock decisions.
+     */
     public function storageNow(): CarbonImmutable
     {
         return CarbonImmutable::now((string) config('app.timezone'));

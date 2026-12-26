@@ -44,6 +44,6 @@ final class WorkoutSessionAnalyticsObserver
         }
 
         AnalyticsRepository::bustAnalyticsCache($therapistId);
-        AnalyticsRepository::forgetUnbookedPatientsCache($therapistId);
+        AnalyticsRepository::forgetPatientActivityListCaches($therapistId);
     }
 }

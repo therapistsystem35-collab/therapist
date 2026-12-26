@@ -4,19 +4,22 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Services;
 
+use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
+use App\Domains\Appointments\Events\AppointmentPatientChanged;
+use App\Domains\Appointments\Events\AppointmentRescheduled;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\AppointmentScheduleStatusResolver;
+use App\Domains\Appointments\Support\CalendarRealtime;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
@@ -33,7 +36,7 @@ final class AppointmentService
         private readonly AppointmentReminderService $reminderService,
         private readonly AuditLogService $auditLogService,
         private readonly PhysioPatientListRepository $patientRepository,
-        private readonly IAppointmentClock $clock,
+        private readonly AppointmentClock $clock,
     ) {}
 
     // ─── Create ───────────────────────────────────────────────────────────────
@@ -41,7 +44,14 @@ final class AppointmentService
     // Status starts as Scheduled in the repository, then resolves from the
     // appointment window: past end time → Completed, otherwise Scheduled.
 
-    public function create(CreateAppointmentData $data): AppointmentSchedule
+    /**
+     * @param  bool  $bySystem  True when the system creates the appointment on nobody's
+     *                          behalf (online booking direct confirm, spec 11.2): the first
+     *                          status event, the audit row and the reminder arming record
+     *                          source `system` and no actor instead of the therapist.
+     *                          Defaulted so every existing caller is unchanged.
+     */
+    public function create(CreateAppointmentData $data, bool $bySystem = false): AppointmentSchedule
     {
         $data = $this->coerceGuestNameToOwnedPatient($data);
 
@@ -69,7 +79,9 @@ final class AppointmentService
             abort_if($data->injuryId !== null, 403);
         }
 
-        return DB::transaction(function () use ($data): AppointmentSchedule {
+        $actorId = $bySystem ? null : $data->therapistId;
+
+        return DB::transaction(function () use ($data, $bySystem, $actorId): AppointmentSchedule {
             $appointment = $this->repository->create([
                 'therapist_id' => $data->therapistId,
                 'patient_id' => $data->patientId,
@@ -85,13 +97,19 @@ final class AppointmentService
                 'location_type' => $data->locationType->value,
                 'therapist_location_id' => $data->therapistLocationId,
                 'notes' => $data->notes,
+                'source' => $data->source->value,
             ]);
 
-            $this->repository->recordInitialStatus($appointment, AppointmentStatusSource::Therapist, $data->therapistId);
+            $this->repository->recordInitialStatus(
+                $appointment,
+                $bySystem ? AppointmentStatusSource::System : AppointmentStatusSource::Therapist,
+                $actorId,
+            );
 
             $resolvedStatus = AppointmentScheduleStatusResolver::afterScheduleChange(
                 AppointmentStatus::Scheduled,
                 $this->clock->endAt($appointment),
+                $this->clock->startAt($appointment),
             );
 
             if ($resolvedStatus !== $appointment->status) {
@@ -102,16 +120,20 @@ final class AppointmentService
             $this->auditLogService->log(
                 'appointment.location_type.set',
                 $appointment,
-                $data->therapistId,
+                $actorId,
                 [],
                 ['location_type' => $appointment->location_type->value],
+                actorType: $bySystem ? AuditActorType::System : null,
+                withoutActor: $bySystem,
             );
 
             if ($appointment->status === AppointmentStatus::Scheduled) {
                 $this->scheduleAutoClose($appointment);
             }
 
-            $this->reminderService->arm($appointment, 'create', $data->therapistId);
+            $this->reminderService->arm($appointment, 'create', $actorId);
+
+            CalendarRealtime::bump($data->therapistId);
 
             return $appointment->refresh();
         });
@@ -125,7 +147,7 @@ final class AppointmentService
     // of status, because clinical history corrections are part of normal
     // record-keeping.
 
-    public function update(UpdateAppointmentData $data, int $therapistId): AppointmentSchedule
+    public function update(UpdateAppointmentData $data, int $therapistId, bool $byPatient = false): AppointmentSchedule
     {
         AppointmentFieldGuard::assertValidForUpdate($data);
 
@@ -141,6 +163,7 @@ final class AppointmentService
         $originalReminderSentAt = $appointment->reminder_sent_at;
         $originalLocationType = $appointment->location_type;
         $originalPatientId = $appointment->patient_id !== null ? (int) $appointment->patient_id : null;
+        $originalLocationId = $appointment->therapist_location_id !== null ? (int) $appointment->therapist_location_id : null;
         $originalGuestName = filled($appointment->guest_patient_name)
             ? trim((string) $appointment->guest_patient_name)
             : null;
@@ -208,8 +231,9 @@ final class AppointmentService
             );
         }
 
-        if ($originalDate !== $updated->date->format('Y-m-d')
-            || $originalTime !== $this->auditTimeValue($updated)) {
+        // A patient's own change is audited by its caller, under the patient and not the therapist.
+        if (! $byPatient && ($originalDate !== $updated->date->format('Y-m-d')
+            || $originalTime !== $this->auditTimeValue($updated))) {
             $this->auditLogService->log(
                 'appointment.datetime.changed',
                 $updated,
@@ -227,10 +251,12 @@ final class AppointmentService
 
         // After date/time/duration change: derive status from the new window
         // (past → Completed, future → Scheduled) unless Cancelled/Missed —
-        // those stay as therapist-conditioned statuses.
+        // those stay as therapist-conditioned statuses, except a Missed moved
+        // to a start still ahead, which is Scheduled again (and loses its strike).
         $resolvedStatus = AppointmentScheduleStatusResolver::afterScheduleChange(
             $updated->status,
             $this->clock->endAt($updated),
+            $this->clock->startAt($updated),
         );
 
         if ($resolvedStatus !== $updated->status) {
@@ -260,7 +286,41 @@ final class AppointmentService
             }
         }
 
+        $movedPlace = $originalLocationId !== ($updated->therapist_location_id !== null ? (int) $updated->therapist_location_id : null);
+
+        // A patient's own change has its own event: this one is the therapist moving it.
+        if (! $byPatient && ($movedPlace || $originalStart !== $this->scheduleStartKey($updated)) && $updated->status === AppointmentStatus::Scheduled) {
+            DB::afterCommit(function () use ($updated, $therapistId): void {
+                try {
+                    AppointmentRescheduled::dispatch((int) $updated->id, $therapistId);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
+        }
+
+        if ($patientChanged) {
+            $this->announcePatientChanged((int) $updated->id, $therapistId, $originalPatientId, $updated->patient_id !== null ? (int) $updated->patient_id : null);
+        }
+
+        CalendarRealtime::bump($therapistId);
+
         return $updated->refresh();
+    }
+
+    /**
+     * After commit, like AppointmentStatusChanged: a listener that cannot even be built must not turn a
+     * saved edit into an error, so a failure is reported and the edit stands.
+     */
+    private function announcePatientChanged(int $appointmentId, int $therapistId, ?int $fromPatientId, ?int $toPatientId): void
+    {
+        DB::afterCommit(function () use ($appointmentId, $therapistId, $fromPatientId, $toPatientId): void {
+            try {
+                AppointmentPatientChanged::dispatch($appointmentId, $therapistId, $fromPatientId, $toPatientId);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     private function assertPatientBelongsToTherapist(?int $patientId, int $therapistId): void
@@ -332,17 +392,20 @@ final class AppointmentService
         $this->repository->updateStatus($id, AppointmentStatus::Scheduled, AppointmentStatusSource::Therapist, $therapistId);
 
         $this->reminderService->reconcileAfterRestore($id, $therapistId);
+        CalendarRealtime::bump($therapistId);
     }
 
     public function complete(int $id, int $therapistId): void
     {
         $appointment = $this->guardOwnership($id, $therapistId);
 
+        $this->guardStarted($appointment, 'completed');
         $this->guardTransition($appointment->status, AppointmentStatus::Completed);
 
         $this->repository->updateStatus($id, AppointmentStatus::Completed, AppointmentStatusSource::Therapist, $therapistId);
 
         $this->reminderService->invalidate($id);
+        CalendarRealtime::bump($therapistId);
     }
 
     public function cancel(int $id, int $therapistId): void
@@ -357,12 +420,38 @@ final class AppointmentService
 
         $this->repository->updateStatus($id, AppointmentStatus::Cancelled, AppointmentStatusSource::Therapist, $therapistId);
 
-        $this->reminderService->invalidate($id);
+        // A cancel racing an in-flight reminder send must not wipe that send's claim (spec 13.8, edge 38).
+        $this->reminderService->invalidateKeepingClaim($id);
+        CalendarRealtime::bump($therapistId);
+    }
+
+    /**
+     * The patient cancelled through their manage link (spec 13.5.2): the same steps as cancel() with the
+     * status event recording the patient as the actor. No user id, the patient has no session.
+     * Audit, the cutoff and the therapist notice belong to the booking Action that calls this.
+     */
+    public function cancelByPatient(int $id, int $therapistId): void
+    {
+        $appointment = $this->guardOwnership($id, $therapistId);
+
+        if ($appointment->close_job_id !== null) {
+            $this->repository->updateCloseJobId($id, null);
+        }
+
+        $this->guardTransition($appointment->status, AppointmentStatus::Cancelled);
+
+        $this->repository->updateStatus($id, AppointmentStatus::Cancelled, AppointmentStatusSource::Patient, null);
+
+        $this->reminderService->invalidateKeepingClaim($id);
+        CalendarRealtime::bump($therapistId);
     }
 
     public function markNoShow(int $id, int $therapistId): void
     {
         $appointment = $this->guardOwnership($id, $therapistId);
+
+        // Checked before the close job is cleared, so a refused call leaves the row untouched.
+        $this->guardStarted($appointment, 'missed');
 
         if ($appointment->close_job_id !== null) {
             $this->repository->updateCloseJobId($id, null);
@@ -373,6 +462,7 @@ final class AppointmentService
         $this->repository->updateStatus($id, AppointmentStatus::Missed, AppointmentStatusSource::Therapist, $therapistId);
 
         $this->reminderService->invalidate($id);
+        CalendarRealtime::bump($therapistId);
     }
 
     // ─── Revert any status back to Scheduled ─────────────────────────────────
@@ -405,6 +495,8 @@ final class AppointmentService
             $this->scheduleAutoClose($refreshed);
             $this->reminderService->reconcileAfterRestore($id, $therapistId);
         }
+
+        CalendarRealtime::bump($therapistId);
     }
 
     // ─── Delete ───────────────────────────────────────────────────────────────
@@ -419,6 +511,7 @@ final class AppointmentService
 
         $this->reminderService->invalidate($id);
         $this->repository->delete($id, AppointmentStatusSource::Therapist, $therapistId);
+        CalendarRealtime::bump($therapistId);
     }
 
     // ─── Link a workout session to a completed appointment ───────────────────
@@ -460,7 +553,7 @@ final class AppointmentService
     // ─── Internal guards ─────────────────────────────────────────────────────
 
     /**
-     * A therapist_location_id is client-editable (Livewire property), so the
+     * A therapist_location_id is client-editable, so the
      * UI-level scoping (dropdown listing only the therapist's own locations)
      * is not sufficient on its own — re-verify ownership here before persist.
      */
@@ -485,6 +578,19 @@ final class AppointmentService
         abort_if($appointment === null, 403);
 
         return $appointment;
+    }
+
+    /**
+     * Completed and Missed describe something that happened, so they need the appointment to have started.
+     * Cancelled has no such rule: a session can be called off before or after its time.
+     */
+    private function guardStarted(AppointmentSchedule $appointment, string $status): void
+    {
+        if ($this->clock->startAt($appointment)->gt($this->clock->storageNow())) {
+            throw new InvalidStatusTransitionException(
+                "Cannot mark an appointment as {$status} before its start time."
+            );
+        }
     }
 
     private function guardTransition(AppointmentStatus $current, AppointmentStatus $next): void
@@ -538,6 +644,7 @@ final class AppointmentService
             notes: $data->notes,
             locationType: $data->locationType,
             therapistLocationId: $data->therapistLocationId,
+            source: $data->source,
         );
     }
 

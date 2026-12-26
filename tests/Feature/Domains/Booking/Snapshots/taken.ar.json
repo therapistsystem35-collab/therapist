@@ -1,0 +1,73 @@
+{
+    "status": 200,
+    "json": {
+        "screen": "taken",
+        "locale": "ar",
+        "dir": "rtl",
+        "nav": {
+            "logo_alt": "TheraLink",
+            "locale_en": "English",
+            "locale_ar": "العربية",
+            "locale_menu": "اختر اللغة"
+        },
+        "turnstile_enabled": true,
+        "turnstile_site_key": "1x00000000000000000000AA",
+        "props": {
+            "slug": "{slug}",
+            "therapist": {
+                "id": "{id}",
+                "name": "د. Margarete Carter",
+                "initials": "MC"
+            },
+            "slots": [
+                {
+                    "date": "2026-11-06",
+                    "start_time": "09:00",
+                    "end_time": "10:00",
+                    "duration_min": 60,
+                    "part_of_day": "morning",
+                    "zone_label": "توقيت بيروت",
+                    "label": "9:00 صباحاً"
+                },
+                {
+                    "date": "2026-11-06",
+                    "start_time": "11:00",
+                    "end_time": "12:00",
+                    "duration_min": 60,
+                    "part_of_day": "morning",
+                    "zone_label": "توقيت بيروت",
+                    "label": "11:00 صباحاً"
+                },
+                {
+                    "date": "2026-11-06",
+                    "start_time": "08:45",
+                    "end_time": "09:45",
+                    "duration_min": 60,
+                    "part_of_day": "morning",
+                    "zone_label": "توقيت بيروت",
+                    "label": "8:45 صباحاً"
+                }
+            ],
+            "duration": 60,
+            "zoneLabel": "توقيت بيروت",
+            "clinicPhone": "+961 1 345 678",
+            "switchUrl": "/book/{slug}/screen",
+            "therapistName": "د. Margarete Carter",
+            "header": {
+                "mode": "auto",
+                "photoUrl": null,
+                "location": null,
+                "locationCount": 2,
+                "directions": null,
+                "changeUrl": null
+            },
+            "clinicLinks": {
+                "call": "tel:+9611345678",
+                "whatsApp": "https://wa.me/9611345678"
+            },
+            "slotDays": {
+                "2026-11-06": "الجمعة 6 تشرين الثاني"
+            }
+        }
+    }
+}

@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Repositories;
 
 use App\Core\Audit\Models\AuditLog;
-use App\Domains\Appointments\Interface\Repositories\IReminderBackfillSourceRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\Models\OutboundMessage;
 use App\Domains\Automation\Support\WhatsAppProvider;
 use Carbon\CarbonInterface;
 
-final class ReminderBackfillSourceRepository implements IReminderBackfillSourceRepository
+final class ReminderBackfillSourceRepository
 {
     private const array TEMPLATE_KEYS = ['reminder_clinic', 'reminder_private'];
 

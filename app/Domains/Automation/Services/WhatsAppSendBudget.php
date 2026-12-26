@@ -7,7 +7,7 @@ namespace App\Domains\Automation\Services;
 use App\Domains\Automation\DTO\WhatsAppSendDecision;
 use App\Domains\Automation\Enums\WhatsAppDeferralReason;
 use App\Domains\Automation\Enums\WhatsAppSendClass;
-use App\Domains\Automation\Interface\Repositories\IWhatsAppRecipientWindow;
+use App\Domains\Automation\Repositories\WhatsAppRecipientWindow;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Settings\Services\AdminSettingService;
 use Illuminate\Support\Facades\Cache;
@@ -40,7 +40,7 @@ final class WhatsAppSendBudget
     ];
 
     public function __construct(
-        private readonly IWhatsAppRecipientWindow $recipients,
+        private readonly WhatsAppRecipientWindow $recipients,
         private readonly AdminSettingService $adminSettingService,
         private readonly WhatsAppAdminAlertService $alerts,
     ) {}

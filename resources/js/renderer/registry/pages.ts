@@ -1,0 +1,6 @@
+/**
+ * The registry files that hold page templates. A page template's name starts with its
+ * file (`marketing.home`, `blog.article`, `errors.404`).
+ */
+export const PAGE_FILES = ['marketing', 'blog', 'errors'] as const;
+

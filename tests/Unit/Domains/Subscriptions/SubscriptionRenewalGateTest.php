@@ -8,6 +8,11 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\SubscriptionRenewalGate;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Carbon;
+
+afterEach(function (): void {
+    Carbon::setTestNow();
+});
 
 function renewalGateTherapist(?string $endsAt): User
 {
@@ -67,4 +72,46 @@ it('opens renewal when no subscription window was ever granted', function (): vo
     $user = renewalGateTherapist(null);
 
     expect(app(SubscriptionRenewalGate::class)->isLocked($user))->toBeFalse();
+});
+
+it('opens renewal exactly 7 days before the end date and locks it one minute earlier', function (string $endsAt, bool $locked): void {
+    Carbon::setTestNow('2026-07-04 12:00:00');
+    $user = renewalGateTherapist($endsAt);
+    renewalGatePlanSubscription($user, SubscriptionStatus::Active);
+
+    expect(app(SubscriptionRenewalGate::class)->isLocked($user))->toBe($locked);
+})->with([
+    'ends in 7 days and 1 minute' => ['2026-07-11 12:01:00', true],
+    'ends in exactly 7 days' => ['2026-07-11 12:00:00', false],
+    'ends tomorrow' => ['2026-07-05 12:00:00', false],
+    'in post-expiry grace' => ['2026-07-03 12:00:00', false],
+    'locked out' => ['2026-06-20 12:00:00', false],
+]);
+
+it('keeps renewal open for a free trial at any time', function (): void {
+    Carbon::setTestNow('2026-07-04 12:00:00');
+    $user = renewalGateTherapist('2026-09-01 12:00:00');
+    renewalGatePlanSubscription($user, SubscriptionStatus::Active)->plan->update(['is_free_trial' => true]);
+
+    expect(app(SubscriptionRenewalGate::class)->isLocked($user))->toBeFalse()
+        ->and(app(SubscriptionRenewalGate::class)->renewalOpensAt($user))->toBeNull();
+});
+
+it('reports the date renewal opens only while it is locked, with a translated message', function (): void {
+    Carbon::setTestNow('2026-07-04 12:00:00');
+    $gate = app(SubscriptionRenewalGate::class);
+    $user = renewalGateTherapist('2026-07-24 12:00:00');
+    renewalGatePlanSubscription($user, SubscriptionStatus::Active);
+
+    expect($gate->renewalOpensAt($user)?->toDateTimeString())->toBe('2026-07-17 12:00:00')
+        ->and($gate->lockedMessage($user))->toBe('Renewal opens on Jul 17, 2026 at 12:00 PM, 7 days before your current plan ends.');
+
+    app()->setLocale('ar');
+
+    expect($gate->lockedMessage($user))->toContain('17 يوليو 2026')
+        ->and($gate->lockedMessage($user))->toContain('تجديد');
+
+    Carbon::setTestNow('2026-07-17 12:00:00');
+
+    expect($gate->renewalOpensAt($user))->toBeNull();
 });

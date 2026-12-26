@@ -6,8 +6,8 @@ namespace App\Domains\Automation\Actions;
 
 use App\Domains\Automation\Events\WhatsAppButtonReplied;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
-use App\Domains\Automation\Interface\Repositories\IWhatsAppOrphanEventRepository;
 use App\Domains\Automation\Models\WhatsAppOrphanEvent;
+use App\Domains\Automation\Repositories\WhatsAppOrphanEventRepository;
 use Carbon\CarbonImmutable;
 
 /**
@@ -20,7 +20,7 @@ final class ProcessWhatsAppButtonReplyAction
 {
     public function __construct(
         private readonly IOutboundMessageRepository $messages,
-        private readonly IWhatsAppOrphanEventRepository $orphans,
+        private readonly WhatsAppOrphanEventRepository $orphans,
     ) {}
 
     public function execute(string $replyId, int $timestamp, ?string $contextWamid, ?string $text, ?string $payload): void

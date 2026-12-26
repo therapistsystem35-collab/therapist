@@ -9,6 +9,7 @@ use App\Core\AgenticAi\DTO\CaseAgentBriefLimitRowData;
 use App\Core\AgenticAi\Enums\CaseAgentBriefLimitStatus;
 use App\Core\AgenticAi\Models\CaseAgentBriefLimit;
 use App\Core\Support\EncryptedId;
+use App\Core\Support\Like;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -147,7 +148,7 @@ class CaseAgentBriefLimitRepository
         $search = trim((string) $filter->search);
 
         if ($search !== '') {
-            $like = '%'.mb_strtolower($search).'%';
+            $like = Like::contains(mb_strtolower($search));
             $query->where(function (Builder $inner) use ($like): void {
                 $inner->whereRaw('LOWER(users.first_name) LIKE ?', [$like])
                     ->orWhereRaw('LOWER(users.last_name) LIKE ?', [$like])

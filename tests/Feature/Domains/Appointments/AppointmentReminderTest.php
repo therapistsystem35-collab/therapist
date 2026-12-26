@@ -25,12 +25,10 @@ use App\Domains\Therapists\Actions\UpdateTherapistReminderTimingAction;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Livewire\PhysioSettingsRemindersTab;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 require_once __DIR__.'/Support/AppointmentReminderTestHelpers.php';
 
@@ -215,9 +213,10 @@ it('invalidates pending reminder work on complete cancel no-show and delete', fu
     $patient = reminderPatient($therapist);
     $service = app(AppointmentService::class);
 
-    $completed = reminderAppointment($therapist, $patient, ['reminder_job_id' => (string) Str::uuid()]);
+    // Completed and missed need a started appointment.
+    $completed = reminderAppointment($therapist, $patient, ['reminder_job_id' => (string) Str::uuid(), 'date' => '2026-07-21']);
     $cancelled = reminderAppointment($therapist, $patient, ['reminder_job_id' => (string) Str::uuid()]);
-    $missed = reminderAppointment($therapist, $patient, ['reminder_job_id' => (string) Str::uuid()]);
+    $missed = reminderAppointment($therapist, $patient, ['reminder_job_id' => (string) Str::uuid(), 'date' => '2026-07-21']);
     $deleted = reminderAppointment($therapist, $patient, ['reminder_job_id' => (string) Str::uuid()]);
 
     $service->complete($completed->id, $therapist->id);
@@ -335,7 +334,7 @@ it('sends approved variables and marks success so replay cannot duplicate delive
             '1' => 'Rana Saleh',
             '2' => 'Aug 1, 2026',
             '3' => '2:30 PM',
-            '4' => 'Maya Haddad',
+            '4' => 'Dr. Maya Haddad',
             '5' => 'Clinic location',
             '6' => '+961 70 999 999',
         ])
@@ -549,7 +548,7 @@ it('sends the private template when location_type is private', function (): void
             '1' => 'Rana Saleh',
             '2' => 'Aug 1, 2026',
             '3' => '2:30 PM',
-            '4' => 'Maya Haddad',
+            '4' => 'Dr. Maya Haddad',
             '5' => 'Contact your clinic',
         ]);
 
@@ -747,23 +746,6 @@ it('arms an immediate fixed-time fallback for a same-day future slot after the c
         ->and(AuditLog::query()->where('action', 'reminder.skipped_less_than_24h')->count())->toBe(0);
 })->with('engine zones');
 
-it('rejects settings save for fixed_time without a reminder time and never invokes the action', function (): void {
-    [$therapist, $profile] = reminderTherapist();
-    $this->actingAs($therapist);
-
-    Livewire::test(PhysioSettingsRemindersTab::class)
-        ->set('formReminderMode', ReminderMode::FixedTime->value)
-        ->set('formReminderTime', '')
-        ->call('saveReminderSettings')
-        ->assertHasErrors(['formReminderTime']);
-
-    $fresh = $profile->fresh();
-    expect($fresh->reminder_mode)->toBe(ReminderMode::Relative)
-        ->and($fresh->reminder_time)->toBeNull()
-        ->and(AuditLog::query()->where('action', 'therapist.reminder_timing_updated')->count())->toBe(0);
-    Queue::assertNotPushed(SendAppointmentReminderJob::class);
-});
-
 it('rearms only this therapists future unsent non-walk-in scheduled appointments on timing save', function (string $zone): void {
     reminderUseZone($zone);
 
@@ -918,4 +900,57 @@ it('sends the address text, never a map link, in body parameter five; the map is
     app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
 
     expect(reminderEnglishBody($this->channel->messages[0])['5'])->toBe('123 Hamra Street');
+});
+
+// ─── Therapist title (booking pass UX3) ────────────────────────────────────
+
+it('always puts Dr. before the account name in reminder variable four', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'date' => '2026-09-02',
+        'time' => '14:30:00',
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Private->value,
+    ]);
+
+    app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+    $body = $this->channel->messages[0]->template->bodyParameters;
+
+    expect($body[3])->toBe('Dr. Maya Haddad')
+        ->and($body[3])->toBe('Dr. '.$therapist->fullName())
+        ->and($body[1])->toBe('Sep 2, 2026')
+        ->and($body[2])->toBe('2:30 PM');
+});
+
+it('puts Dr. before the name in reminder variable four, and a custom name still wins', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $profile->forceFill(['title' => 'dr'])->save();
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId, 'location_type' => AppointmentLocationType::Private->value]);
+
+    app(AppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+    expect($this->channel->messages[0]->template->bodyParameters[3])->toBe('Dr. Maya Haddad');
+
+    $profile->forceFill(['reminder_display_name' => 'Maya Physio Clinic'])->save();
+    expect(App\Domains\Therapists\Presenters\TherapistProfilePresenter::reminderDisplayName($profile->fresh(), $therapist))->toBe('Maya Physio Clinic');
+});
+
+it('keeps the appointment when its reminder cannot be sent, and fails the job (booking spec case 29)', function (): void {
+    [$therapist] = reminderTherapist();
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId]);
+    $this->channel->failuresRemaining = 10;
+
+    $job = (new SendAppointmentReminderJob($appointment->id, $jobId))->withFakeQueueInteractions();
+    $job->tries = 1; // the last try
+    $job->handle(app(AppointmentReminderService::class));
+
+    $job->assertFailed();
+    expect($appointment->fresh()->status)->toBe($appointment->status)
+        ->and($appointment->fresh()->reminder_sent_at)->toBeNull()
+        ->and($this->channel->messages)->toBe([]);
 });

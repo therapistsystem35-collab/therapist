@@ -1,0 +1,18 @@
+{
+    "subject": "لم يعد الموعد الذي اقترحته على Rami Haddad متاحاً",
+    "from": [
+        "\"TheraLink\" <hello@theralink.test>"
+    ],
+    "reply_to": [],
+    "to": [
+        "recipient@theralink.test"
+    ],
+    "cc": [],
+    "bcc": [],
+    "attachments": [],
+    "text": "لم يعد الموعد الذي اقترحته على RAMI HADDAD متاحاً\n\nحُجز الموعد الذي اقترحته على Rami Haddad (الأربعاء 4 تشرين الثاني الساعة 10:00) قبل إرسال الرسالة، فلم يُرسل شيء. الطلب بانتظارك من جديد: اقبله أو ارفضه أو اقترح موعداً آخر.\n\nراجع الطلب https://theralink.test/physio/appointments?booking_requests=1",
+    "html_text": "لم يعد الموعد الذي اقترحته على Rami Haddad متاحاًحُجز الموعد الذي اقترحته على Rami Haddad (الأربعاء 4 تشرين الثاني الساعة 10:00) قبل إرسال الرسالة، فلم يُرسل شيء. الطلب بانتظارك من جديد: اقبله أو ارفضه أو اقترح موعداً آخر.راجع الطلب",
+    "links": [
+        "https://theralink.test/physio/appointments?booking_requests=1"
+    ]
+}

@@ -14,9 +14,19 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Starts in report-only mode (config csp.report_only). Nonce is read from
  * Vite::cspNonce() which AssignCspNonce must run before this middleware.
+ *
+ * The public patient pages (online booking, the manage link, the /map and /contact pages behind
+ * WhatsApp buttons) get a strict policy instead, enforced (config csp.strict_report_only): scripts
+ * only from the app and Turnstile and inline only with the nonce, no eval, no plugins, no framing,
+ * forms only to the app.
  */
 final class ApplyContentSecurityPolicy
 {
+    /**
+     * Route names that get the strict policy.
+     */
+    private const array STRICT_ROUTES = ['booking.public.*', 'booking.manage.*', 'appointment-links.*'];
+
     public function handle(Request $request, Closure $next): Response
     {
         /** @var Response $response */
@@ -29,6 +39,13 @@ final class ApplyContentSecurityPolicy
         $nonce = Vite::cspNonce();
 
         if ($nonce === null || $nonce === '') {
+            return $response;
+        }
+
+        if ($request->route()?->named(...self::STRICT_ROUTES)) {
+            $header = config('csp.strict_report_only', false) ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy';
+            $response->headers->set($header, $this->buildStrictPolicy($nonce));
+
             return $response;
         }
 
@@ -86,14 +103,82 @@ final class ApplyContentSecurityPolicy
         return implode('; ', $directives);
     }
 
+    /**
+     * Only what the booking, manage, /map and /contact pages load: the app's own files (Vite build,
+     * fonts, therapist photos), Cloudflare Turnstile (its script, its frame, its calls) and the
+     * flagcdn country flags of the phone step. wa.me, tel: and map links are plain links.
+     */
+    private function buildStrictPolicy(string $nonce): string
+    {
+        $own = array_values(array_unique(array_filter(["'self'", $this->assetOrigin(), ...$this->localDevOrigins()])));
+        $flags = array_values(array_filter((array) config('csp.img_src', []), static fn (mixed $host): bool => $host === 'https://flagcdn.com'));
+
+        $directives = [
+            "default-src 'self'",
+            'script-src '.implode(' ', [...$own, "'nonce-{$nonce}'", 'https://challenges.cloudflare.com']),
+            "script-src-attr 'none'",
+            // Inline style attributes stay allowed (Turnstile and the Vite dev server set them); a nonce
+            // would switch 'unsafe-inline' off. Scripts are the strict part.
+            'style-src '.implode(' ', [...$own, "'unsafe-inline'"]),
+            'font-src '.implode(' ', $own),
+            'img-src '.implode(' ', [...$own, 'data:', ...$flags]),
+            'connect-src '.implode(' ', [...$own, 'https://challenges.cloudflare.com', ...$this->localDevSockets()]),
+            'frame-src https://challenges.cloudflare.com',
+            "frame-ancestors 'none'",
+            "form-action 'self'",
+            "base-uri 'none'",
+            "object-src 'none'",
+        ];
+
+        $reportUri = (string) config('csp.report_uri', '');
+
+        if ($reportUri !== '') {
+            $directives[] = 'report-uri '.$reportUri;
+        }
+
+        return implode('; ', $directives);
+    }
+
+    /**
+     * The ASSET_URL origin when assets come from another host, else null.
+     */
+    private function assetOrigin(): ?string
+    {
+        $url = (string) config('app.asset_url', '');
+        $scheme = parse_url($url, PHP_URL_SCHEME);
+        $host = parse_url($url, PHP_URL_HOST);
+
+        if (! is_string($scheme) || ! is_string($host)) {
+            return null;
+        }
+
+        $port = parse_url($url, PHP_URL_PORT);
+
+        return $scheme.'://'.$host.(is_int($port) ? ':'.$port : '');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function localDevOrigins(): array
+    {
+        return app()->environment('local') ? [(string) config('csp.vite_dev_origin', 'http://localhost:5173')] : [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function localDevSockets(): array
+    {
+        return array_map(static fn (string $origin): string => preg_replace('#^http#', 'ws', $origin) ?? $origin, $this->localDevOrigins());
+    }
+
     private function scriptSrc(string $nonce): string
     {
         $sources = [
             "'self'",
             "'nonce-{$nonce}'",
             'https://challenges.cloudflare.com',
-            // Livewire 3.8 @script blocks execute via Alpine.evaluate() — requires unsafe-eval.
-            "'unsafe-eval'",
         ];
 
         if (app()->environment('local')) {

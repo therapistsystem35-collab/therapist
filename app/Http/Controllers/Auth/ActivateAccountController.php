@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Core\Auth\Support\AuthSpaResponse;
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
 use App\Domains\PatientPortal\Actions\ActivateAccountAction;
 use App\Domains\PatientPortal\DTO\ActivateAccountData;
@@ -12,17 +13,18 @@ use App\Domains\PatientPortal\Exceptions\ActivationTokenConsumedException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenExpiredException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenInvalidException;
 use App\Domains\PatientPortal\Services\AccountActivationService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 
 final class ActivateAccountController extends Controller
 {
-    public function show(string $token, AccountActivationService $activationService): View
+    public function show(string $token, AccountActivationService $activationService): Response
     {
-        return $this->viewForStatus($activationService->inspectToken($token), $token);
+        return $this->activationScreen($token);
     }
 
     public function store(
@@ -30,11 +32,13 @@ final class ActivateAccountController extends Controller
         Request $request,
         AccountActivationService $activationService,
         ActivateAccountAction $action,
-    ): View|RedirectResponse {
+    ): Response|RedirectResponse|JsonResponse {
         $status = $activationService->inspectToken($token);
 
         if ($status !== ActivationTokenStatus::Valid) {
-            return $this->viewForStatus($status, $token);
+            return $request->expectsJson()
+                ? $this->jsonStatus($status)
+                : $this->activationScreen($token);
         }
 
         try {
@@ -43,9 +47,13 @@ final class ActivateAccountController extends Controller
                 $request->ip(),
             );
         } catch (ValidationException) {
-            return view('auth.activate', [
-                'token' => $token,
-            ])->withErrors([
+            if ($request->expectsJson()) {
+                throw ValidationException::withMessages([
+                    'password' => VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE,
+                ]);
+            }
+
+            return back()->withErrors([
                 'password' => VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE,
             ]);
         }
@@ -57,26 +65,36 @@ final class ActivateAccountController extends Controller
                 passwordConfirmation: (string) $request->input('password_confirmation'),
             ));
         } catch (ActivationTokenExpiredException) {
-            return $this->viewForStatus(ActivationTokenStatus::Expired, $token);
+            return $request->expectsJson()
+                ? $this->jsonStatus(ActivationTokenStatus::Expired)
+                : $this->activationScreen($token);
         } catch (ActivationTokenConsumedException) {
-            return $this->viewForStatus(ActivationTokenStatus::Consumed, $token);
+            return $request->expectsJson()
+                ? $this->jsonStatus(ActivationTokenStatus::Consumed)
+                : $this->activationScreen($token);
         } catch (ActivationTokenInvalidException) {
             abort(404);
         }
 
-        return redirect('/login')
-            ->with('status', 'Your account is set up — log in to continue');
+        return AuthSpaResponse::fromRedirect(redirect('/login')
+            ->with('status', __('account.messages.account_set_up')));
     }
 
-    private function viewForStatus(ActivationTokenStatus $status, string $token): View
+    private function jsonStatus(ActivationTokenStatus $status): JsonResponse
     {
         return match ($status) {
-            ActivationTokenStatus::Valid => view('auth.activate', [
-                'token' => $token,
-            ]),
-            ActivationTokenStatus::Expired => view('auth.activate-expired'),
-            ActivationTokenStatus::Consumed => view('auth.activate-consumed'),
+            ActivationTokenStatus::Valid => response()->json(['activate' => 'valid']),
+            ActivationTokenStatus::Expired => response()->json(['activate' => 'expired']),
+            ActivationTokenStatus::Consumed => response()->json(['activate' => 'consumed']),
             ActivationTokenStatus::Invalid => abort(404),
         };
+    }
+
+    private function activationScreen(string $token): Response
+    {
+        return app(\App\Http\Controllers\Spa\SpaController::class)->activate(
+            $token,
+            app(AccountActivationService::class),
+        );
     }
 }

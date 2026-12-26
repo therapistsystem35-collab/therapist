@@ -11,10 +11,9 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The only maintenance-mode gate for web requests. Runs on the web group (login, Fortify,
- * /livewire/update, /broadcasting/auth, public routes) and on the Physio and Patient panels.
- * Blocked requests get the 503 maintenance page; the session is left as is, so a signed-in
- * therapist or patient continues normally once maintenance is off.
+ * The only maintenance-mode gate for web and API requests. Blocked requests get a 503
+ * (HTML maintenance page for browsers, JSON for API); the session is left as is, so a
+ * signed-in therapist or patient continues normally once maintenance is off.
  */
 final class BlockDuringMaintenance
 {
@@ -34,9 +33,12 @@ final class BlockDuringMaintenance
             return $next($request);
         }
 
-        // Livewire shows a non-2xx response in its error modal, so a blocked component call is never silent.
-        return response()->view('errors.maintenance', [
-            'message' => $this->maintenance->blockedMessage(),
-        ], Response::HTTP_SERVICE_UNAVAILABLE);
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json([
+                'message' => $this->maintenance->blockedMessage(),
+            ], Response::HTTP_SERVICE_UNAVAILABLE);
+        }
+
+        abort(Response::HTTP_SERVICE_UNAVAILABLE, $this->maintenance->blockedMessage());
     }
 }

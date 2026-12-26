@@ -12,33 +12,40 @@ use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use Illuminate\Database\Seeder;
 
 /**
- * Seeds the three system, case-level templates that replaced the hardcoded
- * Physical Examination card: ROM & Strength Assessment (grid fields),
- * Pain Assessment, and Inspection & Palpation.
+ * Seeds the system, case-level templates that replaced the hardcoded
+ * Physical Examination card: ROM Assessment and Muscle Strength Assessment
+ * (grid fields), Pain Assessment, and Inspection & Palpation.
  *
  * Idempotent: re-running updates the templates/fields by name without
  * duplicating rows. These are code-defined fixtures — the grid field type
  * itself is never creatable through the admin/physio template builders.
+ * The retired "ROM & Strength Assessment" is not seeded: re-running this
+ * must never turn it back on (templates:split-rom-strength deactivates it).
  */
 class PhysicalExamTemplateSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->seedRomStrengthTemplate();
+        $this->seedRomTemplate();
+        $this->seedStrengthTemplate();
         $this->seedPainAssessmentTemplate();
         $this->seedInspectionPalpationTemplate();
     }
 
-    private function seedRomStrengthTemplate(): void
+    /**
+     * Range of motion, left and right per joint. The field is the retired combined template's `range_of_motion`
+     * field, unchanged (same key, rows, columns and limits), so a split copy answers the same grid.
+     */
+    private function seedRomTemplate(): void
     {
         $template = $this->upsertTemplate(
-            PhysicalExamSystemTemplates::ROM_STRENGTH_NAME,
+            PhysicalExamSystemTemplates::ROM_NAME,
             false,
-            'Range of motion and muscle strength, recorded left/right per joint and muscle group.');
+            'Range of motion in degrees, recorded left and right per joint.');
 
         $this->upsertField($template, [
             'label' => 'Range of Motion',
-            'field_key' => 'range_of_motion',
+            'field_key' => PhysicalExamSystemTemplates::ROM_FIELD_KEY,
             'type' => TemplateFieldType::Grid->value,
             'required' => false,
             'option_json' => [
@@ -59,10 +66,22 @@ class PhysicalExamTemplateSeeder extends Seeder
             ],
             'order_indx' => 1,
         ]);
+    }
+
+    /**
+     * Muscle strength on the 0 to 5 scale, left and right per muscle group: the retired combined template's
+     * `muscle_strength` field, unchanged.
+     */
+    private function seedStrengthTemplate(): void
+    {
+        $template = $this->upsertTemplate(
+            PhysicalExamSystemTemplates::STRENGTH_NAME,
+            false,
+            'Muscle strength on a 0 to 5 scale, recorded left and right per muscle group.');
 
         $this->upsertField($template, [
             'label' => 'Muscle Strength',
-            'field_key' => 'muscle_strength',
+            'field_key' => PhysicalExamSystemTemplates::STRENGTH_FIELD_KEY,
             'type' => TemplateFieldType::Grid->value,
             'required' => false,
             'option_json' => [
@@ -81,7 +100,7 @@ class PhysicalExamTemplateSeeder extends Seeder
                 ],
                 'input' => ['type' => 'number', 'min' => 0, 'max' => 5, 'suffix' => '/5'],
             ],
-            'order_indx' => 2,
+            'order_indx' => 1,
         ]);
     }
 

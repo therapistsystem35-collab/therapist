@@ -35,9 +35,19 @@ class AdminSettingService
         return (bool) $this->getOrCreate()->plans_purchase_enabled;
     }
 
-    public function isWaitingListEnabled(): bool
+    /** Whether the login form asks for a Turnstile check. The global TURNSTILE_ENABLED config still has to be on. */
+    public function isLoginTurnstileEnabled(): bool
     {
-        return (bool) $this->getOrCreate()->waiting_list_enabled;
+        return (bool) $this->getOrCreate()->login_turnstile_enabled;
+    }
+
+    /**
+     * Whether new online bookings are open platform wide (admin Settings, Online booking). Off is a pause: booked
+     * appointments, manage links and waiting requests keep working. BOOKING_ENABLED still has to be on.
+     */
+    public function isOnlineBookingEnabled(): bool
+    {
+        return (bool) $this->getOrCreate()->online_booking_enabled;
     }
 
     public function areWhatsAppRemindersEnabled(): bool

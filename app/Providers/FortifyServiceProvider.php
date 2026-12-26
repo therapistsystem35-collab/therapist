@@ -7,10 +7,13 @@ use App\Core\Auth\Responses\TwoFactorLoginResponse;
 use App\Core\Auth\Services\CreateNewUser;
 use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\ResetUserPassword;
+use App\Core\Auth\Support\LoginSpaResponse;
 use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
+use App\Http\Controllers\Spa\SpaController;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -97,17 +100,13 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureViews(): void
     {
-        Fortify::loginView(fn () => view('auth.login', [
-            'maintenanceNotice' => app(MaintenanceModeService::class)->isOn()
-                ? MaintenanceModeService::BLOCKED_MESSAGE
-                : null,
-        ]));
-        Fortify::verifyEmailView(fn () => view('auth.verify-email'));
-        Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
-        Fortify::confirmPasswordView(fn () => view('auth.confirm-password'));
+        Fortify::loginView(fn () => app(SpaController::class)->login(request()));
+        Fortify::verifyEmailView(fn () => app(SpaController::class)->signedInAuth(request()));
+        Fortify::twoFactorChallengeView(fn () => app(SpaController::class)->guestAuth(request()));
+        Fortify::confirmPasswordView(fn () => app(SpaController::class)->signedInAuth(request()));
         // Register view removed: registration is disabled (auth-first, admins create users).
-        Fortify::resetPasswordView(fn () => view('auth.reset-password'));
-        Fortify::requestPasswordResetLinkView(fn () => view('auth.forgot-password'));
+        Fortify::resetPasswordView(fn () => app(SpaController::class)->guestAuth(request()));
+        Fortify::requestPasswordResetLinkView(fn () => app(SpaController::class)->guestAuth(request()));
     }
 
     /**
@@ -125,13 +124,18 @@ class FortifyServiceProvider extends ServiceProvider
                     ->by('login-ip:'.$request->ip())
                     ->response(function (Request $request, array $headers) {
                         $retryAfter = (int) ($headers['Retry-After'] ?? 60);
+                        $message = trans('auth.throttle', [
+                            'seconds' => $retryAfter,
+                            'minutes' => (int) ceil($retryAfter / 60),
+                        ]);
+
+                        if ($request->expectsJson()) {
+                            return LoginSpaResponse::banner($message);
+                        }
 
                         return redirect('/login')
                             ->withInput($request->only(Fortify::username()))
-                            ->with('error', trans('auth.throttle', [
-                                'seconds' => $retryAfter,
-                                'minutes' => (int) ceil($retryAfter / 60),
-                            ]));
+                            ->with('error', $message);
                     }),
             ];
 
@@ -144,13 +148,23 @@ class FortifyServiceProvider extends ServiceProvider
             if ($email !== '') {
                 $lockStatus = LoginAttemptService::isLocked($email);
                 if ($lockStatus['locked']) {
-                    $request->session()->flash(
-                        'login_lockout',
-                        LoginAttemptService::flashDataForStatus($lockStatus)
-                    );
+                    $flash = LoginAttemptService::flashDataForStatus($lockStatus);
+                    $message = $lockStatus['message'] ?? LoginAttemptService::genericFailureMessage();
+
+                    $request->session()->flash('login_lockout', $flash);
+
+                    if ($request->expectsJson()) {
+                        throw new HttpResponseException(
+                            LoginSpaResponse::field(
+                                Fortify::username(),
+                                $message,
+                                LoginSpaResponse::lockoutFromFlash($flash, $message),
+                            ),
+                        );
+                    }
 
                     throw ValidationException::withMessages([
-                        Fortify::username() => [$lockStatus['message'] ?? LoginAttemptService::genericFailureMessage()],
+                        Fortify::username() => [$message],
                     ]);
                 }
             }

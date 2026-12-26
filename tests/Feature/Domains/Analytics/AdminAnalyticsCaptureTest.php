@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Domains\Analytics\Admin\Actions\RecordUserDailyActivityAction;
+use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Services\SubscriptionExpiryService;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -87,11 +89,16 @@ it('backfills lead links by phone and supports a dry run', function (): void {
     expect(DB::table('therapist_leads')->value('converted_user_id'))->toBe($therapist->id);
 });
 
-it('flags only subscriptions created by the automatic grace job', function (): void {
+it('flags only subscriptions written as grace days', function (): void {
     [$user, $profile] = aaTherapist(['ends' => now()->addDay()]);
-    $admin = User::factory()->admin()->create();
 
-    app(SubscriptionExpiryService::class)->processGrace((int) $admin->id);
+    app(TherapistSubscriptionAssignmentService::class)->assignManualDays(new AssignManualDaysSubscriptionData(
+        therapistProfileId: (int) $profile->id,
+        therapistUserId: (int) $user->id,
+        days: 3,
+        notes: SubscriptionExpiryService::GRACE_NOTES,
+        isGrace: true,
+    ));
 
     $grace = Subscription::query()->where('therapist_id', $user->id)->latest('id')->firstOrFail();
 

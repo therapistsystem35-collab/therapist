@@ -11,11 +11,9 @@ use App\Core\Backup\Services\DatabaseDumpService;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\SystemSettings;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 
 beforeEach(function (): void {
     Storage::fake('r2');
@@ -128,33 +126,6 @@ it('streams a manual backup download without calling the R2 repository or disk',
     expect($audit->user_id)->toBe($admin->id);
     expect($audit->new_values['filename'] ?? null)->toBe($expectedFilename);
     expect($audit->new_values['type'] ?? null)->toBe('manual');
-
-    Carbon::setTestNow();
-});
-
-it('lets the admin settings page stream a manual backup and never puts to R2', function (): void {
-    Carbon::setTestNow(Carbon::parse('2026-07-28 11:22:33', 'Asia/Beirut'));
-
-    $admin = User::factory()->admin()->create();
-    $this->actingAs($admin);
-
-    $localPath = fakeEncryptedBackupFile('settings-manual-payload');
-
-    $this->mock(DatabaseDumpService::class, function ($mock) use ($localPath): void {
-        $mock->shouldReceive('createEncryptedDump')->once()->andReturn($localPath);
-    });
-
-    $repository = Mockery::mock(BackupRepository::class);
-    $repository->shouldNotReceive('putScheduledBackup');
-    $this->app->instance(BackupRepository::class, $repository);
-
-    Livewire::test(SystemSettings::class)
-        ->call('downloadDatabaseBackup')
-        ->assertFileDownloaded('theralink-backup-manual-2026-07-28_112233.sql.gz.gpg');
-
-    expect(is_file($localPath))->toBeFalse();
-    expect(Storage::disk('r2')->allFiles())->toBe([]);
-    expect(AuditLog::query()->where('action', 'system.backup_manual_downloaded')->where('user_id', $admin->id)->exists())->toBeTrue();
 
     Carbon::setTestNow();
 });

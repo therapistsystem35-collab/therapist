@@ -72,6 +72,25 @@ jobs:
           cache-from: type=gha,scope=prod
           cache-to: type=gha,mode=max,scope=prod
 
+      # Same GHCR package, `renderer-*` tags: the Node renderer for React pages, mail and PDFs.
+      - name: Build and push production renderer image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.prod
+          target: renderer
+          push: true
+          pull: true
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ steps.meta.outputs.image }}:renderer-${{ steps.meta.outputs.sha }}
+            ${{ steps.meta.outputs.image }}:renderer-prod
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=prod-renderer
+          cache-to: type=gha,mode=max,scope=prod-renderer
+
   deploy:
     needs: build
     if: >-
@@ -119,6 +138,11 @@ jobs:
               echo "Missing GHCR image coordinates" >&2
               exit 1
             fi
+            # Without it the renderer refuses to start and every mail and PDF fails.
+            if ! grep -Eq '^RENDERER_TOKEN=.+' .env.production; then
+              echo "RENDERER_TOKEN is missing in /root/therapist/.env.production (openssl rand -hex 32)" >&2
+              exit 1
+            fi
 
             git fetch origin "$IMAGE_SHA"
             git checkout -f -B main "$IMAGE_SHA"
@@ -130,6 +154,8 @@ jobs:
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
             docker pull "$GHCR_IMAGE:$IMAGE_SHA"
             docker tag "$GHCR_IMAGE:$IMAGE_SHA" therapist-system-app:latest
+            docker pull "$GHCR_IMAGE:renderer-$IMAGE_SHA"
+            docker tag "$GHCR_IMAGE:renderer-$IMAGE_SHA" therapist-system-renderer:latest
 
             $COMPOSE create --no-build app >/dev/null
             asset_container="$($COMPOSE ps -a -q app)"
@@ -154,15 +180,28 @@ jobs:
 
             # Overlapping deploys can leave hashed recreate leftovers that block
             # names such as therapist-scheduler-1 / therapist-queue-1.
-            for c in therapist-app-1 therapist-queue-1 therapist-scheduler-1 therapist-nginx-1; do
+            for c in therapist-app-1 therapist-queue-1 therapist-scheduler-1 therapist-nginx-1 therapist-renderer-1; do
               docker rm -f "$c" >/dev/null 2>&1 || true
             done
             docker ps -a --format '{{.Names}}' \
-              | grep -E '^[0-9a-f]+_therapist-(app|queue|scheduler|nginx)-1$' \
+              | grep -E '^[0-9a-f]+_therapist-(app|queue|scheduler|nginx|renderer)-1$' \
               | xargs -r docker rm -f \
               || true
 
-            $COMPOSE up -d --no-build --force-recreate --remove-orphans app queue scheduler reverb nginx
+            $COMPOSE up -d --no-build --force-recreate --remove-orphans renderer app queue scheduler reverb nginx
+
+            renderer_container="$($COMPOSE ps -q renderer)"
+            renderer_status=""
+            for attempt in $(seq 1 30); do
+              renderer_status="$(docker inspect -f '{{.State.Health.Status}}' "$renderer_container" 2>/dev/null || true)"
+              [ "$renderer_status" = "healthy" ] && break
+              sleep 2
+            done
+            if [ "$renderer_status" != "healthy" ]; then
+              echo "Renderer is not healthy ($renderer_status): mail, PDFs and server-rendered pages will fail" >&2
+              $COMPOSE logs --tail=50 renderer >&2 || true
+              exit 1
+            fi
 
             # Re-sync Vite output from the running app image onto the nginx static tree.
             running_app="$($COMPOSE ps -q app)"
@@ -176,7 +215,6 @@ jobs:
             rm -rf nginx-public/build
             mv nginx-public/build.tmp nginx-public/build
 
-            $COMPOSE exec -T app php artisan filament:assets
             $COMPOSE exec -T app php artisan config:clear
             $COMPOSE exec -T app php artisan view:clear
 

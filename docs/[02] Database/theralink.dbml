@@ -2,12 +2,15 @@
 // TheraLink — Database Schema (DBML)
 // =============================================================================
 // Reflects the applied PostgreSQL schema produced by database/migrations.
-// 62 tables · domain-grouped · foreign keys listed at the end.
+// 103 tables · domain-grouped · foreign keys listed at the end.
+// Generated from a fresh `php artisan migrate` run on 2026-12-26
+// (last migration: 2026_12_19_110001_remove_waiting_list_enabled_from_admin_settings_table).
 //
 // Intentionally omitted (dropped by later migrations):
 //   - ai_assistant_turn_logs
 //   - injury_physical_assessments
 //
+// Partial, expression and GIN indexes are listed in each table's Note.
 // View in dbdiagram.io or any DBML-compatible tool.
 // =============================================================================
 
@@ -32,7 +35,6 @@ Table users {
   address text
   email varchar(255) [unique]
   phone varchar(20) [unique]
-  phone_normalized varchar(20)
   email_verified_at timestamp
   password varchar(255) [not null]
   two_factor_secret text
@@ -47,7 +49,6 @@ Table users {
   otp_attempts integer [default: 0, not null]
   login_attempts integer [default: 0, not null]
   last_login_at timestamp
-  last_seen_at timestamp
   locked_until timestamp
   blocked_at timestamp
   remember_token varchar(100)
@@ -55,15 +56,20 @@ Table users {
   created_at timestamp
   updated_at timestamp
   name_metaphone varchar(255)
+  last_seen_at timestamp
+  phone_normalized varchar(20)
+  admin_panel_theme varchar(16)
+  locale varchar(5)
+  booking_code_hash varchar(64) [unique]
+  booking_code_encrypted text
 
   Indexes {
-    (first_name) [name: 'users_first_name_trgm_idx']
-    (last_name) [name: 'users_last_name_trgm_idx']
     (last_seen_at) [name: 'users_last_seen_at_index']
     (name_metaphone) [name: 'users_name_metaphone_index']
     (phone_normalized) [name: 'users_phone_normalized_index']
+    (role) [name: 'users_role_idx']
   }
-  Note: 'Expression indexes: UNIQUE lower(email); btree lower(first_name), lower(last_name); GIN trigram on first_name, last_name'
+  Note: 'Indexes not expressible in DBML: idx_users_first_name_lower USING btree (lower((first_name)::text)); idx_users_last_name_lower USING btree (lower((last_name)::text)); UNIQUE users_email_lower_unique USING btree (lower((email)::text)); users_email_trgm_idx USING gin (email gin_trgm_ops); users_first_name_trgm_idx USING gin (first_name gin_trgm_ops); users_full_name_middle_trgm_idx USING gin (((((((first_name)::text || \' \'::text) || (COALESCE(middle_name, \'\'::character varying))::text) || \' \'::text) || (last_name)::text)) gin_trgm_ops); users_full_name_trgm_idx USING gin (((((first_name)::text || \' \'::text) || (last_name)::text)) gin_trgm_ops); users_last_name_trgm_idx USING gin (last_name gin_trgm_ops); users_middle_name_trgm_idx USING gin (middle_name gin_trgm_ops); users_phone_trgm_idx USING gin (phone gin_trgm_ops)'
 }
 
 Table password_reset_tokens {
@@ -168,9 +174,9 @@ Table device_fingerprints {
   updated_at timestamp
 
   Indexes {
-    (user_id, fingerprint_hash) [unique]
     (fingerprint_hash) [name: 'device_fingerprints_fingerprint_hash_index']
     (session_id) [name: 'device_fingerprints_session_id_index']
+    (user_id, fingerprint_hash) [unique, name: 'device_fingerprints_user_id_fingerprint_hash_unique']
     (user_id) [name: 'device_fingerprints_user_id_index']
   }
 }
@@ -188,10 +194,6 @@ Table therapist_profiles {
   storage_used_bytes bigint [default: 0, not null]
   currency varchar(255) [default: 'USD', not null]
   lbp_rate decimal(15,2) [default: 90000, not null]
-  panel_theme varchar(16) [default: 'colored', not null]
-  reminder_display_name varchar(255)
-  reminder_mode varchar(255) [default: 'relative', not null]
-  reminder_time time
   subscription_ends_at timestamp
   max_patients integer
   max_storage integer
@@ -200,6 +202,20 @@ Table therapist_profiles {
   plan_expiry_popup_acknowledged_at timestamp
   referral_gift_granted_at timestamp
   referral_gift_popup_acknowledged_at timestamp
+  panel_theme varchar(16) [default: 'colored', not null]
+  reminder_display_name varchar(255)
+  reminder_mode varchar(255) [default: 'relative', not null]
+  reminder_time time
+  timezone varchar(255) [default: 'Asia/Beirut', not null]
+  default_library_enabled boolean [default: true, not null]
+  title varchar(10)
+  can_edit_patient_identity boolean [default: false, not null]
+
+  Indexes {
+    (created_at, user_id) [name: 'therapist_profiles_created_at_user_id_index']
+    (reminder_mode, reminder_time) [name: 'therapist_profiles_reminder_mode_time_index']
+  }
+  Note: 'Indexes not expressible in DBML: therapist_profiles_subscription_ends_at_not_null_index USING btree (subscription_ends_at) WHERE (subscription_ends_at IS NOT NULL)'
 }
 
 Table therapist_locations {
@@ -208,11 +224,13 @@ Table therapist_locations {
   name varchar(255) [not null]
   address text
   phone varchar(255)
-  maps_url varchar(2048)
   is_default boolean [default: false, not null]
   created_at timestamp
   updated_at timestamp
   deleted_at timestamp
+  maps_url varchar(2048)
+  latitude decimal(10,7)
+  longitude decimal(10,7)
 
   Indexes {
     (therapist_profile_id, is_default) [name: 'therapist_locations_profile_default_idx']
@@ -296,9 +314,83 @@ Table physio_export_requests {
   updated_at timestamp
 
   Indexes {
-    (therapist_id, status) [name: 'idx_physio_export_requests_therapist_status']
     (status, expires_at) [name: 'idx_physio_export_requests_status_expires']
+    (therapist_id, status) [name: 'idx_physio_export_requests_therapist_status']
   }
+}
+
+Table therapist_photos {
+  id bigint [pk, increment]
+  therapist_id bigint [not null, unique]
+  version varchar(32) [not null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table therapist_exercise_pins {
+  id bigint [pk, increment]
+  therapist_user_id bigint [not null]
+  exercise_id bigint [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (therapist_user_id, exercise_id) [name: 'therapist_exercise_pins_lookup_index']
+    (therapist_user_id, exercise_id) [unique, name: 'therapist_exercise_pins_unique']
+  }
+}
+
+Table therapist_exercise_visibility {
+  id bigint [pk, increment]
+  therapist_user_id bigint [not null]
+  exercise_id bigint [not null]
+  is_visible boolean [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (therapist_user_id, exercise_id) [unique, name: 'therapist_exercise_visibility_unique']
+  }
+}
+
+Table therapist_leads {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  phone varchar(255)
+  phone_digits varchar(30) [unique]
+  status varchar(32) [default: 'not_contacted', not null]
+  notes text
+  follow_up_date date
+  last_contacted_at timestamp
+  source varchar(32)
+  created_at timestamp
+  updated_at timestamp
+  converted_user_id bigint
+  type varchar(16)
+  city varchar(120)
+  region varchar(120)
+  instagram_handle varchar(30)
+  website varchar(500)
+  followers integer
+  found_at date
+  external_id varchar(64)
+  import_batch varchar(64)
+  email varchar(254)
+
+  Indexes {
+    (converted_user_id) [name: 'therapist_leads_converted_user_id_index']
+    (created_at) [name: 'therapist_leads_created_at_index']
+    (external_id) [name: 'therapist_leads_external_id_index']
+    (follow_up_date) [name: 'therapist_leads_follow_up_date_index']
+    (followers) [name: 'therapist_leads_followers_index']
+    (found_at) [name: 'therapist_leads_found_at_index']
+    (import_batch) [name: 'therapist_leads_import_batch_index']
+    (region) [name: 'therapist_leads_region_index']
+    (source) [name: 'therapist_leads_source_index']
+    (status) [name: 'therapist_leads_status_index']
+    (type) [name: 'therapist_leads_type_index']
+  }
+  Note: 'Indexes not expressible in DBML: UNIQUE therapist_leads_email_unique USING btree (email) WHERE (email IS NOT NULL); UNIQUE therapist_leads_instagram_handle_unique USING btree (instagram_handle) WHERE (instagram_handle IS NOT NULL)'
 }
 
 // -----------------------------------------------------------------------------
@@ -323,11 +415,8 @@ Table patients {
   pmh text
   family_history text
   general_health_status text
-  referral_medication text
-  sleep_pattern text
   activities_personal text
   activities_work text
-  activities_leisure text
   activities_devices text
   profession varchar(255)
   educational_level varchar(255)
@@ -339,28 +428,31 @@ Table patients {
   first_visit_date date
   note text
   clinical_note text
-  is_clinic_patient boolean [default: false, not null]
-  is_private_patient boolean [default: false, not null]
   is_active boolean [default: true, not null]
   reports_access_status varchar(255) [default: 'not_applicable', not null]
   pending_since timestamp
   care_team_notice_dismissed_at timestamp
-  panel_theme varchar(16) [default: 'colored', not null]
-  is_pinned boolean [default: false, not null]
-  pinned_position smallint
   deleted_at timestamp
   created_at timestamp
   updated_at timestamp
+  is_clinic_patient boolean [default: false, not null]
+  is_private_patient boolean [default: false, not null]
+  sleep_pattern text
+  panel_theme varchar(16) [default: 'colored', not null]
+  referral_medication text
+  activities_leisure text
+  is_pinned boolean [default: false, not null]
+  pinned_position smallint
+  appointment_reminders_enabled boolean [default: true, not null]
+  appointment_reminders_disabled_by varchar(16)
 
   Indexes {
-    (user_id, therapist_id) [unique]
     (is_active) [name: 'idx_patients_is_active']
     (therapist_id) [name: 'idx_patients_therapist_id']
     (deleted_at) [name: 'patients_deleted_at_index']
     (therapist_id, is_pinned, pinned_position, id) [name: 'patients_therapist_pin_sort_index']
-    (therapist_id, pinned_position) [unique, name: 'patients_therapist_pinned_position_unique']
   }
-  Note: 'Partial unique patients_therapist_pinned_position_unique on (therapist_id, pinned_position) WHERE is_pinned = true AND deleted_at IS NULL AND pinned_position IS NOT NULL'
+  Note: 'Indexes not expressible in DBML: patients_created_at_therapist_id_active_index USING btree (created_at, therapist_id) WHERE (deleted_at IS NULL); patients_therapist_id_created_at_active_index USING btree (therapist_id, created_at) WHERE (deleted_at IS NULL); UNIQUE patients_therapist_pinned_position_unique USING btree (therapist_id, pinned_position) WHERE ((is_pinned = true) AND (deleted_at IS NULL) AND (pinned_position IS NOT NULL)); UNIQUE patients_user_therapist_unique USING btree (user_id, therapist_id) WHERE (deleted_at IS NULL)'
 }
 
 Table patient_therapist_visits {
@@ -378,7 +470,7 @@ Table patient_therapist_visits {
   updated_at timestamp
 
   Indexes {
-    (patient_id, therapist_id) [unique]
+    (patient_id, therapist_id) [unique, name: 'patient_therapist_visits_patient_id_therapist_id_unique']
     (therapist_id, patient_id) [name: 'patient_therapist_visits_therapist_id_patient_id_index']
   }
 }
@@ -388,16 +480,13 @@ Table guardian_patients {
   guardian_user_id bigint [not null]
   patient_id bigint [not null]
   relationship varchar(255) [not null]
+  created_at timestamp
+  updated_at timestamp
   revoked_at timestamp
   revoked_by_user_id bigint
   revocation_reason varchar(255)
-  created_at timestamp
-  updated_at timestamp
 
-  Indexes {
-    (guardian_user_id, patient_id) [unique]
-  }
-  Note: 'The unique pair is a partial index (guardian_patients_active_unique) that only applies WHERE revoked_at IS NULL, so a revoked link can be re-created.'
+  Note: 'Indexes not expressible in DBML: UNIQUE guardian_patients_active_unique USING btree (guardian_user_id, patient_id) WHERE (revoked_at IS NULL)'
 }
 
 Table medical_history {
@@ -491,18 +580,6 @@ Table injuries {
   user_id bigint [not null]
   therapist_id bigint [not null]
   title varchar(255)
-  referred_by_dr varchar(255)
-  date_of_referral date
-  chief_complaint text
-  past_medical_history text
-  general_health_status text
-  referral_diagnosis text
-  family_history text
-  referral_medication text
-  activities_personal text
-  activities_work text
-  activities_leisure text
-  activities_devices text
   diagnose text
   injury_type varchar(255)
   body_area varchar(255)
@@ -519,9 +596,24 @@ Table injuries {
   report_email_queued_at timestamp
   report_emailed_at timestamp
   discharge_summary text
+  referred_by_dr varchar(255)
+  date_of_referral date
+  chief_complaint text
+  past_medical_history text
+  general_health_status text
+  activities_personal text
+  activities_work text
+  activities_devices text
+  activities_leisure text
+  referral_diagnosis text
+  family_history text
+  referral_medication text
 
   Indexes {
     (user_id, status) [name: 'idx_injuries_user_status']
+    (therapist_id, created_at) [name: 'injuries_therapist_id_created_at_index']
+    (therapist_id, injury_date, end_date) [name: 'injuries_therapist_id_injury_date_end_date_index']
+    (therapist_id, status) [name: 'injuries_therapist_id_status_index']
     (user_id, therapist_id) [name: 'injuries_user_id_therapist_id_index']
   }
 }
@@ -607,10 +699,10 @@ Table workout_sessions {
   progression_evaluation text
   duration_minutes integer
   notes text
-  feedback text
-  treatment text
   created_at timestamp
   updated_at timestamp
+  feedback text
+  treatment text
 
   Indexes {
     (injury_id, session_date) [name: 'workout_sessions_injury_id_session_date_index']
@@ -644,9 +736,13 @@ Table session_exercise {
   notes text
   created_at timestamp
   updated_at timestamp
+  times_per_day smallint
+  days_per_week smallint
+  side varchar(16)
+  share_token varchar(64) [unique]
 
   Indexes {
-    (session_id, exercise_id) [unique]
+    (session_id, exercise_id) [unique, name: 'session_exercise_session_id_exercise_id_unique']
   }
 }
 
@@ -665,6 +761,7 @@ Table exercise {
   created_at timestamp
   updated_at timestamp
   video_url varchar(2048)
+  source_exercise_id integer [unique]
 
   Indexes {
     (body_area, target_munscle) [name: 'exercise_body_area_target_munscle_index']
@@ -721,6 +818,8 @@ Table templates {
   is_active boolean [default: true, not null]
   applies_to_case boolean [default: false, not null]
   applies_to_session boolean [default: false, not null]
+  status varchar(20) [default: 'published', not null]
+  allows_repeat boolean [default: true, not null]
 
   Indexes {
     (user_id, is_default) [name: 'templates_user_id_is_default_index']
@@ -741,7 +840,7 @@ Table template_fields {
   archived_at timestamp
 
   Indexes {
-    (template_id, field_key) [unique]
+    (template_id, field_key) [unique, name: 'template_fields_template_id_field_key_unique']
     (template_id, order_indx) [name: 'template_fields_template_id_order_indx_index']
   }
 }
@@ -776,7 +875,95 @@ Table form_answers {
   updated_at timestamp
 
   Indexes {
-    (form_entry_id, template_field_id) [unique]
+    (form_entry_id, template_field_id) [unique, name: 'form_answers_form_entry_id_template_field_id_unique']
+  }
+}
+
+Table form_entry_splits {
+  id bigint [pk, increment]
+  run_id uuid [not null]
+  old_form_entry_id bigint [not null]
+  new_form_entry_id bigint
+  part varchar(16) [not null]
+  fingerprint varchar(64) [not null]
+  created_at timestamp
+
+  Indexes {
+    (old_form_entry_id, part) [unique, name: 'form_entry_splits_old_form_entry_id_part_unique']
+    (run_id) [name: 'form_entry_splits_run_id_index']
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Case Agent Briefs
+// -----------------------------------------------------------------------------
+
+Table case_agent_briefs {
+  id bigint [pk, increment]
+  injury_id bigint [not null]
+  patient_id bigint [not null]
+  therapist_id bigint [not null]
+  status varchar(16) [not null]
+  attached_document_names json
+  request1_tool_calls json
+  brief_markdown text
+  brief_sections text
+  failed_message varchar(255)
+  created_at timestamp
+  updated_at timestamp
+  request_context text
+  has_request_context boolean [default: false, not null]
+  preview varchar(96)
+  step_index smallint [default: 0, not null]
+
+  Indexes {
+    (injury_id, therapist_id, status) [name: 'case_agent_briefs_injury_id_therapist_id_status_index']
+    (therapist_id, status) [name: 'case_agent_briefs_therapist_id_status_index']
+  }
+}
+
+Table case_agent_brief_usages {
+  id bigint [pk, increment]
+  therapist_id bigint [not null, unique]
+  used_count integer [default: 0, not null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table case_agent_brief_requests {
+  id bigint [pk, increment]
+  case_agent_brief_id bigint [not null]
+  injury_id bigint [not null]
+  patient_id bigint [not null]
+  therapist_id bigint [not null]
+  label varchar(32) [not null]
+  model varchar(64) [not null]
+  status varchar(16) [not null]
+  duration_ms integer [default: 0, not null]
+  prompt_tokens integer [default: 0, not null]
+  completion_tokens integer [default: 0, not null]
+  total_tokens integer [default: 0, not null]
+  request_messages text
+  response_body text
+  created_at timestamp [default: 'CURRENT_TIMESTAMP', not null]
+
+  Indexes {
+    (case_agent_brief_id, label) [name: 'case_agent_brief_requests_case_agent_brief_id_label_index']
+    (created_at) [name: 'case_agent_brief_requests_created_at_index']
+    (therapist_id, created_at) [name: 'case_agent_brief_requests_therapist_id_created_at_index']
+  }
+}
+
+Table case_agent_brief_limits {
+  id bigint [pk, increment]
+  therapist_id bigint [not null, unique]
+  request_limit integer [not null]
+  status varchar(16) [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (status) [name: 'case_agent_brief_limits_status_index']
   }
 }
 
@@ -804,12 +991,289 @@ Table appointment_schedules {
   reminder_sent_at timestamp
   location_type varchar(255) [default: 'clinic', not null]
   therapist_location_id bigint
+  timezone varchar(255) [default: 'Asia/Beirut', not null]
+  source varchar(20) [default: 'manual', not null]
 
   Indexes {
+    (therapist_id, created_at) [name: 'appointment_schedules_therapist_id_created_at_index']
     (date, time, status) [name: 'idx_appt_date_time_status']
     (patient_id) [name: 'idx_appt_patient_id']
     (therapist_id, date) [name: 'idx_appt_therapist_date']
     (therapist_id, status) [name: 'idx_appt_therapist_status']
+  }
+  Note: 'Indexes not expressible in DBML: appointment_schedules_unsent_scheduled_batch_index USING btree (therapist_id, date, "time") WHERE (((status)::text = \'scheduled\'::text) AND (reminder_sent_at IS NULL) AND (patient_id IS NOT NULL))'
+}
+
+Table appointment_status_events {
+  id bigint [pk, increment]
+  appointment_schedule_id bigint [not null]
+  therapist_id bigint [not null]
+  from_status varchar(20)
+  to_status varchar(20) [not null]
+  actor_id bigint
+  source varchar(20) [not null]
+  occurred_at timestamp [not null]
+  created_at timestamp
+
+  Indexes {
+    (appointment_schedule_id, occurred_at) [name: 'appt_status_events_appointment_occurred_idx']
+    (therapist_id, occurred_at) [name: 'appt_status_events_therapist_occurred_idx']
+    (to_status, occurred_at) [name: 'appt_status_events_to_status_occurred_idx']
+  }
+}
+
+Table appointment_link_codes {
+  id bigint [pk, increment]
+  appointment_schedule_id bigint [not null]
+  therapist_location_id bigint
+  purpose varchar(10) [not null]
+  code_hash char(64) [not null, unique]
+  expires_at timestamp [not null]
+  last_used_at timestamp
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (appointment_schedule_id, purpose) [unique, name: 'appointment_link_codes_appointment_schedule_id_purpose_unique']
+    (expires_at) [name: 'appointment_link_codes_expires_at_index']
+  }
+}
+
+Table appointment_link_clicks {
+  id bigint [pk, increment]
+  appointment_schedule_id bigint [not null]
+  purpose varchar(10) [not null]
+  ip_hash char(64)
+  user_agent_class varchar(20)
+  clicked_at timestamp [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (appointment_schedule_id, purpose, clicked_at) [name: 'alc_appointment_purpose_clicked_index']
+    (clicked_at) [name: 'alc_clicked_index']
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Booking
+// -----------------------------------------------------------------------------
+
+Table booking_settings {
+  id bigint [pk, increment]
+  therapist_id bigint [not null, unique]
+  enabled boolean [default: false, not null]
+  slug varchar(50) [not null, unique]
+  new_duration_min smallint [default: 60, not null]
+  returning_duration_min smallint [default: 45, not null]
+  buffer_min smallint [default: 0, not null]
+  slot_step_min smallint
+  min_notice_hours smallint [default: 3, not null]
+  horizon_days smallint [default: 30, not null]
+  daily_cap smallint
+  response_window_hours smallint [default: 12, not null]
+  cancel_cutoff_hours smallint [default: 12, not null]
+  strike_limit smallint [default: 2, not null]
+  max_upcoming_per_phone smallint [default: 2, not null]
+  created_at timestamp
+  updated_at timestamp
+  notify_email boolean [default: true, not null]
+  max_patient_changes smallint [default: 2, not null]
+}
+
+Table booking_slug_history {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  slug varchar(50) [not null, unique]
+  mode varchar(20) [not null]
+  created_at timestamp
+}
+
+Table booking_location_settings {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  therapist_location_id bigint [not null]
+  offered boolean [default: true, not null]
+  capacity smallint [default: 1, not null]
+  created_at timestamp
+  updated_at timestamp
+  new_duration_min smallint
+  returning_duration_min smallint
+  min_notice_hours smallint
+  daily_cap smallint
+
+  Indexes {
+    (therapist_id, therapist_location_id) [unique, name: 'booking_location_settings_therapist_location_unique']
+  }
+}
+
+Table booking_working_hours {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  therapist_location_id bigint [not null]
+  weekday smallint [not null]
+  start_time time [not null]
+  end_time time [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (therapist_id, therapist_location_id, weekday) [name: 'booking_working_hours_lookup_index']
+  }
+}
+
+Table booking_blocks {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  therapist_location_id bigint
+  start_date date [not null]
+  end_date date [not null]
+  start_time time
+  end_time time
+  label varchar(100)
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (therapist_id, start_date, end_date) [name: 'booking_blocks_therapist_range_index']
+  }
+}
+
+Table booking_requests {
+  id bigint [pk, increment]
+  uuid uuid [not null, unique]
+  therapist_id bigint [not null]
+  therapist_location_id bigint
+  patient_id bigint
+  phone_owner_user_id bigint
+  source varchar(20) [not null]
+  patient_type varchar(20) [not null]
+  date date [not null]
+  start_time time [not null]
+  duration_min smallint [not null]
+  timezone_snapshot varchar(255) [not null]
+  status varchar(30) [not null]
+  phone_e164 text
+  phone_hash char(64) [not null]
+  full_name text
+  utm json
+  reject_reason varchar(200)
+  manage_token_hash varchar(64) [not null, unique]
+  idempotency_key varchar(64) [not null, unique]
+  expires_at timestamp
+  decided_by bigint
+  decided_at timestamp
+  appointment_schedule_id bigint [unique]
+  purged_at timestamp
+  ip_hash char(64)
+  created_at timestamp
+  updated_at timestamp
+  confirmed_directly boolean [default: false, not null]
+  locale varchar(5) [default: 'en', not null]
+  phone_verified boolean [default: false, not null]
+  holder_phone_hash char(64)
+  holder_changed_at timestamp
+  nudged_at timestamp
+  src varchar(16)
+  visitor_hash char(64)
+  booking_for varchar(10)
+  booker_name text
+  patient_known_state varchar(40)
+  patient_notice_token uuid
+  therapist_known_state varchar(40)
+  therapist_notice_token uuid
+  patient_change_count smallint [default: 0, not null]
+  proposed_date date
+  proposed_start_time time
+  proposed_at timestamp
+  proposal_sent_at timestamp
+  proposed_by bigint
+  proposal_dispatch_at timestamp
+  proposal_version integer [default: 0, not null]
+  proposals_sent smallint [default: 0, not null]
+  sent_proposed_date date
+  sent_proposed_start_time time
+  original_slot_lost boolean [default: false, not null]
+  whatsapp_blocked_at timestamp
+  whatsapp_block_code varchar(32)
+
+  Indexes {
+    (expires_at, status) [name: 'booking_requests_expiry_sweep_index']
+    (phone_hash, therapist_id, status) [name: 'booking_requests_phone_therapist_status_index']
+    (therapist_id, holder_phone_hash) [name: 'booking_requests_therapist_holder_phone_index']
+    (therapist_id, visitor_hash) [name: 'booking_requests_therapist_id_visitor_hash_index']
+    (therapist_id, status, date) [name: 'booking_requests_therapist_status_date_index']
+    (therapist_id, patient_notice_token) [name: 'booking_requests_untold_index']
+  }
+}
+
+Table booking_strikes {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  phone_hash char(64) [not null]
+  appointment_schedule_id bigint [not null, unique]
+  created_at timestamp
+
+  Indexes {
+    (therapist_id, phone_hash) [name: 'booking_strikes_therapist_phone_index']
+  }
+}
+
+Table booking_otps {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  phone_hash char(64) [not null]
+  code_hash varchar(255) [not null]
+  attempts smallint [default: 0, not null]
+  expires_at timestamp [not null]
+  verified_at timestamp
+  invalidated_at timestamp
+  created_at timestamp
+
+  Indexes {
+    (phone_hash, therapist_id, expires_at) [name: 'booking_otps_lookup_index']
+  }
+}
+
+Table booking_blocked_phones {
+  id bigint [pk, increment]
+  therapist_id bigint
+  phone_hash char(64) [not null]
+  phone_hint varchar(8)
+  created_at timestamp
+  phone text
+  reason varchar(500)
+  blocked_by bigint
+
+  Note: 'Indexes not expressible in DBML: UNIQUE booking_blocked_phones_global_phone_unique USING btree (phone_hash) WHERE (therapist_id IS NULL); UNIQUE booking_blocked_phones_therapist_phone_unique USING btree (therapist_id, phone_hash) WHERE (therapist_id IS NOT NULL)'
+}
+
+Table booking_link_visits {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  date date [not null]
+  visits integer [default: 0, not null]
+  src varchar(16) [default: 'direct', not null]
+
+  Indexes {
+    (therapist_id, date, src) [unique, name: 'booking_link_visits_therapist_id_date_src_unique']
+  }
+}
+
+Table booking_link_visitors {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  month date [not null]
+  visitor_hash char(64) [not null]
+  fallback_hash char(64)
+  src varchar(16) [default: 'direct', not null]
+  views integer [default: 1, not null]
+  first_seen_at timestamp
+  last_seen_at timestamp
+
+  Indexes {
+    (therapist_id, month, fallback_hash) [unique, name: 'booking_link_visitors_therapist_id_month_fallback_hash_unique']
+    (therapist_id, month, visitor_hash) [unique, name: 'booking_link_visitors_therapist_id_month_visitor_hash_unique']
   }
 }
 
@@ -830,8 +1294,8 @@ Table subscription_plans {
   created_at timestamp
   updated_at timestamp
   duration_days integer
-  is_free_trial boolean [default: false, not null]
   features jsonb
+  is_free_trial boolean [default: false, not null]
 }
 
 Table discount_subscription_plans {
@@ -866,9 +1330,11 @@ Table subscriptions {
   created_at timestamp
   updated_at timestamp
   status varchar(20) [default: 'active', not null]
+  is_grace boolean [default: false, not null]
 
   Indexes {
     (status) [name: 'subscriptions_status_index']
+    (therapist_id, created_at, id) [name: 'subscriptions_therapist_id_created_at_id_index']
     (therapist_id) [name: 'subscriptions_therapist_id_index']
   }
 }
@@ -893,6 +1359,7 @@ Table payments {
     (payment_provider, status) [name: 'payments_payment_provider_status_index']
     (subscription_id, status) [name: 'payments_subscription_id_status_index']
   }
+  Note: 'Indexes not expressible in DBML: payments_paid_at_currency_subscription_index USING btree (paid_at, currency, subscription_id) WHERE ((status)::text = \'paid\'::text)'
 }
 
 Table add_validity_days {
@@ -905,10 +1372,13 @@ Table add_validity_days {
   updated_at timestamp
   from_date timestamp
   to_date timestamp
+  source varchar(32) [default: 'manual', not null]
+  subscription_id bigint
 
   Indexes {
     (therapist_id, id) [name: 'add_validity_days_therapist_id_id_index']
   }
+  Note: 'Indexes not expressible in DBML: UNIQUE add_validity_days_auto_grace_once_unique USING btree (therapist_id, subscription_id) WHERE ((source)::text = \'auto_grace\'::text)'
 }
 
 Table addon_catalog {
@@ -962,6 +1432,22 @@ Table addon_payments {
   }
 }
 
+Table subscription_end_date_changes {
+  id bigint [pk, increment]
+  therapist_user_id bigint [not null]
+  old_ends_at timestamp
+  new_ends_at timestamp
+  reason varchar(40) [not null]
+  actor_user_id bigint
+  payment_id bigint
+  whish_payment_intent_id bigint [unique]
+  created_at timestamp [not null]
+
+  Indexes {
+    (therapist_user_id, id) [name: 'subscription_end_date_changes_therapist_user_id_id_index']
+  }
+}
+
 // -----------------------------------------------------------------------------
 // Finance
 // -----------------------------------------------------------------------------
@@ -989,10 +1475,43 @@ Table transactions {
   transaction_date date [not null]
   created_at timestamp
   updated_at timestamp
+  patient_id bigint
+  session_date date
 
   Indexes {
     (therapist_id, transaction_date) [name: 'transactions_therapist_id_transaction_date_index']
     (therapist_id, type) [name: 'transactions_therapist_id_type_index']
+    (therapist_id, patient_id, session_date) [name: 'transactions_therapist_patient_session_date_index']
+  }
+}
+
+Table expense_categories {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  slug varchar(255) [not null, unique]
+  is_active boolean [default: true, not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (is_active) [name: 'expense_categories_is_active_index']
+  }
+}
+
+Table company_expenses {
+  id bigint [pk, increment]
+  expense_category_id bigint [not null]
+  payee varchar(255) [not null]
+  description text
+  amount decimal(10,2) [not null]
+  currency varchar(255) [default: 'USD', not null]
+  paid_at date [not null]
+  created_by bigint
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (paid_at) [name: 'company_expenses_paid_at_index']
   }
 }
 
@@ -1018,8 +1537,10 @@ Table notifications {
 
   Indexes {
     (from_user_id, to_user_id) [name: 'notifications_from_user_id_to_user_id_index']
+    (to_user_id, created_at) [name: 'notifications_to_user_id_created_at_index']
     (to_user_id, read_at) [name: 'notifications_to_user_id_read_at_index']
     (to_user_id, status) [name: 'notifications_to_user_id_status_index']
+    (user_id, created_at) [name: 'notifications_user_id_created_at_index']
     (user_id, read_at) [name: 'notifications_user_id_read_at_index']
   }
 }
@@ -1053,7 +1574,7 @@ Table monthly_neglected_cases_report_deliveries {
   updated_at timestamp
 
   Indexes {
-    (therapist_user_id, report_month) [unique]
+    (therapist_user_id, report_month) [unique, name: 'monthly_neglected_reports_therapist_month_unique']
   }
 }
 
@@ -1068,7 +1589,293 @@ Table subscription_expiry_whatsapp_deliveries {
   updated_at timestamp
 
   Indexes {
-    (therapist_profile_id, captured_subscription_ends_at) [unique]
+    (therapist_profile_id, captured_subscription_ends_at) [unique, name: 'sub_expiry_wa_profile_expiry_unique']
+  }
+}
+
+Table appointment_reminder_messages {
+  id bigint [pk, increment]
+  correlation_id uuid [not null, unique]
+  source varchar(10) [default: 'live', not null]
+  backfill_key varchar(191) [unique]
+  appointment_schedule_id bigint
+  job_id varchar(64)
+  therapist_id bigint
+  therapist_name varchar(191)
+  practice_name varchar(191)
+  patient_id bigint
+  patient_name varchar(191)
+  patient_file_no varchar(40)
+  recipient_user_id bigint
+  recipient_kind varchar(10)
+  recipient_name varchar(191)
+  recipient_phone text
+  recipient_hash char(64)
+  recipient_masked varchar(32)
+  appointment_date date
+  appointment_time time
+  appointment_timezone varchar(64)
+  location_type varchar(20)
+  therapist_location_id bigint
+  location_label varchar(255)
+  provider varchar(20) [default: 'meta', not null]
+  template varchar(64) [not null]
+  language varchar(10)
+  template_copy_version char(64)
+  rendered_text text
+  body_parameters text
+  message_frame json
+  wamid varchar(191) [unique]
+  status varchar(20) [not null]
+  attempts smallint [default: 0, not null]
+  deferrals smallint [default: 0, not null]
+  occurred_at timestamp [not null]
+  queued_at timestamp
+  accepted_at timestamp
+  rejected_at timestamp
+  sent_at timestamp
+  delivered_at timestamp
+  read_at timestamp
+  failed_at timestamp
+  closed_at timestamp
+  closed_reason varchar(40)
+  last_status_at timestamp
+  error_code varchar(32)
+  error_title varchar(255)
+  error_message text
+  error_details text
+  pricing_category varchar(40)
+  pricing_model varchar(40)
+  pricing_type varchar(40)
+  billable boolean
+  conversation_origin varchar(40)
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (appointment_schedule_id, job_id) [name: 'arm_appointment_job_index']
+    (error_code) [name: 'arm_error_code_index']
+    (occurred_at) [name: 'arm_occurred_index']
+    (recipient_hash) [name: 'arm_recipient_hash_index']
+    (status, occurred_at) [name: 'arm_status_occurred_index']
+    (template, occurred_at) [name: 'arm_template_occurred_index']
+    (therapist_id, appointment_date, appointment_time) [name: 'arm_therapist_appointment_index']
+    (therapist_id, occurred_at) [name: 'arm_therapist_occurred_index']
+  }
+}
+
+Table appointment_reminder_message_events {
+  id bigint [pk, increment]
+  message_id bigint [not null]
+  type varchar(20) [not null]
+  occurred_at timestamp [not null]
+  received_at timestamp [not null]
+  error_code varchar(32)
+  error_title varchar(255)
+  error_message text
+  error_details text
+  button_text varchar(255)
+  button_payload varchar(255)
+  detail json
+  raw text
+  dedupe_key char(64) [not null, unique]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (message_id, occurred_at) [name: 'arme_message_occurred_index']
+    (type, created_at) [name: 'arme_type_created_index']
+  }
+}
+
+Table outbound_messages {
+  id bigint [pk, increment]
+  therapist_id bigint
+  user_id bigint
+  channel varchar(20) [default: 'whatsapp', not null]
+  template_key varchar(40) [not null]
+  provider_sid varchar(191) [unique]
+  status varchar(20) [not null]
+  error_code varchar(32)
+  queued_at timestamp
+  sent_at timestamp
+  delivered_at timestamp
+  failed_at timestamp
+  created_at timestamp
+  updated_at timestamp
+  provider varchar(20) [default: 'twilio', not null]
+  context_type varchar(40)
+  context_id bigint
+  error_title varchar(255)
+  read_at timestamp
+  recipient_hash char(64)
+  error_message text
+  error_details text
+  pricing_category varchar(40)
+  billable boolean
+  last_status_at timestamp
+  button_taps smallint
+  last_button_text varchar(255)
+  last_button_at timestamp
+  backfill_key varchar(191) [unique]
+
+  Indexes {
+    (context_type, context_id) [name: 'outbound_messages_context_index']
+    (created_at) [name: 'outbound_messages_created_index']
+    (created_at, recipient_hash) [name: 'outbound_messages_created_recipient_index']
+    (template_key, status, created_at) [name: 'outbound_messages_template_status_created_index']
+    (therapist_id, created_at) [name: 'outbound_messages_therapist_created_index']
+  }
+}
+
+Table whatsapp_orphan_events {
+  id bigint [pk, increment]
+  wamid varchar(191) [not null]
+  type varchar(20) [not null]
+  occurred_at timestamp [not null]
+  error_code varchar(32)
+  error_title varchar(255)
+  error_message text
+  error_details text
+  pricing_category varchar(40)
+  billable boolean
+  button_text varchar(255)
+  raw text
+  dedupe_key char(64) [not null, unique]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (created_at) [name: 'wa_orphan_created_index']
+    (wamid, occurred_at) [name: 'wa_orphan_wamid_occurred_index']
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Blog
+// -----------------------------------------------------------------------------
+
+Table blog_authors {
+  id bigint [pk, increment]
+  uuid uuid [not null, unique]
+  name varchar(120) [not null]
+  slug varchar(160) [not null, unique]
+  photo_path varchar(1024)
+  job_title varchar(120)
+  credentials varchar(120)
+  bio_en text
+  bio_ar text
+  linkedin_url varchar(2048)
+  is_active boolean [default: true, not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (is_active) [name: 'blog_authors_is_active_index']
+  }
+}
+
+Table blog_categories {
+  id bigint [pk, increment]
+  slug varchar(160) [not null, unique]
+  name_en varchar(120) [not null]
+  name_ar varchar(120) [not null]
+  description_en text
+  description_ar text
+  is_active boolean [default: true, not null]
+  sort_order integer [default: 0, not null]
+  created_at timestamp
+  updated_at timestamp
+  meta_title varchar(60)
+  meta_description varchar(320)
+
+  Indexes {
+    (is_active) [name: 'blog_categories_is_active_index']
+  }
+}
+
+Table blog_posts {
+  id bigint [pk, increment]
+  uuid uuid [not null, unique]
+  translation_group_id uuid [not null]
+  locale varchar(2) [not null]
+  blog_category_id bigint
+  author_id bigint [not null]
+  title varchar(255) [not null]
+  slug varchar(200) [not null]
+  excerpt text [not null]
+  tldr text [not null]
+  body text [not null]
+  faqs jsonb
+  reviewer_name varchar(255)
+  reviewer_credentials varchar(255)
+  status varchar(255) [default: 'draft', not null]
+  published_at timestamp
+  content_updated_at timestamp
+  meta_title varchar(255)
+  meta_description varchar(320)
+  robots varchar(50) [default: 'index,follow', not null]
+  created_by bigint [not null]
+  updated_by bigint [not null]
+  created_at timestamp
+  updated_at timestamp
+  blog_author_id bigint
+  reviewed_at timestamp
+  canonical_url varchar(2048)
+  primary_keyword varchar(120)
+  reading_time_minutes smallint [default: 1, not null]
+  deleted_at timestamp
+
+  Indexes {
+    (blog_author_id) [name: 'blog_posts_blog_author_id_index']
+    (blog_category_id) [name: 'blog_posts_blog_category_id_index']
+    (locale, primary_keyword) [name: 'blog_posts_locale_primary_keyword_index']
+    (locale, slug) [unique, name: 'blog_posts_locale_slug_unique']
+    (locale, status, published_at) [name: 'blog_posts_locale_status_published_at_index']
+    (status) [name: 'blog_posts_status_index']
+    (translation_group_id) [name: 'blog_posts_translation_group_id_index']
+    (translation_group_id, locale) [unique, name: 'blog_posts_translation_group_id_locale_unique']
+  }
+}
+
+Table blog_post_images {
+  id bigint [pk, increment]
+  uuid uuid [not null, unique]
+  blog_post_id bigint [not null]
+  role varchar(20) [not null]
+  storage_prefix varchar(1024) [not null, unique]
+  width integer [not null]
+  height integer [not null]
+  alt varchar(255) [not null]
+  byte_size bigint [not null]
+  created_at timestamp
+  updated_at timestamp
+  caption varchar(255)
+
+  Note: 'Indexes not expressible in DBML: UNIQUE blog_post_images_one_featured_per_post USING btree (blog_post_id) WHERE ((role)::text = \'featured\'::text)'
+}
+
+Table blog_post_related {
+  blog_post_id bigint [not null]
+  related_post_id bigint [not null]
+  sort_order smallint [default: 0, not null]
+
+  Indexes {
+    (blog_post_id, related_post_id) [pk]
+    (related_post_id) [name: 'blog_post_related_related_post_id_index']
+  }
+}
+
+Table blog_slug_redirects {
+  id bigint [pk, increment]
+  blog_post_id bigint [not null]
+  locale varchar(2) [not null]
+  old_slug varchar(200) [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (locale, old_slug) [unique, name: 'blog_slug_redirects_locale_old_slug_unique']
   }
 }
 
@@ -1088,8 +1895,12 @@ Table audit_logs {
   user_agent text
   created_at timestamp
   updated_at timestamp
+  actor_type varchar(20)
 
   Indexes {
+    (action, created_at) [name: 'audit_logs_action_created_at_index']
+    (created_at, id) [name: 'audit_logs_created_at_id_desc_index']
+    (created_at) [name: 'audit_logs_created_at_index']
     (entity_type, entity_id) [name: 'audit_logs_entity_type_entity_id_index']
     (user_id, action) [name: 'audit_logs_user_id_action_index']
   }
@@ -1098,15 +1909,18 @@ Table audit_logs {
 Table admin_settings {
   id bigint [pk, increment]
   maintenance_mode boolean [default: false, not null]
-  plans_purchase_enabled boolean [default: true, not null]
-  whatsapp_reminders_enabled boolean [default: true, not null]
-  waiting_list_enabled boolean [default: true, not null]
   payment_reminder boolean [default: true, not null]
   expiry_reminders boolean [default: true, not null]
-  activation_sends_per_therapist_per_hour integer [default: 30, not null]
-  activation_sends_per_patient_per_15min integer [default: 3, not null]
   created_at timestamp
   updated_at timestamp
+  plans_purchase_enabled boolean [default: true, not null]
+  activation_sends_per_therapist_per_hour integer [default: 30, not null]
+  activation_sends_per_patient_per_15min integer [default: 3, not null]
+  whatsapp_reminders_enabled boolean [default: true, not null]
+  whatsapp_messaging_limit integer
+  whatsapp_quality_rating varchar(10)
+  whatsapp_account_checked_at timestamp
+  login_turnstile_enabled boolean [default: true, not null]
 }
 
 Table contact_submissions {
@@ -1114,7 +1928,6 @@ Table contact_submissions {
   name varchar(255) [not null]
   email varchar(255) [not null]
   phone varchar(255)
-  phone_digits varchar(30)
   subject varchar(255) [not null]
   message text [not null]
   ip_address varchar(255)
@@ -1123,6 +1936,7 @@ Table contact_submissions {
   updated_at timestamp
   enquiry_type varchar(255)
   submitted_at timestamp
+  phone_digits varchar(30)
   viewed_at timestamp
 
   Indexes {
@@ -1130,7 +1944,7 @@ Table contact_submissions {
     (submitted_at) [name: 'contact_submissions_submitted_at_index']
     (viewed_at) [name: 'contact_submissions_viewed_at_index']
   }
-  Note: 'Partial unique index on phone_digits WHERE enquiry_type = waiting_list AND phone_digits IS NOT NULL'
+  Note: 'Indexes not expressible in DBML: UNIQUE contact_submissions_waiting_list_phone_digits_unique USING btree (phone_digits) WHERE (((enquiry_type)::text = \'waiting_list\'::text) AND (phone_digits IS NOT NULL))'
 }
 
 Table waiting_list_entries {
@@ -1139,16 +1953,15 @@ Table waiting_list_entries {
   phone varchar(30) [not null]
   email varchar(254)
   ip_address varchar(45)
-  phone_digits varchar(30) [unique]
   created_at timestamp
   updated_at timestamp
+  phone_digits varchar(30) [unique]
 
   Indexes {
     (created_at) [name: 'waiting_list_entries_created_at_index']
     (phone) [name: 'waiting_list_entries_phone_index']
-    (ip_address) [name: 'waiting_list_entries_ip_address_index']
   }
-  Note: 'Partial unique index on email WHERE email IS NOT NULL; partial index on ip_address WHERE ip_address IS NOT NULL'
+  Note: 'Indexes not expressible in DBML: UNIQUE waiting_list_entries_email_unique USING btree (email) WHERE (email IS NOT NULL); waiting_list_entries_ip_address_index USING btree (ip_address) WHERE (ip_address IS NOT NULL)'
 }
 
 Table therapist_hidden_templates {
@@ -1159,7 +1972,7 @@ Table therapist_hidden_templates {
   updated_at timestamp
 
   Indexes {
-    (therapist_id, template_id) [unique]
+    (therapist_id, template_id) [unique, name: 'therapist_hidden_templates_therapist_id_template_id_unique']
   }
 }
 
@@ -1183,8 +1996,124 @@ Table whish_payment_intents {
   updated_at timestamp
 
   Indexes {
-    (purpose, status) [name: 'whish_payment_intents_purpose_status_index']
     (initiated_by_user_id) [name: 'whish_payment_intents_initiated_by_user_id_index']
+    (purpose, status) [name: 'whish_payment_intents_purpose_status_index']
+  }
+}
+
+Table admin_analytics_daily_snapshots {
+  id bigint [pk, increment]
+  snapshot_date date [not null]
+  therapist_id bigint [not null]
+  plan_id bigint
+  active boolean [default: false, not null]
+  paying boolean [default: false, not null]
+  trial boolean [default: false, not null]
+  patients integer [default: 0, not null]
+  appointments integer [default: 0, not null]
+  reminders_sent integer [default: 0, not null]
+  reminders_failed integer [default: 0, not null]
+  storage_bytes bigint [default: 0, not null]
+  revenue_by_currency jsonb [default: '{}', not null]
+  created_at timestamp
+  updated_at timestamp
+  state_captured boolean [default: false, not null]
+  complimentary boolean [default: false, not null]
+  in_grace boolean [default: false, not null]
+  expiring_7 boolean [default: false, not null]
+  expiring_30 boolean [default: false, not null]
+  cancelled boolean [default: false, not null]
+  seen boolean [default: false, not null]
+  new_patients integer [default: 0, not null]
+  cases_opened integer [default: 0, not null]
+  sessions_confirmed integer [default: 0, not null]
+  sessions_auto integer [default: 0, not null]
+  sessions_missed integer [default: 0, not null]
+  sessions_cancelled integer [default: 0, not null]
+  wa_sent integer [default: 0, not null]
+  wa_delivered integer [default: 0, not null]
+  wa_failed integer [default: 0, not null]
+  wa_by_template jsonb [default: '{}', not null]
+  ai_requests integer [default: 0, not null]
+  ai_failed integer [default: 0, not null]
+  ai_tokens bigint [default: 0, not null]
+
+  Indexes {
+    (therapist_id, snapshot_date) [name: 'admin_analytics_daily_snapshot_therapist_date']
+    (snapshot_date, therapist_id) [unique, name: 'admin_analytics_daily_snapshot_unique']
+  }
+}
+
+Table admin_export_requests {
+  id bigint [pk, increment]
+  admin_id bigint [not null]
+  requested_by bigint [not null]
+  export_type varchar(64) [not null]
+  payload json [not null]
+  status varchar(32) [default: 'pending', not null]
+  requested_at timestamp [not null]
+  generated_at timestamp
+  expires_at timestamp
+  r2_path varchar(255)
+  file_name varchar(255)
+  mime_type varchar(255)
+  failure_reason text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (admin_id, status) [name: 'idx_admin_export_requests_admin_status']
+    (status, expires_at) [name: 'idx_admin_export_requests_status_expires']
+  }
+}
+
+Table patient_export_requests {
+  id bigint [pk, increment]
+  patient_user_id bigint [not null]
+  requested_by bigint [not null]
+  export_type varchar(64) [not null]
+  payload json [not null]
+  status varchar(32) [default: 'pending', not null]
+  requested_at timestamp [not null]
+  generated_at timestamp
+  expires_at timestamp
+  r2_path varchar(255)
+  file_name varchar(255)
+  mime_type varchar(255)
+  failure_reason text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (patient_user_id, status) [name: 'idx_patient_export_requests_patient_status']
+    (status, expires_at) [name: 'idx_patient_export_requests_status_expires']
+  }
+}
+
+Table user_activity_hours {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  activity_date date [not null]
+  hour smallint [not null]
+  hits integer [default: 1, not null]
+
+  Indexes {
+    (activity_date, hour) [name: 'user_activity_hours_date_hour_index']
+    (user_id, activity_date, hour) [unique, name: 'user_activity_hours_user_date_hour_unique']
+  }
+}
+
+Table user_daily_activity {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  activity_date date [not null]
+  first_seen_at timestamp [not null]
+  last_seen_at timestamp [not null]
+  hits integer [default: 1, not null]
+
+  Indexes {
+    (activity_date) [name: 'user_daily_activity_date_index']
+    (user_id, activity_date) [unique, name: 'user_daily_activity_user_date_unique']
   }
 }
 
@@ -1194,15 +2123,15 @@ Table whish_payment_intents {
 
 Table system_errors {
   id bigint [pk, increment]
-  message_stack_trace longtext
+  message_stack_trace text [not null]
   url varchar(255)
   user_id bigint
   created_at timestamp
   updated_at timestamp
 
   Indexes {
-    (user_id) [name: 'system_errors_user_id_index']
     (created_at) [name: 'system_errors_created_at_index']
+    (user_id) [name: 'system_errors_user_id_index']
   }
   Note: 'Recreated by 2026_09_12_000002 after Jul 14 drop; ops sink for SystemErrorReporter / CSP / slow queries'
 }
@@ -1212,14 +2141,71 @@ Table system_errors {
 // -----------------------------------------------------------------------------
 
 Ref: account_activation_tokens.user_id > users.id [delete: cascade]
+Ref: add_validity_days.subscription_id > subscriptions.id [delete: set null]
 Ref: add_validity_days.therapist_id > users.id [delete: cascade]
 Ref: addon_payments.therapist_addon_id > therapist_addons.id [delete: cascade]
+Ref: admin_analytics_daily_snapshots.plan_id > subscription_plans.id [delete: set null]
+Ref: admin_analytics_daily_snapshots.therapist_id > users.id [delete: cascade]
+Ref: admin_export_requests.admin_id > users.id [delete: cascade]
+Ref: admin_export_requests.requested_by > users.id [delete: restrict]
+Ref: appointment_link_codes.appointment_schedule_id > appointment_schedules.id [delete: cascade]
+Ref: appointment_link_codes.therapist_location_id > therapist_locations.id [delete: set null]
+Ref: appointment_reminder_message_events.message_id > appointment_reminder_messages.id [delete: cascade]
+Ref: appointment_reminder_messages.appointment_schedule_id > appointment_schedules.id [delete: set null]
+Ref: appointment_reminder_messages.patient_id > patients.id [delete: set null]
+Ref: appointment_reminder_messages.recipient_user_id > users.id [delete: set null]
+Ref: appointment_reminder_messages.therapist_id > users.id [delete: set null]
+Ref: appointment_reminder_messages.therapist_location_id > therapist_locations.id [delete: set null]
 Ref: appointment_schedules.injury_id > injuries.id [delete: set null]
 Ref: appointment_schedules.patient_id > patients.id [delete: set null]
 Ref: appointment_schedules.therapist_id > users.id [delete: cascade]
 Ref: appointment_schedules.therapist_location_id > therapist_locations.id [delete: set null]
 Ref: appointment_schedules.workout_session_id > workout_sessions.id [delete: set null]
+Ref: appointment_status_events.actor_id > users.id [delete: set null]
+Ref: appointment_status_events.therapist_id > users.id [delete: cascade]
 Ref: audit_logs.user_id > users.id [delete: set null]
+Ref: blog_post_images.blog_post_id > blog_posts.id [delete: cascade]
+Ref: blog_post_related.blog_post_id > blog_posts.id [delete: cascade]
+Ref: blog_post_related.related_post_id > blog_posts.id [delete: cascade]
+Ref: blog_posts.author_id > users.id [delete: restrict]
+Ref: blog_posts.blog_author_id > blog_authors.id [delete: set null]
+Ref: blog_posts.blog_category_id > blog_categories.id [delete: set null]
+Ref: blog_posts.created_by > users.id [delete: restrict]
+Ref: blog_posts.updated_by > users.id [delete: restrict]
+Ref: blog_slug_redirects.blog_post_id > blog_posts.id [delete: cascade]
+Ref: booking_blocked_phones.blocked_by > users.id [delete: set null]
+Ref: booking_blocked_phones.therapist_id > users.id [delete: cascade]
+Ref: booking_blocks.therapist_id > users.id [delete: cascade]
+Ref: booking_blocks.therapist_location_id > therapist_locations.id [delete: cascade]
+Ref: booking_link_visitors.therapist_id > users.id [delete: cascade]
+Ref: booking_link_visits.therapist_id > users.id [delete: cascade]
+Ref: booking_location_settings.therapist_id > users.id [delete: cascade]
+Ref: booking_location_settings.therapist_location_id > therapist_locations.id [delete: cascade]
+Ref: booking_otps.therapist_id > users.id [delete: cascade]
+Ref: booking_requests.appointment_schedule_id > appointment_schedules.id [delete: set null]
+Ref: booking_requests.decided_by > users.id [delete: set null]
+Ref: booking_requests.patient_id > patients.id [delete: set null]
+Ref: booking_requests.phone_owner_user_id > users.id [delete: set null]
+Ref: booking_requests.proposed_by > users.id [delete: set null]
+Ref: booking_requests.therapist_id > users.id [delete: cascade]
+Ref: booking_requests.therapist_location_id > therapist_locations.id [delete: set null]
+Ref: booking_settings.therapist_id > users.id [delete: cascade]
+Ref: booking_slug_history.therapist_id > users.id [delete: cascade]
+Ref: booking_strikes.appointment_schedule_id > appointment_schedules.id [delete: cascade]
+Ref: booking_strikes.therapist_id > users.id [delete: cascade]
+Ref: booking_working_hours.therapist_id > users.id [delete: cascade]
+Ref: booking_working_hours.therapist_location_id > therapist_locations.id [delete: cascade]
+Ref: case_agent_brief_limits.therapist_id > users.id [delete: cascade]
+Ref: case_agent_brief_requests.case_agent_brief_id > case_agent_briefs.id [delete: cascade]
+Ref: case_agent_brief_requests.injury_id > injuries.id [delete: cascade]
+Ref: case_agent_brief_requests.patient_id > patients.id [delete: cascade]
+Ref: case_agent_brief_requests.therapist_id > users.id [delete: cascade]
+Ref: case_agent_brief_usages.therapist_id > users.id [delete: cascade]
+Ref: case_agent_briefs.injury_id > injuries.id [delete: cascade]
+Ref: case_agent_briefs.patient_id > patients.id [delete: cascade]
+Ref: case_agent_briefs.therapist_id > users.id [delete: cascade]
+Ref: company_expenses.created_by > users.id [delete: set null]
+Ref: company_expenses.expense_category_id > expense_categories.id [delete: restrict]
 Ref: device_fingerprints.user_id > users.id [delete: cascade]
 Ref: discount_subscription_plans.subscription_plan_id > subscription_plans.id [delete: cascade]
 Ref: exercise.user_id > users.id [delete: set null]
@@ -1235,6 +2221,8 @@ Ref: form_entries.patient_user_id > users.id [delete: set null]
 Ref: form_entries.session_id > workout_sessions.id [delete: set null]
 Ref: form_entries.template_id > templates.id [delete: set null]
 Ref: form_entries.therapist_id > users.id [delete: set null]
+Ref: form_entry_splits.new_form_entry_id > form_entries.id [delete: set null]
+Ref: form_entry_splits.old_form_entry_id > form_entries.id [delete: cascade]
 Ref: guardian_patients.guardian_user_id > users.id [delete: cascade]
 Ref: guardian_patients.patient_id > patients.id [delete: cascade]
 Ref: guardian_patients.revoked_by_user_id > users.id [delete: set null]
@@ -1251,13 +2239,19 @@ Ref: monthly_neglected_cases_report_deliveries.therapist_user_id > users.id [del
 Ref: notifications.from_user_id > users.id [delete: cascade]
 Ref: notifications.to_user_id > users.id [delete: cascade]
 Ref: notifications.user_id > users.id [delete: cascade]
+Ref: outbound_messages.therapist_id > users.id [delete: set null]
+Ref: outbound_messages.user_id > users.id [delete: set null]
 Ref: patient_document.uploaded_by > users.id [delete: cascade]
 Ref: patient_document.user_id > users.id [delete: cascade]
+Ref: patient_export_requests.patient_user_id > users.id [delete: cascade]
+Ref: patient_export_requests.requested_by > users.id [delete: restrict]
 Ref: patient_therapist_visits.patient_id > patients.id [delete: cascade]
 Ref: patient_therapist_visits.therapist_id > users.id [delete: cascade]
 Ref: patients.therapist_id > users.id [delete: cascade]
 Ref: patients.user_id > users.id [delete: cascade]
 Ref: payments.subscription_id > subscriptions.id [delete: cascade]
+Ref: physio_export_requests.requested_by > users.id [delete: restrict]
+Ref: physio_export_requests.therapist_id > users.id [delete: cascade]
 Ref: previous_rehabilation.user_id > users.id [delete: cascade]
 Ref: quota_limits.therapist_id > users.id [delete: cascade]
 Ref: reminders.user_id > users.id [delete: cascade]
@@ -1265,31 +2259,39 @@ Ref: session_documents.session_id > workout_sessions.id [delete: cascade]
 Ref: session_documents.uploaded_by > users.id [delete: cascade]
 Ref: session_exercise.exercise_id > exercise.id [delete: cascade]
 Ref: session_exercise.session_id > workout_sessions.id [delete: cascade]
+Ref: subscription_end_date_changes.actor_user_id > users.id [delete: set null]
+Ref: subscription_end_date_changes.therapist_user_id > users.id [delete: cascade]
 Ref: subscription_expiry_whatsapp_deliveries.therapist_profile_id > therapist_profiles.id [delete: cascade]
 Ref: subscriptions.discount_id > discount_subscription_plans.id [delete: set null]
 Ref: subscriptions.plan_id > subscription_plans.id [delete: set null]
 Ref: subscriptions.therapist_id > users.id [delete: cascade]
 Ref: surgical_history.user_id > users.id [delete: cascade]
+Ref: system_errors.user_id > users.id [delete: set null]
 Ref: template_fields.template_id > templates.id [delete: cascade]
 Ref: templates.user_id > users.id [delete: set null]
 Ref: therapist_addons.activated_by > users.id [delete: set null]
 Ref: therapist_addons.addon_catalog_id > addon_catalog.id [delete: restrict]
 Ref: therapist_addons.therapist_id > users.id [delete: cascade]
+Ref: therapist_exercise_pins.exercise_id > exercise.id [delete: cascade]
+Ref: therapist_exercise_pins.therapist_user_id > users.id [delete: cascade]
+Ref: therapist_exercise_visibility.exercise_id > exercise.id [delete: cascade]
+Ref: therapist_exercise_visibility.therapist_user_id > users.id [delete: cascade]
 Ref: therapist_export_requests.requested_by > users.id [delete: restrict]
 Ref: therapist_export_requests.therapist_id > users.id [delete: cascade]
 Ref: therapist_hidden_templates.template_id > templates.id [delete: cascade]
 Ref: therapist_hidden_templates.therapist_id > users.id [delete: cascade]
+Ref: therapist_leads.converted_user_id > users.id [delete: set null]
 Ref: therapist_locations.therapist_profile_id > therapist_profiles.id [delete: cascade]
+Ref: therapist_photos.therapist_id > users.id [delete: cascade]
 Ref: therapist_profiles.user_id > users.id [delete: cascade]
-Ref: physio_export_requests.requested_by > users.id [delete: restrict]
-Ref: physio_export_requests.therapist_id > users.id [delete: cascade]
-Ref: system_errors.user_id > users.id [delete: set null]
 Ref: transaction_categories.therapist_id > users.id [delete: cascade]
+Ref: transactions.patient_id > patients.id [delete: set null]
 Ref: transactions.therapist_id > users.id [delete: cascade]
 Ref: transactions.transaction_category_id > transaction_categories.id [delete: restrict]
+Ref: user_activity_hours.user_id > users.id [delete: cascade]
+Ref: user_daily_activity.user_id > users.id [delete: cascade]
 Ref: whish_payment_intents.initiated_by_user_id > users.id [delete: set null]
 Ref: whish_payment_intents.payment_id > payments.id [delete: set null]
 Ref: whish_payment_intents.subscription_id > subscriptions.id [delete: set null]
 Ref: workout_sessions.injury_id > injuries.id [delete: cascade]
 Ref: workout_sessions.therapist_id > users.id [delete: cascade]
-

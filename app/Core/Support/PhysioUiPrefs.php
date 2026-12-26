@@ -7,7 +7,7 @@ namespace App\Core\Support;
 use Illuminate\Support\Facades\Cookie;
 
 /**
- * Therapist panel UI preferences backed by cookies (readable in Livewire mount).
+ * Therapist panel UI preferences backed by cookies (readable on the server per request).
  */
 final class PhysioUiPrefs
 {
@@ -23,7 +23,7 @@ final class PhysioUiPrefs
 
     private const int COOKIE_MINUTES = 60 * 24 * 365;
 
-    public static function calendarView(string $default = 'day'): string
+    public static function calendarView(string $default = 'week'): string
     {
         $value = (string) request()->cookie(self::COOKIE_CALENDAR_VIEW, '');
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Listeners;
 
+use App\Domains\Analytics\Admin\Services\AdminDashboardService;
 use App\Domains\Subscriptions\Events\PaymentAmountUpdated;
 use App\Domains\Subscriptions\Services\AdminBillingService;
 
@@ -22,5 +23,6 @@ final class BustAdminBillingCacheListener
             cache()->forget(AdminBillingService::MONTHLY_REVENUE_CACHE_PREFIX.$month);
         }
 
+        AdminDashboardService::forgetCaches();
     }
 }

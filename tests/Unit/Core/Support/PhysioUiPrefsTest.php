@@ -10,6 +10,7 @@ it('reads a valid calendar view cookie and ignores invalid values', function ():
     expect(PhysioUiPrefs::calendarView())->toBe('week');
 
     request()->cookies->set(PhysioUiPrefs::COOKIE_CALENDAR_VIEW, 'nope');
+    expect(PhysioUiPrefs::calendarView())->toBe('week');
     expect(PhysioUiPrefs::calendarView('day'))->toBe('day');
 });
 

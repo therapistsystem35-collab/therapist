@@ -6,7 +6,6 @@ namespace App\Domains\Subscriptions\Addons\Repositories;
 
 use App\Domains\Subscriptions\Addons\Enums\AddonStatus;
 use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
-use App\Domains\Subscriptions\Enums\PaymentStatus;
 
 final class TherapistAddonRepository
 {
@@ -22,15 +21,6 @@ final class TherapistAddonRepository
         return $addon->refresh();
     }
 
-    public function findLatestForTherapistAndKey(int $therapistUserId, string $addonKey): ?TherapistAddon
-    {
-        return TherapistAddon::query()
-            ->where('therapist_id', $therapistUserId)
-            ->whereHas('catalog', static fn ($query) => $query->where('addon_key', $addonKey))
-            ->latest('id')
-            ->first();
-    }
-
     public function findActiveForTherapistAndKey(int $therapistUserId, string $addonKey): ?TherapistAddon
     {
         return TherapistAddon::query()
@@ -38,18 +28,6 @@ final class TherapistAddonRepository
             ->where('status', AddonStatus::Active)
             ->where('current_period_ends_at', '>', now())
             ->whereHas('catalog', static fn ($query) => $query->where('addon_key', $addonKey))
-            ->latest('id')
-            ->first();
-    }
-
-    public function findActivePaidForTherapistAndKey(int $therapistUserId, string $addonKey): ?TherapistAddon
-    {
-        return TherapistAddon::query()
-            ->where('therapist_id', $therapistUserId)
-            ->where('status', AddonStatus::Active)
-            ->where('current_period_ends_at', '>', now())
-            ->whereHas('catalog', static fn ($query) => $query->where('addon_key', $addonKey))
-            ->whereHas('payments', static fn ($query) => $query->where('status', PaymentStatus::Paid))
             ->latest('id')
             ->first();
     }

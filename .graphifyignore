@@ -1,0 +1,17 @@
+vendor/
+node_modules/
+storage/
+public/build/
+public/js/
+public/storage/
+public/hot
+bootstrap/cache/
+bootstrap/ssr/
+resources/js/generated/
+.worktrees/
+.merge-play/
+.claude/
+.cursor/
+tmp/
+*.min.js
+*.min.css

@@ -59,7 +59,7 @@ it('sends an export_ready notification with a working physio download link', fun
         ->where('type', 'export_ready')
         ->sole();
 
-    $expectedUrl = route('filament.physio.exports.download', $request);
+    $expectedUrl = route('physio.exports.download', $request);
     expect($notification->metadata['action_url'] ?? null)->toBe($expectedUrl);
 
     Storage::disk('r2')->put((string) $request->r2_path, 'xlsx-bytes');

@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
+use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Events\BookingLinkPaused;
+use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Notifications\Models\Notification;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Event;
+
+require_once __DIR__.'/Support/AcceptTestHelpers.php';
+
+// Gaps the edge case sweep found; the other edge cases are covered by the other booking tests.
+
+it('edge 12: a practice time zone change leaves requests and appointments on the same date and time', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    $pending = acceptPending($therapist, $location, '71 100 001');
+    $patient = createRequestPatient($therapist, '71 100 002');
+    createRequestPhone($therapist, '71 100 002');
+    createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'date' => '2026-11-05']);
+    $before = [$pending->fresh()->only(['date', 'start_time', 'timezone_snapshot', 'expires_at']), AppointmentSchedule::query()->sole()->only(['date', 'time', 'timezone'])];
+
+    $therapist->therapistProfile->update(['timezone' => 'Europe/Paris']);
+
+    $after = [BookingRequest::query()->findOrFail($pending->id)->only(['date', 'start_time', 'timezone_snapshot', 'expires_at']), AppointmentSchedule::query()->sole()->only(['date', 'time', 'timezone'])];
+
+    expect($after)->toEqual($before);
+});
+
+it('edge 15: a returning patient whose number changed continues as new, with no phone owner hint', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    createRequestPatient($therapist, '71 111 111');
+    // The same person now books with a new number that belongs to nobody.
+    createRequestPhone($therapist, '71 222 222');
+
+    $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::New, 'fullName' => 'Ahmad Nasser']);
+
+    expect($result->status)->toBe(R::PENDING)
+        ->and($result->request->phone_owner_user_id)->toBeNull()
+        ->and($result->request->patient_id)->toBeNull();
+});
+
+it('edge 32: a parent books for a child, the child gets a patient file without a date of birth for the therapist to complete', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    createRequestPhone($therapist, '71 123 456');
+    $request = BookingRequest::query()->findOrFail(createRequestSubmit($therapist, $location, ['fullName' => 'Lina Nasser'])->request->id);
+
+    app(App\Domains\Booking\Actions\AcceptBookingRequestAction::class)->execute(new App\Domains\Booking\DTO\AcceptBookingRequestData($request->id));
+
+    $child = User::query()->findOrFail(Patient::query()->sole()->user_id);
+    expect($child->first_name)->toBe('Lina')->and($child->date_of_birth)->toBeNull()->and($child->gender)->toBeNull();
+});
+
+it('edge 33: the 31st request is refused, the therapist is told once, and the link reopens when requests are answered', function (): void {
+    [$therapist, [$location]] = acceptSetUp([], [10]);
+    BookingRequest::factory()->count(30)->create([
+        'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id,
+        'status' => 'pending', 'expires_at' => now()->addHours(5), 'date' => '2026-11-20',
+    ]);
+
+    createRequestPhone($therapist, '71 111 111');
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::LINK_PAUSED);
+    createRequestPhone($therapist, '71 222 222');
+    expect(createRequestSubmit($therapist, $location, ['startTime' => '12:00'])->status)->toBe(R::LINK_PAUSED);
+
+    $notes = Notification::query()->where('type', 'booking_link_paused')->get();
+    expect($notes)->toHaveCount(1)
+        ->and($notes[0]->to_user_id)->toBe($therapist->id)->and($notes[0]->from_user_id)->toBe($therapist->id)
+        ->and($notes[0]->title)->toBe('Your booking link is paused');
+
+    BookingRequest::query()->limit(5)->update(['status' => 'rejected']);
+    createRequestPhone($therapist, '71 333 333');
+    expect(createRequestSubmit($therapist, $location, ['startTime' => '14:00'])->status)->toBe(R::PENDING);
+});
+
+it('edge 33: nothing is sent for a pause before the commit, and the event fires per refused submit', function (): void {
+    [$therapist, [$location]] = acceptSetUp([], [10]);
+    BookingRequest::factory()->count(30)->create([
+        'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id,
+        'status' => 'pending', 'expires_at' => now()->addHours(5), 'date' => '2026-11-20',
+    ]);
+    Event::fake([BookingLinkPaused::class]);
+    createRequestPhone($therapist, '71 111 111');
+
+    createRequestSubmit($therapist, $location);
+
+    Event::assertDispatched(BookingLinkPaused::class, fn ($e) => $e->therapistId === $therapist->id);
+});
+
+it('edge 33: a link with fewer than 30 live pending is not paused, and expired ones do not count', function (): void {
+    [$therapist, [$location]] = acceptSetUp([], [10]);
+    BookingRequest::factory()->count(29)->create([
+        'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id,
+        'status' => 'pending', 'expires_at' => now()->addHours(5), 'date' => '2026-11-20',
+    ]);
+    BookingRequest::factory()->count(5)->create([
+        'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id,
+        'status' => 'pending', 'expires_at' => now()->subHour(), 'date' => '2026-11-20',
+    ]);
+    createRequestPhone($therapist, '71 111 111');
+
+    expect(createRequestSubmit($therapist, $location)->status)->toBe(R::PENDING);
+});
+
+it('turning booking off does not touch the settings of existing requests (edge 11, 8 style)', function (): void {
+    [$therapist, [$location]] = acceptSetUp();
+    $request = acceptPending($therapist, $location);
+
+    BookingSettings::query()->where('therapist_id', $therapist->id)->update(['new_duration_min' => 90, 'horizon_days' => 2]);
+
+    expect($request->refresh()->duration_min)->toBe(60)->and($request->status)->toBe(BookingRequestStatus::Pending);
+});

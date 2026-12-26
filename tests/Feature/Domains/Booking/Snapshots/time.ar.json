@@ -1,0 +1,909 @@
+{
+    "status": 200,
+    "json": {
+        "screen": "time",
+        "locale": "ar",
+        "dir": "rtl",
+        "nav": {
+            "logo_alt": "TheraLink",
+            "locale_en": "English",
+            "locale_ar": "العربية",
+            "locale_menu": "اختر اللغة"
+        },
+        "turnstile_enabled": true,
+        "turnstile_site_key": "1x00000000000000000000AA",
+        "props": {
+            "slug": "{slug}",
+            "progress": {
+                "step": 2,
+                "total": 4,
+                "back": "/book/{slug}/location",
+                "key": "time"
+            },
+            "therapist": {
+                "id": "{id}",
+                "name": "د. Margarete Carter",
+                "initials": "MC"
+            },
+            "location": {
+                "id": "{id}",
+                "name": "Hamra Clinic",
+                "address": "Hamra Street 5, Beirut"
+            },
+            "multipleLocations": true,
+            "headerMode": "chosen",
+            "headerLocation": {
+                "id": "{id}",
+                "name": "Hamra Clinic",
+                "address": "Hamra Street 5, Beirut"
+            },
+            "headerChangeUrl": "/book/{slug}/location",
+            "calendar": {
+                "label": "تشرين الثاني 2026",
+                "hasBeyond": false,
+                "month": "2026-11",
+                "prev": null,
+                "next": "2026-12",
+                "weekdays": [
+                    "اث",
+                    "ثل",
+                    "أر",
+                    "خم",
+                    "ج",
+                    "س",
+                    "ح"
+                ],
+                "weeks": [
+                    [
+                        {
+                            "date": "2026-11-02",
+                            "day": 2,
+                            "inMonth": true,
+                            "open": true,
+                            "today": true,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الاثنين 2 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-03",
+                            "day": 3,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الثلاثاء 3 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-04",
+                            "day": 4,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": true,
+                            "label": "الأربعاء 4 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-05",
+                            "day": 5,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الخميس 5 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-06",
+                            "day": 6,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الجمعة 6 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-07",
+                            "day": 7,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "السبت 7 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-08",
+                            "day": 8,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الأحد 8 تشرين الثاني"
+                        }
+                    ],
+                    [
+                        {
+                            "date": "2026-11-09",
+                            "day": 9,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الاثنين 9 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-10",
+                            "day": 10,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الثلاثاء 10 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-11",
+                            "day": 11,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الأربعاء 11 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-12",
+                            "day": 12,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الخميس 12 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-13",
+                            "day": 13,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الجمعة 13 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-14",
+                            "day": 14,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "السبت 14 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-15",
+                            "day": 15,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الأحد 15 تشرين الثاني"
+                        }
+                    ],
+                    [
+                        {
+                            "date": "2026-11-16",
+                            "day": 16,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الاثنين 16 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-17",
+                            "day": 17,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الثلاثاء 17 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-18",
+                            "day": 18,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الأربعاء 18 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-19",
+                            "day": 19,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الخميس 19 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-20",
+                            "day": 20,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الجمعة 20 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-21",
+                            "day": 21,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "السبت 21 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-22",
+                            "day": 22,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الأحد 22 تشرين الثاني"
+                        }
+                    ],
+                    [
+                        {
+                            "date": "2026-11-23",
+                            "day": 23,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الاثنين 23 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-24",
+                            "day": 24,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الثلاثاء 24 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-25",
+                            "day": 25,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الأربعاء 25 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-26",
+                            "day": 26,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الخميس 26 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-27",
+                            "day": 27,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الجمعة 27 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-28",
+                            "day": 28,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "السبت 28 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-11-29",
+                            "day": 29,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الأحد 29 تشرين الثاني"
+                        }
+                    ],
+                    [
+                        {
+                            "date": "2026-11-30",
+                            "day": 30,
+                            "inMonth": true,
+                            "open": true,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الاثنين 30 تشرين الثاني"
+                        },
+                        {
+                            "date": "2026-12-01",
+                            "day": 1,
+                            "inMonth": false,
+                            "open": false,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الثلاثاء 1 كانون الأول"
+                        },
+                        {
+                            "date": "2026-12-02",
+                            "day": 2,
+                            "inMonth": false,
+                            "open": false,
+                            "today": false,
+                            "past": false,
+                            "beyond": false,
+                            "selected": false,
+                            "label": "الأربعاء 2 كانون الأول"
+                        },
+                        {
+                            "date": "2026-12-03",
+                            "day": 3,
+                            "inMonth": false,
+                            "open": false,
+                            "today": false,
+                            "past": false,
+                            "beyond": true,
+                            "selected": false,
+                            "label": "الخميس 3 كانون الأول"
+                        },
+                        {
+                            "date": "2026-12-04",
+                            "day": 4,
+                            "inMonth": false,
+                            "open": false,
+                            "today": false,
+                            "past": false,
+                            "beyond": true,
+                            "selected": false,
+                            "label": "الجمعة 4 كانون الأول"
+                        },
+                        {
+                            "date": "2026-12-05",
+                            "day": 5,
+                            "inMonth": false,
+                            "open": false,
+                            "today": false,
+                            "past": false,
+                            "beyond": true,
+                            "selected": false,
+                            "label": "السبت 5 كانون الأول"
+                        },
+                        {
+                            "date": "2026-12-06",
+                            "day": 6,
+                            "inMonth": false,
+                            "open": false,
+                            "today": false,
+                            "past": false,
+                            "beyond": true,
+                            "selected": false,
+                            "label": "الأحد 6 كانون الأول"
+                        }
+                    ]
+                ]
+            },
+            "date": "2026-11-04",
+            "dateCarbon": {
+                "date": "2026-11-04",
+                "day": "الأربعاء 4 تشرين الثاني",
+                "day_with_year": "الأربعاء 4 تشرين الثاني 2026"
+            },
+            "dateShort": "الأربعاء 4 تشرين الثاني",
+            "grouped": {
+                "morning": [
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "08:00",
+                        "end_time": "09:00",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "8:00 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "08:15",
+                        "end_time": "09:15",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "8:15 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "08:30",
+                        "end_time": "09:30",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "8:30 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "08:45",
+                        "end_time": "09:45",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "8:45 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "09:00",
+                        "end_time": "10:00",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "9:00 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "09:15",
+                        "end_time": "10:15",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "9:15 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "09:30",
+                        "end_time": "10:30",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "9:30 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "09:45",
+                        "end_time": "10:45",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "9:45 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "10:00",
+                        "end_time": "11:00",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "10:00 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "10:15",
+                        "end_time": "11:15",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "10:15 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "10:30",
+                        "end_time": "11:30",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "10:30 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "10:45",
+                        "end_time": "11:45",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "10:45 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "11:00",
+                        "end_time": "12:00",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "11:00 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "11:15",
+                        "end_time": "12:15",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "11:15 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "11:30",
+                        "end_time": "12:30",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "11:30 صباحاً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "11:45",
+                        "end_time": "12:45",
+                        "duration_min": 60,
+                        "part_of_day": "morning",
+                        "zone_label": "توقيت بيروت",
+                        "label": "11:45 صباحاً"
+                    }
+                ],
+                "afternoon": [
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "12:00",
+                        "end_time": "13:00",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "12:00 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "12:15",
+                        "end_time": "13:15",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "12:15 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "12:30",
+                        "end_time": "13:30",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "12:30 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "12:45",
+                        "end_time": "13:45",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "12:45 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "13:00",
+                        "end_time": "14:00",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "1:00 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "13:15",
+                        "end_time": "14:15",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "1:15 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "13:30",
+                        "end_time": "14:30",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "1:30 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "13:45",
+                        "end_time": "14:45",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "1:45 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "14:00",
+                        "end_time": "15:00",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "2:00 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "14:15",
+                        "end_time": "15:15",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "2:15 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "14:30",
+                        "end_time": "15:30",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "2:30 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "14:45",
+                        "end_time": "15:45",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "2:45 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "15:00",
+                        "end_time": "16:00",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "3:00 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "15:15",
+                        "end_time": "16:15",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "3:15 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "15:30",
+                        "end_time": "16:30",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "3:30 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "15:45",
+                        "end_time": "16:45",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "3:45 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "16:00",
+                        "end_time": "17:00",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "4:00 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "16:15",
+                        "end_time": "17:15",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "4:15 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "16:30",
+                        "end_time": "17:30",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "4:30 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "16:45",
+                        "end_time": "17:45",
+                        "duration_min": 60,
+                        "part_of_day": "afternoon",
+                        "zone_label": "توقيت بيروت",
+                        "label": "4:45 مساءً"
+                    }
+                ],
+                "evening": [
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "17:00",
+                        "end_time": "18:00",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "توقيت بيروت",
+                        "label": "5:00 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "17:15",
+                        "end_time": "18:15",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "توقيت بيروت",
+                        "label": "5:15 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "17:30",
+                        "end_time": "18:30",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "توقيت بيروت",
+                        "label": "5:30 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "17:45",
+                        "end_time": "18:45",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "توقيت بيروت",
+                        "label": "5:45 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "18:00",
+                        "end_time": "19:00",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "توقيت بيروت",
+                        "label": "6:00 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "18:15",
+                        "end_time": "19:15",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "توقيت بيروت",
+                        "label": "6:15 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "18:30",
+                        "end_time": "19:30",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "توقيت بيروت",
+                        "label": "6:30 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "18:45",
+                        "end_time": "19:45",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "توقيت بيروت",
+                        "label": "6:45 مساءً"
+                    },
+                    {
+                        "date": "2026-11-04",
+                        "start_time": "19:00",
+                        "end_time": "20:00",
+                        "duration_min": 60,
+                        "part_of_day": "evening",
+                        "zone_label": "توقيت بيروت",
+                        "label": "7:00 مساءً"
+                    }
+                ]
+            },
+            "selectedTime": null,
+            "nextDate": {
+                "date": "2026-11-05",
+                "carbon": {
+                    "date": "2026-11-05",
+                    "day": "الخميس 5 تشرين الثاني",
+                    "day_with_year": "الخميس 5 تشرين الثاني 2026"
+                },
+                "month": "2026-11"
+            },
+            "duration": 60,
+            "zoneLabel": "توقيت بيروت",
+            "hasAny": true,
+            "horizonDays": 30,
+            "clinicPhone": "+961 1 345 678",
+            "notice": null,
+            "therapistName": "د. Margarete Carter",
+            "header": {
+                "mode": "chosen",
+                "photoUrl": null,
+                "location": {
+                    "id": "{id}",
+                    "name": "Hamra Clinic",
+                    "address": "Hamra Street 5, Beirut"
+                },
+                "locationCount": 0,
+                "directions": null,
+                "changeUrl": "/book/{slug}/location"
+            },
+            "clinicLinks": {
+                "call": "tel:+9611345678",
+                "whatsApp": "https://wa.me/9611345678"
+            }
+        }
+    }
+}

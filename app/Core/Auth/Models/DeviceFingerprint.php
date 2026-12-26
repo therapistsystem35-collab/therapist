@@ -55,14 +55,6 @@ class DeviceFingerprint extends Model
     }
 
     /**
-     * Count known device fingerprints for a user.
-     */
-    public static function countForUser(int $userId): int
-    {
-        return static::where('user_id', $userId)->count();
-    }
-
-    /**
      * Check whether a fingerprint is already known for the user.
      */
     public static function isKnownDevice(int $userId, string $fingerprintHash): bool
@@ -81,15 +73,5 @@ class DeviceFingerprint extends Model
         static::where('session_id', $sessionId)->update([
             'session_id' => null,
         ]);
-    }
-
-    /**
-     * Clear session_id for a specific user and session pair.
-     */
-    public static function clearSessionForUser(int $userId, string $sessionId): void
-    {
-        static::where('user_id', $userId)
-            ->where('session_id', $sessionId)
-            ->update(['session_id' => null]);
     }
 }

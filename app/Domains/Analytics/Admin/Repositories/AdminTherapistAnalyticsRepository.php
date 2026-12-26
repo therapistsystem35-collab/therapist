@@ -6,19 +6,26 @@ namespace App\Domains\Analytics\Admin\Repositories;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsBuckets;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistAnalyticsRepository;
-use App\Domains\Analytics\Admin\Interface\Repositories\IAdminTherapistFactsRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-final class AdminTherapistAnalyticsRepository implements IAdminTherapistAnalyticsRepository
+final class AdminTherapistAnalyticsRepository
 {
     public function __construct(
-        private readonly IAdminTherapistFactsRepository $facts,
+        private readonly AdminTherapistFactsRepository $facts,
     ) {}
 
+    /**
+     * One row per therapist matching the plan/therapist filters, with every
+     * subscription flag evaluated now. Keys: user_id, profile_id, name,
+     * plan_id, plan_name, sub_created_at, is_active, last_seen_at, ends_at, profile_created_at, claimed,
+     * has_real_payment, and the booleans subscribed, trial, paying,
+     * complimentary, in_grace, expiring_7, expiring_8_30, expiring_30.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function roster(AnalyticsPeriod $period): array
     {
         $query = $this->facts->scopeState($this->facts->stateQuery(), $period)
@@ -57,6 +64,7 @@ final class AdminTherapistAnalyticsRepository implements IAdminTherapistAnalytic
         })->all();
     }
 
+    /** @return Collection<int, object{bucket_key: string, aggregate: int}> */
     public function newTherapistsSeries(AnalyticsPeriod $period): Collection
     {
         return $this->createdProfiles($period)
@@ -76,6 +84,7 @@ final class AdminTherapistAnalyticsRepository implements IAdminTherapistAnalytic
             ->count();
     }
 
+    /** Therapist profiles created before the period start. */
     public function therapistBaseline(AnalyticsPeriod $period): int
     {
         return (int) $this->createdProfiles($period)
@@ -99,6 +108,7 @@ final class AdminTherapistAnalyticsRepository implements IAdminTherapistAnalytic
             ->count();
     }
 
+    /** @return Collection<int, object{bucket_key: string, aggregate: int}> distinct active therapists per ISO week */
     public function weeklyActiveSeries(AnalyticsPeriod $period): Collection
     {
         $query = DB::table('user_daily_activity')
@@ -113,6 +123,7 @@ final class AdminTherapistAnalyticsRepository implements IAdminTherapistAnalytic
             ->get();
     }
 
+    /** Distinct therapists active on [dateFrom, dateTo). */
     public function distinctActiveBetween(string $dateFrom, string $dateTo, AnalyticsPeriod $period): int
     {
         $query = DB::table('user_daily_activity')
@@ -123,6 +134,7 @@ final class AdminTherapistAnalyticsRepository implements IAdminTherapistAnalytic
         return (int) $query->distinct()->count('user_id');
     }
 
+    /** First day user_daily_activity has data, or null. */
     public function activityTrackingStartedOn(): ?string
     {
         $date = DB::table('user_daily_activity')->min('activity_date');
@@ -130,6 +142,7 @@ final class AdminTherapistAnalyticsRepository implements IAdminTherapistAnalytic
         return $date !== null ? CarbonImmutable::parse((string) $date)->toDateString() : null;
     }
 
+    /** @return array<int, int> therapist user id => active days inside the period */
     public function activeDaysByTherapist(AnalyticsPeriod $period): array
     {
         $query = DB::table('user_daily_activity')

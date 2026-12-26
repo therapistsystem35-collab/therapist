@@ -11,10 +11,10 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
-use App\Domains\Appointments\Interface\Services\IAppointmentClock;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Injuries\Models\Injury;
@@ -134,7 +134,7 @@ beforeEach(function () {
         app(AppointmentReminderService::class),
         app(AuditLogService::class),
         app(PhysioPatientListRepository::class),
-        app(IAppointmentClock::class),
+        app(AppointmentClock::class),
     );
 });
 
@@ -1245,7 +1245,7 @@ describe('job dispatch', function () {
         Queue::assertNotPushed(CloseAppointmentAtEndTimeJob::class);
     });
 
-    it('update() on a missed appointment preserves missed and does NOT re-arm close job', function () {
+    it('update() moving a missed appointment to a future start reopens it as scheduled and re-arms the close job', function () {
         [$therapist] = svcMakeTherapist();
         $patient = svcMakePatient($therapist);
 
@@ -1253,10 +1253,11 @@ describe('job dispatch', function () {
             'status' => AppointmentStatus::Missed->value,
         ]);
 
+        // svcUpdateData → 2026-07-01, a start still ahead.
         $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
 
-        expect($updated->status)->toBe(AppointmentStatus::Missed);
-        Queue::assertNotPushed(CloseAppointmentAtEndTimeJob::class);
+        expect($updated->status)->toBe(AppointmentStatus::Scheduled);
+        Queue::assertPushed(CloseAppointmentAtEndTimeJob::class);
     });
 
     it('update() moving a completed appointment into the future reopens it as scheduled', function (string $zone) {

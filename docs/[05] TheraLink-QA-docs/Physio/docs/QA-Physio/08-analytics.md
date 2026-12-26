@@ -11,10 +11,10 @@
 
 ## 🎨 UI
 
-- Export lock (Alpine) — confirm rapid double-clicking the PDF or Excel export button doesn't queue two overlapping export jobs or produce two conflicting downloads; the lock should visibly disable the button while a download is in flight.
+- Export lock (busy button) — confirm rapid double-clicking the PDF or Excel export button doesn't queue two overlapping export jobs or produce two conflicting downloads; the lock should visibly disable the button while a download is in flight.
 - Custom period range — confirm invalid ranges (end date before start date, a range spanning years for a "custom" pick) are rejected with clear messaging rather than silently producing an empty or nonsensical chart.
 - Inactive-patients table — confirm the "Days inactive" column recalculates correctly relative to "now," not a stale value cached alongside the rest of the page's period-scoped data.
-- Confirm charts render correctly (not blank) after Filament SPA navigation away and back, per the confirmed `@script`/`$wire.on()` re-render pattern used elsewhere — regression-check this specific page's chart wiring, since analytics has several charts (session/case breakdowns) that all need the same treatment.
+- Confirm charts render correctly (not blank) after navigating away and back within the app — regression-check this specific page's chart wiring, since analytics has several charts (session/case breakdowns) that all need the same treatment.
 - Flagged-count badge on the inactive-patients section — confirm it updates immediately when the period filter changes, not lagging behind the rest of the page.
 
 ## ⚡ Performance

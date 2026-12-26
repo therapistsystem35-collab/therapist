@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class BlogCategory extends Model
 {
-    protected $fillable = ['slug', 'name_en', 'name_ar', 'description_en', 'description_ar', 'is_active', 'sort_order'];
+    protected $fillable = ['slug', 'name_en', 'name_ar', 'description_en', 'description_ar', 'meta_title', 'meta_description', 'is_active', 'sort_order'];
 
     protected function casts(): array
     {

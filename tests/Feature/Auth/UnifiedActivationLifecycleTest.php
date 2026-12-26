@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Core\Audit\Models\AuditLog;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
@@ -15,10 +14,7 @@ use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Livewire\AdminTherapistProfileTab;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
-use Livewire\Livewire;
 
 function unifiedActivationTherapistDto(?string $password = null): CreateTherapistDTO
 {
@@ -57,50 +53,7 @@ function unifiedActivationAdminPatientDto(int $therapistProfileId, ?string $pass
 }
 
 describe('Unified activation lifecycle', function (): void {
-    it('stamps account_claimed_at on therapist first login', function (): void {
-        Carbon::setTestNow('2026-06-25 10:00:00');
-
-        $therapist = User::factory()->therapist()->create([
-            'email' => 'unified.therapist@theralink.test',
-            'password' => bcrypt('password'),
-            'account_claimed_at' => null,
-            'is_active' => true,
-        ]);
-
-        TherapistProfile::factory()->physicalTherapist()->create([
-            'user_id' => $therapist->id,
-            'subscription_ends_at' => now()->addDays(30),
-        ]);
-
-        $this->post('/login', withTurnstile([
-            'email' => 'unified.therapist@theralink.test',
-            'password' => 'password',
-        ]))->assertRedirect('/physio-dashboard');
-
-        expect($therapist->fresh()->account_claimed_at?->toDateTimeString())->toBe('2026-06-25 10:00:00');
-
-        Carbon::setTestNow();
-    });
-
-    it('stamps account_claimed_at on patient first login', function (): void {
-        Carbon::setTestNow('2026-06-25 10:00:00');
-
-        $patient = User::factory()->patient()->create([
-            'phone' => '+96171234001',
-            'password' => bcrypt('password'),
-            'account_claimed_at' => null,
-            'is_active' => true,
-        ]);
-
-        $this->post('/login', withTurnstile([
-            'email' => '+96171234001',
-            'password' => 'password',
-        ]))->assertRedirect('/patient-dashboard');
-
-        expect($patient->fresh()->account_claimed_at?->toDateTimeString())->toBe('2026-06-25 10:00:00');
-
-        Carbon::setTestNow();
-    });
+    // The first-login account_claimed_at stamp: AccountClaimedAtTest.
 
     it('blocks forgot-password when account_claimed_at is null', function (): void {
         $therapist = User::factory()->therapist()->create([
@@ -248,30 +201,4 @@ describe('Unified activation lifecycle', function (): void {
         expect(AccountActivationToken::query()->where('user_id', $user->id)->exists())->toBeFalse();
     });
 
-    it('admin set password action updates password without WhatsApp and logs audit', function (): void {
-        $admin = User::factory()->admin()->create();
-        $therapist = User::factory()->therapist()->create([
-            'password' => bcrypt('OldPass123!'),
-        ]);
-        $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
-
-        $this->mock(IMessageChannel::class)->shouldNotReceive('send');
-
-        Livewire::actingAs($admin)
-            ->test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
-            ->set('editData.password', 'NewAdminPass123!')
-            ->set('editData.password_confirmation', 'NewAdminPass123!')
-            ->call('updateTherapistData')
-            ->assertHasNoErrors();
-
-        $therapist->refresh();
-
-        expect(Hash::check('NewAdminPass123!', (string) $therapist->password))->toBeTrue()
-            ->and(
-                AuditLog::query()
-                    ->where('action', 'therapist.password_reset_by_admin')
-                    ->where('entity_id', $therapist->id)
-                    ->exists()
-            )->toBeTrue();
-    });
 });

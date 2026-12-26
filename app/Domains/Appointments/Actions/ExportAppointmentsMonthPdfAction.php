@@ -7,13 +7,16 @@ namespace App\Domains\Appointments\Actions;
 use App\Core\Export\ExportBinary;
 use App\Core\Export\ExportLogoHelper;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Domains\Appointments\Support\AppointmentsSchedulePrintProps;
+use App\Domains\Appointments\Support\RenderAppointmentsSchedulePdf;
 use Carbon\Carbon;
 
 final class ExportAppointmentsMonthPdfAction
 {
     public function __construct(
         private readonly AppointmentRepository $repository,
+        private readonly AppointmentsSchedulePrintProps $props,
+        private readonly RenderAppointmentsSchedulePdf $render,
     ) {}
 
     public function execute(int $therapistId, string $therapistName, Carbon $monthAnchor): ExportBinary
@@ -21,47 +24,41 @@ final class ExportAppointmentsMonthPdfAction
         $monthStart = $monthAnchor->copy()->startOfMonth();
         $monthEnd = $monthAnchor->copy()->endOfMonth();
         $daysInMonth = (int) $monthStart->daysInMonth;
-
         $appointments = $this->repository->getForRange(
             therapistId: $therapistId,
             start: $monthStart->format('Y-m-d'),
             end: $monthEnd->format('Y-m-d'),
         );
-
         $byDate = $appointments->groupBy(fn ($a) => $a->date->format('Y-m-d'));
 
         $days = [];
         for ($i = 0; $i < $daysInMonth; $i++) {
             $d = $monthStart->copy()->addDays($i);
             $ds = $d->format('Y-m-d');
-
+            $dayAppointments = $byDate->get($ds, collect());
+            // Skip empty days in the month PDF to keep the file short.
+            if ($dayAppointments->isEmpty()) {
+                continue;
+            }
             $days[] = [
                 'label' => $d->format('l, M d Y'),
-                'date' => $ds,
-                'appointments' => $byDate->get($ds, collect())
-                    ->sortBy('time')
-                    ->values()
-                    ->all(),
+                'rows' => $this->props->rows($dayAppointments),
             ];
         }
 
         $monthLabel = $monthStart->format('F Y');
-        $header = ExportLogoHelper::pdfHeader($therapistName, $monthLabel);
+        $generatedAt = Carbon::now()->format('M d, Y \a\t g:i A');
 
-        $pdf = Pdf::loadView(
-            'filament.physio.appointments.month-print',
-            [
-                'days' => $days,
-                'therapistName' => $header['therapistName'],
-                'monthLabel' => $monthLabel,
-                'header' => $header,
-            ],
-        )->setPaper('A4', 'portrait');
-
-        return new ExportBinary(
-            contents: $pdf->output(),
-            fileName: 'schedule-'.$monthStart->format('Y-m').'.pdf',
-            mimeType: 'application/pdf',
-        );
+        return $this->render->execute([
+            'logo' => ExportLogoHelper::logoDataUri(),
+            'therapistName' => $therapistName,
+            'title' => __('print.appointments_schedule.monthly_title', [], 'en'),
+            'period' => $monthLabel,
+            'summary' => null,
+            'days' => $days,
+            'generatedAt' => $generatedAt,
+            'footer' => __('print.appointments_schedule.footer', ['date' => $generatedAt], 'en'),
+            'empty' => __('print.appointments_schedule.empty', [], 'en'),
+        ], 'schedule-'.$monthStart->format('Y-m').'.pdf');
     }
 }

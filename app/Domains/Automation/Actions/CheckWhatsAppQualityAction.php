@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Actions;
 
+use App\Domains\Automation\Clients\MetaGraphWhatsAppClient;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
-use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
 use App\Domains\Automation\Services\WhatsAppAdminAlertService;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Settings\Services\AdminSettingService;
@@ -20,7 +20,7 @@ final class CheckWhatsAppQualityAction
     private const array RANK = ['GREEN' => 3, 'YELLOW' => 2, 'RED' => 1];
 
     public function __construct(
-        private readonly IMetaWhatsAppClient $client,
+        private readonly MetaGraphWhatsAppClient $client,
         private readonly AdminSettingService $adminSettingService,
         private readonly WhatsAppAdminAlertService $alerts,
     ) {}

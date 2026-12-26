@@ -8,11 +8,15 @@ use App\Core\Support\RequestMemo;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
+use App\Domains\Injuries\Enums\CaseSeverity;
+use App\Domains\Injuries\Enums\CaseStatus;
 use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Repositories\InjuryRepository;
 use App\Domains\Injuries\Support\CaseBodyAreas;
+use App\Domains\Injuries\Support\CaseMutationGuard;
+use App\Domains\Injuries\Support\CaseUpdateDataBuilder;
 use App\Domains\Notifications\Events\Clinical\CaseClosed;
 use App\Domains\Notifications\Events\Clinical\CaseOpened;
 use App\Domains\Notifications\Services\NotificationService;
@@ -28,12 +32,6 @@ use Illuminate\Support\Facades\Cache;
 
 class InjuryService
 {
-    /** @var list<string> */
-    private const SEVERITIES = ['mild', 'moderate', 'severe'];
-
-    /** @var list<string> */
-    private const STATUSES = ['active', 'on_hold', 'closed'];
-
     public function __construct(
         private readonly InjuryRepository $injuryRepository,
         private readonly NotificationService $notificationService,
@@ -74,6 +72,16 @@ class InjuryService
     public function listForPatient(int $patientUserId, int $therapistUserId): Collection
     {
         return $this->injuryRepository->listForPatient($patientUserId, $therapistUserId);
+    }
+
+    /**
+     * Every column of this therapist's cases for the patient profile, active first, then on hold, then closed.
+     */
+    public function listForPatientProfile(int $patientUserId, int $therapistUserId): Collection
+    {
+        return $this->injuryRepository->listForPatientProfile($patientUserId, $therapistUserId)
+            ->sortBy(static fn (Injury $case): int => CaseStatus::tryFrom((string) $case->status)?->sortOrder() ?? 3)
+            ->values();
     }
 
     public function listCaseSummariesForPatient(int $patientUserId, int $therapistUserId): Collection
@@ -146,17 +154,10 @@ class InjuryService
         $therapistUserId = (int) auth()->id();
         $memoKey = $this->findForPatientMemoKey($injuryId, $patientUserId, $therapistUserId);
 
-        return RequestMemo::remember($memoKey, function () use ($injuryId, $patientUserId, $therapistUserId): ?Injury {
-            if (! $this->injuryRepository->caseBelongsToPatientAndTherapist(
-                $injuryId,
-                $patientUserId,
-                $therapistUserId,
-            )) {
-                return null;
-            }
-
-            return $this->injuryRepository->findForPatient($injuryId, $patientUserId);
-        });
+        return RequestMemo::remember(
+            $memoKey,
+            fn (): ?Injury => $this->injuryRepository->findForPatient($injuryId, $patientUserId, $therapistUserId),
+        );
     }
 
     private function findForPatientMemoKey(int $injuryId, int $patientUserId, int $therapistUserId): string
@@ -208,14 +209,14 @@ class InjuryService
             'end_date' => $data->endDate,
         ];
 
-        $wasClosed = $injury->status === 'closed';
+        $wasClosed = CaseMutationGuard::isClosed($injury);
         $hadReport = $injury->hasReport();
         $previousStatus = (string) $injury->status;
 
         $updated = $this->injuryRepository->updateCase($injury, $attributes);
         $this->forgetFindForPatientMemo($updated);
 
-        if (! $wasClosed && $data->status === 'closed') {
+        if (! $wasClosed && $data->status === CaseStatus::Closed->value) {
             $this->notifyCaseClosed($updated);
 
             if (! $hadReport && $updated->hasReport()) {
@@ -232,6 +233,21 @@ class InjuryService
         }
 
         return $updated;
+    }
+
+    /**
+     * Closes an open case. Defaults the end date to today when the caller does not pass one.
+     */
+    public function closeCase(Injury $injury, ?string $endDate = null): Injury
+    {
+        if (CaseMutationGuard::isClosed($injury)) {
+            throw new InvalidCaseStateException('Case is already closed.');
+        }
+
+        return $this->updateCase($injury, CaseUpdateDataBuilder::fromInjury($injury, [
+            'status' => CaseStatus::Closed->value,
+            'endDate' => $endDate ?? now()->format('Y-m-d'),
+        ]));
     }
 
     public function updateReferralBackground(Injury $injury, UpdateCaseReferralBackgroundData $data): Injury
@@ -255,35 +271,6 @@ class InjuryService
         $this->forgetFindForPatientMemo($updated);
 
         return $updated;
-    }
-
-    public function closeCase(Injury $injury): Injury
-    {
-        if ($injury->status === 'closed') {
-            throw new InvalidCaseStateException('Case is already closed.');
-        }
-
-        $endDate = now()->format('Y-m-d');
-
-        $this->assertStatus('closed');
-        $this->assertCaseDateOrder($injury->injury_date?->format('Y-m-d'), $endDate);
-
-        $hadReport = $injury->hasReport();
-        $closed = $this->injuryRepository->closeCase($injury);
-        $this->forgetFindForPatientMemo($closed);
-
-        $this->forgetPatientStatusCountCache($closed);
-
-        $this->notifyCaseClosed($closed);
-
-        if (! $hadReport && $closed->hasReport()) {
-            event(new CaseClosedWithReport(
-                injuryId: (int) $closed->id,
-                trigger: 'first_close',
-            ));
-        }
-
-        return $closed;
     }
 
     private function assertBodyArea(?string $bodyArea, bool $required): void
@@ -346,13 +333,13 @@ class InjuryService
             return null;
         }
 
-        $normalized = strtolower(trim($severity));
+        $normalized = CaseSeverity::tryFromLoose($severity);
 
-        if (! in_array($normalized, self::SEVERITIES, true)) {
+        if ($normalized === null) {
             throw new InvalidCaseStateException('Severity must be mild, moderate, or severe.');
         }
 
-        return $normalized;
+        return $normalized->value;
     }
 
     private function assertStatus(?string $status): void
@@ -361,18 +348,20 @@ class InjuryService
             throw new InvalidCaseStateException('Case status is required.');
         }
 
-        if (! in_array($status, self::STATUSES, true)) {
+        if (CaseStatus::tryFrom($status) === null) {
             throw new InvalidCaseStateException('Case status must be active, on_hold, or closed.');
         }
     }
 
     private function assertStatusEndDateCoupling(?string $status, ?string $endDate): void
     {
-        if ($status === 'closed' && ($endDate === null || trim($endDate) === '')) {
+        $closing = $status === CaseStatus::Closed->value;
+
+        if ($closing && ($endDate === null || trim($endDate) === '')) {
             throw new InvalidCaseStateException('End date is required when closing a case.');
         }
 
-        if ($status !== null && $status !== 'closed' && $endDate !== null && trim($endDate) !== '') {
+        if ($status !== null && ! $closing && $endDate !== null && trim($endDate) !== '') {
             throw new InvalidCaseStateException('End date may only be set when the case is closed.');
         }
     }

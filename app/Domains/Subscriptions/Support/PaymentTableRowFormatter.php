@@ -57,7 +57,7 @@ final class PaymentTableRowFormatter
             'plan_name_title' => $truncatedPlan['title'],
             'plan_name_full' => $planName,
             'therapist_name_full' => $fullName,
-            'amount' => self::formatMoney($payment->amount, $payment->currency),
+            'amount' => PlatformMoney::format($payment->amount, $payment->currency ?: 'USD'),
             'amount_raw' => number_format(round((float) $payment->amount, 2), 2, '.', ''),
             'currency' => strtoupper((string) ($payment->currency ?: 'USD')),
             'status_label' => $status['label'],
@@ -65,15 +65,9 @@ final class PaymentTableRowFormatter
             'billing_date' => $billingDate !== null ? $billingDate->format('Y-m-d') : '—',
             'invoice_number' => $truncatedInvoice['text'],
             'invoice_number_title' => $truncatedInvoice['title'],
+            // Only Whish payments can be checked against what the provider says was paid.
+            'amount_verified' => $payment->payment_provider === 'whish' ? (bool) ($payment->provider_response['amount_verified'] ?? false) : null,
         ];
-    }
-
-    public static function formatMoney(float $amount, string $currency = 'USD'): string
-    {
-        $value = round($amount, 2);
-        $formatted = '$'.(($value === floor($value)) ? number_format($value, 0) : number_format($value, 2));
-
-        return $formatted.' '.strtoupper($currency);
     }
 
     /**

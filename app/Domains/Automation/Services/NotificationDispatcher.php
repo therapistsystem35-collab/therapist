@@ -13,7 +13,6 @@ use App\Domains\Automation\DTO\WhatsAppQueuedAudit;
 use App\Domains\Automation\DTO\WhatsAppSendReceipt;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Interface\Channels\IQueueableMessageChannel;
 use App\Domains\Automation\Support\ActivationWhatsAppVariables;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Settings\Services\AdminSettingService;
@@ -21,7 +20,7 @@ use App\Domains\Users\Models\User;
 
 class NotificationDispatcher
 {
-    private readonly IQueueableMessageChannel $sendOrQueue;
+    private readonly QueueingMessageChannel $sendOrQueue;
 
     public function __construct(
         private readonly IMessageChannel $messageChannel,

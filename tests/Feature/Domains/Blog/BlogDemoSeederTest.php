@@ -72,7 +72,7 @@ it('creates an idempotent preview dataset and clears only demo records and files
     expect($long)->toHaveCount(3)
         ->and($long->every(fn (BlogPost $post): bool => str_word_count(strip_tags(Str::markdown($post->body))) >= 1500
             && substr_count($post->body, '## ') >= 5))->toBeTrue()
-        ->and($demo->filter(fn (BlogPost $post): bool => filled($post->summary) && count($post->faqs ?? []) >= 3))->count()->toBeGreaterThanOrEqual(4)
+        ->and($demo->filter(fn (BlogPost $post): bool => filled($post->tldr) && count($post->faqs ?? []) >= 3))->count()->toBeGreaterThanOrEqual(4)
         ->and($demo->firstWhere('slug', 'demo-explaining-progress-with-visual-examples')->images()->where('role', BlogImageRole::Inline->value)->count())->toBe(2);
 
     $firstDates = $demo->mapWithKeys(fn (BlogPost $post): array => [$post->slug => $post->published_at?->toISOString()])->all();
@@ -89,7 +89,7 @@ it('creates an idempotent preview dataset and clears only demo records and files
     $real = BlogPost::query()->create([
         'uuid' => (string) Str::uuid(), 'translation_group_id' => (string) Str::uuid(), 'locale' => 'en',
         'blog_category_id' => $category->id, 'author_id' => $admin->id, 'title' => 'A real local post',
-        'slug' => 'real-local-post', 'excerpt' => 'Real excerpt', 'summary' => '', 'body' => 'Real body',
+        'slug' => 'real-local-post', 'excerpt' => 'Real excerpt', 'tldr' => '', 'body' => 'Real body',
         'status' => BlogPostStatus::Draft, 'robots' => 'index,follow', 'created_by' => $admin->id, 'updated_by' => $admin->id,
     ]);
     app(BlogImageService::class)->upload(

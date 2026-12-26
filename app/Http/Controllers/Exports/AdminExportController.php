@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Exports;
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Exports\Actions\RequestAdminExportAction;
 use App\Domains\Exports\DTO\RequestAdminExportData;
 use App\Domains\Exports\Enums\AdminExportType;
 use App\Domains\Exports\Exceptions\AdminExportAlreadyInProgressException;
 use App\Domains\Exports\Models\AdminExportRequest;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
-use Filament\Notifications\Notification;
+use App\Http\Controllers\Api\Admin\Support\AdminRecords;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,8 @@ final class AdminExportController extends Controller
 
     public function analytics(Request $request): RedirectResponse|JsonResponse
     {
+        $this->decryptFilterIds($request);
+
         $validated = $request->validate([
             'period' => ['nullable', Rule::in(['7_days', '30_days', '90_days', '12_months', 'custom'])],
             'date_from' => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d'],
@@ -88,11 +91,37 @@ final class AdminExportController extends Controller
     }
 
     /**
+     * Older clients post integer ids. The React page posts EncryptedId.
+     * Both become the integer the export payload already stores.
+     */
+    private function decryptFilterIds(Request $request): void
+    {
+        $merged = [];
+
+        foreach (['plan_id', 'therapist_id'] as $field) {
+            $value = $request->input($field);
+
+            if (! is_string($value) || $value === '' || ctype_digit($value)) {
+                continue;
+            }
+
+            $id = EncryptedId::tryDecode($value);
+            if ($id !== null) {
+                $merged[$field] = $id;
+            }
+        }
+
+        if ($merged !== []) {
+            $request->merge($merged);
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      */
     private function queueExport(AdminExportType $type, array $payload): RedirectResponse|JsonResponse
     {
-        abort_unless(auth()->user()?->isAdmin(), 403);
+        AdminRecords::admin();
 
         $this->authorize('create', AdminExportRequest::class);
 
@@ -118,11 +147,7 @@ final class AdminExportController extends Controller
                 ]);
             }
 
-            Notification::make()
-                ->title($title)
-                ->body($body)
-                ->info()
-                ->send();
+            session()->flash('status', $title.': '.$body);
         } catch (AdminExportAlreadyInProgressException $exception) {
             $title = 'Export already in progress';
             $body = $exception->getMessage();
@@ -135,11 +160,7 @@ final class AdminExportController extends Controller
                 ]);
             }
 
-            Notification::make()
-                ->title($title)
-                ->body($body)
-                ->warning()
-                ->send();
+            session()->flash('status', $title.': '.$body);
         }
 
         return redirect()->back();

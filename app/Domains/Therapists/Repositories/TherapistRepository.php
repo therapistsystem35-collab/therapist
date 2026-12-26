@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Repositories;
 
+use App\Core\Support\Like;
 use App\Core\Support\NameSearchService;
 use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
+use App\Domains\Subscriptions\Support\SubscriptionPlanState;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
@@ -63,6 +66,8 @@ class TherapistRepository
             ->when($dto->status !== null && $dto->status !== '', function ($query) use ($dto): void {
                 if ($dto->status === 'active') {
                     $query->whereHas('user', fn ($userQuery) => $userQuery->where('is_active', true));
+                } elseif ($dto->status === 'pending') {
+                    $query->whereHas('user', fn ($userQuery) => $userQuery->whereNull('account_claimed_at'));
                 } elseif ($dto->status === 'suspended') {
                     $query->whereHas('user', fn ($userQuery) => $userQuery->where('is_active', false));
                 }
@@ -73,15 +78,13 @@ class TherapistRepository
                 });
             })
             ->when($dto->endingWithin !== null && $dto->endingWithin !== '', function ($query) use ($dto): void {
-                [$from, $to] = $this->subscriptionEndingRange($dto->endingWithin);
-
-                $query->whereNotNull('subscription_ends_at')
-                    ->whereBetween('subscription_ends_at', [$from, $to]);
-            });
+                $this->filterSubscriptionEnd($query, $dto->endingWithin);
+            })
+            ->when($dto->planState !== null, fn ($query) => SubscriptionPlanState::filter($query, $dto->planState));
 
         if ($dto->search !== null && $dto->search !== '') {
             $term = $dto->search;
-            $like = '%'.$term.'%';
+            $like = Like::contains($term);
             $nameTier = null;
 
             foreach ([1, 2, 3] as $tier) {
@@ -114,7 +117,7 @@ class TherapistRepository
                         );
                     }
 
-                    $inner->orWhereRaw('LOWER(email) LIKE LOWER(?)', [$like]);
+                    $inner->orWhereRaw('email ILIKE ?', [$like]);
                 });
             });
 
@@ -135,30 +138,49 @@ class TherapistRepository
             ->paginate(perPage: 10, page: max(1, $page));
     }
 
-    /**
-     * Resolve the [from, to] datetime window for a subscription-ending filter.
-     * The window always starts at the beginning of today so already-expired
-     * rows from earlier in the period are excluded.
-     *
-     * @return array{0: Carbon, 1: Carbon}
-     */
-    private function subscriptionEndingRange(string $endingWithin): array
+    /** @param Builder<TherapistProfile> $query */
+    private function filterSubscriptionEnd(Builder $query, string $period): void
     {
-        $from = Carbon::now()->startOfDay();
+        $query->whereNotNull('subscription_ends_at');
+        $today = Carbon::now()->startOfDay();
 
-        $to = match ($endingWithin) {
-            'today' => Carbon::now()->endOfDay(),
-            'week' => Carbon::now()->endOfWeek(),
-            'month' => Carbon::now()->endOfMonth(),
-            default => Carbon::now()->endOfDay(),
+        match ($period) {
+            'expired' => $query->where('subscription_ends_at', '<=', now()),
+            'current' => $query->where('subscription_ends_at', '>', now()),
+            'reminder' => $query->whereBetween('subscription_ends_at', SubscriptionExpiryNotificationWindow::sevenDayWindowBounds())
+                ->whereHas('user', fn ($user) => $user->whereNull('blocked_at')),
+            default => $query->whereBetween('subscription_ends_at', [$today, match ($period) {
+                'week' => $today->copy()->endOfWeek(),
+                'month' => $today->copy()->endOfMonth(),
+                'next30' => $today->copy()->addDays(30)->endOfDay(),
+                default => $today->copy()->endOfDay(),
+            }]),
         };
+    }
 
-        return [$from, $to];
+    private function countBySubscriptionEnd(string $period): int
+    {
+        $query = TherapistProfile::query()->withLinkedUser();
+        $this->filterSubscriptionEnd($query, $period);
+
+        return $query->count();
     }
 
     public function create(User $user, array $profileData): TherapistProfile
     {
         return $user->therapistProfile()->create($profileData);
+    }
+
+    /**
+     * Locks the profile row and re-reads it into `$profile`. Everything that moves the end date calls
+     * this first, inside its transaction, so two writers cannot both work from the same old date.
+     */
+    public function lockForUpdate(TherapistProfile $profile): TherapistProfile
+    {
+        $current = TherapistProfile::query()->lockForUpdate()->findOrFail($profile->getKey());
+        $profile->setRawAttributes($current->getAttributes(), true);
+
+        return $profile;
     }
 
     public function update(TherapistProfile $profile, array $data): TherapistProfile
@@ -210,48 +232,32 @@ class TherapistRepository
 
         $expiringSoon = TherapistProfile::query()
             ->withLinkedUser()
-            ->whereHas('user', fn ($userQuery) => $userQuery->where('is_active', true))
-            ->whereNotNull('subscription_ends_at')
-            ->whereBetween('subscription_ends_at', [
-                now()->startOfDay(),
-                now()->addDays(30)->endOfDay(),
-            ])
-            ->count();
+            ->whereHas('user', fn ($userQuery) => $userQuery->where('is_active', true));
+        $this->filterSubscriptionEnd($expiringSoon, 'next30');
 
         return [
             'total' => $total,
             'active' => $active,
-            'expiring_soon' => $expiringSoon,
+            'expiring_soon' => $expiringSoon->count(),
+            'states' => collect(SubscriptionPlanState::FILTERABLE)->mapWithKeys(static fn (string $state): array => [
+                $state => SubscriptionPlanState::filter(TherapistProfile::query()->withLinkedUser(), $state)->count(),
+            ])->all(),
         ];
     }
 
     public function countActiveSubscriptions(): int
     {
-        return TherapistProfile::query()
-            ->withLinkedUser()
-            ->whereNotNull('subscription_ends_at')
-            ->where('subscription_ends_at', '>', now())
-            ->count();
+        return $this->countBySubscriptionEnd('current');
     }
 
     public function countExpiringInSevenDayWindow(): int
     {
-        [$windowStart, $windowEnd] = SubscriptionExpiryNotificationWindow::sevenDayWindowBounds();
-
-        return TherapistProfile::query()
-            ->whereNotNull('subscription_ends_at')
-            ->whereBetween('subscription_ends_at', [$windowStart, $windowEnd])
-            ->whereHas('user', fn ($query) => $query->whereNull('blocked_at'))
-            ->count();
+        return $this->countBySubscriptionEnd('reminder');
     }
 
     public function countExpiredSubscriptions(): int
     {
-        return TherapistProfile::query()
-            ->withLinkedUser()
-            ->whereNotNull('subscription_ends_at')
-            ->where('subscription_ends_at', '<=', now())
-            ->count();
+        return $this->countBySubscriptionEnd('expired');
     }
 
     public function countPendingActivation(): int

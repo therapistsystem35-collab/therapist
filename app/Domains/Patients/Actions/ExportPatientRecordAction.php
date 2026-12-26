@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions;
 
-use App\Core\Export\ExportLogoHelper;
+use App\Core\Pdf\PdfRenderer;
 use App\Domains\Exports\Support\PatientRecordExportLimits;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\PatientRecordPrintProps;
 use App\Domains\Templates\Models\FormEntry;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Barryvdh\DomPDF\PDF as DomPdf;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 /**
- * Render the full patient record as a downloadable PDF.
+ * Render the full patient record as PDF bytes (resources/js/print/PatientRecord.tsx), in English.
  *
  * The list of sections is controlled by the caller — any subset of:
  *  personal_info, referral, medications, medical_history,
@@ -28,15 +27,19 @@ use Illuminate\Support\Collection;
  */
 class ExportPatientRecordAction
 {
+    public function __construct(
+        private readonly PdfRenderer $pdfRenderer,
+        private readonly PatientRecordPrintProps $printProps,
+    ) {}
+
     /**
      * @param  array<int, string>  $sections
      */
-    public function execute(Patient $patient, array $sections, ?string $generatedBy = null): DomPdf
+    public function execute(Patient $patient, array $sections, ?string $generatedBy = null): string
     {
         $data = $this->buildViewData($patient, $sections, $generatedBy);
 
-        return Pdf::loadView('exports.patient-record', $data)
-            ->setPaper('A4', 'portrait');
+        return $this->pdfRenderer->render('patient-record', $this->printProps->from($data), 'en');
     }
 
     /**
@@ -50,7 +53,6 @@ class ExportPatientRecordAction
      *     rehabilitation: Collection,
      *     cases: Collection,
      *     formEntries: Collection,
-     *     logoDataUri: string|null,
      *     generatedBy: string|null,
      *     truncation: array{
      *         cases: bool,
@@ -133,7 +135,6 @@ class ExportPatientRecordAction
             'rehabilitation' => $rehabilitation,
             'cases' => $cases,
             'formEntries' => $formEntries,
-            'logoDataUri' => ExportLogoHelper::logoDataUri(),
             'generatedBy' => $generatedBy,
             'truncation' => $truncation,
         ];

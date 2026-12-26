@@ -43,6 +43,12 @@ return [
     ],
 
     /*
+    | "whatsapp" uses the existing guarded Meta delivery path. "log" writes
+    | messages to the dedicated messages log and is refused in production.
+    */
+    'message_channel' => env('MESSAGE_CHANNEL', 'whatsapp'),
+
+    /*
     | Comma separated numbers whatsapp:test-template may send to outside local and testing. Empty
     | (the default) means staging and production refuse every number.
     */
@@ -60,6 +66,9 @@ return [
     ],
 
     'turnstile' => [
+        // When false, auth and booking skip the widget and server verification.
+        // Use filter_var so TURNSTILE_ENABLED=false is actually false (PHP "(bool) 'false'" is true).
+        'enabled' => filter_var(env('TURNSTILE_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
         'site_key' => env('TURNSTILE_SITE_KEY'),
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
     ],
@@ -101,11 +110,14 @@ return [
     ],
 
     'theralink' => [
-        'facebook_url' => env('THERALINK_FACEBOOK_URL', 'https://www.facebook.com/theralink.lb'),
+        'facebook_url' => filled(env('THERALINK_FACEBOOK_URL'))
+            ? env('THERALINK_FACEBOOK_URL')
+            : 'https://www.facebook.com/theralink.lb',
+        // Empty env values must not wipe defaults (Laravel returns "" when the key exists).
         'social_links' => array_values(array_filter([
-            env('THERALINK_LINKEDIN_URL'),
-            env('THERALINK_FACEBOOK_URL'),
-            env('THERALINK_INSTAGRAM_URL'),
+            filled(env('THERALINK_LINKEDIN_URL')) ? env('THERALINK_LINKEDIN_URL') : null,
+            filled(env('THERALINK_FACEBOOK_URL')) ? env('THERALINK_FACEBOOK_URL') : 'https://www.facebook.com/theralink.lb',
+            filled(env('THERALINK_INSTAGRAM_URL')) ? env('THERALINK_INSTAGRAM_URL') : 'https://www.instagram.com/theralink.lb',
         ], static fn (?string $url): bool => filled($url))),
     ],
 

@@ -1,0 +1,13 @@
+{
+    "template": "contact-received",
+    "locale": "en",
+    "props": {
+        "name": "Lina Saad",
+        "email": "lina@example.test",
+        "phoneDisplay": "+961 71 123 456",
+        "enquiryTypeLabel": "Plans and pricing",
+        "subject": "Clinic plan",
+        "message": "I would like to know more about the clinic plan.\nCan you call me?",
+        "submittedAt": "2026-10-15 09:00:00 EEST"
+    }
+}

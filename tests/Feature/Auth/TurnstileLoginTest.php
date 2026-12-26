@@ -22,21 +22,7 @@ beforeEach(function (): void {
     );
 });
 
-it('rejects login when cf-turnstile-response is missing before credentials are checked', function (): void {
-    $user = User::factory()->create();
-
-    $response = $this->post(route('login.store'), [
-        'email' => $user->email,
-        'password' => 'password',
-    ]);
-
-    $response
-        ->assertRedirect(route('login'))
-        ->assertSessionHas('error', VerifyTurnstileTokenAction::GENERIC_FAILURE_MESSAGE);
-
-    $this->assertGuest();
-    expect($user->fresh()->login_attempts)->toBe(0);
-});
+// A missing token: TurnstileEnforcementTest.
 
 it('rejects login when cf-turnstile-response is invalid before credentials are checked', function (): void {
     $user = User::factory()->create([

@@ -78,6 +78,8 @@ class PaymentRepository
 
         return (float) Payment::query()
             ->where('status', PaymentStatus::Paid)
+            // Demo rows are admin grants and local test checkouts, never money received.
+            ->where(static fn (Builder $query): Builder => $query->whereNull('payment_provider')->orWhere('payment_provider', '!=', 'demo'))
             ->whereNotNull('paid_at')
             ->whereBetween('paid_at', [$from, $to])
             ->sum('amount');

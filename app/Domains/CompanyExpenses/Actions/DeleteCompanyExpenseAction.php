@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\CompanyExpenses\Actions;
 
-use App\Domains\CompanyExpenses\Repositories\Contracts\ICompanyExpenseRepository;
+use App\Domains\CompanyExpenses\Repositories\CompanyExpenseRepository;
 use App\Domains\CompanyExpenses\Services\CompanyExpenseService;
 use InvalidArgumentException;
 
@@ -12,7 +12,7 @@ final class DeleteCompanyExpenseAction
 {
     public function __construct(
         private readonly CompanyExpenseService $expenseService,
-        private readonly ICompanyExpenseRepository $expenseRepository,
+        private readonly CompanyExpenseRepository $expenseRepository,
     ) {}
 
     public function execute(int $expenseId): void

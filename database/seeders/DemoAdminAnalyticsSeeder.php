@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
+use App\Domains\Analytics\Admin\Services\AdminAnalyticsSectionCache;
+use App\Domains\Analytics\Admin\Support\AdminDashboardCache;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
@@ -227,9 +228,8 @@ class DemoAdminAnalyticsSeeder extends Seeder
 
     private function forgetAnalyticsCaches(): void
     {
-        Cache::forget(AdminAnalyticsService::CACHE_PREFIX.':subscriptions');
-        Cache::forget(AdminAnalyticsService::CACHE_PREFIX.':revenue:availability');
-        Cache::forget(AdminAnalyticsService::CACHE_PREFIX.':limits:10');
+        app(AdminAnalyticsSectionCache::class)->bumpVersion();
+        AdminDashboardCache::forget();
         Cache::forget('admin:storage:stats');
     }
 }

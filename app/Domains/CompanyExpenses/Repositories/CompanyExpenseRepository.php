@@ -6,12 +6,14 @@ namespace App\Domains\CompanyExpenses\Repositories;
 
 use App\Domains\CompanyExpenses\DTO\CompanyExpenseFilterData;
 use App\Domains\CompanyExpenses\Models\CompanyExpense;
-use App\Domains\CompanyExpenses\Repositories\Contracts\ICompanyExpenseRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
-final class CompanyExpenseRepository implements ICompanyExpenseRepository
+final class CompanyExpenseRepository
 {
+    /**
+     * @return LengthAwarePaginator<int, CompanyExpense>
+     */
     public function paginate(
         CompanyExpenseFilterData $filters,
         int $perPage,
@@ -32,11 +34,17 @@ final class CompanyExpenseRepository implements ICompanyExpenseRepository
             ->find($id);
     }
 
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
     public function create(array $attributes): CompanyExpense
     {
         return CompanyExpense::query()->create($attributes);
     }
 
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
     public function update(CompanyExpense $expense, array $attributes): CompanyExpense
     {
         $expense->fill($attributes);

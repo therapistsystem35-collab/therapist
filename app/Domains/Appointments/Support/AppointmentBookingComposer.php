@@ -9,7 +9,7 @@ use App\Domains\Appointments\Enums\AppointmentLocationType;
 /**
  * Pure booking UI algorithms shared by calendar and patient-chain hosts.
  *
- * No Auth / Request / Livewire — hosts pass primitives and write their own props.
+ * No Auth / Request — hosts pass primitives and write their own props.
  */
 final class AppointmentBookingComposer
 {

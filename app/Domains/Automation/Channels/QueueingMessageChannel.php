@@ -9,7 +9,6 @@ use App\Domains\Automation\DTO\WhatsAppQueuedAudit;
 use App\Domains\Automation\Enums\WhatsAppSendOutcome;
 use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Interface\Channels\IQueueableMessageChannel;
 use App\Domains\Automation\Jobs\SendQueuedWhatsAppJob;
 use App\Domains\Automation\Support\WhatsAppBackoff;
 
@@ -18,7 +17,7 @@ use App\Domains\Automation\Support\WhatsAppBackoff;
  * it goes on the whatsapp queue as an encrypted SendQueuedWhatsAppJob, delayed by the same backoff
  * a queued send would use, and the caller is told it was queued.
  */
-final class QueueingMessageChannel implements IQueueableMessageChannel
+final class QueueingMessageChannel
 {
     public function __construct(private readonly IMessageChannel $channel) {}
 

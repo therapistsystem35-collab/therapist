@@ -50,14 +50,6 @@ class CaseAgentBriefRepository
     /**
      * @var list<string>
      */
-    private const POLL_COLUMNS = [
-        'id',
-        'status',
-        'step_index',
-        'failed_message',
-        'updated_at',
-    ];
-
     /**
      * @var list<string>
      */
@@ -90,14 +82,6 @@ class CaseAgentBriefRepository
     {
         return $this->currentQuery($injuryId)
             ->select(self::SHEET_COLUMNS)
-            ->where('therapist_id', $therapistUserId)
-            ->first();
-    }
-
-    public function findOwnedProgress(int $injuryId, int $therapistUserId): ?CaseAgentBrief
-    {
-        return $this->currentQuery($injuryId)
-            ->select(self::POLL_COLUMNS)
             ->where('therapist_id', $therapistUserId)
             ->first();
     }

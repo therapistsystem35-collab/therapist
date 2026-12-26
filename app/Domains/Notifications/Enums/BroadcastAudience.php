@@ -11,9 +11,4 @@ enum BroadcastAudience: string
     case TherapistsByPlan = 'therapists_by_plan';
     case AllPatients = 'all_patients';
     case SpecificUser = 'specific_user';
-
-    public function isBulk(): bool
-    {
-        return $this !== self::SpecificUser;
-    }
 }

@@ -6,6 +6,7 @@ namespace App\Domains\PublicIntake\Submissions\Support;
 
 use App\Domains\Users\Support\PhoneE164Normalizer;
 
+/** Required by the August 2026 migrations that import historical signups. */
 final class WaitingListPhoneNormalizer
 {
     public function __construct(

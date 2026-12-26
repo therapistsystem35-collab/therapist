@@ -25,10 +25,3 @@ it('normalizes empty duration days to null and strips legacy keys', function ():
         'duration_days' => null,
     ]);
 });
-
-it('builds duration day validation rules for a form prefix', function (): void {
-    expect(SubscriptionPlanFormMapper::durationDaysRulesFor('editData'))
-        ->toHaveKey('editData.duration_days')
-        ->and(SubscriptionPlanFormMapper::durationDaysRulesFor('editData')['editData.duration_days'])
-        ->toContain('nullable', 'integer');
-});

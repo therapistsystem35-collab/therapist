@@ -40,7 +40,7 @@ it('adds nosniff to app-proxied inline patient pdf responses', function (): void
     ]);
 
     $response = $this->actingAs($patientUser)
-        ->get(route('filament.patient.report.case.view', EncryptedId::encode($case->id)))
+        ->get(route('patient.report.case.view', EncryptedId::encode($case->id)))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
 

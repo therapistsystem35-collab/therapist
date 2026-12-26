@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Console\Commands\CheckSubscriptionExpiryCommand;
-use App\Console\Commands\GrantSubscriptionExpiryGraceCommand;
 use App\Console\Commands\SendSubscriptionExpiryWhatsAppCommand;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Automation\DTO\MessageData;
@@ -11,8 +10,10 @@ use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Settings\Services\AdminSettingService;
+use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\Jobs\SendSubscriptionExpiryWhatsAppJob;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
@@ -286,7 +287,7 @@ it('marks the delivery skipped and does not send when whatsapp reminders are dis
             ->exists())->toBeTrue();
 });
 
-it('does not send an expired WhatsApp when grace extends the end date before the check runs', function (): void {
+it('does not send an expired WhatsApp when added days extend the end date before the check runs', function (): void {
     User::factory()->admin()->create();
 
     $user = User::factory()->therapist()->create([
@@ -297,7 +298,12 @@ it('does not send an expired WhatsApp when grace extends the end date before the
         'subscription_ends_at' => now()->addDay(),
     ]);
 
-    $this->artisan(GrantSubscriptionExpiryGraceCommand::class)->assertSuccessful();
+    app(TherapistSubscriptionAssignmentService::class)->assignManualDays(new AssignManualDaysSubscriptionData(
+        therapistProfileId: (int) $profile->id,
+        therapistUserId: (int) $user->id,
+        days: 3,
+        notes: 'Admin courtesy',
+    ));
 
     $profile->refresh();
 

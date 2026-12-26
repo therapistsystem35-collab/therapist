@@ -42,6 +42,7 @@ class CreatePatientAction
             guardianLastName: NameCasing::format($data->guardianLastName),
             guardianPhone: $data->guardianPhone,
             guardianRelationship: $data->guardianRelationship,
+            guardianConfirmed: $data->guardianConfirmed,
             isClinicPatient: $data->isClinicPatient,
             isPrivatePatient: $data->isPrivatePatient,
         );

@@ -8,7 +8,6 @@ use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Enums\ReminderMessageStatus;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Automation\Interface\Repositories\IWhatsAppLogBackfillSourceRepository;
 use App\Domains\Automation\Models\OutboundMessage;
 use App\Domains\Automation\Models\WhatsAppOrphanEvent;
 use App\Domains\Automation\Support\WhatsAppProvider;
@@ -18,7 +17,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
-final class WhatsAppLogBackfillSourceRepository implements IWhatsAppLogBackfillSourceRepository
+final class WhatsAppLogBackfillSourceRepository
 {
     public function metaCutover(): ?CarbonImmutable
     {

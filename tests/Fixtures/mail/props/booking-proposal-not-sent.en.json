@@ -1,0 +1,10 @@
+{
+    "template": "booking-notice",
+    "locale": "en",
+    "props": {
+        "title": "The time you proposed to Rami Haddad is no longer free",
+        "line": "The time you proposed to Rami Haddad (Wednesday 4 November at 10:00) was taken before the message went out, so nothing was sent. The request is waiting for you again: accept it, reject it or propose another time.",
+        "buttonLabel": "Review the request",
+        "buttonUrl": "https://theralink.test/physio/appointments?booking_requests=1"
+    }
+}

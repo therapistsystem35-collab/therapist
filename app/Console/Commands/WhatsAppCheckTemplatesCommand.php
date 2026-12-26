@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domains\Automation\Clients\MetaGraphWhatsAppClient;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
-use App\Domains\Automation\Interface\Clients\IMetaWhatsAppClient;
 use App\Domains\Automation\Support\WhatsAppTemplateCopy;
 use Illuminate\Console\Command;
 
@@ -31,7 +31,7 @@ final class WhatsAppCheckTemplatesCommand extends Command
     /** Where Graph points a copy code button. */
     private const string COPY_CODE_URL = 'https://www.whatsapp.com/otp/';
 
-    public function handle(IMetaWhatsAppClient $client): int
+    public function handle(MetaGraphWhatsAppClient $client): int
     {
         try {
             $templates = $client->messageTemplates();
