@@ -12,6 +12,9 @@ import type {
   BookingFormOptionsData,
   BookingRequestRowData,
   BookingRequestSheetData,
+  CalendarAppointmentDetailData,
+  CalendarEventData,
+  CalendarFeedData,
   CalendarSearchHitData,
   PatientAppointmentData,
   PatientAppointmentDetailData,
@@ -23,7 +26,7 @@ import type {
  * Physio appointments: the calendar and its booking requests drawer (/api/physio/calendar/*,
  * /api/physio/booking-requests/*; PhysioCalendarController, PhysioAppointmentStatusController) and one
  * patient's visits (/api/physio/patients/{patient}/appointments; PhysioAppointmentsChainController).
- * Calendar feed: CalendarFeedResource; the rest: Data classes in
+ * Data classes in
  * app/Http/Data/Physio/Appointments (types generated into ../generated/api.ts). Every write refreshes the whole area; a
  * write on one patient's visits also refreshes that patient (`queryKeys.physio.patientRoot`).
  *
@@ -38,64 +41,14 @@ export type PatientAppointmentDetail = PatientAppointmentDetailData;
 export type PatientAppointment = PatientAppointmentData;
 export type AppointmentDetailContext = AppointmentModalContextData;
 export type PatientAppointments = PatientAppointmentsData;
+export type CalendarAppointmentDetail = CalendarAppointmentDetailData;
+/** A FullCalendar event as the feed sends it. */
+export type CalendarEvent = Omit<EventInput, keyof CalendarEventData> & CalendarEventData;
+export type CalendarFeed = CalendarFeedData;
 export type BookingRequestChoice = BookingAcceptChoiceData;
 export type BookingRequestRow = BookingRequestRowData;
 export type RecentBooking = RecentBookingData;
 export type BookingRequestSheet = BookingRequestSheetData;
-
-/** The detail modal of a calendar event (AppointmentDetailPayload, trimmed by CalendarFeedResource). */
-export type CalendarAppointmentDetail = {
-  id: string;
-  patientName: string;
-  date: string;
-  dateLabel: string;
-  timeLabel: string;
-  durationMinutes: number;
-  timezoneFriendlyName: string | null;
-  timezoneMismatchNote: string | null;
-  typeLabel: string;
-  typeClass: string;
-  locationLabel: string;
-  isPrivateLocation: boolean;
-  statusLabel: string;
-  statusValue: string;
-  displayStatusValue: string;
-  canRevertToScheduled: boolean;
-  /** The start time has passed: Completed and Missed can be chosen. */
-  hasStarted: boolean;
-  phone: string | null;
-  phoneDisplay: string | null;
-  notes: string | null;
-  remindersEnabled: boolean;
-  /** Read-only booking metadata; the calendar feed never includes booking codes or request secrets. */
-  isOnlineBooked: boolean;
-  onlineBookedAt: string | null;
-  onlinePatientType: 'new' | 'returning' | null;
-  /** The patient's encrypted id; null for a walk-in. */
-  patientKey: string | null;
-};
-
-export type CalendarEvent = EventInput & {
-  extendedProps?: {
-    appointment_id?: string;
-    request_id?: string;
-    /** Equals the `key` of the request's card; `request_id` is encrypted anew in every answer. */
-    request_key?: string;
-    pending_request?: boolean;
-    /** A proposed time, held until the patient answers. */
-    held?: boolean;
-    detail?: CalendarAppointmentDetail;
-    duration_minutes?: number;
-  };
-};
-
-export type CalendarFeed = BookingFormOptions & {
-  events: CalendarEvent[];
-  labels: { onlineBooked: string; requestStatus: string; requestHeld?: string; requestOpen: string };
-  now: string;
-  stats: { today: number; remaining_week: number; missed_week: number };
-  booking_enabled: boolean;
-};
 
 export type CalendarFilters = { status: string; location: string; source: string; patient: string; guest: string };
 

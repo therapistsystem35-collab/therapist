@@ -249,6 +249,86 @@ status: BookingToastStatus,
 retry: boolean,
 };
 export type BookingToastStatus = 'success' | 'warning';
+export type CalendarAppointmentDetailData = {
+id: string,
+patientName: string,
+isGuest: boolean,
+date: string,
+dateLabel: string,
+timeHour: string,
+timeMinute: string,
+timePeriod: string,
+timeLabel: string,
+timezoneAbbreviation: string,
+timezoneLabel: string,
+timezoneIana: string,
+timezoneFriendlyName: string,
+timezoneMismatchNote: string | null,
+durationMinutes: number,
+type: string,
+typeLabel: string,
+typeClass: string,
+locationType: string,
+locationLabel: string,
+isPrivateLocation: boolean,
+isOnlineBooked: boolean,
+onlineBookedAt: string | null,
+onlinePatientType: OnlinePatientType | null,
+statusValue: string,
+displayStatusValue: string,
+statusLabel: string,
+canRevertToScheduled: boolean,
+hasStarted: boolean,
+remindersEnabled: boolean,
+phone: string | null,
+phoneDisplay: string | null,
+notes: string,
+patientKey: string | null,
+};
+export type CalendarEventData = {
+title: string,
+start: string,
+end: string,
+editable: boolean,
+startEditable: boolean,
+durationEditable: boolean,
+className: string,
+extendedProps: CalendarEventPropsData,
+};
+export type CalendarEventPropsData = {
+status: string,
+duration_minutes: number,
+type?: string,
+location_type?: string,
+appointment_id?: string,
+is_guest?: boolean,
+online_booked?: boolean,
+blocked_number?: boolean,
+continues_next_day?: boolean,
+detail?: CalendarAppointmentDetailData,
+pending_request?: boolean,
+held?: boolean,
+request_id?: string,
+request_key?: string,
+};
+export type CalendarFeedData = {
+events: CalendarEventData[],
+labels: CalendarFeedLabelsData,
+now: string,
+stats: CalendarStatsData,
+booking_enabled: boolean,
+locations: BookingLocationChoiceData[],
+default_location_id: string,
+requires_clinic_location: boolean,
+durations: Record<string, string>,
+types: Record<string, string>,
+};
+export type CalendarFeedLabelsData = {
+onlineBooked: string,
+requestStatus: string,
+requestHeld: string,
+requestOpen: string,
+};
 export type CalendarPatientSearchData = {
 results: CalendarSearchHitData[],
 };
@@ -263,6 +343,11 @@ export type CalendarSearchKind = 'patient' | 'guest';
 export type CalendarSeedData = {
 year: number,
 month: number,
+};
+export type CalendarStatsData = {
+today: number,
+remaining_week: number,
+missed_week: number,
 };
 export type ChangeBookingData = {
 locationId: string,
@@ -309,6 +394,7 @@ to: number | null,
 },
 };
 export type LengthAwarePaginatorInterface<TKey, TValue> = LengthAwarePaginator<TKey, TValue>;
+export type OnlinePatientType = 'new' | 'returning';
 export type PaginatedDataCollection<TKey, TValue> = LengthAwarePaginator<TKey, TValue>;
 export type PatientAppointmentData = {
 id: string,

@@ -36,9 +36,9 @@ use App\Http\Controllers\Api\Physio\Support\PhysioAppointments;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Data\Physio\Appointments\BookingFormOptionsData;
 use App\Http\Data\Physio\Appointments\BookingRequestSheetData;
+use App\Http\Data\Physio\Appointments\CalendarFeedData;
 use App\Http\Data\Physio\Appointments\CalendarPatientSearchData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Appointments\CalendarFeedResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -67,13 +67,13 @@ final class PhysioCalendarController
         private readonly EditBookingRequestDetailsAction $editDetails,
     ) {}
 
-    public function show(Request $request, AppointmentClock $clock): JsonResponse
+    public function show(Request $request, AppointmentClock $clock): CalendarFeedData
     {
         $validated = $request->validate(PhysioAppointmentRules::feed());
         $therapistId = (int) auth()->id();
         $patientId = $this->ownedPatientId($validated['patient'] ?? null);
 
-        return (new CalendarFeedResource(
+        return CalendarFeedData::forRange(
             events: $this->feed->events(
                 therapistId: $therapistId,
                 rangeStart: (string) $validated['start'],
@@ -88,7 +88,7 @@ final class PhysioCalendarController
             stats: $this->stats->execute($therapistId),
             bookingEnabled: (bool) config('booking.enabled'),
             options: $this->bookingOptions(),
-        ))->response();
+        )->wrap('data');
     }
 
     public function searchPatients(Request $request): CalendarPatientSearchData
