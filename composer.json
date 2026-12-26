@@ -22,6 +22,8 @@
         "league/flysystem-aws-s3-v3": "^3.34",
         "maatwebsite/excel": "^3.1",
         "predis/predis": "^3.4",
+        "spatie/laravel-data": "^4.24",
+        "spatie/laravel-typescript-transformer": "^3.4",
         "symfony/yaml": "^7.4"
     },
     "require-dev": {
@@ -57,6 +59,9 @@
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"npm run dev\" --names='server,queue,vite'"
+        ],
+        "types": [
+            "@php artisan typescript:transform"
         ],
         "test": [
             "@php artisan config:clear --ansi",

@@ -96,6 +96,11 @@ jobs:
       - name: Generate Application Key
         run: php artisan key:generate
 
+      - name: API types are up to date
+        run: |
+          php artisan typescript:transform
+          git diff --exit-code -- resources/js/spa/lib/api/generated || (echo "Run composer types and commit resources/js/spa/lib/api/generated." && exit 1)
+
       - name: TypeScript
         run: npx tsc --noEmit -p tsconfig.json
 

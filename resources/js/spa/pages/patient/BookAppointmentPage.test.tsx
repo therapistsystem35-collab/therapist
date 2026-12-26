@@ -37,12 +37,14 @@ const copy: BookingCopy = {
   cancelAppointmentConfirm: 'Cancel this appointment?', savedTitle: 'Your appointment is booked', savedLink: 'Save this link', savedCopy: 'Copy link', savedCopied: 'Link copied', savedWhatsApp: 'Save to my WhatsApp', savedDone: 'Done',
 };
 
-const maya: BookingTherapistOption = { id: 't1', name: 'Dr. Maya Saab', patients: [{ id: 'p1', name: 'Rana', label: 'Rana Haddad', fileNo: 'F-102' }], locations: [{ id: 'loc1', name: 'Hamra Clinic' }] };
+const maya: BookingTherapistOption = { id: 't1', key: 'k-t1', cutoffHours: 24, name: 'Dr. Maya Saab', patients: [{ id: 'p1', key: 'k-p1', personKey: 'k-u1', name: 'Rana', label: 'Rana Haddad', fileNo: 'F-102' }], locations: [{ id: 'loc1', key: 'k-loc1', name: 'Hamra Clinic' }] };
 const omar: BookingTherapistOption = {
   id: 't2',
+  key: 'k-t2',
+  cutoffHours: 24,
   name: 'Dr. Omar Khalil',
-  patients: [{ id: 'p1', name: 'Rana', label: 'Rana Haddad (me)', fileNo: '' }, { id: 'p2', name: 'Karim', label: 'Karim Haddad (son)', fileNo: 'F-200' }],
-  locations: [{ id: 'loc2', name: 'Achrafieh' }, { id: 'loc3', name: 'Jounieh' }],
+  patients: [{ id: 'p1', key: 'k-p1', personKey: 'k-u1', name: 'Rana', label: 'Rana Haddad (me)', fileNo: '' }, { id: 'p2', key: 'k-p2', personKey: 'k-u2', name: 'Karim', label: 'Karim Haddad (son)', fileNo: 'F-200' }],
+  locations: [{ id: 'loc2', key: 'k-loc2', name: 'Achrafieh' }, { id: 'loc3', key: 'k-loc3', name: 'Jounieh' }],
 };
 
 const options = (therapists: BookingTherapistOption[]): { data: BookingOptions } => ({ data: { therapists, copy } });
@@ -51,6 +53,15 @@ const days = (request: RecordedRequest) => ({ data: { days: request.params?.loca
 const slots = { data: { zone: 'Asia/Beirut', duration: 45, slots: [{ start: '10:00', label: '10:00 AM' }, { start: '11:00', label: '11:00 AM' }] } };
 
 const row = (id: string, extra: Partial<BookingRow> = {}): BookingRow => ({
+  personKey: null,
+  patientName: null,
+  therapistName: 'Dr. Maya Saab',
+  location: 'Hamra Clinic',
+  zone: 'Asia/Beirut',
+  zoneLabel: null,
+  cutoffHours: 24,
+  duration: 45,
+  start: null,
   requestId: id,
   when: 'Mon, Nov 9 · 10:00 AM',
   forName: null,
@@ -321,12 +332,12 @@ describe('patient BookAppointmentPage', () => {
   it('switches therapist, then picks who it is for and where', async () => {
     const page = await loaded({ [`GET ${BOOKING}/options`]: options([maya, omar]) });
 
-    await choose(byLabel(page.root, 'Therapist'), 't2');
+    await choose(byLabel(page.root, 'Therapist'), 'k-t2');
     await waitFor(() => byLabel(page.root, 'Who is the appointment for?'));
     expect(hasText(page.root, 'File number')).toBe(false);
-    await choose(byLabel(page.root, 'Who is the appointment for?'), 'p2');
+    await choose(byLabel(page.root, 'Who is the appointment for?'), 'k-p2');
     expect(hasText(page.root, 'File number F-200')).toBe(true);
-    await choose(byLabel(page.root, 'Location'), 'loc3');
+    await choose(byLabel(page.root, 'Location'), 'k-loc3');
 
     await waitFor(() => page.api.calls(`GET ${BOOKING}/days`).some((request) => request.params?.locationId === 'loc3'));
     expect(page.api.last(`GET ${BOOKING}/days`)?.params).toEqual({ therapistId: 't2', locationId: 'loc3' });
@@ -337,7 +348,7 @@ describe('patient BookAppointmentPage', () => {
     await waitFor(() => hasText(none.root, 'No therapist takes bookings yet'));
     none.unmount();
 
-    const closed = await loaded({ [`GET ${BOOKING}/options`]: options([{ ...maya, locations: [{ id: 'none', name: 'Closed clinic' }] }]) });
+    const closed = await loaded({ [`GET ${BOOKING}/options`]: options([{ ...maya, locations: [{ id: 'none', key: 'k-none', name: 'Closed clinic' }] }]) });
     await waitFor(() => hasText(closed.root, 'No open days right now.'));
   });
 

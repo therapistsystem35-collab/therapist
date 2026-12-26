@@ -15,17 +15,20 @@ use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Presentation\BookingPortalCopy;
-use App\Domains\Booking\Requests\PatientBookingRules;
 use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Booking\Services\BookingPortalService;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
 use App\Http\Controllers\Api\Patient\Support\PatientRecords;
+use App\Http\Data\Patient\Booking\BookingDaysData;
+use App\Http\Data\Patient\Booking\BookingDaysQueryData;
+use App\Http\Data\Patient\Booking\BookingOptionsData;
+use App\Http\Data\Patient\Booking\BookingRowsData;
+use App\Http\Data\Patient\Booking\BookingSlotsData;
+use App\Http\Data\Patient\Booking\BookingSlotsQueryData;
+use App\Http\Data\Patient\Booking\ChangeBookingData;
+use App\Http\Data\Patient\Booking\StoreBookingData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Patient\Booking\BookingDaysResource;
-use App\Http\Resources\Patient\Booking\BookingOptionsResource;
-use App\Http\Resources\Patient\Booking\BookingRowsResource;
-use App\Http\Resources\Patient\Booking\BookingSlotsResource;
 use App\Support\Localization\PublicLocale;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -38,66 +41,63 @@ use Illuminate\Http\Request;
  */
 final class PatientBookingController
 {
-    public function options(BookingPortalService $portal, BookingOpenState $openState): JsonResponse
+    public function options(Request $request, BookingPortalService $portal, BookingOpenState $openState): BookingOptionsData
     {
         // Paused, no therapist is bookable and the empty state says online booking is back soon.
-        return (new BookingOptionsResource($portal->bookableTherapists(PatientRecords::viewer()), $openState->platformPaused()))->response();
+        return BookingOptionsData::forViewer($portal->bookableTherapists(PatientRecords::viewer()), $openState->platformPaused(), $request)->wrap('data');
     }
 
-    public function days(Request $request, BookingPortalService $portal, IAvailabilityService $availability, AppointmentClock $clock): JsonResponse
+    public function days(Request $request, BookingDaysQueryData $query, BookingPortalService $portal, IAvailabilityService $availability, AppointmentClock $clock): BookingDaysData
     {
         $viewer = PatientRecords::viewer();
-        $validated = $request->validate(PatientBookingRules::days());
-        $therapistId = EncryptedId::decode($validated['therapistId']);
-        $locationId = EncryptedId::decode($validated['locationId']);
+        $therapistId = EncryptedId::decode($query->therapistId);
+        $locationId = EncryptedId::decode($query->locationId);
 
         if (! $this->mayLookUp($request, $portal, $viewer, $therapistId, $locationId)) {
-            return (new BookingDaysResource([]))->response();
+            return BookingDaysData::forDays([])->wrap('data');
         }
 
         $today = CarbonImmutable::now($clock->practiceZone($therapistId))->startOfDay();
 
-        return (new BookingDaysResource($availability->availableDates(
+        return BookingDaysData::forDays($availability->availableDates(
             $therapistId,
             $locationId,
             BookingPatientType::Returning,
             $today->toDateString(),
             $today->addDays(90)->toDateString(),
-        )))->response();
+        ))->wrap('data');
     }
 
-    public function slots(Request $request, BookingPortalService $portal, IAvailabilityService $availability): JsonResponse
+    public function slots(Request $request, BookingSlotsQueryData $query, BookingPortalService $portal, IAvailabilityService $availability): BookingSlotsData
     {
         $viewer = PatientRecords::viewer();
-        $validated = $request->validate(PatientBookingRules::slots());
-        $therapistId = EncryptedId::decode($validated['therapistId']);
-        $locationId = EncryptedId::decode($validated['locationId']);
+        $therapistId = EncryptedId::decode($query->therapistId);
+        $locationId = EncryptedId::decode($query->locationId);
 
         if (! $this->mayLookUp($request, $portal, $viewer, $therapistId, $locationId)) {
-            return (new BookingSlotsResource([]))->response();
+            return BookingSlotsData::forSlots([])->wrap('data');
         }
 
-        return (new BookingSlotsResource($availability->slotsForDate(
-            new SlotQueryData($therapistId, $locationId, $validated['date'], BookingPatientType::Returning),
-        )))->response();
+        return BookingSlotsData::forSlots($availability->slotsForDate(
+            new SlotQueryData($therapistId, $locationId, $query->date, BookingPatientType::Returning),
+        ))->wrap('data');
     }
 
     /** Answers the outcome (`status` ok / warn / error, `message`) and which inputs the page clears. */
-    public function store(Request $request, CreateBookingRequestAction $bookings): JsonResponse
+    public function store(Request $request, StoreBookingData $input, CreateBookingRequestAction $bookings): JsonResponse
     {
         $viewer = PatientRecords::viewer();
-        $validated = $request->validate(PatientBookingRules::store());
 
         $result = $bookings->executeForPortal(new CreateBookingRequestData(
-            therapistId: EncryptedId::decode($validated['therapistId']),
-            therapistLocationId: EncryptedId::decode($validated['locationId']),
-            date: $validated['date'],
-            startTime: $validated['time'],
+            therapistId: EncryptedId::decode($input->therapistId),
+            therapistLocationId: EncryptedId::decode($input->locationId),
+            date: $input->date,
+            startTime: $input->time,
             patientType: BookingPatientType::Returning,
-            patientId: filled($validated['patientId'] ?? null) ? EncryptedId::decode((string) $validated['patientId']) : null,
+            patientId: filled($input->patientId) ? EncryptedId::decode((string) $input->patientId) : null,
             fullName: null,
-            consent: (bool) $validated['consent'],
-            idempotencyKey: $validated['idempotencyKey'],
+            consent: $input->consent,
+            idempotencyKey: $input->idempotencyKey,
             turnstileToken: '',
             honeypot: null,
             ip: $request->ip(),
@@ -107,7 +107,7 @@ final class PatientBookingController
         return MutationResultResource::of([...BookingPortalCopy::outcome($result), 'saved' => BookingPortalCopy::saved($result)]);
     }
 
-    public function mine(BookingPortalService $portal, ChangeAppointmentByPatientAction $change): JsonResponse
+    public function mine(Request $request, BookingPortalService $portal, ChangeAppointmentByPatientAction $change): BookingRowsData
     {
         $viewer = PatientRecords::viewer();
 
@@ -118,21 +118,20 @@ final class PatientBookingController
             'changeLimitReached' => ! $row['readOnly'] && $change->limitReached($row['view']),
         ], $portal->requestsFor($viewer));
 
-        return (new BookingRowsResource($rows, $viewer->fullName()))->response();
+        return BookingRowsData::forViewer($rows, $viewer->fullName(), $request)->wrap('data');
     }
 
     /** Answers the toast (`title`, `status` success / warning) and `retry` when the old time was kept. */
-    public function changeAppointment(Request $request, string $bookingRequest, ChangeAppointmentByPatientAction $change): JsonResponse
+    public function changeAppointment(ChangeBookingData $input, string $bookingRequest, ChangeAppointmentByPatientAction $change): JsonResponse
     {
         $viewer = PatientRecords::viewer();
-        $validated = $request->validate(PatientBookingRules::change());
 
         return MutationResultResource::of(BookingPortalCopy::changeToast($change->executeForPortal(
             EncryptedId::decode($bookingRequest),
             $viewer,
-            EncryptedId::decode($validated['locationId']),
-            $validated['date'],
-            $validated['time'],
+            EncryptedId::decode($input->locationId),
+            $input->date,
+            $input->time,
         )));
     }
 

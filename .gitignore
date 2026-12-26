@@ -98,3 +98,4 @@ docs/najdi/audits/**/*.webp
 
 # Local docs (already-tracked files stay tracked until removed with git rm --cached)
 /docs/
+/resources/js/spa/lib/api/generated/typescript-transformer-manifest.json
