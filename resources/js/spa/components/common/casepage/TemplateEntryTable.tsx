@@ -3,10 +3,11 @@ import { Button } from '@/components/common/Button';
 import { DropdownMenu, DropdownMenuItem } from '@/components/common/DropdownMenu';
 import { EllipsisIcon, EyeIcon, Icon, PencilIcon, Trash2Icon } from '@/components/common/icons';
 import { Badge } from '@/components/common/Badge';
+import { OutlinedAction } from '@/components/common/RowActionOutlined';
+import type { RowAction } from '@/components/common/rowActionTypes';
 import {
   RecordTable,
   RecordTableActions,
-  RecordTableButton,
   RecordTableCell,
   RecordTableFolded,
   RecordTableFoldedLine,
@@ -42,6 +43,11 @@ export type TemplateEntryTableProps<Row extends TemplateEntryRow = TemplateEntry
   onView: (row: Row) => void;
   onDelete: (row: Row) => void;
 };
+
+/** A record-page outlined icon square whose accessible name is the whole `name` ("View Pain Assessment, assigned …"). */
+function Square({ name, action }: { name: string; action: Omit<RowAction, 'label'> & { title: string } }) {
+  return <OutlinedAction action={{ ...action, label: name }} row="" separator="" large={false} />;
+}
 
 /** Under 48rem of table (the session pane, an open sidebar) the two dates move under the name, which keeps the free width. */
 const FOLD_DATES = '@3xl';
@@ -145,25 +151,11 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
                   ) : null}
                   {canEdit ? (
                     <>
-                      <RecordTableButton tone="secondary" label={name(text('view'))} onClick={() => onView(row)}>
-                        {text('view')}
-                      </RecordTableButton>
-                      <RecordTableButton writes tone="secondary" label={name(text('edit'))} onClick={() => onFill(row)}>
-                        {text('edit')}
-                      </RecordTableButton>
+                      <Square name={name(text('view'))} action={{ icon: <Icon icon={EyeIcon} />, tone: 'view', title: text('view'), onSelect: () => onView(row) }} />
+                      <Square name={name(text('edit'))} action={{ writes: true, icon: <Icon icon={PencilIcon} />, tone: 'view', title: text('edit'), onSelect: () => onFill(row) }} />
                     </>
                   ) : canView ? (
-                    <Button
-                      type="button"
-                      size="record"
-                      variant="outlined"
-                      faceClassName={caseAction + ' min-w-20'}
-                      icon={<Icon icon={EyeIcon} />}
-                      aria-label={name(text('view'))}
-                      onClick={() => onView(row)}
-                    >
-                      {text('view')}
-                    </Button>
+                    <Square name={name(text('view'))} action={{ icon: <Icon icon={EyeIcon} />, tone: 'view', title: text('view'), onSelect: () => onView(row) }} />
                   ) : null}
                   {menuActions && !canDelete && !closed && (canFill || canView) && (
                     <span aria-hidden="true" className="hidden size-9 lg:block any-pointer-coarse:size-11" />
@@ -193,9 +185,7 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
                       </DropdownMenuItem>
                     </DropdownMenu>
                   ) : canDelete ? (
-                    <RecordTableButton tone="ghost-danger" label={name(text('delete'))} onClick={() => onDelete(row)}>
-                      {text('delete')}
-                    </RecordTableButton>
+                    <Square name={name(text('delete'))} action={{ writes: true, icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: text('delete'), onSelect: () => onDelete(row) }} />
                   ) : null}
                 </RecordTableActions>
               </RecordTableCell>

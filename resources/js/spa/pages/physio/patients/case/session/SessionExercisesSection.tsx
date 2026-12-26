@@ -2,11 +2,12 @@ import { caseAction } from '@/components/common/casepage/CaseControls';
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { CaseEmptyLine } from '@/components/common/casepage/CaseRead';
-import { DownloadIcon, Icon, PlusIcon } from '@/components/common/icons';
+import { DownloadIcon, EyeIcon, Icon, PencilIcon, PlusIcon, Trash2Icon } from '@/components/common/icons';
 import { Input } from '@/components/common/Input';
 import { Label } from '@/components/common/Label';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { Pagination } from '@/components/common/Pagination';
+import { RowActions } from '@/components/common/RowActions';
 import {
   RecordTable,
   RecordTableActions,
@@ -254,15 +255,14 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
                   <RecordTableCell label={panelText('col_duration')} hideBelow={FOLD_DURATION} hideEmptyOnPhone>{duration}</RecordTableCell>
                   <RecordTableCell label={panelText('col_notes')} hideBelow={FOLD_WEIGHT_NOTES} hideEmptyOnPhone>{notes}</RecordTableCell>
                   <RecordTableCell label={panelText('col_actions')}>
-                    <RecordTableActions>
-                      <RecordTableButton tone="secondary" label={`${panelText('view')} ${row.name}`} onClick={() => setViewing(row)}>{panelText('view')}</RecordTableButton>
-                      {closed ? null : (
-                        <>
-                          <RecordTableButton writes tone="secondary" label={`${panelText('edit')} ${row.name}`} onClick={() => startEdit(row)}>{panelText('edit')}</RecordTableButton>
-                          <RecordTableButton writes tone="ghost-danger" label={`${panelText('remove')} ${row.name}`} onClick={() => { setEditing(null); setRemoving(row.id); }}>{panelText('remove')}</RecordTableButton>
-                        </>
-                      )}
-                    </RecordTableActions>
+                    <RowActions
+                      variant="outlined"
+                      label={row.name}
+                      nameSeparator=" "
+                      primary={{ label: panelText('view'), icon: <Icon icon={EyeIcon} />, tone: 'view', title: panelText('view'), onSelect: () => setViewing(row) }}
+                      secondary={closed ? undefined : { writes: true, label: panelText('edit'), icon: <Icon icon={PencilIcon} />, tone: 'view', title: panelText('edit'), onSelect: () => startEdit(row) }}
+                      more={closed ? [] : [{ writes: true, label: panelText('remove'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: panelText('remove'), onSelect: () => { setEditing(null); setRemoving(row.id); } }]}
+                    />
                   </RecordTableCell>
                 </RecordTableRow>
               );
