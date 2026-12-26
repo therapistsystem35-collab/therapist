@@ -56,6 +56,7 @@ Route::middleware('web')->group(function (): void {
 
     Route::post('/activate/{token}', [ActivateAccountController::class, 'store'])
         ->where('token', '[A-Za-z0-9]+')
+        ->middleware('throttle:account-activation')
         ->name('activate.store');
 });
 
@@ -64,15 +65,18 @@ Route::middleware(array_merge(config('fortify.middleware', ['web']), ['guest:web
         ->name('password'.'.'.'request');
 
     Route::post('/forgot-password', [PasswordRecoveryController::class, 'sendRecovery'])
+        ->middleware('throttle:password-recovery')
         ->name('password'.'.'.'email');
 
     Route::get('/verify-reset-otp', [PasswordRecoveryController::class, 'showOtpForm'])
         ->name('password.otp.show');
 
     Route::post('/verify-reset-otp/resend', [PasswordRecoveryController::class, 'resendOtp'])
+        ->middleware('throttle:password-recovery')
         ->name('password.otp.resend');
 
     Route::post('/verify-reset-otp', [PasswordRecoveryController::class, 'verifyOtp'])
+        ->middleware('throttle:password-otp-verify')
         ->name('password.otp.verify');
 
     Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])

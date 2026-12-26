@@ -7,6 +7,7 @@ use App\Core\Auth\Responses\TwoFactorLoginResponse;
 use App\Core\Auth\Services\CreateNewUser;
 use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\ResetUserPassword;
+use App\Core\Auth\Support\AuthSpaResponse;
 use App\Core\Auth\Support\LoginSpaResponse;
 use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Domains\Users\Models\User;
@@ -28,6 +29,17 @@ class FortifyServiceProvider extends ServiceProvider
 {
     /** Max failed login POSTs per source IP per minute (credential-spray guard). */
     private const int LOGIN_IP_ATTEMPTS_PER_MINUTE = 10;
+
+    /** Per IP limits of the unauthenticated recovery and activation forms. Offices share one IP, so not too tight. */
+    private const int RECOVERY_SENDS_PER_IP_PER_MINUTE = 15;
+
+    private const int RECOVERY_SENDS_PER_IP_PER_HOUR = 60;
+
+    private const int OTP_CHECKS_PER_IP_PER_MINUTE = 20;
+
+    private const int ACTIVATIONS_PER_IP_PER_MINUTE = 20;
+
+    private const string THROTTLED_MESSAGE = 'Too many attempts from this network. Please wait a few minutes and try again.';
 
     /**
      * Register any application services.
@@ -173,6 +185,40 @@ class FortifyServiceProvider extends ServiceProvider
 
             return $limits;
         });
+
+        // Password recovery sends (forgot password, resend code). PasswordRecoveryService already caps sends per
+        // account; this caps one network spraying many phones or emails (message cost, account probing).
+        RateLimiter::for('password-recovery', fn (Request $request): array => [
+            Limit::perMinute(self::RECOVERY_SENDS_PER_IP_PER_MINUTE)->by('recovery-ip-min:'.$request->ip())
+                ->response(fn (Request $request) => self::authThrottled()),
+            Limit::perHour(self::RECOVERY_SENDS_PER_IP_PER_HOUR)->by('recovery-ip-hour:'.$request->ip())
+                ->response(fn (Request $request) => self::authThrottled()),
+        ]);
+
+        // Reset code checks. Each code already dies after OTP_MAX_ATTEMPTS wrong tries; this bounds one network.
+        RateLimiter::for('password-otp-verify', fn (Request $request): Limit => Limit::perMinute(self::OTP_CHECKS_PER_IP_PER_MINUTE)
+            ->by('otp-verify-ip:'.$request->ip())
+            ->response(fn (Request $request) => self::authThrottled()));
+
+        // Account activation submits: each one hashes a password and may call Turnstile.
+        RateLimiter::for('account-activation', fn (Request $request): Limit => Limit::perMinute(self::ACTIVATIONS_PER_IP_PER_MINUTE)
+            ->by('activation-ip:'.$request->ip())
+            ->response(function (Request $request) {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'message' => self::THROTTLED_MESSAGE,
+                        'errors' => ['password' => [self::THROTTLED_MESSAGE]],
+                    ], 422);
+                }
+
+                return back()->withErrors(['password' => self::THROTTLED_MESSAGE]);
+            }));
+    }
+
+    /** The banner the recovery forms already show for "please wait", as a redirect or the SPA's JSON. */
+    private static function authThrottled(): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        return AuthSpaResponse::fromRedirect(back()->with('error', self::THROTTLED_MESSAGE));
     }
 
     private function configureFailedLoginListener(): void
