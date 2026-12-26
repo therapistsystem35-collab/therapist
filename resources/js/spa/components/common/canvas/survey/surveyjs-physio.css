@@ -25,6 +25,15 @@
     --font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
 }
 
+/*
+ * SurveyJS 3 wraps the form in its own scroller and shows a custom scrollbar on hover (overflow-y: scroll). Our forms
+ * have no fixed height (the modal or page scrolls), so it has nothing to scroll: on Windows it drew a bare up/down
+ * arrow beside the inputs.
+ */
+.sv-scroll__scrollbar {
+    display: none !important;
+}
+
 /* Two-sided ROM and strength assessments. Keep SurveyJS inputs, validation and tab order. */
 .measurement-grid {
     color: var(--foreground);
