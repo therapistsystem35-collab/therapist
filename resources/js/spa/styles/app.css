@@ -82,24 +82,27 @@
 @custom-variant coarse-pointer (@media (pointer: coarse), (any-pointer: coarse));
 @custom-variant no-script (@media (scripting: none));
 
+/*
+ * No spin buttons (the up/down arrows) on number inputs: typing and the keyboard arrows still work. Only acts on
+ * type="number", so the shared UI input carries it for every type. A utility, not a base rule: app.css rule counts may
+ * only fall (StylingSourceGuardTest).
+ */
+@utility no-spin-buttons {
+    &[type='number'] {
+        appearance: textfield;
+    }
+
+    &[type='number']::-webkit-inner-spin-button,
+    &[type='number']::-webkit-outer-spin-button {
+        appearance: none;
+        margin: 0;
+    }
+}
+
 /* shadcn base: a bare `border` (Card, Alert, outline Button) uses the border token, not currentColor. */
 @layer base {
     *, ::after, ::before, ::backdrop, ::file-selector-button {
         border-color: var(--border);
-    }
-
-    /*
-     * No spin buttons (the up/down arrows) on number inputs in any portal: typing and the keyboard arrows still work.
-     * The frozen Admin Leads form (.tm-form-body) is left as it is.
-     */
-    input[type='number']:not(.tm-form-body *) {
-        appearance: textfield;
-    }
-
-    input[type='number']:not(.tm-form-body *)::-webkit-inner-spin-button,
-    input[type='number']:not(.tm-form-body *)::-webkit-outer-spin-button {
-        appearance: none;
-        margin: 0;
     }
 
     /* shadcn base: every portal, theme and portaled overlay reads its text and page color from the tokens. */

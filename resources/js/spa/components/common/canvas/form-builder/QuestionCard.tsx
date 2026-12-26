@@ -28,7 +28,7 @@ const LABEL_INPUT =
   'w-full min-w-0 rounded-t-md border-0 border-b border-border bg-muted/60 px-3 py-3 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground hover:bg-muted focus:border-b-2 focus:border-primary focus:bg-muted disabled:cursor-not-allowed disabled:bg-transparent disabled:px-0 aria-invalid:border-destructive';
 
 const NUMBER_INPUT =
-  'h-9 w-20 rounded-md border border-input bg-transparent px-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive';
+  'no-spin-buttons h-9 w-20 rounded-md border border-input bg-transparent px-2 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive';
 
 /** The most numbers a scale draws before it shortens to "0 … 100". */
 const SCALE_DRAW_LIMIT = 11;

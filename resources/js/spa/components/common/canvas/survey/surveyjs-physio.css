@@ -34,6 +34,17 @@
     display: none !important;
 }
 
+/* Number questions in template forms: no spin buttons (the up/down arrows), as on every other number input. */
+.sd-root-modern input[type='number'] {
+    appearance: textfield;
+}
+
+.sd-root-modern input[type='number']::-webkit-inner-spin-button,
+.sd-root-modern input[type='number']::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
+
 /* Two-sided ROM and strength assessments. Keep SurveyJS inputs, validation and tab order. */
 .measurement-grid {
     color: var(--foreground);
