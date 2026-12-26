@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { hasText, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { ResizeManager } from 'survey-core';
-import { guardResizeManagerDispose, SurveyForm, type SurveySchema } from './SurveyForm';
+import { guardResizeManagerDispose } from './resizeManagerGuard';
+import { SurveyForm, type SurveySchema } from './SurveyForm';
 
 const schema = (elements: Array<Record<string, unknown>>): SurveySchema => ({ pages: [{ name: 'page1', elements }] });
 
