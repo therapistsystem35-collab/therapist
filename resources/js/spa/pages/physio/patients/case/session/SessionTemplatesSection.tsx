@@ -14,7 +14,7 @@ import { TemplateFillModal, type TemplateTarget } from './TemplateFillModal';
 
 /**
  * SESSION ASSESSMENTS: the templates assigned to this session, in the same table as the case Assessments tab. The
- * session keeps its own rules: while open, an unfilled template can be deleted too; once closed, every row offers View.
+ * session keeps one rule of its own: once closed, every row offers View.
  */
 export function SessionTemplatesSection({ patientId, caseId, session, closed }: { patientId: string; caseId: string; session: SessionPanelData; closed: boolean }) {
   const remove = useDeleteSessionTemplate(patientId, caseId, session.id);
@@ -37,7 +37,6 @@ export function SessionTemplatesSection({ patientId, caseId, session, closed }: 
           rows={rows}
           closed={closed}
           editFilled
-          deleteUnfilled
           viewWhenClosedUnfilled
           onFill={(row) => setTarget({ entryId: row.id, mode: 'fill' })}
           onView={(row) => setTarget({ entryId: row.id, mode: 'view' })}

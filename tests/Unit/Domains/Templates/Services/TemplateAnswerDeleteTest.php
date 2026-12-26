@@ -190,3 +190,24 @@ it('blocks a second assignment when repeat is off and allows one after the respo
     expect($again->id)->not->toBe($caseEntry->id)
         ->and($sessionAgain->id)->not->toBe($sessionEntry->id);
 });
+
+it('deletes an unfilled template assigned to a case', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = answerDeleteTemplate((int) $therapist->user_id);
+    answerDeleteField($template, 'Question one', 1);
+    $forms = app(FormEntryService::class);
+    $entry = $forms->assignToCase(new AssignTemplateToCaseData(
+        templateId: (int) $template->id,
+        injuryId: (int) $case->id,
+        therapistUserId: (int) $therapist->user_id,
+    ));
+
+    $forms->deleteResponse((int) $entry->id, (int) $therapist->user_id);
+
+    expect(FormEntry::query()->whereKey($entry->id)->exists())->toBeFalse();
+});

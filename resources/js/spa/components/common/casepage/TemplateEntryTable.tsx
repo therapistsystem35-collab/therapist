@@ -32,8 +32,6 @@ export type TemplateEntryTableProps<Row extends TemplateEntryRow = TemplateEntry
   rows: Row[];
   /** The case or session is closed: no Fill, no Delete. */
   closed: boolean;
-  /** An unfilled template may be deleted while open (session: true, case: false). */
-  deleteUnfilled: boolean;
   editFilled?: boolean;
   /** An unfilled template of a closed owner still offers View (session: true, case: false). */
   viewWhenClosedUnfilled: boolean;
@@ -58,7 +56,6 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
   label,
   rows,
   closed,
-  deleteUnfilled,
   editFilled = false,
   viewWhenClosedUnfilled,
   onFill,
@@ -89,7 +86,7 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
           const canFill = !row.filled && !closed;
           const partial = !row.filled && !!row.filled_at_label;
           const canView = row.filled || (closed && partial) || (closed && viewWhenClosedUnfilled);
-          const canDelete = !closed && (row.filled || deleteUnfilled);
+          const canDelete = !closed;
           const assigned = day(row.assigned_at_label);
           const filled = day(row.filled_at_label);
           const stamp = filled.match(/^(.+?)\s+(\d{1,2}:\d{2}.*)$/u);
@@ -154,10 +151,6 @@ export function TemplateEntryTable<Row extends TemplateEntryRow = TemplateEntryR
                   ) : canView ? (
                     <Square name={name(text('view'))} action={{ icon: <Icon icon={EyeIcon} />, tone: 'view', title: text('view'), onSelect: () => onView(row) }} />
                   ) : null}
-                  {!canDelete && !closed && (canFill || canView) && (
-                    // Keeps the Fill and View buttons in line with the rows that also have a trash square.
-                    <span aria-hidden="true" className="hidden size-8 lg:block" />
-                  )}
                   {canDelete ? (
                     <Square name={name(text('delete'))} action={{ writes: true, icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: text('delete'), onSelect: () => onDelete(row) }} />
                   ) : null}

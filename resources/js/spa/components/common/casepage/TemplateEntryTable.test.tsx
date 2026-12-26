@@ -11,7 +11,7 @@ const ROWS: TemplateEntryRow[] = [
 
 const noop = () => undefined;
 
-async function names(settings: { closed: boolean; deleteUnfilled: boolean; viewWhenClosedUnfilled: boolean }) {
+async function names(settings: { closed: boolean; viewWhenClosedUnfilled: boolean }) {
   const page = await renderPage(<TemplateEntryTable label="Assessments" rows={ROWS} onFill={noop} onView={noop} onDelete={noop} {...settings} />, { panel: null });
   const [unfilled, filled] = allByRole(page.root, 'row').slice(1);
 
@@ -19,35 +19,35 @@ async function names(settings: { closed: boolean; deleteUnfilled: boolean; viewW
 }
 
 describe('TemplateEntryTable', () => {
-  it('case, open: Fill on unfilled, View and Delete on filled', async () => {
-    const r = await names({ closed: false, deleteUnfilled: false, viewWhenClosedUnfilled: false });
+  it('case, open: Fill and Delete on unfilled, View and Delete on filled', async () => {
+    const r = await names({ closed: false, viewWhenClosedUnfilled: false });
 
-    expect(r.unfilled).toEqual(['Fill Knee exam, assigned May 12, 2026']);
+    expect(r.unfilled).toEqual(['Fill Knee exam, assigned May 12, 2026', 'Delete Knee exam, assigned May 12, 2026']);
     expect(r.filled).toEqual(['View Pain scale, assigned May 1, 2026', 'Delete Pain scale, assigned May 1, 2026']);
   });
 
   it('case, closed: nothing on unfilled, only View on filled', async () => {
-    const r = await names({ closed: true, deleteUnfilled: false, viewWhenClosedUnfilled: false });
+    const r = await names({ closed: true, viewWhenClosedUnfilled: false });
 
     expect(r.unfilled).toEqual([]);
     expect(r.filled).toEqual(['View Pain scale, assigned May 1, 2026']);
   });
 
   it('session, open: Fill and Delete on unfilled', async () => {
-    const r = await names({ closed: false, deleteUnfilled: true, viewWhenClosedUnfilled: true });
+    const r = await names({ closed: false, viewWhenClosedUnfilled: true });
 
     expect(r.unfilled).toEqual(['Fill Knee exam, assigned May 12, 2026', 'Delete Knee exam, assigned May 12, 2026']);
   });
 
   it('session, closed: View on unfilled and filled, no Delete', async () => {
-    const r = await names({ closed: true, deleteUnfilled: true, viewWhenClosedUnfilled: true });
+    const r = await names({ closed: true, viewWhenClosedUnfilled: true });
 
     expect(r.unfilled).toEqual(['View Knee exam, assigned May 12, 2026']);
     expect(r.filled).toEqual(['View Pain scale, assigned May 1, 2026']);
   });
 
   it('shows one status per row and an explicit last filled message when unfilled', async () => {
-    const r = await names({ closed: false, deleteUnfilled: false, viewWhenClosedUnfilled: false });
+    const r = await names({ closed: false, viewWhenClosedUnfilled: false });
     const cells = (row: HTMLElement) => Array.from(row.querySelectorAll('td')).map((cell) => cell.textContent?.trim());
 
     // The name cell also carries the dates, shown there only while a narrow table hides their columns.

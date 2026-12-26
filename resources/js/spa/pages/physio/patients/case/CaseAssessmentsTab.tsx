@@ -115,7 +115,6 @@ export function CaseAssessmentsTab({
             label={text('assessments')}
             rows={rows}
             closed={closed}
-            deleteUnfilled={false}
             viewWhenClosedUnfilled={false}
             onFill={onFill}
             onView={onView}

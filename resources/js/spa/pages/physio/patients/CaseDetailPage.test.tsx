@@ -1120,7 +1120,7 @@ describe('physio case: Assessments', () => {
     expect(textOf(unfilled)).toContain('Knee exam');
     expect(textOf(unfilled)).toContain('May 1, 2026');
     expect(textOf(unfilled)).toContain('Not filled yet');
-    expect(allByRole(unfilled, 'button').map(nameOf)).toEqual(['Fill Knee exam, assigned May 1, 2026']);
+    expect(allByRole(unfilled, 'button').map(nameOf)).toEqual(['Fill Knee exam, assigned May 1, 2026', 'Delete Knee exam, assigned May 1, 2026']);
     expect(textOf(filled)).toContain('Pain scale');
     expect(textOf(filled)).toContain('May 3, 2026');
     expect(textOf(filled).match(/Filled/g)).toHaveLength(1);
