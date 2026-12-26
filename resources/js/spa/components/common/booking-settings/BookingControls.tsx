@@ -404,7 +404,7 @@ export function BookingDuration({
                             aria-label={inputLabel}
                             aria-describedby={`${id}-range`}
                             value={value}
-                            className="w-[3.75rem] border-0 border-x border-[#eef1f5] bg-transparent p-0 text-center text-[0.9375rem] font-semibold text-foreground tabular-nums outline-none [appearance:textfield] dark:border-white/10 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            className="w-[3.75rem] border-0 border-x border-[#eef1f5] bg-transparent p-0 text-center text-[0.9375rem] font-semibold text-foreground tabular-nums outline-none dark:border-white/10"
                             onChange={(event) => {
                                 setEdited(true);
                                 onChange(Number(event.target.value));

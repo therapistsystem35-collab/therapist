@@ -88,6 +88,20 @@
         border-color: var(--border);
     }
 
+    /*
+     * No spin buttons (the up/down arrows) on number inputs in any portal: typing and the keyboard arrows still work.
+     * The frozen Admin Leads form (.tm-form-body) is left as it is.
+     */
+    input[type='number']:not(.tm-form-body *) {
+        appearance: textfield;
+    }
+
+    input[type='number']:not(.tm-form-body *)::-webkit-inner-spin-button,
+    input[type='number']:not(.tm-form-body *)::-webkit-outer-spin-button {
+        appearance: none;
+        margin: 0;
+    }
+
     /* shadcn base: every portal, theme and portaled overlay reads its text and page color from the tokens. */
     body {
         background-color: var(--background);

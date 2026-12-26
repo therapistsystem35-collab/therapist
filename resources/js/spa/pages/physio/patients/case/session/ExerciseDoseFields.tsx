@@ -5,7 +5,7 @@ import { Select } from '@/components/common/Select';
 import { Textarea } from '@/components/common/Textarea';
 import { EXERCISE_SIDES, type ExerciseDoseFields as Dose } from '@/lib/api/physio/caseSession';
 import type { FieldErrors } from '@/lib/api/mutation';
-import { NO_SPINNERS, panelText, SIDE_KEYS } from './sessionFormat';
+import { panelText, SIDE_KEYS } from './sessionFormat';
 
 /** The dose fields of the add exercise modal (sets, reps, duration, weight, how often, side, equipment, notes). */
 export function ExerciseDoseFields({ idPrefix, dose, errors, onChange }: { idPrefix: string; dose: Dose; errors: FieldErrors; onChange: (patch: Partial<Dose>) => void }) {
@@ -18,7 +18,7 @@ export function ExerciseDoseFields({ idPrefix, dose, errors, onChange }: { idPre
   );
 
   return (
-    <div className={`contents ${NO_SPINNERS}`}>
+    <>
       {number('sets', panelText('field_sets'), panelText('ph_sets'), 1, 20)}
       {number('reps', panelText('field_reps'), panelText('ph_reps'), 1, 500)}
       {number('duration_seconds', panelText('field_duration'), panelText('ph_duration'), 1, 86400)}
@@ -43,6 +43,6 @@ export function ExerciseDoseFields({ idPrefix, dose, errors, onChange }: { idPre
           <Textarea rows={2} maxLength={1000} placeholder={panelText('ph_exercise_notes')} value={dose.notes} onChange={(event) => onChange({ notes: event.target.value })} />
         </Field>
       </ModalFieldCell>
-    </div>
+    </>
   );
 }

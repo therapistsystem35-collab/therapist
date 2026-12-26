@@ -38,7 +38,7 @@ import { AddExerciseModal } from './AddExerciseModal';
 import { useCreateExerciseModal } from './CreateExerciseModal';
 import { ExerciseDetailsModal } from './ExerciseDetailsModal';
 import { ExercisePicker } from './ExercisePicker';
-import { frequencyParts, NO_SPINNERS, panelChoice, panelText, SIDE_KEYS } from './sessionFormat';
+import { frequencyParts, panelChoice, panelText, SIDE_KEYS } from './sessionFormat';
 
 const PER_PAGE = [10, 25, 50] as const;
 /** Str::limit($notes, 30) of the table's Notes column. */
@@ -156,7 +156,6 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
     >
       {total > 0 ? (
         <>
-          <div className={`contents ${NO_SPINNERS}`}>
           <RecordTable columns={columns} label={panelText('exercises')}>
             {pageRows.map((row, index) => {
               const number = String(offset + index + 1);
@@ -269,7 +268,6 @@ export function SessionExercisesSection({ patientId, caseId, session, closed }: 
               );
             })}
           </RecordTable>
-          </div>
           {paged ? (
             <ExercisesFooter>
               <Pagination variant="numbered" page={current} lastPage={lastPage} total={total} perPage={perPage} onPage={setPage} label={panelText('exercises_label')} />
