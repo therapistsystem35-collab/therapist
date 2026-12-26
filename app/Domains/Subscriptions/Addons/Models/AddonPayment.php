@@ -35,6 +35,7 @@ class AddonPayment extends Model
         ];
     }
 
+    /** @return BelongsTo<TherapistAddon, $this> */
     public function therapistAddon(): BelongsTo
     {
         return $this->belongsTo(TherapistAddon::class, 'therapist_addon_id');

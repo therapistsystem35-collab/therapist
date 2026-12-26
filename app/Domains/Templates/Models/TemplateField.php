@@ -44,11 +44,13 @@ class TemplateField extends Model
         return $query->whereNull('archived_at');
     }
 
+    /** @return BelongsTo<Template, $this> */
     public function template(): BelongsTo
     {
         return $this->belongsTo(Template::class);
     }
 
+    /** @return HasMany<FormAnswer, $this> */
     public function answers(): HasMany
     {
         return $this->hasMany(FormAnswer::class);

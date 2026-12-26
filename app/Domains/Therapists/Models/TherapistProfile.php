@@ -59,11 +59,13 @@ class TherapistProfile extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<TherapistLocation, $this> */
     public function locations(): HasMany
     {
         return $this->hasMany(TherapistLocation::class);

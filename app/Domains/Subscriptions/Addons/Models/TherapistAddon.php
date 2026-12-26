@@ -36,21 +36,25 @@ class TherapistAddon extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
     }
 
+    /** @return BelongsTo<AddonCatalog, $this> */
     public function catalog(): BelongsTo
     {
         return $this->belongsTo(AddonCatalog::class, 'addon_catalog_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function activatedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'activated_by');
     }
 
+    /** @return HasMany<AddonPayment, $this> */
     public function payments(): HasMany
     {
         return $this->hasMany(AddonPayment::class, 'therapist_addon_id');

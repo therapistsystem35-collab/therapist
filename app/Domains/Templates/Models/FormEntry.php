@@ -45,31 +45,37 @@ class FormEntry extends Model
         return (bool) $this->is_active;
     }
 
+    /** @return BelongsTo<Template, $this> */
     public function template(): BelongsTo
     {
         return $this->belongsTo(Template::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function patient(): BelongsTo
     {
         return $this->belongsTo(User::class, 'patient_user_id');
     }
 
+    /** @return BelongsTo<Injury, $this> */
     public function injury(): BelongsTo
     {
         return $this->belongsTo(Injury::class);
     }
 
+    /** @return BelongsTo<WorkoutSession, $this> */
     public function session(): BelongsTo
     {
         return $this->belongsTo(WorkoutSession::class, 'session_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
     }
 
+    /** @return HasMany<FormAnswer, $this> */
     public function answers(): HasMany
     {
         return $this->hasMany(FormAnswer::class);

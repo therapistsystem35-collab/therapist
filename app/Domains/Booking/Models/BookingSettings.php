@@ -77,16 +77,19 @@ class BookingSettings extends Model
         return $own === [] ? $this : (clone $this)->forceFill($own);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
     }
 
+    /** @return HasMany<BookingLocationSettings, $this> */
     public function locationSettings(): HasMany
     {
         return $this->hasMany(BookingLocationSettings::class, 'therapist_id', 'therapist_id');
     }
 
+    /** @return HasMany<BookingWorkingHours, $this> */
     public function workingHours(): HasMany
     {
         return $this->hasMany(BookingWorkingHours::class, 'therapist_id', 'therapist_id');

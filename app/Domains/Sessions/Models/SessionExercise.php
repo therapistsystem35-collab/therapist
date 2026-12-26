@@ -86,11 +86,13 @@ class SessionExercise extends Model
         ]));
     }
 
+    /** @return BelongsTo<WorkoutSession, $this> */
     public function session(): BelongsTo
     {
         return $this->belongsTo(WorkoutSession::class, 'session_id');
     }
 
+    /** @return BelongsTo<Exercise, $this> */
     public function exercise(): BelongsTo
     {
         return $this->belongsTo(Exercise::class, 'exercise_id');

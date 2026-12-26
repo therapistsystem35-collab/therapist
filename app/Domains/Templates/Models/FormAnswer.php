@@ -25,11 +25,13 @@ class FormAnswer extends Model
         ];
     }
 
+    /** @return BelongsTo<FormEntry, $this> */
     public function formEntry(): BelongsTo
     {
         return $this->belongsTo(FormEntry::class);
     }
 
+    /** @return BelongsTo<TemplateField, $this> */
     public function templateField(): BelongsTo
     {
         return $this->belongsTo(TemplateField::class);

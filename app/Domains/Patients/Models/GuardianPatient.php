@@ -60,16 +60,19 @@ class GuardianPatient extends Model
         ])->save();
     }
 
+    /** @return BelongsTo<Patient, $this> */
     public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class, 'patient_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function guardianUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'guardian_user_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function revokedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'revoked_by_user_id');

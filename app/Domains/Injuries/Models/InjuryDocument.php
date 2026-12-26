@@ -55,11 +55,13 @@ class InjuryDocument extends Model
         return $bytes.' B';
     }
 
+    /** @return BelongsTo<Injury, $this> */
     public function injury(): BelongsTo
     {
         return $this->belongsTo(Injury::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');

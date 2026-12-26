@@ -39,6 +39,7 @@ final class SubscriptionExpiryWhatsAppDelivery extends Model
         ];
     }
 
+    /** @return BelongsTo<TherapistProfile, $this> */
     public function therapistProfile(): BelongsTo
     {
         return $this->belongsTo(TherapistProfile::class);

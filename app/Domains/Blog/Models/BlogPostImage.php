@@ -17,6 +17,7 @@ final class BlogPostImage extends Model
         return ['role' => BlogImageRole::class, 'width' => 'integer', 'height' => 'integer', 'byte_size' => 'integer'];
     }
 
+    /** @return BelongsTo<BlogPost, $this> */
     public function post(): BelongsTo
     {
         return $this->belongsTo(BlogPost::class, 'blog_post_id');

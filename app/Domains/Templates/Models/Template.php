@@ -71,16 +71,19 @@ class Template extends Model
         return $query->where('is_active', true);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** @return HasMany<TemplateField, $this> */
     public function fields(): HasMany
     {
         return $this->hasMany(TemplateField::class);
     }
 
+    /** @return HasMany<FormEntry, $this> */
     public function formEntries(): HasMany
     {
         return $this->hasMany(FormEntry::class);

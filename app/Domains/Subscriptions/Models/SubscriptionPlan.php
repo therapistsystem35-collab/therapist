@@ -86,11 +86,13 @@ class SubscriptionPlan extends Model
         return in_array($key, $metrics, true);
     }
 
+    /** @return HasMany<Subscription, $this> */
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class, 'plan_id');
     }
 
+    /** @return HasMany<DiscountSubscriptionPlan, $this> */
     public function discounts(): HasMany
     {
         return $this->hasMany(DiscountSubscriptionPlan::class, 'subscription_plan_id');

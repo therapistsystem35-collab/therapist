@@ -43,16 +43,19 @@ class Transaction extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
     }
 
+    /** @return BelongsTo<Patient, $this> */
     public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class, 'patient_id');
     }
 
+    /** @return BelongsTo<TransactionCategory, $this> */
     public function category(): BelongsTo
     {
         return $this->belongsTo(TransactionCategory::class, 'transaction_category_id');

@@ -38,6 +38,7 @@ class AppointmentLinkCode extends Model
         ];
     }
 
+    /** @return BelongsTo<AppointmentSchedule, $this> */
     public function appointment(): BelongsTo
     {
         return $this->belongsTo(AppointmentSchedule::class, 'appointment_schedule_id');
@@ -46,6 +47,8 @@ class AppointmentLinkCode extends Model
     /**
      * withTrashed: a location soft deleted after the message went out still has the address and
      * phone the patient was sent.
+     *
+     * @return BelongsTo<TherapistLocation, $this>
      */
     public function therapistLocation(): BelongsTo
     {

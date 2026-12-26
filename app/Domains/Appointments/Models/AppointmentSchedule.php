@@ -81,26 +81,31 @@ class AppointmentSchedule extends Model
 
     // ─── Relationships ────────────────────────────────────────────────────────
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
     }
 
+    /** @return BelongsTo<Patient, $this> */
     public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class, 'patient_id');
     }
 
+    /** @return BelongsTo<Injury, $this> */
     public function injury(): BelongsTo
     {
         return $this->belongsTo(Injury::class, 'injury_id');
     }
 
+    /** @return BelongsTo<WorkoutSession, $this> */
     public function workoutSession(): BelongsTo
     {
         return $this->belongsTo(WorkoutSession::class, 'workout_session_id');
     }
 
+    /** @return BelongsTo<TherapistLocation, $this> */
     public function therapistLocation(): BelongsTo
     {
         return $this->belongsTo(TherapistLocation::class, 'therapist_location_id');

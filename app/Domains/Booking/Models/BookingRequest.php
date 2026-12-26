@@ -135,6 +135,7 @@ class BookingRequest extends Model
 
     // ─── Relationships ───────────────────────────────────────────────────────
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
@@ -148,6 +149,8 @@ class BookingRequest extends Model
      * Nullable: the FK is ON DELETE SET NULL so a hard location delete releases the
      * link rather than erasing the request. Every request is created with a
      * location, so null here means "the location was hard deleted", not "never set".
+     *
+     * @return BelongsTo<TherapistLocation, $this>
      */
     public function therapistLocation(): BelongsTo
     {
@@ -158,6 +161,8 @@ class BookingRequest extends Model
      * withTrashed: edge case 35 — a patient soft-deleted between request and
      * accept must be visible so accept can be blocked with an explanation
      * instead of a blank row.
+     *
+     * @return BelongsTo<Patient, $this>
      */
     public function patient(): BelongsTo
     {
@@ -167,17 +172,21 @@ class BookingRequest extends Model
     /**
      * The user who already owns this phone, if any. A hint for the accept modal
      * (spec 16.5), never an authorisation input.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function phoneOwner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'phone_owner_user_id');
     }
 
+    /** @return BelongsTo<AppointmentSchedule, $this> */
     public function appointmentSchedule(): BelongsTo
     {
         return $this->belongsTo(AppointmentSchedule::class, 'appointment_schedule_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function decidedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');

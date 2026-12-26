@@ -51,11 +51,13 @@ class BookingWorkingHours extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
     }
 
+    /** @return BelongsTo<TherapistLocation, $this> */
     public function therapistLocation(): BelongsTo
     {
         return $this->belongsTo(TherapistLocation::class, 'therapist_location_id')->withTrashed();

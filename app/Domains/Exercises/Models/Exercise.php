@@ -54,16 +54,19 @@ class Exercise extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function createrUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** @return HasMany<ExerciseImage, $this> */
     public function images(): HasMany
     {
         return $this->hasMany(ExerciseImage::class, 'exercise_id');
     }
 
+    /** @return HasMany<ExerciseDocument, $this> */
     public function documents(): HasMany
     {
         return $this->hasMany(ExerciseDocument::class, 'exercise_id');
@@ -72,6 +75,8 @@ class Exercise extends Model
     /**
      * Newest image attachment used as the library card cover.
      * Non-images (PDF/DOC) are excluded so cards fall back to the demo placeholder.
+     *
+     * @return HasOne<ExerciseDocument, $this>
      */
     public function coverImageDocument(): HasOne
     {
@@ -90,6 +95,7 @@ class Exercise extends Model
             );
     }
 
+    /** @return HasMany<SessionExercise, $this> */
     public function sessionExercises(): HasMany
     {
         return $this->hasMany(SessionExercise::class, 'exercise_id');
@@ -111,6 +117,7 @@ class Exercise extends Model
         return $this->hasMany(TherapistExerciseVisibility::class, 'exercise_id');
     }
 
+    /** @return BelongsToMany<WorkoutSession, $this> */
     public function sessions(): BelongsToMany
     {
         return $this->belongsToMany(

@@ -39,11 +39,13 @@ class PatientExportRequest extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function patientUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'patient_user_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function requestedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requested_by');

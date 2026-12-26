@@ -34,6 +34,7 @@ class QuotaLimit extends Model
         return QuotaLimitFactory::new();
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');

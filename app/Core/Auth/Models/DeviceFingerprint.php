@@ -28,6 +28,8 @@ class DeviceFingerprint extends Model
 
     /**
      * Get the user that owns this device fingerprint.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
     {

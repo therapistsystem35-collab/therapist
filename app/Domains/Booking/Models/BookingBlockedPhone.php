@@ -37,11 +37,13 @@ class BookingBlockedPhone extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function blocker(): BelongsTo
     {
         return $this->belongsTo(User::class, 'blocked_by');

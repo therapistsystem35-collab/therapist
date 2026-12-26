@@ -51,31 +51,37 @@ class WorkoutSession extends Model
         ];
     }
 
+    /** @return BelongsTo<Injury, $this> */
     public function injury(): BelongsTo
     {
         return $this->belongsTo(Injury::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
     }
 
+    /** @return HasMany<SessionDocument, $this> */
     public function documents(): HasMany
     {
         return $this->hasMany(SessionDocument::class, 'session_id');
     }
 
+    /** @return HasMany<SessionExercise, $this> */
     public function sessionExercises(): HasMany
     {
         return $this->hasMany(SessionExercise::class, 'session_id');
     }
 
+    /** @return HasMany<FormEntry, $this> */
     public function formEntries(): HasMany
     {
         return $this->hasMany(FormEntry::class, 'session_id');
     }
 
+    /** @return BelongsToMany<Exercise, $this> */
     public function exercises(): BelongsToMany
     {
         return $this->belongsToMany(

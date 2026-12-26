@@ -64,6 +64,7 @@ class AppointmentReminderMessage extends Model
         return $this->source === self::SOURCE_BACKFILL;
     }
 
+    /** @return HasMany<AppointmentReminderMessageEvent, $this> */
     public function events(): HasMany
     {
         return $this->hasMany(AppointmentReminderMessageEvent::class, 'message_id');

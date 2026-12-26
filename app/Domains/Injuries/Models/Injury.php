@@ -81,46 +81,55 @@ class Injury extends Model
         ];
     }
 
+    /** @return BelongsTo<Patient, $this> */
     public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class, 'user_id', 'user_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
     }
 
+    /** @return HasMany<FormEntry, $this> */
     public function formEntries(): HasMany
     {
         return $this->hasMany(FormEntry::class);
     }
 
+    /** @return HasMany<WorkoutSession, $this> */
     public function workoutSessions(): HasMany
     {
         return $this->hasMany(WorkoutSession::class);
     }
 
+    /** @return HasMany<InjuryDocument, $this> */
     public function documents(): HasMany
     {
         return $this->hasMany(InjuryDocument::class);
     }
 
+    /** @return HasMany<InjuryLifestyle, $this> */
     public function lifestyles(): HasMany
     {
         return $this->hasMany(InjuryLifestyle::class);
     }
 
+    /** @return HasMany<InjuryPsychological, $this> */
     public function psychologicalRecords(): HasMany
     {
         return $this->hasMany(InjuryPsychological::class);
     }
 
+    /** @return HasMany<PainPoint, $this> */
     public function painPoints(): HasMany
     {
         return $this->hasMany(PainPoint::class);

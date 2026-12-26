@@ -7,6 +7,9 @@ parameters:
     # Production, Docker and CI run PHP 8.4 and the code uses 8.3+ syntax (typed class constants),
     # although composer.json still says ^8.2.
     phpVersion: 80400
+    # Models declare casts in a casts() method; without this, Larastan ignores them
+    # and every date, enum and decimal attribute reads as a plain string.
+    parseModelCastsMethod: true
     paths:
         - app
     tmpDir: storage/framework/cache/phpstan

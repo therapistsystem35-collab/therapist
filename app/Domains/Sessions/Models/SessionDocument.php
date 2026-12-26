@@ -21,11 +21,13 @@ class SessionDocument extends Model
         'uploaded_by',
     ];
 
+    /** @return BelongsTo<WorkoutSession, $this> */
     public function session(): BelongsTo
     {
         return $this->belongsTo(WorkoutSession::class, 'session_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');

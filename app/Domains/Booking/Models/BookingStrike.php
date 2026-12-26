@@ -46,11 +46,13 @@ class BookingStrike extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
     }
 
+    /** @return BelongsTo<AppointmentSchedule, $this> */
     public function appointmentSchedule(): BelongsTo
     {
         return $this->belongsTo(AppointmentSchedule::class, 'appointment_schedule_id');

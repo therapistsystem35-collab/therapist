@@ -12,6 +12,7 @@ final class BlogSlugRedirect extends Model
 {
     protected $fillable = ['blog_post_id', 'locale', 'old_slug'];
 
+    /** @return BelongsTo<BlogPost, $this> */
     public function post(): BelongsTo
     {
         return $this->belongsTo(BlogPost::class, 'blog_post_id');
