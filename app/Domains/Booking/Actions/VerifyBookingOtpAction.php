@@ -7,7 +7,7 @@ namespace App\Domains\Booking\Actions;
 use App\Domains\Booking\DTO\CreateBookingRequestResult;
 use App\Domains\Booking\DTO\VerifyBookingOtpResult;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
-use App\Domains\Booking\Services\BookingOpenGate;
+use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPhoneService;
@@ -26,7 +26,7 @@ final class VerifyBookingOtpAction
     public function __construct(
         private readonly BookingPhoneService $phones,
         private readonly BookingOtpService $otps,
-        private readonly BookingOpenGate $gate,
+        private readonly BookingOpenState $openState,
         private readonly BookingPhoneStanding $standing,
         private readonly BookingPhoneLimits $limits,
     ) {}
@@ -43,7 +43,7 @@ final class VerifyBookingOtpAction
         }
 
         $result = $this->otps->verify($therapistId, $parsed, $code);
-        $settings = $result->isVerified() ? $this->gate->openSettingsFor($therapistId) : null;
+        $settings = $result->isVerified() ? $this->openState->openSettings($therapistId) : null;
 
         // Closed meanwhile: the next step says so.
         if ($settings === null) {

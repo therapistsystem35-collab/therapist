@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
@@ -118,7 +119,7 @@ final class AppointmentService
             }
 
             $this->auditLogService->log(
-                'appointment.location_type.set',
+                AuditAction::AppointmentLocationTypeSet,
                 $appointment,
                 $actorId,
                 [],
@@ -205,7 +206,7 @@ final class AppointmentService
 
         if ($originalLocationType !== $updated->location_type) {
             $this->auditLogService->log(
-                'appointment.location_type.changed',
+                AuditAction::AppointmentLocationTypeChanged,
                 $updated,
                 $therapistId,
                 ['location_type' => $originalLocationType->value],
@@ -215,7 +216,7 @@ final class AppointmentService
 
         if ($patientChanged) {
             $this->auditLogService->log(
-                'appointment.patient.changed',
+                AuditAction::AppointmentPatientChanged,
                 $updated,
                 $therapistId,
                 [
@@ -235,7 +236,7 @@ final class AppointmentService
         if (! $byPatient && ($originalDate !== $updated->date->format('Y-m-d')
             || $originalTime !== $this->auditTimeValue($updated))) {
             $this->auditLogService->log(
-                'appointment.datetime.changed',
+                AuditAction::AppointmentDatetimeChanged,
                 $updated,
                 $therapistId,
                 [

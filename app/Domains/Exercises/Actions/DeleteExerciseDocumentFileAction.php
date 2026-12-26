@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
@@ -53,7 +54,7 @@ final class DeleteExerciseDocumentFileAction
         );
 
         $this->auditLogService->log(
-            'exercise.document_deleted',
+            AuditAction::ExerciseDocumentDeleted,
             $document,
             $data->deletedBy,
             [],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Whish\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
@@ -239,7 +240,7 @@ final class WhishSubscriptionFulfillmentService
         }
 
         $this->auditLogService->log(
-            'therapist.subscription_subscribed_whish',
+            AuditAction::TherapistSubscriptionSubscribedWhish,
             $profile,
             null,
             [],

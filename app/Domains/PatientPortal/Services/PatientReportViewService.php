@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
 use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
@@ -23,7 +24,7 @@ final class PatientReportViewService
 
         $pdf = $this->renderCaseReport->execute($injury);
 
-        $this->auditLogService->log('patient.case_report_viewed', $injury);
+        $this->auditLogService->log(AuditAction::PatientCaseReportViewed, $injury);
 
         return [
             'pdf' => $pdf,
@@ -37,7 +38,7 @@ final class PatientReportViewService
 
         $pdf = $this->renderSessionReport->execute($session);
 
-        $this->auditLogService->log('patient.session_report_viewed', $session);
+        $this->auditLogService->log(AuditAction::PatientSessionReportViewed, $session);
 
         return [
             'pdf' => $pdf,

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Appointments\Services\AppointmentReminderService;
-use App\Domains\Appointments\Services\ReconcileStuckReminderClaimsService;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use Carbon\CarbonInterface;
 
@@ -15,7 +15,7 @@ require_once __DIR__.'/../Domains/Appointments/Support/AppointmentReminderTestHe
 function stuckReminderFailureAudit(AppointmentSchedule $appointment, string $claimToken): AuditLog
 {
     return AuditLog::query()->create([
-        'action' => ReconcileStuckReminderClaimsService::ACTION_MARK_FAILED_AFTER_DELIVERY,
+        'action' => AuditAction::ReminderMarkFailedAfterDelivery->value,
         'entity_type' => $appointment->getMorphClass(),
         'entity_id' => $appointment->id,
         'new_values' => [
@@ -44,7 +44,7 @@ it('marks a stuck reminder sent when retry succeeds and audits sweep resolution'
         ->and($appointment->reminder_job_id)->toBeNull();
 
     expect(AuditLog::query()
-        ->where('action', ReconcileStuckReminderClaimsService::ACTION_RESOLVED_BY_SWEEP)
+        ->where('action', AuditAction::ReminderStuckClaimResolvedBySweep->value)
         ->where('entity_id', $appointment->id)
         ->whereJsonContains('new_values->claim_token', $claimToken)
         ->exists())->toBeTrue();
@@ -90,7 +90,7 @@ it('force-clears the claim when retry fails without resending WhatsApp', functio
         ->and($channel->attempts)->toBe($attemptsBefore);
 
     expect(AuditLog::query()
-        ->where('action', ReconcileStuckReminderClaimsService::ACTION_FORCE_CLEARED_BY_SWEEP)
+        ->where('action', AuditAction::ReminderStuckClaimForceClearedBySweep->value)
         ->where('entity_id', $appointmentId)
         ->whereJsonContains('new_values->claim_token', $claimToken)
         ->exists())->toBeTrue();
@@ -117,8 +117,8 @@ it('does not touch appointments that are not in a stuck claimed state', function
 
     expect(AuditLog::query()
         ->whereIn('action', [
-            ReconcileStuckReminderClaimsService::ACTION_RESOLVED_BY_SWEEP,
-            ReconcileStuckReminderClaimsService::ACTION_FORCE_CLEARED_BY_SWEEP,
+            AuditAction::ReminderStuckClaimResolvedBySweep->value,
+            AuditAction::ReminderStuckClaimForceClearedBySweep->value,
         ])
         ->count())->toBe(0);
 });
@@ -147,7 +147,7 @@ it('resolves a row stuck by a real send after mark failure without a seeded audi
     $claimToken = (string) $appointment->fresh()->reminder_job_id;
 
     expect(AuditLog::query()
-        ->where('action', ReconcileStuckReminderClaimsService::ACTION_MARK_FAILED_AFTER_DELIVERY)
+        ->where('action', AuditAction::ReminderMarkFailedAfterDelivery->value)
         ->where('entity_id', $appointment->id)
         ->whereJsonContains('new_values->claim_token', $claimToken)
         ->exists())->toBeTrue();
@@ -162,7 +162,7 @@ it('resolves a row stuck by a real send after mark failure without a seeded audi
         ->and($appointment->reminder_job_id)->toBeNull();
 
     expect(AuditLog::query()
-        ->where('action', ReconcileStuckReminderClaimsService::ACTION_RESOLVED_BY_SWEEP)
+        ->where('action', AuditAction::ReminderStuckClaimResolvedBySweep->value)
         ->where('entity_id', $appointment->id)
         ->whereJsonContains('new_values->claim_token', $claimToken)
         ->exists())->toBeTrue();
@@ -187,7 +187,7 @@ it('is safe to run repeatedly when nothing new is stuck', function (): void {
 
     expect($appointment->reminder_sent_at)->not->toBeNull()
         ->and(AuditLog::query()
-            ->where('action', ReconcileStuckReminderClaimsService::ACTION_RESOLVED_BY_SWEEP)
+            ->where('action', AuditAction::ReminderStuckClaimResolvedBySweep->value)
             ->where('entity_id', $appointment->id)
             ->count())->toBe(1);
 });

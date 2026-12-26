@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\Models\Exercise;
@@ -48,7 +49,7 @@ class CreateExerciseAction
         ]);
 
         $this->auditLogService->log(
-            'exercise.created',
+            AuditAction::ExerciseCreated,
             $exercise,
             auth()->id() !== null ? (int) auth()->id() : null,
             [],

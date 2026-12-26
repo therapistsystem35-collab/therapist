@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Repositories;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\Patient;
@@ -87,7 +88,7 @@ final class AuditLogRepository
     {
         $activation = (int) AuditLog::query()
             ->join('patients', 'patients.id', '=', 'audit_logs.entity_id')
-            ->where('audit_logs.action', 'patient.portal_activation_sent')
+            ->where('audit_logs.action', AuditAction::PatientPortalActivationSent)
             ->where('audit_logs.entity_type', Patient::class)
             ->where('patients.therapist_id', $therapistUserId)
             ->where('audit_logs.created_at', '>=', $from)
@@ -96,7 +97,7 @@ final class AuditLogRepository
 
         $reminders = (int) AuditLog::query()
             ->join('appointment_schedules', 'appointment_schedules.id', '=', 'audit_logs.entity_id')
-            ->where('audit_logs.action', 'reminder.sent')
+            ->where('audit_logs.action', AuditAction::ReminderSent)
             ->where('audit_logs.entity_type', AppointmentSchedule::class)
             ->where('appointment_schedules.therapist_id', $therapistUserId)
             ->where('audit_logs.created_at', '>=', $from)
@@ -126,7 +127,7 @@ final class AuditLogRepository
 
         return AuditLog::query()
             ->join('appointment_schedules', 'appointment_schedules.id', '=', 'audit_logs.entity_id')
-            ->where('audit_logs.action', 'reminder.sent')
+            ->where('audit_logs.action', AuditAction::ReminderSent)
             ->where('audit_logs.entity_type', AppointmentSchedule::class)
             ->where('appointment_schedules.therapist_id', $therapistUserId)
             ->whereBetween('appointment_schedules.date', [$from->toDateString(), $to->toDateString()])
@@ -142,7 +143,7 @@ final class AuditLogRepository
     {
         /** @var array<string, int> $counts */
         $counts = AuditLog::query()
-            ->whereIn('action', ['patient.portal_activation_sent', 'reminder.sent'])
+            ->whereIn('action', [AuditAction::PatientPortalActivationSent, AuditAction::ReminderSent])
             ->where('created_at', '>=', $since)
             ->select('action')
             ->selectRaw('COUNT(*) as aggregate')
@@ -151,8 +152,8 @@ final class AuditLogRepository
             ->map(fn (mixed $count): int => (int) $count)
             ->all();
 
-        $activation = $counts['patient.portal_activation_sent'] ?? 0;
-        $reminders = $counts['reminder.sent'] ?? 0;
+        $activation = $counts[AuditAction::PatientPortalActivationSent->value] ?? 0;
+        $reminders = $counts[AuditAction::ReminderSent->value] ?? 0;
 
         return [
             'activation' => $activation,

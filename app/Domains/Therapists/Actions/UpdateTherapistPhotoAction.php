@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\Services\TherapistPhotoService;
 use App\Domains\Users\Models\User;
@@ -24,7 +25,7 @@ final class UpdateTherapistPhotoAction
         $version = $this->photos->store((int) $therapist->id, $bytes);
 
         $this->auditLogService->log(
-            'therapist.photo_updated',
+            AuditAction::TherapistPhotoUpdated,
             $therapist,
             actorId: (int) $therapist->id,
             newValues: ['version' => $version],

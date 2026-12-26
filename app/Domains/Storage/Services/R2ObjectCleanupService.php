@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
@@ -135,7 +136,7 @@ final class R2ObjectCleanupService
 
         try {
             $this->auditLogService->log(
-                'storage.r2_delete_failed',
+                AuditAction::StorageR2DeleteFailed,
                 null,
                 $actorId,
                 [],

@@ -33,7 +33,7 @@ use App\Domains\Booking\Presentation\Screens\TakenScreen;
 use App\Domains\Booking\Presentation\Screens\TimeScreen;
 use App\Domains\Booking\Services\BookingDoneScreenService;
 use App\Domains\Booking\Services\BookingFlowSteps;
-use App\Domains\Booking\Services\BookingLinkPause;
+use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingPublicPageService;
@@ -103,7 +103,7 @@ final class BookingPublicController
         private readonly CreateBookingRequestAction $create,
         private readonly BookingVisitCounter $visits,
         private readonly BookingVisitorIdentity $visitorIdentity,
-        private readonly BookingLinkPause $pause,
+        private readonly BookingOpenState $openState,
         private readonly BookingDoneScreenService $doneScreens,
         private readonly NoticeScreen $notices,
         private readonly TakenScreen $taken,
@@ -143,7 +143,7 @@ final class BookingPublicController
         }
 
         // A paused link takes no new patient request; the landing page says so on that choice.
-        if ($type === BookingPatientType::New && $this->pause->isPaused($flow->therapistId)) {
+        if ($type === BookingPatientType::New && $this->openState->newPatientsPaused($flow->therapistId)) {
             return $this->to('landing', $flow);
         }
 
@@ -426,7 +426,7 @@ final class BookingPublicController
         $location = $flow->location;
 
         // The same answer for every reason the file did not match: the link takes no new requests now.
-        if ($this->pause->isPaused($flow->therapistId)) {
+        if ($this->openState->newPatientsPaused($flow->therapistId)) {
             return $this->postedNotice($flow, $location, 'link_paused');
         }
 

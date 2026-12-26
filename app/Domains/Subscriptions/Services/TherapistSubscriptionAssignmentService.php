@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
@@ -180,7 +181,7 @@ class TherapistSubscriptionAssignmentService
         });
 
         $this->auditLogService->log(
-            'therapist.subscription_assigned',
+            AuditAction::TherapistSubscriptionAssigned,
             $profile,
             null,
             [],
@@ -260,7 +261,7 @@ class TherapistSubscriptionAssignmentService
         });
 
         $this->auditLogService->log(
-            'therapist.subscription_manual_days',
+            AuditAction::TherapistSubscriptionManualDays,
             $profile,
             null,
             [],

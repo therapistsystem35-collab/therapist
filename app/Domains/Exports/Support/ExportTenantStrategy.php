@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Support;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Domains\Exports\Exceptions\AdminExportNotAvailableException;
 use App\Domains\Exports\Exceptions\PatientExportNotAvailableException;
 use App\Domains\Exports\Exceptions\PhysioExportNotAvailableException;
@@ -78,9 +79,10 @@ final readonly class ExportTenantStrategy
         );
     }
 
-    public function auditAction(string $suffix): string
+    /** `{prefix}.export_{suffix}`, e.g. physio.export_expired. ExportTenantStrategyAuditActionTest pins every pair in use. */
+    public function auditAction(string $suffix): AuditAction
     {
-        return "{$this->auditPrefix}.export_{$suffix}";
+        return AuditAction::from("{$this->auditPrefix}.export_{$suffix}");
     }
 
     /**

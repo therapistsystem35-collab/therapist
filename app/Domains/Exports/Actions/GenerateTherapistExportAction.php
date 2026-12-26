@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Exports\Models\TherapistExportRequest;
@@ -158,7 +159,7 @@ final class GenerateTherapistExportAction
         ]);
 
         $this->auditLogService->log(
-            'therapist.export_generated',
+            AuditAction::TherapistExportGenerated,
             $request,
             (int) $request->requested_by,
             [],

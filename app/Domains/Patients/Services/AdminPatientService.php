@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Admin\HardDeletePatientAction;
@@ -225,7 +226,7 @@ class AdminPatientService
         if ($result['phone_changed']) {
             $patient = Patient::query()->findOrFail($patientId);
             $this->auditLogService->log(
-                'patient.guardian_phone_updated',
+                AuditAction::PatientGuardianPhoneUpdated,
                 $patient,
                 $actorUserId,
                 [],

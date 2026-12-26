@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Support\ByteFormatter;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
@@ -98,7 +99,7 @@ final class StorageService
 
             if ($profile !== null) {
                 $this->auditLogService->log(
-                    'therapist.storage_quota_changed',
+                    AuditAction::TherapistStorageQuotaChanged,
                     $profile,
                     null,
                     ['quota_mb' => $oldQuotaMb],

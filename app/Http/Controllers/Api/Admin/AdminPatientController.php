@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\AdminResetUserPasswordAction;
@@ -376,7 +377,7 @@ final class AdminPatientController
         $plain = DB::transaction(function () use ($codes, $audit, $user): string {
             $plain = $codes->regenerate($user);
             $audit->log(
-                action: 'patient.booking_code_regenerated',
+                action: AuditAction::PatientBookingCodeRegenerated,
                 target: $user,
                 actorId: (int) auth()->id(),
                 actorType: AuditActorType::Admin,

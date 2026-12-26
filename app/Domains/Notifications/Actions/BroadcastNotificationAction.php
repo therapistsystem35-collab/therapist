@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
@@ -96,7 +97,7 @@ final class BroadcastNotificationAction
         }
 
         $this->auditLogService->log(
-            'admin.broadcast_notification_sent',
+            AuditAction::AdminBroadcastNotificationSent,
             null,
             $data->actorUserId,
             [],

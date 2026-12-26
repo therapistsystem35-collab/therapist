@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Domains\Users\Models\User;
@@ -40,7 +41,7 @@ class ResetUserPassword implements ResetsUserPasswords
         );
 
         $this->auditLogService->log(
-            'user.other_sessions_revoked_on_reset',
+            AuditAction::UserOtherSessionsRevokedOnReset,
             $user,
             (int) $user->id,
             [],
@@ -51,7 +52,7 @@ class ResetUserPassword implements ResetsUserPasswords
         );
 
         $this->auditLogService->log(
-            'user.password_reset_completed',
+            AuditAction::UserPasswordResetCompleted,
             $user,
             (int) $user->id,
             [],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
@@ -42,7 +43,7 @@ final class RequestTherapistExportAction
         GenerateTherapistExportJob::dispatch($request->id)->afterCommit();
 
         $this->auditLogService->log(
-            'therapist.export_requested',
+            AuditAction::TherapistExportRequested,
             $request,
             $requestedByAdminId,
             [],

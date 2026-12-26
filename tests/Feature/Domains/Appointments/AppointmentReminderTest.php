@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
@@ -14,7 +15,6 @@ use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Appointments\Services\AppointmentReminderRecipientResolver;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
-use App\Domains\Appointments\Services\ReconcileStuckReminderClaimsService;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
@@ -395,7 +395,7 @@ it('audits mark failure after delivery, throws, and does not resend on queue ret
         ->and($appointment->fresh()->reminder_sent_at)->toBeNull();
 
     $failedAudit = AuditLog::query()
-        ->where('action', ReconcileStuckReminderClaimsService::ACTION_MARK_FAILED_AFTER_DELIVERY)
+        ->where('action', AuditAction::ReminderMarkFailedAfterDelivery->value)
         ->where('entity_id', $appointment->id)
         ->sole();
 

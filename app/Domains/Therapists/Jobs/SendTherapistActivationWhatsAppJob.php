@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Jobs;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
@@ -64,10 +65,10 @@ final class SendTherapistActivationWhatsAppJob implements ShouldQueue
             return;
         }
 
-        $sentAction = $this->hadPriorSend ? 'therapist.activation_message_resent' : 'therapist.activation_message_sent';
+        $sentAction = $this->hadPriorSend ? AuditAction::TherapistActivationMessageResent : AuditAction::TherapistActivationMessageSent;
         $receipt = new WhatsAppSendReceipt;
         // Written once a message the send budget held goes out later (SendQueuedWhatsAppJob).
-        $sentAudit = new WhatsAppQueuedAudit($sentAction, $user->getMorphClass(), (int) $user->id, $this->actorUserId, ['phone_last4' => substr($phone, -4)]);
+        $sentAudit = new WhatsAppQueuedAudit($sentAction->value, $user->getMorphClass(), (int) $user->id, $this->actorUserId, ['phone_last4' => substr($phone, -4)]);
 
         try {
             $sent = $sendMessageAction->execute($user, $sentAudit, $receipt);
@@ -82,7 +83,7 @@ final class SendTherapistActivationWhatsAppJob implements ShouldQueue
             $activationService->releaseActivationSendSlot($user);
 
             $auditLogService->log(
-                'therapist.activation_message_skipped_whatsapp_disabled',
+                AuditAction::TherapistActivationMessageSkippedWhatsappDisabled,
                 $user,
                 $this->actorUserId,
                 [],
@@ -93,7 +94,7 @@ final class SendTherapistActivationWhatsAppJob implements ShouldQueue
         }
 
         $auditLogService->log(
-            $receipt->wasQueued() ? 'therapist.activation_message_queued' : $sentAction,
+            $receipt->wasQueued() ? AuditAction::TherapistActivationMessageQueued : $sentAction,
             $user,
             $this->actorUserId,
             [],

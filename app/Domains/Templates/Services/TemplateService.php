@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Templates\DTO\CreateAdminTemplateData;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
@@ -159,7 +160,7 @@ class TemplateService
         $updated = $template->fresh(['fields' => fn ($query) => $query->orderBy('order_indx')]);
 
         $this->auditLogService->log(
-            'template.updated',
+            AuditAction::TemplateUpdated,
             $updated,
             $data->therapistId,
             $oldValues,
@@ -184,7 +185,7 @@ class TemplateService
         $this->templateRepository->deleteTemplate($template);
 
         $this->auditLogService->log(
-            'template.deleted',
+            AuditAction::TemplateDeleted,
             $template,
             oldValues: $oldValues,
         );
@@ -201,7 +202,7 @@ class TemplateService
         $updated = $template->fresh();
 
         $this->auditLogService->log(
-            'template.deactivated',
+            AuditAction::TemplateDeactivated,
             $updated,
             $actingUserId,
             $oldValues,
@@ -220,7 +221,7 @@ class TemplateService
         $updated = $template->fresh();
 
         $this->auditLogService->log(
-            'template.activated',
+            AuditAction::TemplateActivated,
             $updated,
             $actingUserId,
             $oldValues,
@@ -246,7 +247,7 @@ class TemplateService
         $this->templateRepository->hideSystemTemplateForTherapist((int) $template->id, $therapistId);
 
         $this->auditLogService->log(
-            'template.hidden_for_therapist',
+            AuditAction::TemplateHiddenForTherapist,
             $template,
             $therapistId,
             newValues: [
@@ -265,7 +266,7 @@ class TemplateService
         $this->templateRepository->unhideSystemTemplateForTherapist((int) $template->id, $therapistId);
 
         $this->auditLogService->log(
-            'template.unhidden_for_therapist',
+            AuditAction::TemplateUnhiddenForTherapist,
             $template,
             $therapistId,
             newValues: [

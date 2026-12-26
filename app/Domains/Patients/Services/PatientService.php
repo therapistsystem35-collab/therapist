@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Core\Support\RequestMemo;
@@ -234,7 +235,7 @@ class PatientService
 
         if ($auditContext !== null) {
             $this->auditLogService->log(
-                'patient.created',
+                AuditAction::PatientCreated,
                 $auditContext['patient'],
                 null,
                 [],
@@ -248,7 +249,7 @@ class PatientService
 
             if ($auditContext['reports_status'] === PatientReportsAccessStatus::Approved) {
                 $this->auditLogService->log(
-                    'patient.reports_access_auto_approved',
+                    AuditAction::PatientReportsAccessAutoApproved,
                     $auditContext['patient'],
                 );
             }
@@ -338,7 +339,7 @@ class PatientService
             currentCount: $countContext['current_count'],
         ));
 
-        $this->auditLogService->log('patient.restored', $patient, null, [], ['file_no' => $patient->file_no]);
+        $this->auditLogService->log(AuditAction::PatientRestored, $patient, null, [], ['file_no' => $patient->file_no]);
 
         Cache::forget(PatientCaseMetricsRepository::openCaseCountKey($therapistUserId));
         Cache::forget(PatientCaseMetricsRepository::closedCaseCountKey($therapistUserId));
@@ -517,7 +518,7 @@ class PatientService
         $this->forgetFindForTherapistMemo((int) $updated->id, (int) $updated->therapist_id);
 
         $this->auditLogService->log(
-            'patient.sleep_pattern.updated',
+            AuditAction::PatientSleepPatternUpdated,
             $updated,
             auth()->id() !== null ? (int) auth()->id() : null,
         );
@@ -553,7 +554,7 @@ class PatientService
         }
 
         $this->auditLogService->log(
-            'patient.practice_setting.changed',
+            AuditAction::PatientPracticeSettingChanged,
             $patient,
             auth()->id() !== null ? (int) auth()->id() : null,
             $original,
@@ -635,7 +636,7 @@ class PatientService
         }
 
         $this->auditLogService->log(
-            'patient.deactivated',
+            AuditAction::PatientDeactivated,
             $patient,
             auth()->id() !== null ? (int) auth()->id() : null,
             [],
@@ -656,7 +657,7 @@ class PatientService
         $patient->load('user');
         $patient->user?->update(['is_active' => true]);
 
-        $this->auditLogService->log('patient.reactivated', $patient);
+        $this->auditLogService->log(AuditAction::PatientReactivated, $patient);
 
         PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
     }
@@ -773,7 +774,7 @@ class PatientService
 
         if ($link->wasRecentlyCreated) {
             $this->auditLogService->log(
-                'patient.guardian_linked',
+                AuditAction::PatientGuardianLinked,
                 $patient,
                 null,
                 [],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Domains\Notifications\Events\System\AccountReactivated;
@@ -68,7 +69,7 @@ class TherapistService
             $this->identityPermissionRepository->setCanEditPatientIdentity((int) $profile->id, $enabled);
 
             $this->auditLogService->log(
-                'therapist.patient_identity_permission_updated',
+                AuditAction::TherapistPatientIdentityPermissionUpdated,
                 $profile,
                 $actorUserId,
                 ['can_edit_patient_identity' => $previous],
@@ -154,7 +155,7 @@ class TherapistService
         }
 
         $this->auditLogService->log(
-            $isActive ? 'therapist.reactivated' : 'therapist.suspended',
+            $isActive ? AuditAction::TherapistReactivated : AuditAction::TherapistSuspended,
             $profile,
             auth()->id() !== null ? (int) auth()->id() : null,
             [],
@@ -205,7 +206,7 @@ class TherapistService
 
                 $actorId = auth()->id() !== null ? (int) auth()->id() : null;
                 $this->auditLogService->log(
-                    'therapist.deleted',
+                    AuditAction::TherapistDeleted,
                     $profile,
                     $actorId,
                     [],

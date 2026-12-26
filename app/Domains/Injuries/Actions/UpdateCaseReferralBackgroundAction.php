@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
@@ -79,7 +80,7 @@ final class UpdateCaseReferralBackgroundAction
             ->all();
 
         $this->auditLogService->log(
-            'injury.referral_background_updated',
+            AuditAction::InjuryReferralBackgroundUpdated,
             $updated,
             $actorUserId,
             [

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\DTO\ReminderMessageBackfillResult;
 use App\Domains\Appointments\Models\AppointmentReminderMessage;
@@ -144,7 +145,7 @@ final class BackfillReminderMessageLogAction
         $appointment = $this->appointment($appointmentId);
         $private = ($values['location_type'] ?? $appointment?->location_type->value) === 'private';
         $templateKey = $private ? 'reminder_private' : 'reminder_clinic';
-        $failed = $audit->action === 'reminder.failed_final';
+        $failed = $audit->action === AuditAction::ReminderFailedFinal->value;
         $start = isset($values['appointment_start']) && is_string($values['appointment_start'])
             ? CarbonImmutable::parse($values['appointment_start'])
             : null;

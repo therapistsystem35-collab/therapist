@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Models\BookingSettings;
@@ -54,7 +55,7 @@ final class MoveBookingLinkToNameFormatAction
             $this->settings->update($locked, ['slug' => $newSlug]);
 
             $this->audit->log(
-                action: 'booking_link.slug_changed',
+                action: AuditAction::BookingLinkSlugChanged,
                 actorId: $actorId,
                 oldValues: ['slug' => $oldSlug],
                 newValues: ['slug' => $newSlug],

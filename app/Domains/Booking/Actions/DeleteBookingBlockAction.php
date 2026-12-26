@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Repositories\BookingBlockRepository;
 use App\Domains\Booking\Support\BookingInt;
@@ -48,7 +49,7 @@ final class DeleteBookingBlockAction
 
             $this->blocks->delete($block);
 
-            $this->audit($this->audit, 'booking_block.deleted', $therapist, 'booking_block', $blockId, $old, []);
+            $this->audit($this->audit, AuditAction::BookingBlockDeleted, $therapist, 'booking_block', $blockId, $old, []);
         });
     }
 }

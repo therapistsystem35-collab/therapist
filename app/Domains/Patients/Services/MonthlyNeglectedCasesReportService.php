@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Actions\ExportMonthlyNeglectedCasesReportAction;
@@ -166,7 +167,7 @@ final class MonthlyNeglectedCasesReportService
     {
         try {
             $this->auditLogService->log(
-                'patient.monthly_neglected_cases_report_sent',
+                AuditAction::PatientMonthlyNeglectedCasesReportSent,
                 $user,
                 null,
                 [],

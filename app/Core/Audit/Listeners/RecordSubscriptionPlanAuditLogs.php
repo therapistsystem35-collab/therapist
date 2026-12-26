@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Listeners;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
@@ -13,12 +14,6 @@ use App\Domains\Subscriptions\Support\SubscriptionPlanAuditSerializer;
 
 final class RecordSubscriptionPlanAuditLogs
 {
-    private const ACTION_CREATED = 'subscription_plan.created';
-
-    private const ACTION_UPDATED = 'subscription_plan.updated';
-
-    private const ACTION_DELETED = 'subscription_plan.deleted';
-
     public function __construct(
         private readonly AuditLogService $auditLogService,
     ) {}
@@ -28,7 +23,7 @@ final class RecordSubscriptionPlanAuditLogs
         $plan = $event->plan;
 
         $this->auditLogService->log(
-            self::ACTION_CREATED,
+            AuditAction::SubscriptionPlanCreated,
             $plan,
             null,
             [],
@@ -39,7 +34,7 @@ final class RecordSubscriptionPlanAuditLogs
     public function handleUpdated(SubscriptionPlanUpdated $event): void
     {
         $this->auditLogService->log(
-            self::ACTION_UPDATED,
+            AuditAction::SubscriptionPlanUpdated,
             null,
             null,
             $event->previousAttributes,
@@ -52,7 +47,7 @@ final class RecordSubscriptionPlanAuditLogs
     public function handleDeleted(SubscriptionPlanDeleted $event): void
     {
         $this->auditLogService->log(
-            self::ACTION_DELETED,
+            AuditAction::SubscriptionPlanDeleted,
             null,
             null,
             $event->deletedAttributes,

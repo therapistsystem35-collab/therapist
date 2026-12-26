@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
@@ -27,9 +28,8 @@ use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Booking\Services\BookingConfirmationService;
-use App\Domains\Booking\Services\BookingLinkPause;
 use App\Domains\Booking\Services\BookingLockService;
-use App\Domains\Booking\Services\BookingOpenGate;
+use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingPhoneStanding;
@@ -78,7 +78,7 @@ final class CreateBookingRequestAction
     public function __construct(
         private readonly VerifyTurnstileTokenAction $turnstile,
         private readonly BookingLockService $lock,
-        private readonly BookingOpenGate $gate,
+        private readonly BookingOpenState $openState,
         private readonly LocationSettingsRepository $locations,
         private readonly SessionPhoneResolver $sessionPhones,
         private readonly BookingPhoneService $phones,
@@ -90,7 +90,6 @@ final class CreateBookingRequestAction
         private readonly BookingTokenService $tokens,
         private readonly AppointmentClock $clock,
         private readonly BookingPhoneLimits $limits,
-        private readonly BookingLinkPause $pause,
         private readonly AuditLogService $audit,
     ) {}
 
@@ -227,7 +226,7 @@ final class CreateBookingRequestAction
         // First statement: every read below sees what the previous holder committed.
         $this->lock->acquireForTherapist($therapistId);
 
-        $settings = $this->gate->openSettingsFor($therapistId);
+        $settings = $this->openState->openSettings($therapistId);
 
         if ($settings === null) {
             return new CreateBookingRequestResult(CreateBookingRequestResult::CLOSED);
@@ -284,7 +283,7 @@ final class CreateBookingRequestAction
         // or a portal booking is confirmed directly and adds none. It is a fact about the link, answered
         // before the strike check and every per phone limit, so during a pause every new patient hears the
         // same thing, a struck phone included.
-        if ($patientId === null && $this->pause->isPaused($therapistId)) {
+        if ($patientId === null && $this->openState->newPatientsPaused($therapistId)) {
             DB::afterCommit(fn () => BookingLinkPaused::dispatch($therapistId));
 
             return new CreateBookingRequestResult(CreateBookingRequestResult::LINK_PAUSED);
@@ -547,7 +546,7 @@ final class CreateBookingRequestAction
             && $this->matcher->phoneHasFile($data->therapistId, $phone->comparable);
 
         $this->audit->log(
-            action: 'booking_request.created',
+            action: AuditAction::BookingRequestCreated,
             newValues: [
                 'status' => BookingRequestStatus::Pending->value,
                 'source' => $data->source->value,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Audit;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Presentation\AbstractActivityEntityResolver;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,7 +46,7 @@ final class SubscriptionPlanActivityEntityResolver extends AbstractActivityEntit
 
     public function referencedIds(Collection $logs): array
     {
-        return $logs->filter(static fn ($log): bool => (string) $log->action === 'therapist.subscription_assigned')
+        return $logs->filter(static fn ($log): bool => (string) $log->action === AuditAction::TherapistSubscriptionAssigned->value)
             ->map(static fn ($log): int => (int) data_get($log->new_values, 'plan_id', 0))
             ->filter(static fn (int $id): bool => $id > 0)
             ->unique()->values()->all();

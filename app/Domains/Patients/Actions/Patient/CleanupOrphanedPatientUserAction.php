@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -49,7 +50,7 @@ class CleanupOrphanedPatientUserAction
         $user->delete();
 
         $this->auditLogService->log(
-            'patient.user_orphan_cleanup',
+            AuditAction::PatientUserOrphanCleanup,
             $user,
             $actorUserId,
             $identitySnapshot,

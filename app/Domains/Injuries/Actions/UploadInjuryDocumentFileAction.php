@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Support\ByteFormatter;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
@@ -83,7 +84,7 @@ final class UploadInjuryDocumentFileAction
                 sourceType: 'injury_document',
             ),
             new DocumentUploadAudit(
-                action: 'injury.document_uploaded',
+                action: AuditAction::InjuryDocumentUploaded,
                 context: [
                     'injury_id' => $caseId,
                     'category' => $data->category,

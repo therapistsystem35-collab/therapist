@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Storage\DTO\DocumentFileUsageSpec;
 use App\Domains\Storage\DTO\DocumentUploadAudit;
@@ -60,7 +61,7 @@ it('hashes, reserves quota, persists, records usage, and audits', function (): v
             sourceType: 'patient_document',
         ),
         new DocumentUploadAudit(
-            action: 'patient.document_uploaded',
+            action: AuditAction::PatientDocumentUploaded,
             context: ['patient_id' => 1],
         ),
     );
@@ -120,7 +121,7 @@ it('reuses a duplicate path from the resolver without putting a new object', fun
             sourceType: 'patient_document',
         ),
         new DocumentUploadAudit(
-            action: 'patient.document_uploaded',
+            action: AuditAction::PatientDocumentUploaded,
             context: [],
         ),
         duplicatePathResolver: static fn (HashedUploadBytes $bytes): ?string => $existing,

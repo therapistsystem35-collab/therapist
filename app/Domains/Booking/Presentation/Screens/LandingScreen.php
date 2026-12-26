@@ -8,7 +8,7 @@ use App\Domains\Booking\DTO\BookingFlowContext;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Presentation\BookingHeaderData;
 use App\Domains\Booking\Presentation\BookingScreenParts;
-use App\Domains\Booking\Services\BookingLinkPause;
+use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingNextAvailable;
 use Carbon\CarbonImmutable;
@@ -20,7 +20,7 @@ final class LandingScreen
 {
     public function __construct(
         private readonly BookingPublicPageService $pages,
-        private readonly BookingLinkPause $pause,
+        private readonly BookingOpenState $openState,
         private readonly BookingHeaderData $headers,
     ) {}
 
@@ -32,7 +32,7 @@ final class LandingScreen
         // The patient type is not known yet: each choice shows its own first free time at its own session
         // length, and the line above them the earliest of the two. While the link is paused the new patient
         // choice says so up front, a fact about the link and never about a phone (spec 15.2, edge 33).
-        $newPaused = $this->pause->isPaused($flow->therapistId);
+        $newPaused = $this->openState->newPatientsPaused($flow->therapistId);
         $landing = $this->pages->landingNextAvailable($flow->therapistId, $newPaused ? [BookingPatientType::New] : []);
         $today = CarbonImmutable::now($flow->zone)->toDateString();
         $clinicPhone = $this->pages->clinicPhoneInternational($flow->therapist);

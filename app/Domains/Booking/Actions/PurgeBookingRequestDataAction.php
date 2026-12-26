@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Enums\BookingRequestStatus;
@@ -55,7 +56,7 @@ final class PurgeBookingRequestDataAction
                 $this->requests->save($request);
 
                 $this->audit->log(
-                    action: 'booking_request.purged',
+                    action: AuditAction::BookingRequestPurged,
                     newValues: ['status' => $request->status->value],
                     entityType: 'booking_request',
                     entityId: (int) $request->id,

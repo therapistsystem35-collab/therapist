@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Presentation;
 
 use App\Domains\Appointments\Services\AppointmentClock;
+use App\Domains\Booking\Enums\BookingOpenStatus;
 use App\Domains\Booking\Enums\BookingPatientType;
-use App\Domains\Booking\Services\BookingLinkPause;
 use App\Domains\Booking\Services\BookingLinkStatsService;
-use App\Domains\Booking\Services\BookingPageStatusService;
+use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingNextAvailable;
 use App\Domains\Users\Models\User;
@@ -20,9 +20,8 @@ use App\Domains\Users\Models\User;
 final class BookingPageStatusData
 {
     public function __construct(
-        private readonly BookingPageStatusService $status,
+        private readonly BookingOpenState $openState,
         private readonly BookingLinkStatsService $stats,
-        private readonly BookingLinkPause $pause,
         private readonly BookingPublicPageService $pages,
         private readonly AppointmentClock $clock,
     ) {}
@@ -32,24 +31,24 @@ final class BookingPageStatusData
      */
     public function for(User $therapist): array
     {
-        $state = $this->status->statusFor($therapist);
+        $state = $this->openState->status($therapist);
         [$tone, $text, $link] = match ($state) {
-            BookingPageStatusService::LIVE => ['success', 'status_live', 'status_live_link'],
-            BookingPageStatusService::SWITCHED_OFF => ['warning', 'status_off', 'status_off_link'],
-            BookingPageStatusService::SUBSCRIPTION_ENDED => ['danger', 'status_ended', 'status_ended_link'],
-            BookingPageStatusService::NO_LOCATION => ['warning', 'status_no_location', 'status_no_location_link'],
-            BookingPageStatusService::NO_HOURS => ['warning', 'status_no_hours', 'status_no_hours_link'],
-            BookingPageStatusService::PLATFORM_PAUSED => ['warning', 'status_platform_paused', null],
+            BookingOpenStatus::Live => ['success', 'status_live', 'status_live_link'],
+            BookingOpenStatus::SwitchedOff, BookingOpenStatus::Inactive => ['warning', 'status_off', 'status_off_link'],
+            BookingOpenStatus::SubscriptionEnded => ['danger', 'status_ended', 'status_ended_link'],
+            BookingOpenStatus::NoLocation => ['warning', 'status_no_location', 'status_no_location_link'],
+            BookingOpenStatus::NoHours => ['warning', 'status_no_hours', 'status_no_hours_link'],
+            BookingOpenStatus::PlatformPaused => ['warning', 'status_platform_paused', null],
             default => ['warning', 'status_site_off', null],
         };
         $month = $this->stats->thisMonth((int) $therapist->id);
 
-        $live = $state === BookingPageStatusService::LIVE;
-        $paused = $live && $this->pause->isPaused((int) $therapist->id);
+        $live = $state === BookingOpenStatus::Live;
+        $paused = $live && $this->openState->newPatientsPaused((int) $therapist->id);
         $next = $live ? $this->pages->landingNextAvailable((int) $therapist->id, $paused ? [BookingPatientType::New] : [])['soonest'] : null;
 
         return [
-            'state' => $state,
+            'state' => $state->value,
             'tone' => $tone,
             'text' => (string) __('booking.settings.'.$text),
             'link_label' => $link !== null ? (string) __('booking.settings.'.$link) : null,

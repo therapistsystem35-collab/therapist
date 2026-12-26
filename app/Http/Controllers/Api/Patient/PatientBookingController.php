@@ -16,7 +16,7 @@ use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Presentation\BookingPortalCopy;
 use App\Domains\Booking\Requests\PatientBookingRules;
-use App\Domains\Booking\Services\BookingPlatformPause;
+use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Booking\Services\BookingPortalService;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
@@ -38,10 +38,10 @@ use Illuminate\Http\Request;
  */
 final class PatientBookingController
 {
-    public function options(BookingPortalService $portal, BookingPlatformPause $pause): JsonResponse
+    public function options(BookingPortalService $portal, BookingOpenState $openState): JsonResponse
     {
         // Paused, no therapist is bookable and the empty state says online booking is back soon.
-        return (new BookingOptionsResource($portal->bookableTherapists(PatientRecords::viewer()), $pause->isPaused()))->response();
+        return (new BookingOptionsResource($portal->bookableTherapists(PatientRecords::viewer()), $openState->platformPaused()))->response();
     }
 
     public function days(Request $request, BookingPortalService $portal, IAvailabilityService $availability, AppointmentClock $clock): JsonResponse

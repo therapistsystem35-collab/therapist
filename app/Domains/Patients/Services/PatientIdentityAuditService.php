@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\Enums\PatientIdentityEditBasis;
 use App\Domains\Users\Models\User;
@@ -25,7 +26,7 @@ final class PatientIdentityAuditService
     {
         foreach ($basisByChangedField as $field => $basis) {
             $this->auditLogService->log(
-                'patient.identity_field_updated',
+                AuditAction::PatientIdentityFieldUpdated,
                 $user,
                 $actorUserId,
                 [],

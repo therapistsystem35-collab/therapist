@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Responses;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Services\DeviceDetectionService;
 use App\Core\Auth\Services\LoginAttemptService;
@@ -253,7 +254,7 @@ class LoginResponse implements LoginResponseContract
             $auditLogService = app(AuditLogService::class);
 
             $auditLogService->log(
-                'patient.account_claimed',
+                AuditAction::PatientAccountClaimed,
                 $user,
                 (int) $user->id,
                 ['account_claimed_at' => null],
@@ -261,7 +262,7 @@ class LoginResponse implements LoginResponseContract
             );
 
             $auditLogService->log(
-                'patient.portal_activated',
+                AuditAction::PatientPortalActivated,
                 $user,
                 (int) $user->id,
                 ['account_claimed_at' => null],
@@ -306,7 +307,7 @@ class LoginResponse implements LoginResponseContract
                 $patientUser,
                 (int) $patientUser->id,
                 RevokeGuardianAccessAction::REASON_ACCOUNT_CLAIMED,
-                'patient.guardian_access_ended_on_claim',
+                AuditAction::PatientGuardianAccessEndedOnClaim,
                 $claimedAt,
             );
         } catch (\Throwable $exception) {

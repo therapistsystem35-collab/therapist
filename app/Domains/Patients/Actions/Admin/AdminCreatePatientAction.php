@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Admin;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Jobs\SendLoginReadyWhatsAppJob;
 use App\Domains\Notifications\Events\Clinical\PatientCreated;
@@ -253,7 +254,7 @@ class AdminCreatePatientAction
             $createdPatient = $auditContext['patient'];
 
             $this->auditLogService->log(
-                'patient.created',
+                AuditAction::PatientCreated,
                 $auditContext['patient'],
                 null,
                 [],
@@ -267,7 +268,7 @@ class AdminCreatePatientAction
 
             if ($auditContext['reports_status'] === PatientReportsAccessStatus::Approved) {
                 $this->auditLogService->log(
-                    'patient.reports_access_auto_approved',
+                    AuditAction::PatientReportsAccessAutoApproved,
                     $auditContext['patient'],
                 );
             }
@@ -299,7 +300,7 @@ class AdminCreatePatientAction
                 ]);
 
                 $this->auditLogService->log(
-                    'patient.created_with_admin_password',
+                    AuditAction::PatientCreatedWithAdminPassword,
                     $patientUser,
                     null,
                     [],
@@ -423,7 +424,7 @@ class AdminCreatePatientAction
 
         if ($link->wasRecentlyCreated) {
             $this->auditLogService->log(
-                'patient.guardian_linked',
+                AuditAction::PatientGuardianLinked,
                 $patient,
                 null,
                 [],

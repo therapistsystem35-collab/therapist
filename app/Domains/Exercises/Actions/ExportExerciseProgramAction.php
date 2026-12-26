@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Export\ExportLogoHelper;
 use App\Core\Pdf\PdfRenderer;
@@ -34,8 +35,6 @@ use Carbon\CarbonInterface;
 class ExportExerciseProgramAction
 {
     public const int MAX_EXERCISES = ExerciseProgramService::MAX_EXERCISES;
-
-    public const string AUDIT_ACTION = 'physio.exercise_program_downloaded';
 
     public function __construct(
         private readonly PhoneDisplayFormatter $phoneFormatter,
@@ -95,7 +94,7 @@ class ExportExerciseProgramAction
         ], 'en');
 
         $this->auditLogService->log(
-            self::AUDIT_ACTION,
+            AuditAction::PhysioExerciseProgramDownloaded,
             $patient,
             $therapistUserId,
             [],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Enums\BookingRequestStatus;
@@ -105,7 +106,7 @@ final class ExpireBookingRequestsAction
             $this->requests->save($request);
 
             $this->audit->log(
-                action: 'booking_request.voided',
+                action: AuditAction::BookingRequestVoided,
                 newValues: [
                     'status' => $to->value,
                     'date' => $request->date->toDateString(),

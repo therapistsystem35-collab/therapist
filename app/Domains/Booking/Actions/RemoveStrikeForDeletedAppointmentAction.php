@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -47,7 +48,7 @@ final class RemoveStrikeForDeletedAppointmentAction
         // No phone, hash or name in the payload (spec 21.3). The entity is the request the strike came
         // from, like the other strike events: the appointment row is about to go, so it only keeps its id and date.
         $this->audit->log(
-            action: 'booking_strike.removed',
+            action: AuditAction::BookingStrikeRemoved,
             actorId: $actorId,
             newValues: [
                 'appointment_schedule_id' => $appointmentId,

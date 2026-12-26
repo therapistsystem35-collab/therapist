@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\DTO\UpdateBookingSettingsData;
 use App\Domains\Booking\Models\BookingSettings;
@@ -61,7 +62,7 @@ final class UpdateBookingSettingsAction
 
             $this->settings->update($settings, $attributes);
 
-            $this->audit($this->audit, 'booking_settings.updated', $therapist, 'booking_settings', $settings->id, $old, $new);
+            $this->audit($this->audit, AuditAction::BookingSettingsUpdated, $therapist, 'booking_settings', $settings->id, $old, $new);
 
             return $settings->refresh();
         });

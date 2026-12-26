@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Injuries\Models\Injury;
@@ -97,7 +98,7 @@ final class QueuePatientCaseReportEmailAction
 
     private function auditSkip(Injury $injury, string $reason, string $trigger): void
     {
-        $this->safeAudit('patient.case_report_email_skipped', $injury, [
+        $this->safeAudit(AuditAction::PatientCaseReportEmailSkipped, $injury, [
             'reason' => $reason,
             'trigger' => $trigger,
         ]);
@@ -119,11 +120,11 @@ final class QueuePatientCaseReportEmailAction
             // Logging must never affect the case-close or approval flow.
         }
 
-        $this->safeAudit('patient.case_report_email_failed', $injury, $context);
+        $this->safeAudit(AuditAction::PatientCaseReportEmailFailed, $injury, $context);
     }
 
     /** @param array<string, mixed> $values */
-    private function safeAudit(string $action, Injury $injury, array $values): void
+    private function safeAudit(AuditAction $action, Injury $injury, array $values): void
     {
         try {
             $this->auditLogService->log($action, $injury, null, [], $values);

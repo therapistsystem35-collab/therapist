@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\Models\Injury;
@@ -21,7 +22,7 @@ class CreateCaseAction
         $injury = $this->injuryService->createForPatient($data);
 
         $this->auditLogService->log(
-            'injury.opened',
+            AuditAction::InjuryOpened,
             $injury,
             auth()->id() !== null ? (int) auth()->id() : null,
             [],

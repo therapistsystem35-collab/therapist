@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Jobs;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Injuries\Models\Injury;
@@ -76,7 +77,7 @@ final class SendPatientCaseReportEmailJob implements ShouldQueue
 
         try {
             app(AuditLogService::class)->log(
-                'patient.case_report_email_failed',
+                AuditAction::PatientCaseReportEmailFailed,
                 $injury,
                 null,
                 [],

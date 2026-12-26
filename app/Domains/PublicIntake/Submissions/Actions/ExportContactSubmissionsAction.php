@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PublicIntake\Submissions\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Export\ExportBinary;
 use App\Core\Export\SpreadsheetFormulaGuard;
@@ -48,7 +49,7 @@ final class ExportContactSubmissionsAction
         }
 
         $this->auditLogService->log(
-            'admin.contact_submissions_exported',
+            AuditAction::AdminContactSubmissionsExported,
             null,
             $data->adminUserId,
             [],

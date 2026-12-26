@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Presentation\ActivityEntityResolverRegistry;
@@ -9,7 +10,6 @@ use App\Core\Audit\Presentation\ActivityPresenterRegistry;
 use App\Core\Audit\Presentation\ActivityResolutionContext;
 use App\Core\Audit\Services\SystemActivityAdminService;
 use App\Core\Audit\Support\ActivityLabels;
-use App\Core\Audit\Support\AuditActionCatalog;
 use App\Domains\Users\Models\User;
 
 /** Spec section 21: every booking audit event. */
@@ -26,8 +26,8 @@ function presentLog(AuditLog $log): array
     return app(ActivityPresenterRegistry::class)->present($log, ActivityResolutionContext::forPage(collect([$log]), app(ActivityEntityResolverRegistry::class)));
 }
 
-it('registers every section 21 event in the catalog, labels and presenter', function (string $action): void {
-    expect(AuditActionCatalog::all())->toContain($action)
+it('registers every section 21 event in AuditAction, the labels and the presenter', function (string $action): void {
+    expect(AuditAction::tryFrom($action))->not->toBeNull()
         ->and(app(ActivityPresenterRegistry::class)->registeredActions())->toContain($action)
         ->and(app(ActivityLabels::class)->actionLabel($action))->not->toBe('')->not->toContain('_');
 })->with(BOOKING_AUDIT_EVENTS);

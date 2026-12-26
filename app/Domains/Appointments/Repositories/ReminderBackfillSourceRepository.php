@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Repositories;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\DTO\MessageContext;
@@ -15,7 +16,7 @@ final class ReminderBackfillSourceRepository
 {
     private const array TEMPLATE_KEYS = ['reminder_clinic', 'reminder_private'];
 
-    private const array AUDIT_ACTIONS = ['reminder.sent', 'reminder.failed_final'];
+    private const array AUDIT_ACTIONS = [AuditAction::ReminderSent, AuditAction::ReminderFailedFinal];
 
     public function reminderOutboundMessages(CarbonInterface $from, CarbonInterface $to): iterable
     {
@@ -45,7 +46,7 @@ final class ReminderBackfillSourceRepository
     {
         /** @var AuditLog|null */
         return AuditLog::query()
-            ->where('action', 'reminder.sent')
+            ->where('action', AuditAction::ReminderSent)
             ->where('entity_type', AppointmentSchedule::class)
             ->where('entity_id', $appointmentId)
             ->whereBetween('created_at', [$at->copy()->subSeconds($seconds), $at->copy()->addSeconds($seconds)])

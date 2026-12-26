@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -83,7 +84,7 @@ final class SyncBookingHolderAction
 
             // No phone or hash in the payload (spec 21.3): only whose phone now counts it.
             $this->audit->log(
-                action: 'booking_request.holder_changed',
+                action: AuditAction::BookingRequestHolderChanged,
                 actorId: $therapistId,
                 oldValues: array_filter(['patient_id' => $fromPatientId], fn (?int $id): bool => $id !== null),
                 newValues: [

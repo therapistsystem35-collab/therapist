@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
@@ -320,7 +321,7 @@ final class AccountActivationService
 
         if ($hadPriorSend && $sent) {
             $this->auditLogService->log(
-                'patient.portal_activation_resent',
+                AuditAction::PatientPortalActivationResent,
                 $patient,
                 $actorUserId,
                 [],

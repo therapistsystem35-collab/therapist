@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Jobs;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\DTO\MessageContext;
@@ -117,7 +118,7 @@ final class DispatchPasswordResetOtpJob implements ShouldBeEncrypted, ShouldQueu
         ]);
 
         $auditLogService->log(
-            'password_recovery.otp_sent',
+            AuditAction::PasswordRecoveryOtpSent,
             $user,
             null,
             [],
@@ -184,7 +185,7 @@ final class DispatchPasswordResetOtpJob implements ShouldBeEncrypted, ShouldQueu
         ]);
 
         $auditLogService->log(
-            'password_recovery.whatsapp_delivery_failed',
+            AuditAction::PasswordRecoveryWhatsappDeliveryFailed,
             $user,
             null,
             [],

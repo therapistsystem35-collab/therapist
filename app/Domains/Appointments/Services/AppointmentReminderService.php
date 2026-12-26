@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\Actions\CloseReminderMessageAction;
@@ -72,7 +73,7 @@ class AppointmentReminderService
     ): void {
         if (! $this->reminderEligibility->sendsReminders((int) $appointment->therapist_id)) {
             $this->auditLogService->log(
-                'reminder.skipped_feature_gate',
+                AuditAction::ReminderSkippedFeatureGate,
                 $appointment,
                 $actorId,
                 [],
@@ -100,7 +101,7 @@ class AppointmentReminderService
 
         if ($therapist instanceof User && TherapistSubscriptionGuard::isLockedOut($therapist)) {
             $this->auditLogService->log(
-                'reminder.skipped_subscription_lockout',
+                AuditAction::ReminderSkippedSubscriptionLockout,
                 $appointment,
                 $actorId,
                 [],
@@ -156,7 +157,7 @@ class AppointmentReminderService
             $sendAt,
             $trigger,
             $actorId,
-            auditAction: 'reminder.armed',
+            auditAction: AuditAction::ReminderArmed,
         );
     }
 
@@ -178,7 +179,7 @@ class AppointmentReminderService
     private function auditPatientOptedOut(AppointmentSchedule $appointment, ?int $actorId, string $trigger): void
     {
         $this->auditLogService->log(
-            'reminder.skipped_patient_opted_out',
+            AuditAction::ReminderSkippedPatientOptedOut,
             $appointment,
             $actorId,
             [],
@@ -229,7 +230,7 @@ class AppointmentReminderService
                     $zone,
                 )) {
                     $this->auditLogService->log(
-                        'reminder.resend_suppressed_same_window',
+                        AuditAction::ReminderResendSuppressedSameWindow,
                         $appointment,
                         $actorId,
                         [],
@@ -316,7 +317,7 @@ class AppointmentReminderService
         $appointment->forceFill(['reminder_job_id' => $jobId]);
 
         $this->auditLogService->log(
-            'reminder.armed',
+            AuditAction::ReminderArmed,
             $appointment,
             $actorId,
             [],
@@ -362,7 +363,7 @@ class AppointmentReminderService
         // The plan, opt-out and lockout are read again here, in arm()'s order: any of them may have
         // changed since the job was armed.
         if (! $this->reminderEligibility->sendsReminders((int) $appointment->therapist_id)) {
-            $this->skipSendForTherapist($appointment, $jobId, 'reminder.skipped_feature_gate');
+            $this->skipSendForTherapist($appointment, $jobId, AuditAction::ReminderSkippedFeatureGate);
 
             return;
         }
@@ -377,7 +378,7 @@ class AppointmentReminderService
 
         // Inside the post-expiry grace the therapist is not locked out and the reminder still sends.
         if ($appointment->therapist instanceof User && TherapistSubscriptionGuard::isLockedOut($appointment->therapist)) {
-            $this->skipSendForTherapist($appointment, $jobId, 'reminder.skipped_subscription_lockout');
+            $this->skipSendForTherapist($appointment, $jobId, AuditAction::ReminderSkippedSubscriptionLockout);
 
             return;
         }
@@ -387,7 +388,7 @@ class AppointmentReminderService
             $this->closeOpenReminderMessage($appointmentId, $jobId, 'past_start');
             $this->recordDroppedReminder($appointment, $appointmentId);
             $this->auditLogService->log(
-                'reminder.skipped_deferred_past_start',
+                AuditAction::ReminderSkippedDeferredPastStart,
                 $appointment,
                 null,
                 [],
@@ -407,7 +408,7 @@ class AppointmentReminderService
             $this->repository->clearJobIdIfMatches($appointmentId, $jobId);
             $this->recordNotSentMessage($appointment, RecordReminderMessageNotSentAction::REASON_NO_CONTACT, $jobId);
             $this->auditLogService->log(
-                'reminder.skipped_no_contact',
+                AuditAction::ReminderSkippedNoContact,
                 $appointment,
                 null,
                 [],
@@ -420,7 +421,7 @@ class AppointmentReminderService
         if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
             $this->closeOpenReminderMessage($appointmentId, $jobId, 'reminders_disabled');
             $this->auditLogService->log(
-                'reminder.skipped_whatsapp_reminders_disabled',
+                AuditAction::ReminderSkippedWhatsappRemindersDisabled,
                 $appointment,
                 null,
                 [],
@@ -486,7 +487,7 @@ class AppointmentReminderService
         $metadata = $this->templateResolver->resolve($appointment->location_type);
 
         $this->auditLogService->log(
-            'reminder.failed_final',
+            AuditAction::ReminderFailedFinal,
             $appointment,
             null,
             [],
@@ -545,7 +546,7 @@ class AppointmentReminderService
      * the time the job runs. Nothing is sent; only a row the job already opened (a deferred send)
      * is closed, and no new row is written.
      */
-    private function skipSendForTherapist(AppointmentSchedule $appointment, string $jobId, string $auditAction): void
+    private function skipSendForTherapist(AppointmentSchedule $appointment, string $jobId, AuditAction $auditAction): void
     {
         $appointmentId = (int) $appointment->id;
 
@@ -719,7 +720,7 @@ class AppointmentReminderService
         }
 
         $this->auditLogService->log(
-            'reminder.sent',
+            AuditAction::ReminderSent,
             $appointment,
             null,
             [],
@@ -735,7 +736,7 @@ class AppointmentReminderService
         int $attempt,
     ): never {
         $this->auditLogService->log(
-            ReconcileStuckReminderClaimsService::ACTION_MARK_FAILED_AFTER_DELIVERY,
+            AuditAction::ReminderMarkFailedAfterDelivery,
             $appointment,
             null,
             [],
@@ -805,7 +806,7 @@ class AppointmentReminderService
         if ($time === '') {
             $this->repository->clearJobId((int) $appointment->id);
             $this->auditLogService->log(
-                'reminder.skipped_fixed_time_missing',
+                AuditAction::ReminderSkippedFixedTimeMissing,
                 $appointment,
                 $actorId,
                 [],
@@ -836,7 +837,7 @@ class AppointmentReminderService
         if ($appointmentDate < $today || $startAt->lte($now)) {
             $this->repository->clearJobId((int) $appointment->id);
             $this->auditLogService->log(
-                'reminder.skipped_fixed_time_passed',
+                AuditAction::ReminderSkippedFixedTimePassed,
                 $appointment,
                 $actorId,
                 [],
@@ -870,7 +871,7 @@ class AppointmentReminderService
 
             if ($startAt->lte($now)) {
                 $this->auditLogService->log(
-                    'reminder.skipped_fixed_time_passed',
+                    AuditAction::ReminderSkippedFixedTimePassed,
                     $appointment,
                     $actorId,
                     [],
@@ -890,7 +891,7 @@ class AppointmentReminderService
             $sendAt,
             $trigger,
             $actorId,
-            auditAction: 'reminder.armed_immediate_fixed_time_fallback',
+            auditAction: AuditAction::ReminderArmedImmediateFixedTimeFallback,
             auditExtra: ['appointment_start' => $startAt->toIso8601String()],
         );
     }
@@ -903,7 +904,7 @@ class AppointmentReminderService
         CarbonInterface $sendAt,
         string $trigger,
         ?int $actorId,
-        string $auditAction,
+        AuditAction $auditAction,
         array $auditExtra = [],
     ): void {
         $jobId = (string) Str::uuid();

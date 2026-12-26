@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Jobs;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
@@ -171,7 +172,7 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
         try {
             // Sent by the queue on its own, never by whoever happens to be signed in (spec 21.1).
             $auditLogService->log(
-                'booking_request.confirmation_whatsapp_sent',
+                AuditAction::BookingRequestConfirmationWhatsappSent,
                 $request,
                 null,
                 [],

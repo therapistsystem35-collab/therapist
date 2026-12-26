@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Enums\AppointmentStatus;
@@ -15,7 +16,7 @@ use App\Domains\Booking\Events\AppointmentCancelledByPatient;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingManageLinkService;
-use App\Domains\Booking\Services\BookingOpenGate;
+use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Booking\Services\BookingPortalService;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
@@ -39,7 +40,7 @@ final class CancelAppointmentByPatientAction
         private readonly BookingPortalService $portal,
         private readonly AppointmentService $appointments,
         private readonly AuditLogService $audit,
-        private readonly BookingOpenGate $gate,
+        private readonly BookingOpenState $openState,
     ) {}
 
     public function execute(string $token): ManageCancelResult
@@ -67,7 +68,7 @@ final class CancelAppointmentByPatientAction
             return new ManageCancelResult(ManageCancelResult::GONE);
         }
 
-        if ($this->gate->readOnly((int) $request->therapist_id)) {
+        if ($this->openState->readOnly((int) $request->therapist_id)) {
             return new ManageCancelResult(ManageCancelResult::NOT_ALLOWED);
         }
 
@@ -120,7 +121,7 @@ final class CancelAppointmentByPatientAction
             $this->appointments->cancelByPatient((int) $appointment->id, $therapistId);
 
             $this->audit->log(
-                action: 'appointment.cancelled_by_patient',
+                action: AuditAction::AppointmentCancelledByPatient,
                 target: $appointment,
                 newValues: [
                     'status' => AppointmentStatus::Cancelled->value,

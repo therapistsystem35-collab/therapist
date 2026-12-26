@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
@@ -114,8 +115,8 @@ final class SubscriptionExpiryService
 
             // The expiring soon and expired notices go out once per end date, to the therapist and the admin.
             $onceAction = match (true) {
-                $expired => 'therapist.subscription_expired_notified',
-                $type === SubscriptionExpiryNotificationWindow::TYPE_EXPIRY_7D => 'therapist.subscription_expiring_notified',
+                $expired => AuditAction::TherapistSubscriptionExpiredNotified,
+                $type === SubscriptionExpiryNotificationWindow::TYPE_EXPIRY_7D => AuditAction::TherapistSubscriptionExpiringNotified,
                 default => null,
             };
 
@@ -330,7 +331,7 @@ final class SubscriptionExpiryService
 
         try {
             $this->auditLogService->log(
-                'therapist.subscription_expiry_whatsapp_sent',
+                AuditAction::TherapistSubscriptionExpiryWhatsappSent,
                 $user,
                 null,
                 [],
@@ -354,7 +355,7 @@ final class SubscriptionExpiryService
     // Private helpers
     // -------------------------------------------------------------------------
 
-    private function wasNoticeSent(User $user, string $action, string $expiryDate): bool
+    private function wasNoticeSent(User $user, AuditAction $action, string $expiryDate): bool
     {
         return AuditLog::query()
             ->where('action', $action)
@@ -392,7 +393,7 @@ final class SubscriptionExpiryService
             $this->subscriptionRepository->markExpired($latestPlanSubscription);
 
             $this->auditLogService->log(
-                'subscription.expired_by_scheduler',
+                AuditAction::SubscriptionExpiredByScheduler,
                 $latestPlanSubscription,
                 null,
                 [],
@@ -544,7 +545,7 @@ final class SubscriptionExpiryService
     ): void {
         try {
             $this->auditLogService->log(
-                'therapist.subscription_expiry_whatsapp_skipped_reminders_disabled',
+                AuditAction::TherapistSubscriptionExpiryWhatsappSkippedRemindersDisabled,
                 $user,
                 null,
                 [],

@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 require_once __DIR__.'/Support/BookingScreenTestHelpers.php';
 
+use App\Domains\Booking\Enums\BookingOpenStatus;
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingWorkingHours;
-use App\Domains\Booking\Services\BookingPageStatusService;
+use App\Domains\Booking\Services\BookingOpenState;
 
 require_once __DIR__.'/Support/BookingSetupTestHelpers.php';
 
@@ -30,13 +31,13 @@ function bookingPageSaved(App\Domains\Users\Models\User $user, App\Domains\Thera
 it('shows the status service result for each saved state', function (): void {
     config()->set('booking.enabled', true);
     [$user, , $locations] = bookingSetupTherapist();
-    $service = app(BookingPageStatusService::class);
+    $service = app(BookingOpenState::class);
 
     bookingPageSaved($user, $locations[0], true, true, true);
-    expect($service->statusFor($user))->toBe(BookingPageStatusService::LIVE);
+    expect($service->status($user))->toBe(BookingOpenStatus::Live);
 
     config()->set('booking.enabled', false);
-    expect($service->statusFor($user))->toBe(BookingPageStatusService::FLAG_OFF);
+    expect($service->status($user))->toBe(BookingOpenStatus::FlagOff);
 });
 
 it('never tells a patient the reason the page is closed', function (): void {

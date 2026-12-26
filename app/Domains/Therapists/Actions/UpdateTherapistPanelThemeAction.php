@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\DTO\UpdateTherapistPanelThemeData;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -47,7 +48,7 @@ final class UpdateTherapistPanelThemeAction
         $updated = $this->therapistRepository->updatePanelTheme($profile, $theme);
 
         $this->auditLogService->log(
-            'therapist.panel_theme_updated',
+            AuditAction::TherapistPanelThemeUpdated,
             $updated,
             actorId: $data->therapistUserId,
             oldValues: ['panel_theme' => $oldTheme],

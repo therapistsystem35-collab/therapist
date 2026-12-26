@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\DTO\Patient\SetPatientAppointmentRemindersData;
 use App\Domains\Patients\Events\PatientAppointmentRemindersChanged;
@@ -29,8 +30,6 @@ class SetPatientAppointmentRemindersAction
     public const string SOURCE_PATIENT = 'patient';
 
     public const string SOURCE_GUARDIAN = 'guardian';
-
-    public const string AUDIT_ACTION = 'patient.appointment_reminders_updated';
 
     public function __construct(
         private readonly AuditLogService $auditLogService,
@@ -65,7 +64,7 @@ class SetPatientAppointmentRemindersAction
             event($changed);
 
             $this->auditLogService->log(
-                self::AUDIT_ACTION,
+                AuditAction::PatientAppointmentRemindersUpdated,
                 $patient,
                 $data->actorUserId,
                 ['appointment_reminders_enabled' => $wasEnabled],

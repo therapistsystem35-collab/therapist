@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Support\CalendarRealtime;
@@ -121,7 +122,7 @@ final class EditBookingRequestDetailsAction
 
             // Which fields, never the names: they are encrypted on the request. The day and time are not.
             $this->audit->log(
-                action: 'booking_request.details_edited',
+                action: AuditAction::BookingRequestDetailsEdited,
                 actorId: $therapistId,
                 oldValues: $moved ? $previous : [],
                 newValues: ['changed_fields' => $changed, ...($moved ? ['date' => $date, 'start_time' => $time] : [])],

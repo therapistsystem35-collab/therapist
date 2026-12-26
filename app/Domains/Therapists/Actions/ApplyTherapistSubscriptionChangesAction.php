@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
@@ -135,7 +136,7 @@ final class ApplyTherapistSubscriptionChangesAction
         $newPlan = SubscriptionPlan::query()->find($newPlanId);
 
         $this->auditLogService->log(
-            'therapist.plan_changed',
+            AuditAction::TherapistPlanChanged,
             $profile,
             null,
             $oldValues,

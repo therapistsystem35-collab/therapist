@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Storage\Repositories\FileUsageRepository;
@@ -68,7 +69,7 @@ final class TherapistQuotaLimitService
             $this->therapistRepository->update($profile, $profileUpdates);
 
             $this->auditLogService->log(
-                'therapist.quota_limit_added',
+                AuditAction::TherapistQuotaLimitAdded,
                 $profile,
                 null,
                 $oldValues,
@@ -176,7 +177,7 @@ final class TherapistQuotaLimitService
             $this->therapistRepository->update($profile, $profileUpdates);
 
             $this->auditLogService->log(
-                'therapist.quota_limit_removed',
+                AuditAction::TherapistQuotaLimitRemoved,
                 $profile,
                 null,
                 $oldValues,

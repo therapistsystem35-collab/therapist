@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Jobs\SendLoginReadyWhatsAppJob;
 use App\Core\ExceptionHandling\UncaughtExceptionReporter;
@@ -186,7 +187,7 @@ final class CreateTherapistWithSubscriptionAction
 
         try {
             $this->auditLogService->log(
-                'therapist.created',
+                AuditAction::TherapistCreated,
                 $profile,
                 null,
                 [],
@@ -216,7 +217,7 @@ final class CreateTherapistWithSubscriptionAction
 
                 $postCommitStep = 'admin-password audit';
                 $this->auditLogService->log(
-                    'therapist.created_with_admin_password',
+                    AuditAction::TherapistCreatedWithAdminPassword,
                     $user,
                     null,
                     [],
@@ -249,7 +250,7 @@ final class CreateTherapistWithSubscriptionAction
 
         try {
             $this->auditLogService->log(
-                'therapist.creation_post_commit_failed',
+                AuditAction::TherapistCreationPostCommitFailed,
                 $profile,
                 null,
                 [],
@@ -313,7 +314,7 @@ final class CreateTherapistWithSubscriptionAction
         $newPlan = SubscriptionPlan::query()->find($newPlanId);
 
         $this->auditLogService->log(
-            'therapist.plan_changed',
+            AuditAction::TherapistPlanChanged,
             $profile,
             null,
             $oldValues,

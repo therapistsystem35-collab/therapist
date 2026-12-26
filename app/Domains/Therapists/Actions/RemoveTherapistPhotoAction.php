@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\Services\TherapistPhotoService;
 use App\Domains\Users\Models\User;
@@ -24,6 +25,6 @@ final class RemoveTherapistPhotoAction
             return;
         }
 
-        $this->auditLogService->log('therapist.photo_removed', $therapist, actorId: (int) $therapist->id);
+        $this->auditLogService->log(AuditAction::TherapistPhotoRemoved, $therapist, actorId: (int) $therapist->id);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Support;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Storage\DTO\StorageQuotaReservation;
@@ -179,7 +180,7 @@ final class UploadGuard
     ): void {
         try {
             app(AuditLogService::class)->log(
-                'storage.upload_blocked_quota',
+                AuditAction::StorageUploadBlockedQuota,
                 actorId: auth()->id(),
                 newValues: [
                     'quota_mb' => $quotaMb,

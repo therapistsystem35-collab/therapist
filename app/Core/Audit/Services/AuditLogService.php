@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Users\Models\User;
@@ -14,8 +15,12 @@ use Illuminate\Support\Facades\Request;
 
 final class AuditLogService
 {
+    /**
+     * @param  AuditAction|string  $action  a case of AuditAction. A string is accepted only for code that cannot
+     *                                      change (the frozen Leads page); it must still be an AuditAction value.
+     */
     public function log(
-        string $action,
+        AuditAction|string $action,
         ?Model $target = null,
         ?int $actorId = null,
         array $oldValues = [],
@@ -41,7 +46,7 @@ final class AuditLogService
         return AuditLog::query()->create([
             'user_id' => $resolvedActorId,
             'actor_type' => $actorType,
-            'action' => $action,
+            'action' => $action instanceof AuditAction ? $action->value : $action,
             'entity_type' => $target !== null ? $target->getMorphClass() : $entityType,
             'entity_id' => $target !== null ? (int) $target->getKey() : $entityId,
             'old_values' => $oldValues !== [] ? $oldValues : null,
