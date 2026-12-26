@@ -38,7 +38,7 @@ function AdminChrome({ shell }: { shell: ShellData }) {
     <>
       <SkipLink />
       {compact && <AdminScrollPosition />}
-      <AppShell shell={shell} sidebarSearch={compact ? AdminSearch : undefined} width="default" header="none" theme={theme} mobile="more" tabletRail notice={shell.maintenance_mode === true ? <MaintenanceBanner settingsUrl={shell.urls.settings} /> : null} />
+      <AppShell shell={shell} sidebarSearch={compact ? AdminSearch : undefined} width={compact ? 'full' : 'default'} header="none" theme={theme} mobile="more" tabletRail notice={shell.maintenance_mode === true ? <MaintenanceBanner settingsUrl={shell.urls.settings} /> : null} />
     </>
   );
 }

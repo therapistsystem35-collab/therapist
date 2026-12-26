@@ -224,9 +224,9 @@
     --chart-5: var(--chart-danger);
 
     /*
-     * Panel page frame: the shell header and body share the gutter. Admin and Patient cap the body at --content-max;
-     * Physio caps it at --content-max-wide, because its tables are wider. Workspace pages (the calendar, the template
-     * editor) have no cap.
+     * Panel page frame: the shell header and body share the gutter. Admin and Physio pages use the full width; only
+     * the frozen Admin Leads and WhatsApp Messages pages keep the --content-max cap. --content-max-wide is unused by
+     * the shells today.
      */
     --page-gutter: 1rem;
     --content-max: 80rem;

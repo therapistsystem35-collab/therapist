@@ -270,6 +270,7 @@ export function PhysioExercisesPage() {
 
       <Tabs
         appearance="underline"
+        standalone
         label={t('physio.exercises.library_source')}
         tabs={tabs}
         value={filters.source}
@@ -277,6 +278,7 @@ export function PhysioExercisesPage() {
         actions={(
           <LargeScreenOnly>
             <SegmentedControl
+              bare
               label={t('physio.exercises.exercise_layout')}
               value={view}
               onChange={(value) => setView(value === 'table' ? 'table' : 'grid')}

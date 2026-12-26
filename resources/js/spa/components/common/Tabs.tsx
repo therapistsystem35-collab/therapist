@@ -45,7 +45,10 @@ export const STICKY_HEADER_VAR = '--sticky-header-h';
 
 const UNDERLINE_ROOT = 'gap-0';
 /* Case page: the tab bar continues the header card (shared border/radius/shadow), then a gap before the panel. */
-const UNDERLINE_BAR = 'mb-4 flex items-center gap-2 rounded-b-lg border border-border border-t-0 bg-card px-2 shadow-card';
+const UNDERLINE_BAR = 'mb-4 flex items-center gap-2 border border-border bg-card px-2 shadow-card';
+const UNDERLINE_ATTACHED = 'rounded-b-lg border-t-0';
+/* A bar with no card above it (the exercises library filter): a whole card of its own, the actions inset evenly. */
+const UNDERLINE_STANDALONE = 'rounded-lg pe-1';
 const UNDERLINE_STICKY = 'sticky top-[var(--sticky-header-h,0px)] z-[21] bg-card';
 const UNDERLINE_LIST =
   'flex h-auto w-full min-w-0 flex-1 items-stretch justify-start gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain p-0 [scrollbar-width:none] group-data-[orientation=horizontal]/tabs:h-auto [&::-webkit-scrollbar]:hidden';
@@ -134,6 +137,7 @@ function UnderlineTabs({
   label,
   actions,
   sticky,
+  standalone,
   children,
 }: {
   tabs: TabItem[];
@@ -142,6 +146,7 @@ function UnderlineTabs({
   label: string;
   actions?: ReactNode;
   sticky: boolean;
+  standalone: boolean;
   children?: ReactNode;
 }) {
   const { dir } = useLocale();
@@ -173,7 +178,7 @@ function UnderlineTabs({
 
   return (
     <TabsRoot value={value} onValueChange={change} dir={dir} className={UNDERLINE_ROOT} data-appearance="underline" data-pointer={pointer ? '' : undefined}>
-      <div className={cn(UNDERLINE_BAR, sticky && UNDERLINE_STICKY)} data-sticky={sticky ? '' : undefined}>
+      <div className={cn(UNDERLINE_BAR, standalone ? UNDERLINE_STANDALONE : UNDERLINE_ATTACHED, sticky && UNDERLINE_STICKY)} data-sticky={sticky ? '' : undefined}>
         <TabsList ref={listRef} variant="line" aria-label={label} className={UNDERLINE_LIST}>
           {tabs.map((tab) => (
             <TabsTrigger key={tab.id} value={tab.id} className={UNDERLINE_TRIGGER}>
@@ -214,6 +219,7 @@ export function Tabs({
   actions,
   appearance = 'default',
   sticky = false,
+  standalone = false,
   children,
 }: {
   tabs: TabItem[];
@@ -228,6 +234,8 @@ export function Tabs({
   appearance?: 'default' | 'record' | 'underline';
   /** `underline` only: the bar sticks under the page header (offset `var(--sticky-header-h, 0px)`). */
   sticky?: boolean;
+  /** `underline` only: the bar is its own card (full border, rounded) instead of continuing the card above it. */
+  standalone?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useT();
@@ -239,7 +247,7 @@ export function Tabs({
 
   if (appearance === 'underline') {
     return (
-      <UnderlineTabs tabs={tabs} value={value} onChange={onChange} label={label} actions={actions} sticky={sticky}>
+      <UnderlineTabs tabs={tabs} value={value} onChange={onChange} label={label} actions={actions} sticky={sticky} standalone={standalone}>
         {children}
       </UnderlineTabs>
     );

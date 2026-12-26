@@ -39,7 +39,6 @@ function PhysioChrome({ shell: apiShell }: { shell: ShellData }) {
   const { theme } = useTheme('physio');
   // The calendar uses the whole vertical workspace; it keeps the sidebar but drops the top chrome.
   const appointments = pathMatches('/physio-dashboard/appointments', path);
-  const fullBleed = appointments || pathMatches('/physio-dashboard/templates/create', path);
   const compactHeader = pathMatches('/physio-dashboard/templates/create', path);
   const patientFlow = pathMatches('/physio-dashboard/patients', path) || pathMatches('/physio-dashboard/patients/*', path);
 
@@ -50,7 +49,7 @@ function PhysioChrome({ shell: apiShell }: { shell: ShellData }) {
       <PlanLockProvider>
         <AppShell
           shell={shell}
-          width={fullBleed ? 'full' : 'wide'}
+          width="full"
           showSearch
           header={appointments ? 'none' : compactHeader ? 'compact' : 'full'}
           variant="inset"

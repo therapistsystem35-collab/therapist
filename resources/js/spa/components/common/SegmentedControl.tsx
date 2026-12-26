@@ -24,6 +24,7 @@ export function SegmentedControl({
   size = 'sm',
   fillBelow = false,
   touchBelowInsight = false,
+  bare = false,
 }: {
   value: string;
   options: SegmentOption[];
@@ -39,6 +40,8 @@ export function SegmentedControl({
   fillBelow?: boolean;
   /** Below a 52rem `insight` container the options are 44px tall / 16px and share the track width; coarse pointers get the 44px / 16px only (the Analytics period pills). */
   touchBelowInsight?: boolean;
+  /** Default variant only: no frame (border, background, padding) around the options, for a control already inside a card. */
+  bare?: boolean;
 }) {
   const { t } = useT();
   label ??= t('kit.view');
@@ -62,7 +65,9 @@ export function SegmentedControl({
           ? (compact ? 'rounded-sm bg-muted p-[3px]' : 'rounded-lg bg-muted p-[3px]')
           : tint
             ? 'rounded-lg border border-border bg-band p-1'
-            : 'flex-wrap rounded-lg border border-border bg-background p-1',
+            : bare
+              ? 'flex-wrap'
+              : 'flex-wrap rounded-lg border border-border bg-background p-1',
         full && 'w-full',
         fillBelow && 'max-lg:w-full',
         touchBelowInsight && '@max-[51.9375rem]/insight:w-full',
