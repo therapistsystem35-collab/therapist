@@ -29,6 +29,7 @@ export type AppointmentDetailView = {
   displayStatusValue: string;
   statusLabel: string;
   canRevertToScheduled: boolean;
+  hasStarted: boolean;
   phone: string | null;
   phoneDisplay: string | null;
   notes: string | null;
@@ -58,6 +59,7 @@ export function fromCalendarDetail(d: CalendarAppointmentDetail): AppointmentDet
     displayStatusValue: d.displayStatusValue || d.statusValue,
     statusLabel: d.statusLabel,
     canRevertToScheduled: d.canRevertToScheduled,
+    hasStarted: d.hasStarted,
     phone: d.phone,
     phoneDisplay: d.phoneDisplay,
     notes: d.notes,
@@ -89,6 +91,7 @@ export function fromPatientAppointment(a: PatientAppointment): AppointmentDetail
     displayStatusValue: d.status_value,
     statusLabel: d.status_label,
     canRevertToScheduled: d.can_revert_to_scheduled,
+    hasStarted: d.has_started,
     phone: d.phone,
     phoneDisplay: d.phone_display,
     notes: d.notes,
@@ -100,11 +103,14 @@ export function fromPatientAppointment(a: PatientAppointment): AppointmentDetail
   };
 }
 
-/** The status buttons of the footer, in Filament's order: every status but the current one; Scheduled only when it can be reverted to. */
-export function detailActions(status: string, canRevert: boolean): AppointmentStatusChoice[] {
+/**
+ * The status buttons of the footer, in Filament's order: every status but the current one. Completed and Missed only
+ * once the appointment has started; Scheduled only when it can be reverted to (it has not ended).
+ */
+export function detailActions(status: string, canRevert: boolean, hasStarted: boolean): AppointmentStatusChoice[] {
   const actions: AppointmentStatusChoice[] = [];
-  if (status !== 'completed') actions.push('completed');
-  if (status !== 'missed') actions.push('missed');
+  if (status !== 'completed' && hasStarted) actions.push('completed');
+  if (status !== 'missed' && hasStarted) actions.push('missed');
   if (status !== 'cancelled') actions.push('cancelled');
   if (status !== 'scheduled' && canRevert) actions.push('scheduled');
 

@@ -29,12 +29,12 @@ function statusEventsFixture(): array
     return [(int) $user->id, $patient];
 }
 
-function statusEventsAppointment(int $therapistId, Patient $patient, string $status): AppointmentSchedule
+function statusEventsAppointment(int $therapistId, Patient $patient, string $status, string $date = '2026-06-20'): AppointmentSchedule
 {
     return AppointmentSchedule::factory()->create([
         'therapist_id' => $therapistId,
         'patient_id' => $patient->id,
-        'date' => '2026-06-20',
+        'date' => $date,
         'time' => '10:00:00',
         'duration' => 45,
         'status' => $status,
@@ -69,9 +69,9 @@ afterEach(function (): void {
     Carbon::setTestNow();
 });
 
-it('records one therapist event per explicit status action', function (string $start, string $method, string $to): void {
+it('records one therapist event per explicit status action', function (string $start, string $method, string $to, string $date): void {
     [$therapistId, $patient] = statusEventsFixture();
-    $appointment = statusEventsAppointment($therapistId, $patient, $start);
+    $appointment = statusEventsAppointment($therapistId, $patient, $start, $date);
 
     app(AppointmentService::class)->{$method}($appointment->id, $therapistId);
 
@@ -79,11 +79,12 @@ it('records one therapist event per explicit status action', function (string $s
         ['from' => $start, 'to' => $to, 'source' => 'therapist', 'actor' => $therapistId],
     ]);
 })->with([
-    'complete' => ['scheduled', 'complete', 'completed'],
-    'cancel' => ['scheduled', 'cancel', 'cancelled'],
-    'markNoShow' => ['scheduled', 'markNoShow', 'missed'],
-    'confirm' => ['cancelled', 'confirm', 'scheduled'],
-    'revertToScheduled' => ['missed', 'revertToScheduled', 'scheduled'],
+    // Completed and Missed need a started appointment; the others use one still ahead.
+    'complete' => ['scheduled', 'complete', 'completed', '2026-06-15'],
+    'cancel' => ['scheduled', 'cancel', 'cancelled', '2026-06-20'],
+    'markNoShow' => ['scheduled', 'markNoShow', 'missed', '2026-06-15'],
+    'confirm' => ['cancelled', 'confirm', 'scheduled', '2026-06-20'],
+    'revertToScheduled' => ['missed', 'revertToScheduled', 'scheduled', '2026-06-20'],
 ]);
 
 it('records a system event when the end-time job auto-closes', function (): void {

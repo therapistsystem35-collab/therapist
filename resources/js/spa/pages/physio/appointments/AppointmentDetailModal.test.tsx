@@ -27,6 +27,7 @@ const view = (extra: Partial<AppointmentDetailView> = {}): AppointmentDetailView
   displayStatusValue: 'scheduled',
   statusLabel: 'Scheduled',
   canRevertToScheduled: false,
+  hasStarted: true,
   phone: null,
   phoneDisplay: null,
   notes: null,

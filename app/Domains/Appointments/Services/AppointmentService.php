@@ -109,6 +109,7 @@ final class AppointmentService
             $resolvedStatus = AppointmentScheduleStatusResolver::afterScheduleChange(
                 AppointmentStatus::Scheduled,
                 $this->clock->endAt($appointment),
+                $this->clock->startAt($appointment),
             );
 
             if ($resolvedStatus !== $appointment->status) {
@@ -250,10 +251,12 @@ final class AppointmentService
 
         // After date/time/duration change: derive status from the new window
         // (past → Completed, future → Scheduled) unless Cancelled/Missed —
-        // those stay as therapist-conditioned statuses.
+        // those stay as therapist-conditioned statuses, except a Missed moved
+        // to a start still ahead, which is Scheduled again (and loses its strike).
         $resolvedStatus = AppointmentScheduleStatusResolver::afterScheduleChange(
             $updated->status,
             $this->clock->endAt($updated),
+            $this->clock->startAt($updated),
         );
 
         if ($resolvedStatus !== $updated->status) {
@@ -396,6 +399,7 @@ final class AppointmentService
     {
         $appointment = $this->guardOwnership($id, $therapistId);
 
+        $this->guardStarted($appointment, 'completed');
         $this->guardTransition($appointment->status, AppointmentStatus::Completed);
 
         $this->repository->updateStatus($id, AppointmentStatus::Completed, AppointmentStatusSource::Therapist, $therapistId);
@@ -445,6 +449,9 @@ final class AppointmentService
     public function markNoShow(int $id, int $therapistId): void
     {
         $appointment = $this->guardOwnership($id, $therapistId);
+
+        // Checked before the close job is cleared, so a refused call leaves the row untouched.
+        $this->guardStarted($appointment, 'missed');
 
         if ($appointment->close_job_id !== null) {
             $this->repository->updateCloseJobId($id, null);
@@ -571,6 +578,19 @@ final class AppointmentService
         abort_if($appointment === null, 403);
 
         return $appointment;
+    }
+
+    /**
+     * Completed and Missed describe something that happened, so they need the appointment to have started.
+     * Cancelled has no such rule: a session can be called off before or after its time.
+     */
+    private function guardStarted(AppointmentSchedule $appointment, string $status): void
+    {
+        if ($this->clock->startAt($appointment)->gt($this->clock->storageNow())) {
+            throw new InvalidStatusTransitionException(
+                "Cannot mark an appointment as {$status} before its start time."
+            );
+        }
     }
 
     private function guardTransition(AppointmentStatus $current, AppointmentStatus $next): void

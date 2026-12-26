@@ -197,7 +197,7 @@ export function AppointmentDetailModal({ detail, variant, onClose, onDelete, del
             ) : undefined}
           />
           <DetailActions>
-            {detailActions(detail.statusValue, detail.canRevertToScheduled).map((choice) => {
+            {detailActions(detail.statusValue, detail.canRevertToScheduled, detail.hasStarted).map((choice) => {
               const action = ACTION[choice];
 
               return (

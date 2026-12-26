@@ -49,7 +49,7 @@ it('validates the status', function (): void {
 });
 
 it('moves an appointment through the statuses the detail modal offers', function (string $status, AppointmentStatus $expected): void {
-    [$owner, $appointment, $url] = statusFixture();
+    [$owner, $appointment, $url] = statusFixture(['date' => now()->subDay()->toDateString()]);
 
     $this->actingAs($owner)->postJson($url, ['status' => $status])->assertOk()->assertJsonPath('data.saved', true);
 
@@ -64,9 +64,31 @@ it('broadcasts calendar.updated when status changes', function (): void {
     Event::fake([TherapistCalendarUpdated::class]);
     [$owner, , $url] = statusFixture();
 
-    $this->actingAs($owner)->postJson($url, ['status' => 'completed'])->assertOk();
+    $this->actingAs($owner)->postJson($url, ['status' => 'cancelled'])->assertOk();
 
     Event::assertDispatched(TherapistCalendarUpdated::class, fn (TherapistCalendarUpdated $e): bool => $e->therapistId === (int) $owner->id);
+});
+
+it('refuses to mark a future appointment completed or missed with a 422, and still cancels it', function (): void {
+    [$owner, $appointment, $url] = statusFixture();
+
+    foreach (['completed', 'missed'] as $status) {
+        $this->actingAs($owner)->postJson($url, ['status' => $status])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['status']);
+    }
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Scheduled);
+
+    $this->actingAs($owner)->postJson($url, ['status' => 'cancelled'])->assertOk();
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Cancelled);
+});
+
+it('cancels a past appointment', function (): void {
+    [$owner, $appointment, $url] = statusFixture(['date' => now()->subDay()->toDateString(), 'status' => AppointmentStatus::Completed->value]);
+
+    $this->actingAs($owner)->postJson($url, ['status' => 'cancelled'])->assertOk();
+
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Cancelled);
 });
 
 it('sets a future appointment back to scheduled', function (): void {

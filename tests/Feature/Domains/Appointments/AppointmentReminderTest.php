@@ -213,9 +213,10 @@ it('invalidates pending reminder work on complete cancel no-show and delete', fu
     $patient = reminderPatient($therapist);
     $service = app(AppointmentService::class);
 
-    $completed = reminderAppointment($therapist, $patient, ['reminder_job_id' => (string) Str::uuid()]);
+    // Completed and missed need a started appointment.
+    $completed = reminderAppointment($therapist, $patient, ['reminder_job_id' => (string) Str::uuid(), 'date' => '2026-07-21']);
     $cancelled = reminderAppointment($therapist, $patient, ['reminder_job_id' => (string) Str::uuid()]);
-    $missed = reminderAppointment($therapist, $patient, ['reminder_job_id' => (string) Str::uuid()]);
+    $missed = reminderAppointment($therapist, $patient, ['reminder_job_id' => (string) Str::uuid(), 'date' => '2026-07-21']);
     $deleted = reminderAppointment($therapist, $patient, ['reminder_job_id' => (string) Str::uuid()]);
 
     $service->complete($completed->id, $therapist->id);

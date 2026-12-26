@@ -86,6 +86,8 @@ final class AppointmentDetailPayload
             'displayStatusValue' => $appointment->displayStatusValue(),
             'statusLabel' => $appointment->displayStatusLabel(),
             'canRevertToScheduled' => ! $appointmentClock->endAt($appointment, $practiceTimezone)->isPast(),
+            // Completed and Missed are only offered once the appointment has started (Cancelled always is).
+            'hasStarted' => ! $appointmentClock->startAt($appointment, $practiceTimezone)->isFuture(),
             'remindersEnabled' => $appointment->patient_id === null
                 || (bool) ($appointment->patient?->appointment_reminders_enabled ?? true),
             'phone' => $phone,

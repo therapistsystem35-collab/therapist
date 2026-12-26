@@ -92,6 +92,7 @@ final class PatientAppointmentsResource extends JsonResource
                     'notes' => $detail['notes'] !== '' ? $detail['notes'] : null,
                     'reminders_enabled' => (bool) $detail['remindersEnabled'],
                     'can_revert_to_scheduled' => (bool) $detail['canRevertToScheduled'],
+                    'has_started' => (bool) $detail['hasStarted'],
                 ],
             ];
         })->values()->all();

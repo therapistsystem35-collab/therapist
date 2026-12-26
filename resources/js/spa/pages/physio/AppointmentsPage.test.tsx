@@ -39,6 +39,7 @@ const detail = (extra: Record<string, unknown> = {}) => ({
   statusValue: 'scheduled',
   displayStatusValue: 'scheduled',
   canRevertToScheduled: false,
+  hasStarted: true,
   phone: null,
   phoneDisplay: null,
   notes: null,

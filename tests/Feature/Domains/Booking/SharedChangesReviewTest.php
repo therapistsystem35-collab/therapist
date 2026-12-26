@@ -127,7 +127,8 @@ it('never fails or undoes a status change when the strike sync throws (auto clos
     $service->cancel($cancel->id, $therapist->id);
     expect($cancel->refresh()->status)->toBe(AppointmentStatus::Cancelled);
 
-    $missed = reviewOnlineAppointment($therapist, $location, ['date' => '2026-11-20']);
+    // In progress at the frozen 10:00 (started, not ended): it can be marked missed and set back to scheduled.
+    $missed = reviewOnlineAppointment($therapist, $location, ['date' => '2026-11-02', 'time' => '09:45:00']);
     $service->markNoShow($missed->id, $therapist->id);
     expect($missed->refresh()->status)->toBe(AppointmentStatus::Missed);
 

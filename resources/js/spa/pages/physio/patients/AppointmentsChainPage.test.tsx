@@ -42,6 +42,7 @@ const visit = (id: string, date: string, label: string, extra: Partial<PatientAp
     status_label: 'Scheduled',
     status_value: 'scheduled',
     can_revert_to_scheduled: false,
+    has_started: true,
     is_online: false,
     phone: '+96170123456',
     phone_display: '+961 70 123 456',

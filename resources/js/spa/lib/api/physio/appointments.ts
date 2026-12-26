@@ -45,6 +45,8 @@ export type CalendarAppointmentDetail = {
   statusValue: string;
   displayStatusValue: string;
   canRevertToScheduled: boolean;
+  /** The start time has passed: Completed and Missed can be chosen. */
+  hasStarted: boolean;
   phone: string | null;
   phoneDisplay: string | null;
   notes: string | null;
@@ -191,6 +193,7 @@ export type PatientAppointmentDetail = {
   status_label: string;
   status_value: string;
   can_revert_to_scheduled: boolean;
+  has_started: boolean;
   is_online: boolean;
   phone: string | null;
   phone_display: string | null;

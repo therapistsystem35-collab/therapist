@@ -19,6 +19,7 @@ const calendar: CalendarAppointmentDetail = {
   statusValue: 'scheduled',
   displayStatusValue: 'missed',
   canRevertToScheduled: true,
+  hasStarted: true,
   phone: '+96170123456',
   phoneDisplay: '+961 70 123 456',
   notes: 'Bring the MRI',
@@ -46,6 +47,7 @@ const visit = {
     status_label: 'Completed',
     status_value: 'completed',
     can_revert_to_scheduled: true,
+    has_started: true,
     is_online: false,
     phone: null,
     phone_display: null,
@@ -68,6 +70,7 @@ describe('appointment detail adapters', () => {
       statusValue: 'scheduled',
       displayStatusValue: 'missed',
       canRevertToScheduled: true,
+      hasStarted: true,
       remindersEnabled: false,
     });
     expect(view.patientProfileUrl).toBe('/physio-dashboard/patients/profile?patient_id=enc%2Fp%2B1%3D');
@@ -92,6 +95,7 @@ describe('appointment detail adapters', () => {
       statusValue: 'completed',
       displayStatusValue: 'completed',
       canRevertToScheduled: true,
+      hasStarted: true,
       patientProfileUrl: null,
     });
   });
@@ -105,16 +109,21 @@ describe('appointment detail adapters', () => {
 
 describe('detailActions', () => {
   it('offers every status but the current one, in Filament order', () => {
-    expect(detailActions('scheduled', false)).toEqual(['completed', 'missed', 'cancelled']);
-    expect(detailActions('completed', false)).toEqual(['missed', 'cancelled']);
-    expect(detailActions('missed', false)).toEqual(['completed', 'cancelled']);
-    expect(detailActions('cancelled', false)).toEqual(['completed', 'missed']);
+    expect(detailActions('scheduled', false, true)).toEqual(['completed', 'missed', 'cancelled']);
+    expect(detailActions('completed', false, true)).toEqual(['missed', 'cancelled']);
+    expect(detailActions('missed', false, true)).toEqual(['completed', 'cancelled']);
+    expect(detailActions('cancelled', false, true)).toEqual(['completed', 'missed']);
+  });
+
+  it('offers Completed and Missed only once the visit has started, Cancelled always', () => {
+    expect(detailActions('scheduled', true, false)).toEqual(['cancelled']);
+    expect(detailActions('cancelled', true, false)).toEqual(['scheduled']);
   });
 
   it('adds Scheduled last, only when the visit can revert and is not scheduled', () => {
-    expect(detailActions('scheduled', true)).toEqual(['completed', 'missed', 'cancelled']);
-    expect(detailActions('completed', true)).toEqual(['missed', 'cancelled', 'scheduled']);
-    expect(detailActions('missed', true)).toEqual(['completed', 'cancelled', 'scheduled']);
-    expect(detailActions('cancelled', true)).toEqual(['completed', 'missed', 'scheduled']);
+    expect(detailActions('scheduled', true, true)).toEqual(['completed', 'missed', 'cancelled']);
+    expect(detailActions('completed', true, true)).toEqual(['missed', 'cancelled', 'scheduled']);
+    expect(detailActions('missed', true, true)).toEqual(['completed', 'cancelled', 'scheduled']);
+    expect(detailActions('cancelled', true, true)).toEqual(['completed', 'missed', 'scheduled']);
   });
 });
