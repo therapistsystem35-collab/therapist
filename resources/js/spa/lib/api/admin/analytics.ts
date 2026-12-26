@@ -151,7 +151,22 @@ export type SessionSeries = EmptyFlag & {
 
 export type SessionsSection = { series?: SessionSeries };
 
-export type SessionsHeatmapSection = { heatmap: EmptyFlag & { rows: HeatRow[]; hours: number[]; busiest: string } };
+
+/** One half hour of the practice day: `average` = sessions running at once on an average day; `level` 0..5 of the busiest slot. */
+export type PeakSlot = { slot: number; start: string; end: string; minutes: number; average: number; level: number; peak: boolean };
+
+export type PeakHours = EmptyFlag & {
+  slots: PeakSlot[];
+  days: number;
+  max_average: number;
+  peak: PeakSlot | null;
+  first: PeakSlot | null;
+  last: PeakSlot | null;
+  busiest: { from_slot: number; to_slot: number; start: string; end: string; share: number } | null;
+};
+
+/** When sessions happen: both charts come in one section (one request, one query). */
+export type SessionsHeatmapSection = { heatmap: EmptyFlag & { rows: HeatRow[]; hours: number[]; busiest: string }; peak_hours: PeakHours };
 
 export type WhatsAppSeries = EmptyFlag & {
   labels: string[];

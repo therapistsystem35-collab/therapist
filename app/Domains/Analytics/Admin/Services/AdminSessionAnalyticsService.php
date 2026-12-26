@@ -6,10 +6,11 @@ namespace App\Domains\Analytics\Admin\Services;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsBuckets;
+use App\Core\Analytics\Support\HeatLevel;
 use App\Domains\Analytics\Admin\Repositories\AdminSessionAnalyticsRepository;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions as Rules;
 
-/** Sessions over time (stacked) and the weekday-by-hour heatmap. */
+/** Sessions over time (stacked), and when sessions happen: the weekday-by-hour heatmap plus the half-hour peak hours. */
 final class AdminSessionAnalyticsService
 {
     public const int HEATMAP_FIRST_HOUR = 7;
@@ -20,6 +21,7 @@ final class AdminSessionAnalyticsService
 
     public function __construct(
         private readonly AdminSessionAnalyticsRepository $sessions,
+        private readonly AdminPeakHoursAnalyticsService $peakHours,
     ) {}
 
     /** @return array{view: array<string, mixed>, export: list<array<string, mixed>>} */
@@ -52,13 +54,17 @@ final class AdminSessionAnalyticsService
     }
 
     /**
-     * Sessions by weekday and hour: its own section so it can be cached longer than the series.
+     * When sessions happen: the weekday-by-hour heatmap and the half-hour peak hours.
+     * Its own section so it can be cached longer than the series; both charts come
+     * from one query and one request.
      *
      * @return array{view: array<string, mixed>, export: list<array<string, mixed>>}
      */
     public function heatmapSection(AnalyticsPeriod $period): array
     {
-        $heatmap = $this->heatmap($period);
+        $profile = $this->sessions->sessionTimeProfile($period);
+        $heatmap = $this->heatmap($profile['cells']);
+        $peak = $this->peakHours->section($period, $profile['slots']);
         $heatRows = [];
 
         foreach ($heatmap['rows'] as $row) {
@@ -66,9 +72,10 @@ final class AdminSessionAnalyticsService
         }
 
         return [
-            'view' => ['heatmap' => $heatmap],
+            'view' => ['heatmap' => $heatmap, 'peak_hours' => $peak['view']],
             'export' => [
                 ['title' => 'When sessions happen', 'header' => ['Day', ...array_map(static fn (int $hour): string => sprintf('%02d:00', $hour), $heatmap['hours']), 'Other'], 'rows' => $heatRows],
+                ...$peak['export'],
             ],
         ];
     }
@@ -91,8 +98,11 @@ final class AdminSessionAnalyticsService
         return $index === false ? null : ['index' => $index, 'label' => 'Status history starts'];
     }
 
-    /** @return array<string, mixed> */
-    private function heatmap(AnalyticsPeriod $period): array
+    /**
+     * @param  list<array{dow: int, hour: int, total: int}>  $cells
+     * @return array<string, mixed>
+     */
+    private function heatmap(array $cells): array
     {
         $hours = range(self::HEATMAP_FIRST_HOUR, self::HEATMAP_LAST_HOUR);
         $grid = [];
@@ -102,7 +112,7 @@ final class AdminSessionAnalyticsService
             $grid[$dow] = array_fill_keys($hours, 0);
         }
 
-        foreach ($this->sessions->heatmapCells($period) as $cell) {
+        foreach ($cells as $cell) {
             if (isset($grid[$cell['dow']][$cell['hour']])) {
                 $grid[$cell['dow']][$cell['hour']] += $cell['total'];
             } elseif (isset($other[$cell['dow']])) {
@@ -134,12 +144,12 @@ final class AdminSessionAnalyticsService
         foreach (self::DAYS as $dow => $day) {
             $rows[] = [
                 'day' => $day,
-                'cells' => array_map(fn (int $hour): array => [
+                'cells' => array_map(static fn (int $hour): array => [
                     'hour' => $hour,
                     'value' => $grid[$dow][$hour],
-                    'level' => $this->level($grid[$dow][$hour], $max),
+                    'level' => HeatLevel::of($grid[$dow][$hour], $max),
                 ], $hours),
-                'other' => ['value' => $other[$dow], 'level' => $this->level($other[$dow], $max)],
+                'other' => ['value' => $other[$dow], 'level' => HeatLevel::of($other[$dow], $max)],
             ];
         }
 
@@ -153,15 +163,5 @@ final class AdminSessionAnalyticsService
                 : null,
             'empty' => $total === 0,
         ];
-    }
-
-    /** 0 for empty, otherwise 1..5 on a linear scale of the busiest cell. */
-    private function level(int $value, int $max): int
-    {
-        if ($value <= 0 || $max <= 0) {
-            return 0;
-        }
-
-        return max(1, (int) ceil($value / $max * 5));
     }
 }

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Cache;
  * Stale-while-revalidate cache for Admin Analytics sections, shared by every
  * admin and by the CSV export.
  *
- * Key: admin-analytics:v{version}:{section}:{period fingerprint}. The version
+ * Key: admin-analytics:v{version}:{section}[.s{shape}]:{period fingerprint}. The version
  * is bumped by AdminAnalyticsCacheVersionObserver on therapist and billing
  * changes, which orphans every older key at once.
  *
@@ -44,6 +44,16 @@ final class AdminAnalyticsSectionCache
         'distributions' => [900, 7200],
     ];
 
+    /**
+     * Payload shape revision per section. Bump a section's number when its payload
+     * changes shape, so values cached in the old shape (kept up to a week for past
+     * periods) are never served to the new page or export.
+     */
+    public const array SHAPES = [
+        // 2: the peak hours chart joined the heatmap in this section.
+        'sessions_heatmap' => 2,
+    ];
+
     public const array FILTER_OPTIONS_TTL = [600, 3600];
 
     /** Any period that ended before today cannot change except through a version bump. */
@@ -56,7 +66,9 @@ final class AdminAnalyticsSectionCache
 
     public function key(string $section, AnalyticsPeriod $period): string
     {
-        return self::PREFIX.':v'.$this->version().':'.$section.':'.$period->fingerprint();
+        $shape = isset(self::SHAPES[$section]) ? '.s'.self::SHAPES[$section] : '';
+
+        return self::PREFIX.':v'.$this->version().':'.$section.$shape.':'.$period->fingerprint();
     }
 
     public function optionsKey(): string

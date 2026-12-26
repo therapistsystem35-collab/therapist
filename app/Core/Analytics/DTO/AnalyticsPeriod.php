@@ -113,6 +113,15 @@ final readonly class AnalyticsPeriod
         return $end->format('H:i:s') === '00:00:00' ? $day->toDateString() : $day->addDay()->toDateString();
     }
 
+    /** Practice days from `dateFrom()` up to `effectiveDateTo()` (so never past today), at least 1. */
+    public function effectiveLengthInDays(): int
+    {
+        $from = CarbonImmutable::parse($this->dateFrom(), 'UTC');
+        $to = CarbonImmutable::parse($this->effectiveDateTo(), 'UTC');
+
+        return max(1, (int) round($from->diffInDays($to, true)));
+    }
+
     /**
      * Zero-fill skeleton. Buckets start at `from` and stop at `effectiveTo()`,
      * so days after now are never emitted.

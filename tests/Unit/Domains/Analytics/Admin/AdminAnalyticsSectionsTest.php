@@ -30,7 +30,7 @@ it('builds every page section with data and exports a block per chart', function
     $service = app(AdminAnalyticsService::class);
     $blocks = $service->exportBlocks($service->buildFilter('30_days'));
 
-    expect(array_column($blocks, 'title'))->toContain('Key metrics (primary)', 'Platform growth', 'Subscription status', 'Therapist funnel', 'Sessions', 'When sessions happen', 'Patients per therapist', 'Sessions per therapist', 'WhatsApp messages', 'AI usage', 'Top therapists', 'Needs attention');
+    expect(array_column($blocks, 'title'))->toContain('Key metrics (primary)', 'Platform growth', 'Subscription status', 'Therapist funnel', 'Sessions', 'When sessions happen', 'Peak hours', 'Patients per therapist', 'Sessions per therapist', 'WhatsApp messages', 'AI usage', 'Top therapists', 'Needs attention');
 });
 
 it('builds cumulative growth from a baseline before the period (not daily counts)', function (): void {
@@ -133,6 +133,64 @@ it('excludes cancelled sessions from the heatmap and groups other hours', functi
         ->and($tuesday['other']['value'])->toBe(1)
         ->and($heat['total'])->toBe(3)
         ->and($heat['busiest'])->toContain('Tuesday at 17:00');
+});
+
+it('spreads sessions over the half hours they run through for peak hours', function (): void {
+    [$t] = aaTherapist();
+    aaAppointment($t, '2026-10-06', '10:00:00')->update(['duration' => 60]);           // 10:00-11:00: slots 20, 21
+    aaAppointment($t, '2026-10-07', '10:15:00')->update(['duration' => 30]);           // 10:15-10:45: 15 min in 20 and 21
+    aaAppointment($t, '2026-10-06', '10:00:00', 'cancelled')->update(['duration' => 60]);
+    aaAppointment($t, '2026-10-08', '23:45:00', 'missed')->update(['duration' => 60]); // cut at midnight: 15 min in 47
+    aaAppointment($t, '2026-10-08', '07:00:00', 'scheduled')->update(['duration' => 30]); // slot 14
+
+    $peak = aaSection('sessions_heatmap', 'custom', ['from' => '2026-10-01', 'to' => '2026-10-10'])['peak_hours'];
+    $slots = collect($peak['slots'])->keyBy('slot');
+    $days = $peak['days'];
+
+    expect($peak['slots'])->toHaveCount(48)
+        ->and(array_is_list($peak['slots']))->toBeTrue()
+        ->and($days)->toBe(10)
+        ->and($slots[20]['minutes'])->toBe(45)
+        ->and($slots[21]['minutes'])->toBe(45)
+        ->and($slots[22]['minutes'])->toBe(0)
+        ->and($slots[47]['minutes'])->toBe(15)
+        ->and($slots[14]['minutes'])->toBe(30)
+        ->and($slots[20]['average'])->toBe(round(45 / 30 / $days, 2))
+        ->and($slots[20]['level'])->toBe(5)
+        ->and($slots[22]['level'])->toBe(0)
+        ->and($peak['peak']['start'])->toBe('10:00')
+        ->and($slots[20]['peak'])->toBeTrue()
+        ->and($slots[21]['peak'])->toBeFalse()
+        ->and($peak['first']['start'])->toBe('07:00')
+        ->and($peak['last']['end'])->toBe('24:00')
+        // Windows starting at 18, 19 and 20 all hold the 90 minutes; the earliest wins.
+        ->and($peak['busiest']['from_slot'])->toBe(18)
+        ->and($peak['busiest']['to_slot'])->toBe(21)
+        ->and($peak['busiest']['start'])->toBe('09:00')
+        ->and($peak['busiest']['end'])->toBe('11:00')
+        ->and($peak['busiest']['share'])->toBe((int) round(90 / 135 * 100))
+        ->and($peak['empty'])->toBeFalse();
+});
+
+it('shows an empty peak hours arc when the period has no sessions', function (): void {
+    $peak = aaSection('sessions_heatmap')['peak_hours'];
+
+    expect($peak['empty'])->toBeTrue()
+        ->and($peak['peak'])->toBeNull()
+        ->and($peak['busiest'])->toBeNull()
+        ->and(collect($peak['slots'])->sum('minutes'))->toBe(0);
+});
+
+it('counts nothing for a session without a duration and serves both charts from one section', function (): void {
+    [$t] = aaTherapist();
+    aaAppointment($t, '2026-10-06', '10:15:00')->update(['duration' => 0]);
+
+    $section = aaSection('sessions_heatmap', 'custom', ['from' => '2026-10-01', 'to' => '2026-10-10']);
+
+    expect($section['heatmap']['total'])->toBe(1)
+        ->and(collect($section['peak_hours']['slots'])->sum('minutes'))->toBe(0)
+        ->and($section['peak_hours']['empty'])->toBeTrue()
+        ->and($section['peak_hours']['busiest'])->toBeNull();
 });
 
 it('bins patients and sessions per subscribed therapist', function (): void {

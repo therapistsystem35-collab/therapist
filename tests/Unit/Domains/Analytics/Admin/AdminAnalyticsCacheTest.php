@@ -278,3 +278,11 @@ it('builds a key without any user in it, shared by every admin', function (): vo
     expect($keyFirst)->toBe($keySecond)
         ->and($keyFirst)->toMatch('/^admin-analytics:v'.$version.':kpi_primary:[0-9a-f]{64}$/');
 });
+
+it('keys a section by its payload shape so values cached in an older shape are never served', function (): void {
+    $version = acCache()->version();
+
+    expect(acCache()->key('sessions_heatmap', acPeriod()))
+        ->toMatch('/^admin-analytics:v'.$version.':sessions_heatmap\.s'.AdminAnalyticsSectionCache::SHAPES['sessions_heatmap'].':[0-9a-f]{64}$/')
+        ->and(array_diff(array_keys(AdminAnalyticsSectionCache::SHAPES), AdminAnalyticsService::SECTIONS))->toBe([]);
+});

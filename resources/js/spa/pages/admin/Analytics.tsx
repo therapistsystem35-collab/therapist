@@ -51,6 +51,7 @@ import { useAnalyticsExport, useAnalyticsMeta, useAnalyticsSections, useAnalytic
 import type * as Payload from '../../lib/api/admin/analytics';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { PeakHoursArc } from './PeakHoursArc';
 import { formatCount, formatMoney, formatPrevious, formatRevenueCard, people, tidyChange } from './analyticsFormat';
 import { aiChart, funnelChart, growthChart, histogramChart, mrrChart, segmentsChart, sessionsChart, sliceToken, sparkChart, statusChart, usageDaysChart, usageHoursChart, weeklyChart, whatsappChart, type AnalyticsChartConfig } from './analyticsCharts';
 import { Combobox } from '@/components/common/Combobox';
@@ -648,6 +649,9 @@ const SessionsSection = memo(function SessionsSection({ sessions, heat }: { sess
           )}
         </PanelChart>
       </AdminGrid>
+      <PanelChart title={t('admin.analytics.peak_hours')} description={t('admin.analytics.peak_hours_description')} ready={heat != null} empty={heat?.peak_hours?.empty} emptyTitle={t('admin.analytics.no_sessions')} emptyText={t('admin.analytics.no_appointments_fall_in_this_period')} icon={ClockIcon}>
+        {heat?.peak_hours ? <PeakHoursArc data={heat.peak_hours} /> : null}
+      </PanelChart>
     </section>
   );
 });
