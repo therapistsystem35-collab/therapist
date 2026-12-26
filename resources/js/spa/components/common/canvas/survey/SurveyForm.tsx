@@ -3,7 +3,7 @@ import { Model, settings } from 'survey-core';
 import { Survey } from 'survey-react-ui';
 import { t } from '@/lib/i18n/t';
 import { useLocale } from '@/lib/i18n/I18nProvider';
-import { guardResizeManagerDispose } from './resizeManagerGuard';
+import { disposeLater } from './disposeLater';
 import 'survey-core/survey-core.fontless.min.css';
 import './surveyjs-physio.css';
 import './survey-font.css';
@@ -37,7 +37,6 @@ function measurementUnit(element?: SurveyElement) {
 }
 
 function applyLibrarySettings(): void {
-  guardResizeManagerDispose();
   const maxButtons = SCALE_VALUE_MAX - SCALE_VALUE_MIN + 1;
   const current = Number(settings.ratingMaximumRateValueCount || 0);
   settings.ratingMaximumRateValueCount = Math.max(current, maxButtons);
@@ -77,6 +76,9 @@ function themeFrom(host: HTMLElement | null) {
       '--sjs-general-forecolor-light': token('--muted-foreground'),
       '--sjs-border-default': token('--border'),
       '--sjs-special-red': token('--destructive'),
+      // SurveyJS 3 sets every font through this one variable, default "Open Sans" with no fallback. The fontless
+      // stylesheet never loads Open Sans, so titles fell back to the browser's serif. Use the page's own font.
+      '--sjs2-typography-font-family-text': styles.fontFamily,
     },
   };
 }
@@ -208,7 +210,7 @@ export function SurveyForm({ schema, data, errors, readOnly = false, readAnswers
     });
   }, [model, errors]);
 
-  useEffect(() => () => model.dispose(), [model]);
+  useEffect(() => disposeLater(model), [model]);
 
   return (
     <div ref={hostRef} id={id} className={unit ? 'measurement-grid' : undefined}>
