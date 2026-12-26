@@ -5,7 +5,7 @@ import { bodyOf, invalid, reply, type Handler } from '@/test/api';
 import { allByRole, byLabel, byRole, choose, hasText, press, textOf, typeInto, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import type { MedicalHistory } from '../../../lib/api/physio/patientRecord';
-import { MedicalHistoryPage } from './MedicalHistoryPage';
+import { MedicalHistoryPage, today } from './MedicalHistoryPage';
 
 const HISTORY = '/physio/patients/p1/medical-history';
 
@@ -480,5 +480,13 @@ describe('MedicalHistoryPage: states', () => {
     page.api.on(`GET ${HISTORY}`, history());
     await press(byRole(page.root, 'button', 'Try again'));
     await waitFor(() => hasText(page.root, 'Hypertension'));
+  });
+});
+
+describe('MedicalHistoryPage: today', () => {
+  it('uses the local calendar day, not the UTC one, as the latest pickable date', () => {
+    // 00:30 on Jan 2 local time is still Jan 1 in UTC for any zone east of Greenwich.
+    expect(today(new Date(2026, 0, 2, 0, 30))).toBe('2026-01-02');
+    expect(today(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31');
   });
 });

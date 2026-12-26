@@ -23,7 +23,7 @@ final class MedicationHistoryRecordRules
             'name' => ['required', 'string', 'max:'.self::NAME_MAX_LENGTH],
             'dosage' => ['nullable', 'string', 'max:'.self::DOSAGE_MAX_LENGTH],
             'frequency' => ['nullable', 'string', 'max:'.self::FREQUENCY_MAX_LENGTH],
-            'start_date' => ['nullable', 'date'],
+            'start_date' => ['nullable', 'date', 'before_or_equal:today'],
             'end_date' => [
                 'nullable',
                 'date',
@@ -41,6 +41,7 @@ final class MedicationHistoryRecordRules
     public static function messages(): array
     {
         return [
+            'start_date.before_or_equal' => 'Start date cannot be in the future.',
             'end_date.after_or_equal' => 'End date must be on or after the start date.',
         ];
     }

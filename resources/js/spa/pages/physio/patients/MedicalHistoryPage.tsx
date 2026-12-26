@@ -96,7 +96,11 @@ export function documentDate(value: string | null, locale: Locale = 'en'): strin
   return value === null ? null : formatServerDay(value.replace(/^([A-Za-z]{3}) (\d),/, '$1 0$2,'), locale);
 }
 
-const today = (): string => new Date().toISOString().slice(0, 10);
+/** Today's date in the browser's own time zone (toISOString is UTC, which is still yesterday just after local midnight). */
+export function today(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
 
 /** "Delete NAME? This cannot be undone." with the name in bold, in either language. */
 function deleteNamed(name: string): ReactNode {
@@ -336,7 +340,7 @@ function medicationSpec(locale: Locale): RecordSpec<HistoryMedication> {
         key: 'start',
         header: hp('start_date'),
         show: (row) => formatDay(row.start_date, locale) ?? '—',
-        input: { kind: 'date', field: 'start_date', value: (row) => row.start_date },
+        input: { kind: 'date', field: 'start_date', value: (row) => row.start_date, pastOnly: true },
       },
       {
         key: 'end',

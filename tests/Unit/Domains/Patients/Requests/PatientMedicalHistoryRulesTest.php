@@ -31,6 +31,10 @@ it('provides medication history rules and messages', function (): void {
 
     expect(MedicationHistoryRecordRules::rules('2026-01-01')['end_date'])->not->toBeEmpty();
 
+    expect($withoutStart['start_date'])->toContain('before_or_equal:today')
+        ->and($withoutStart['end_date'])->not->toContain('before_or_equal:today');
+
+    expect(MedicationHistoryRecordRules::messages()['start_date.before_or_equal'])->toBe('Start date cannot be in the future.');
     expect(MedicationHistoryRecordRules::messages()['end_date.after_or_equal'])->toBe('End date must be on or after the start date.');
 });
 
