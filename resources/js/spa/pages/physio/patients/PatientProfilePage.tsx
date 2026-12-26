@@ -34,6 +34,7 @@ import { SectionCard } from '@/components/common/SectionCard';
 import { StatusDot, type StatusDotTone } from '@/components/common/StatusDot';
 import { useCollapsiblePersist } from '@/components/common/useCollapsiblePersist';
 import { NewCaseModal } from './NewCaseModal';
+import { today } from './case/caseForms';
 import { PatientBookingModal } from './PatientBookingModal';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
 import { PanelLink } from '@/lib/navigation/PanelLink';
@@ -574,13 +575,13 @@ function CaseFormModal({ title, form, areas }: {
         <ModalSection label={caseLabel('section_classification')} labelId="profile-edit-case-classification">
           <ModalFieldGrid>
             <ModalFieldCell wide>
-              <Field id="case-title" label={label('title')} error={field('title')}>
-                <Input id="case-title" value={fields.title} suggestions={suggestions?.titles} onChange={(event) => set({ title: event.target.value })} />
+              <Field id="case-title" label={label('case_title')} required error={field('title')}>
+                <Input id="case-title" required maxLength={255} value={fields.title} suggestions={suggestions?.titles} onChange={(event) => set({ title: event.target.value })} />
               </Field>
             </ModalFieldCell>
             <div className="min-w-0">
-              <Field id="case-status" label={label('status')} hint={caseLabel('edit_case_status_hint')}>
-                <Select id="case-status" value={fields.status} onChange={(event) => set({ status: event.target.value })}>
+              <Field id="case-status" label={label('status')} required hint={caseLabel('edit_case_status_hint')} error={field('status')}>
+                <Select id="case-status" required value={fields.status} onChange={(event) => set({ status: event.target.value })}>
                   <option value="active">{label('active')}</option>
                   <option value="on_hold">{label('on_hold_2')}</option>
                   <option value="closed">{label('closed')}</option>
@@ -588,13 +589,25 @@ function CaseFormModal({ title, form, areas }: {
               </Field>
             </div>
             <div className="min-w-0">
-              <Field id="case-area" label={label('body_area')} error={field('body_area')}>
-                <Select id="case-area" value={fields.body_area} onChange={(event) => set({ body_area: event.target.value })}>
+              <Field id="case-area" label={label('body_area')} required error={field('body_area')}>
+                <Select id="case-area" required value={fields.body_area} onChange={(event) => set({ body_area: event.target.value })}>
                   <option value="">{label('select')}</option>
                   {areas.map((area) => <option key={area} value={area}>{area}</option>)}
                 </Select>
               </Field>
             </div>
+            <div className="min-w-0">
+              <Field id="case-date" label={label('start_date')} required error={field('injury_date')}>
+                <DatePicker id="case-date" required max={today()} value={fields.injury_date} onChange={(value) => set({ injury_date: value })} />
+              </Field>
+            </div>
+            {fields.status === 'closed' ? (
+              <div className="min-w-0">
+                <Field id="case-end" label={label('end_date')} required error={field('end_date')}>
+                  <DatePicker id="case-end" required min={fields.injury_date || undefined} value={fields.end_date} onChange={(value) => set({ end_date: value })} />
+                </Field>
+              </div>
+            ) : null}
             <ModalFieldCell wide>
               <Label id="case-severity-label">{label('severity')}</Label>
               <SegmentedChoice
@@ -608,18 +621,6 @@ function CaseFormModal({ title, form, areas }: {
               />
               <FormFieldError field="case-severity" error={field('severity')} />
             </ModalFieldCell>
-            <div className="min-w-0">
-              <Field id="case-date" label={label('start_date')} error={field('injury_date')}>
-                <DatePicker id="case-date" value={fields.injury_date} onChange={(value) => set({ injury_date: value })} />
-              </Field>
-            </div>
-            {fields.status === 'closed' ? (
-              <div className="min-w-0">
-                <Field id="case-end" label={label('end_date')}>
-                  <DatePicker id="case-end" value={fields.end_date} onChange={(value) => set({ end_date: value })} />
-                </Field>
-              </div>
-            ) : null}
           </ModalFieldGrid>
         </ModalSection>
 

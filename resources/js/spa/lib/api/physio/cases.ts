@@ -141,6 +141,9 @@ export type CaseDocuments = { patient_id: string; patient_name: string; case_id:
 
 /** The case info modal. */
 export type CaseInfoFields = {
+  title: string;
+  /** YYYY-MM-DD; '' only for an old case saved without one (then not sent). */
+  injury_date: string;
   diagnose: string;
   injury_type: string;
   cause: string;
@@ -310,7 +313,7 @@ export function useCaseDocuments(patientId: string, caseId: string) {
 export function useUpdateCaseInfo(patientId: string, caseId: string) {
   return useApiMutation({
     mutationFn: async (fields: CaseInfoFields) =>
-      (await api.put<Updated>(`${caseUrl(patientId, caseId)}/info`, { ...fields, severity: fields.severity || null })).data,
+      (await api.put<Updated>(`${caseUrl(patientId, caseId)}/info`, { ...fields, severity: fields.severity || null, injury_date: fields.injury_date || undefined })).data,
     invalidates: detailArea(patientId, caseId),
     success: t('physio.case_toasts.info_updated'),
     failure: saveFailed,

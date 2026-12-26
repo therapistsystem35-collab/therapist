@@ -7,6 +7,8 @@ export function today(): string {
 }
 
 export const emptyInfo = (): CaseInfoFields => ({
+  title: '',
+  injury_date: '',
   diagnose: '',
   injury_type: '',
   cause: '',

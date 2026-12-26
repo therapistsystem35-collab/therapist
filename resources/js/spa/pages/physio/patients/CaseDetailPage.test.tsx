@@ -1463,6 +1463,11 @@ describe('physio case: case writes', () => {
     await press(byRole(await more(page), 'menuitem', 'Edit case details'));
     const dialog = await dialogTitled(page, 'Edit Case');
     expect(hasText(dialog, 'Use Close Case to discharge and close this case.')).toBe(true);
+    // The same fields as New case and the patient page's Edit case: title and start date too, required.
+    expect((byLabel(dialog, /^Case title/) as HTMLInputElement).value).toBe('Knee sprain');
+    expect(byLabel(dialog, /^Case title/)?.getAttribute('aria-required')).toBe('true');
+    expect(dialog.querySelector('#edit-case-injury-date')?.getAttribute('aria-required')).toBe('true');
+    expect(byLabel(dialog, /^Injury type/)).not.toBeNull();
     await typeInto(byLabel(dialog, /^Diagnosis/), 'Grade 3 sprain');
     await choose(byLabel(dialog, /^Status/), 'on_hold');
     await press(byRole(dialog, 'radio', 'Mild'));
@@ -1471,6 +1476,8 @@ describe('physio case: case writes', () => {
     await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/info'));
     expect(page.api.last('PUT /physio/patients/:id/cases/:case/info')?.url).toBe(`${BASE}/info`);
     expect(page.api.last('PUT /physio/patients/:id/cases/:case/info')?.data).toEqual({
+      title: 'Knee sprain',
+      injury_date: '2026-05-01',
       diagnose: 'Grade 3 sprain',
       injury_type: 'Sprain',
       cause: 'Football',
@@ -1480,6 +1487,17 @@ describe('physio case: case writes', () => {
       notes: 'Warm up first.',
       discharge_summary: '',
     });
+  });
+
+  it('leaves the start date out of the save for an old case that has none', async () => {
+    const page = await open({ injury_date: null }, URL, { 'PUT /physio/patients/:id/cases/:case/info': ok });
+
+    await press(byRole(await more(page), 'menuitem', 'Edit case details'));
+    const dialog = await dialogTitled(page, 'Edit Case');
+    await press(byRole(dialog, 'button', 'Save changes'));
+
+    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/info'));
+    expect(page.api.last('PUT /physio/patients/:id/cases/:case/info')?.data).not.toHaveProperty('injury_date');
   });
 
   it('edits the notes and the discharge summary in their own dialogs (6 rows)', async () => {

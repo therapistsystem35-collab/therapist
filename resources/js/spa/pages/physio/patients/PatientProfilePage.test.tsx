@@ -211,10 +211,14 @@ describe('physio patient profile: cases', () => {
 
     await press(byRole(page.root, 'button', 'Edit case: Knee sprain'));
     const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Edit case'));
-    expect(byLabel(dialog, 'Title') instanceof HTMLInputElement && (byLabel(dialog, 'Title') as HTMLInputElement).value).toBe('Knee sprain');
+    expect(byLabel(dialog, /^Case title/) instanceof HTMLInputElement && (byLabel(dialog, /^Case title/) as HTMLInputElement).value).toBe('Knee sprain');
+    // Required like New case: title, status, body area and start date carry the asterisk.
+    for (const label of [/^Case title/, /^Status/, /^Body area/]) {
+      expect(byLabel(dialog, label)?.getAttribute('aria-required'), String(label)).toBe('true');
+    }
     expect(hasText(dialog, 'End date')).toBe(false);
 
-    await choose(byLabel(dialog, 'Status'), 'closed');
+    await choose(byLabel(dialog, /^Status/), 'closed');
     expect(hasText(dialog, 'End date')).toBe(true);
     await press(byRole(dialog, 'button', 'Save changes'));
 

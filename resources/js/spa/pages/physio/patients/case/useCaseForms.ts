@@ -50,6 +50,8 @@ export function useCaseForms(
   const suggestions = useCaseSuggestions(info.open);
 
   const infoFields = (data: CaseDetail): CaseInfoFields => ({
+    title: data.title,
+    injury_date: data.injury_date ?? '',
     diagnose: data.diagnose ?? '',
     injury_type: data.injury_type ?? '',
     cause: data.cause ?? '',

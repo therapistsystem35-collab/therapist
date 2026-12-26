@@ -171,13 +171,16 @@ final class UpdateCaseRules
     }
 
     /**
-     * Case detail "edit case info" modal — open cases only (no closed / end_date here).
+     * Case detail "edit case info" modal — open cases only (no closed / end_date here). Title and start date follow
+     * the create/edit rules when sent; the clinical summary modal shares the form and sends them too.
      *
      * @return array<string, mixed>
      */
     public static function detailEditRules(): array
     {
         return [
+            'title' => ['sometimes', 'required', 'string', 'max:255'],
+            'injury_date' => ['sometimes', 'required', 'date', 'before_or_equal:today'],
             'diagnose' => ['nullable', 'string', 'max:5000'],
             'injury_type' => ['nullable', 'string', 'max:255'],
             'cause' => ['nullable', 'string', 'max:255'],

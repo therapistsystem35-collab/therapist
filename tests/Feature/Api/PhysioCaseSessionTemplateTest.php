@@ -117,6 +117,35 @@ it('shows the case, saves notes, and adds a session', function (): void {
     $this->postJson($url.'/brief')->assertUnprocessable();
 });
 
+it('saves the title and start date from the case detail Edit case, and keeps them when not sent', function (): void {
+    $owner = caseDetailTherapist();
+    $patient = makePatient((int) $owner->id);
+    $case = Injury::factory()->forPatient($patient)->create([
+        'title' => 'Left ankle',
+        'injury_date' => now()->subDays(20)->toDateString(),
+        'body_area' => 'Ankle',
+    ]);
+    $url = caseDetailUrl((int) $patient->id, (int) $case->id);
+    $this->actingAs($owner);
+    $info = ['status' => 'active', 'body_area' => 'Ankle'];
+
+    $this->putJson($url.'/info', [...$info, 'title' => '  Right ankle  ', 'injury_date' => now()->subDays(5)->toDateString()])->assertOk();
+    $case->refresh();
+    expect($case->title)->toBe('Right ankle')
+        ->and($case->injury_date?->toDateString())->toBe(now()->subDays(5)->toDateString());
+
+    // A save without them (an older client) leaves both as they are.
+    $this->putJson($url.'/info', [...$info, 'diagnose' => 'Sprain'])->assertOk();
+    $case->refresh();
+    expect($case->title)->toBe('Right ankle')
+        ->and($case->injury_date?->toDateString())->toBe(now()->subDays(5)->toDateString())
+        ->and($case->diagnose)->toBe('Sprain');
+
+    $this->putJson($url.'/info', [...$info, 'title' => '', 'injury_date' => now()->addDay()->toDateString()])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['title', 'injury_date']);
+});
+
 it('keeps the 422 field names of the case and session modals', function (): void {
     $owner = caseDetailTherapist();
     $patient = makePatient((int) $owner->id);

@@ -114,6 +114,8 @@ final class PhysioCaseDetailController
         $record = $this->records->openCase($patient, $case);
         $validated = $request->validate(UpdateCaseRules::detailEditRules());
         $this->injuries->updateCase($record, CaseUpdateDataBuilder::fromInjury($record, [
+            ...(array_key_exists('title', $validated) ? ['title' => trim((string) $validated['title'])] : []),
+            ...(array_key_exists('injury_date', $validated) ? ['injuryDate' => (string) $validated['injury_date']] : []),
             'diagnose' => $validated['diagnose'] ?? null,
             'injuryType' => $validated['injury_type'] ?? null,
             'bodyArea' => $validated['body_area'],

@@ -44,21 +44,23 @@ afterEach(() => {
 });
 
 describe('NewCaseModal', () => {
-  it('has the Filament header, section label and footer', async () => {
+  it('has the Filament header, the three section labels shared with Edit case, and the footer', async () => {
     const page = await loaded();
     const dialog = await openIt(page);
 
     expect(hasText(dialog, 'Create a new injury or rehabilitation case for this patient.')).toBe(true);
-    expect(allByRole(dialog, 'heading', 'Case details')).toHaveLength(1);
+    for (const section of ['Classification', 'Clinical', 'Clinical notes']) {
+      expect(allByRole(dialog, 'heading', section), section).toHaveLength(1);
+    }
     expect(byRole(dialog, 'button', 'Cancel')).not.toBeNull();
     expect(byRole(dialog, 'button', 'Create case')).not.toBeNull();
     expect(byRole(dialog, 'button', 'Save changes')).toBeNull();
   });
 
-  it('lays the fields out as title | cause, area | type | date, severity, diagnosis | notes', async () => {
+  it('lays the fields out in the Edit case order: title, area | date, severity, injury type | cause, diagnosis, notes', async () => {
     const page = await loaded();
     const dialog = await openIt(page);
-    const order = ['Case title', 'Cause', 'Body area', 'Case type / injury type', 'Start date', 'Severity', 'Diagnosis', 'Notes'];
+    const order = ['Case title', 'Body area', 'Start date', 'Severity', 'Injury type', 'Cause', 'Diagnosis', 'Notes'];
     const positions = order.map((label) =>
       Array.from(dialog.querySelectorAll('label, [role="radiogroup"]')).find((el) => (el.textContent ?? '').startsWith(label) || el.getAttribute('aria-label') === label),
     );
@@ -69,7 +71,7 @@ describe('NewCaseModal', () => {
     }
     expect((byLabel(dialog, /^Case title/) as HTMLInputElement).placeholder).toBe('e.g. Left knee rehabilitation');
     expect((byLabel(dialog, /^Cause/) as HTMLInputElement).placeholder).toBe('e.g. Sports injury');
-    expect((byLabel(dialog, /^Case type/) as HTMLInputElement).placeholder).toBe('e.g. ACL tear');
+    expect((byLabel(dialog, /^Injury type/) as HTMLInputElement).placeholder).toBe('e.g. ACL tear');
     expect((byLabel(dialog, /^Diagnosis/) as HTMLTextAreaElement).placeholder).toBe('Clinical diagnosis');
     expect((byLabel(dialog, /^Notes/) as HTMLTextAreaElement).placeholder).toBe('Additional notes');
     expect((byLabel(dialog, /^Diagnosis/) as HTMLTextAreaElement).rows).toBe(2);
@@ -89,7 +91,7 @@ describe('NewCaseModal', () => {
       expect((byLabel(dialog, label) as HTMLInputElement).required, String(label)).toBe(true);
     }
     expect(dialog.querySelector('#new-case-injury-date')?.getAttribute('aria-required')).toBe('true');
-    for (const label of [/^Cause/, /^Case type/, /^Diagnosis/, /^Notes/]) {
+    for (const label of [/^Cause/, /^Injury type/, /^Diagnosis/, /^Notes/]) {
       expect(byLabel(dialog, label)?.getAttribute('aria-required'), String(label)).toBeNull();
     }
     expect(Array.from(dialog.querySelectorAll('label')).filter((label) => label.textContent?.includes('*'))).toHaveLength(3);
@@ -142,7 +144,7 @@ describe('NewCaseModal', () => {
     await typeInto(byLabel(dialog, /^Case title/), 'Left knee rehabilitation');
     await typeInto(byLabel(dialog, /^Cause/), 'Sports injury');
     await choose(byLabel(dialog, /^Body area/), 'Knee');
-    await typeInto(byLabel(dialog, /^Case type/), 'ACL tear');
+    await typeInto(byLabel(dialog, /^Injury type/), 'ACL tear');
     await press(byRole(dialog, 'radio', 'Severe'));
     await typeInto(byLabel(dialog, /^Diagnosis/), 'Grade II');
     await typeInto(byLabel(dialog, /^Notes/), 'Keep icing');
@@ -245,7 +247,9 @@ describe('NewCaseModal', () => {
     const dialog = await openIt(page, /حالة جديدة/);
 
     expect(hasText(dialog, 'أنشئ حالة إصابة أو تأهيل جديدة لهذا المريض.')).toBe(true);
-    expect(allByRole(dialog, 'heading', 'تفاصيل الحالة')).toHaveLength(1);
+    for (const section of ['التصنيف', 'سريري', 'الملاحظات السريرية']) {
+      expect(allByRole(dialog, 'heading', section), section).toHaveLength(1);
+    }
     expect(byRole(dialog, 'radio', 'خفيفة')).not.toBeNull();
     expect(byRole(dialog, 'button', 'إنشاء الحالة')).not.toBeNull();
     expect((byLabel(dialog, /^عنوان الحالة/) as HTMLInputElement).placeholder).toBe('مثال: تأهيل الركبة اليسرى');

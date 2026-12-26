@@ -140,6 +140,11 @@ function EditCaseModal({ data, form, suggestions }: { data: CaseDetail; form: Ca
       <PhysioModalForm id="edit-case-info-form" pending={form.pending} onSubmit={form.submit}>
         <ModalSection label={text('section_classification')} labelId="edit-case-section-classification">
           <ModalFieldGrid>
+            <ModalFieldCell wide>
+              <Field id="edit-case-title" label={text('case_title')} required error={errors.title}>
+                <Input type="text" required maxLength={255} autoComplete="off" value={fields.title} suggestions={suggestions?.titles} onChange={(event) => set({ title: event.target.value })} />
+              </Field>
+            </ModalFieldCell>
             <div className="min-w-0">
               <Field id="edit-case-status" label={text('status')} required error={errors.status} hint={text('edit_case_status_hint')}>
                 <Select required value={fields.status} onChange={(event) => set({ status: event.target.value })}>
@@ -154,6 +159,11 @@ function EditCaseModal({ data, form, suggestions }: { data: CaseDetail; form: Ca
                   <option value="">{text('select_body_area')}</option>
                   {data.body_areas.map((area) => <option key={area} value={area}>{area}</option>)}
                 </Select>
+              </Field>
+            </div>
+            <div className="min-w-0">
+              <Field id="edit-case-injury-date" label={text('start_date')} required error={errors.injury_date}>
+                <DatePicker required max={today()} value={fields.injury_date} onChange={(injury_date) => set({ injury_date })} />
               </Field>
             </div>
             <ModalFieldCell wide>
@@ -175,7 +185,7 @@ function EditCaseModal({ data, form, suggestions }: { data: CaseDetail; form: Ca
         <ModalSection label={text('section_clinical')} labelId="edit-case-section-clinical">
           <ModalFieldGrid>
             <div className="min-w-0">
-              <Field id="edit-case-injury-type" label={text('case_type')} error={errors.injury_type}>
+              <Field id="edit-case-injury-type" label={text('injury_type')} error={errors.injury_type}>
                 <Input type="text" maxLength={255} autoComplete="off" placeholder={text('edit_case_type_placeholder')} value={fields.injury_type} suggestions={suggestions?.injury_types} onChange={(event) => set({ injury_type: event.target.value })} />
               </Field>
             </div>
