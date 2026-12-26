@@ -150,8 +150,6 @@ type RecordSpec<Row> = {
   name: (row: Row) => string;
   empty: { title: string; icon: IconComponent; description?: string };
   deleteMessage: (row: Row) => ReactNode;
-  /** `icons`: pencil + trash squares; `text`: the medication rows' Edit / Delete text buttons. */
-  actions: 'icons' | 'text';
   pagerLabel: string;
   columns: RecordColumn<Row>[];
 };
@@ -169,7 +167,6 @@ function namedSpec(kind: 'chronic' | 'allergy', locale: Locale): RecordSpec<Hist
     name: (row) => row.name,
     empty: chronic ? { title: tr('no_chronic_conditions_yet'), icon: HeartIcon } : { title: tr('no_allergies_yet'), icon: CircleAlertIcon },
     deleteMessage: () => (chronic ? hp('delete_condition_question') : hp('delete_allergy_question')),
-    actions: 'icons',
     pagerLabel: chronic ? hp('conditions_label') : hp('allergies_label'),
     columns: [
       {
@@ -226,7 +223,6 @@ function rehabSpec(): RecordSpec<HistoryRehab> {
     name: (row) => row.condition,
     empty: { title: tr('no_rehab_records_yet'), icon: RefreshCwIcon },
     deleteMessage: () => hp('delete_rehab_question'),
-    actions: 'icons',
     pagerLabel: hp('records_label'),
     columns: [
       {
@@ -265,7 +261,6 @@ function surgicalSpec(locale: Locale): RecordSpec<HistorySurgery> {
     name: (row) => row.name,
     empty: { title: tr('no_surgical_records_yet'), icon: ScissorsIcon },
     deleteMessage: () => hp('delete_surgical_question'),
-    actions: 'icons',
     pagerLabel: hp('records_label'),
     columns: [
       {
@@ -320,7 +315,6 @@ function medicationSpec(locale: Locale): RecordSpec<HistoryMedication> {
     name: (row) => row.name,
     empty: { title: tr('no_medications_yet'), icon: FlaskConicalIcon, description: tr('chronic_medication_records_will_appear_here') },
     deleteMessage: (row) => deleteNamed(row.name),
-    actions: 'text',
     pagerLabel: hp('medications_label'),
     columns: [
       {
@@ -597,20 +591,14 @@ function RecordSection<Row extends { id: string }>({
     </RecordTableCell>
   );
 
-  const rowActions = (row: Row) =>
-    spec.actions === 'icons' ? (
-      <RowActions
-        variant="outlined"
-        label={spec.name(row)}
-        primary={{ writes: true, label: tr('edit'), icon: <Icon icon={PencilIcon} />, tone: 'view', title: tr('edit'), onSelect: () => startEdit(row) }}
-        secondary={{ writes: true, label: tr('delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: tr('delete'), onSelect: () => startDelete(row) }}
-      />
-    ) : (
-      <RecordTableActions>
-        <RecordTableButton tone="ghost" onClick={() => startEdit(row)}>{tr('edit')}</RecordTableButton>
-        <RecordTableButton tone="ghost-danger" onClick={() => startDelete(row)}>{tr('delete')}</RecordTableButton>
-      </RecordTableActions>
-    );
+  const rowActions = (row: Row) => (
+    <RowActions
+      variant="outlined"
+      label={spec.name(row)}
+      primary={{ writes: true, label: tr('edit'), icon: <Icon icon={PencilIcon} />, tone: 'view', title: tr('edit'), onSelect: () => startEdit(row) }}
+      secondary={{ writes: true, label: tr('delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', title: tr('delete'), onSelect: () => startDelete(row) }}
+    />
+  );
 
   return (
     <RecordTableCard

@@ -158,6 +158,17 @@ describe('MedicalHistoryPage: records', () => {
     expect(field?.className).toContain('max-lg:[&_input]:text-base');
   });
 
+  it('gives the date picker in an inline row the same input look (its popover trigger is not data-slot=button)', async () => {
+    const page = await loaded();
+
+    await press(byRole(page.root, 'button', '+ Add condition'));
+    const trigger = page.root.querySelector('#history-chronic-add-since');
+    expect(trigger?.getAttribute('data-slot')).toBe('popover-trigger');
+    const field = trigger?.closest('[data-record-field]');
+    expect(field?.className).toContain('[&_button[data-slot=popover-trigger]]:text-xs');
+    expect(field?.className).toContain('[&_button[data-slot=popover-trigger]]:py-1.5');
+  });
+
   it('adds a condition in an inline row with the create field names', async () => {
     const page = await loaded({ [`POST ${HISTORY}/chronic`]: { data: { id: 'ch2' } } });
 
@@ -262,7 +273,7 @@ describe('MedicalHistoryPage: records', () => {
     });
   });
 
-  it('edits and deletes a medication with its text buttons', async () => {
+  it('edits and deletes a medication with its pencil and trash squares', async () => {
     const meds = history({ medications: [{ id: 'm1', name: 'Metformin', dosage: '500mg', frequency: 'Twice daily', start_date: '2024-01-02', end_date: null, start_label: null, end_label: null }] });
     const page = await loaded({
       [`GET ${HISTORY}`]: meds,
@@ -273,7 +284,7 @@ describe('MedicalHistoryPage: records', () => {
     await press(byRole(page.root, 'tab', 'Chronic medication'));
     expect(hasText(page.root, '500mg · Twice daily')).toBe(true);
     expect(hasText(page.root, 'Jan 02, 2024')).toBe(true);
-    await press(byRole(page.root, 'button', 'Edit'));
+    await press(byRole(page.root, 'button', 'Edit: Metformin'));
     await typeInto(byLabel(page.root, /^Dose \/ freq\./), '850mg');
     await press(byRole(openRow(page.root), 'button', 'Save'));
     await waitFor(() => page.api.calls(`PUT ${HISTORY}/medications/m1`).length === 1);
@@ -286,7 +297,7 @@ describe('MedicalHistoryPage: records', () => {
     });
 
     await waitFor(() => byLabel(page.root, /^Dose \/ freq\./) === null, 'the row to close');
-    await press(byRole(page.root, 'button', 'Delete'));
+    await press(byRole(page.root, 'button', 'Delete: Metformin'));
     expect(hasText(page.root, 'Delete Metformin? This cannot be undone.')).toBe(true);
     await press(byRole(page.root, 'button', 'Delete'));
     await waitFor(() => page.api.calls(`DELETE ${HISTORY}/medications/m1`).length === 1);
