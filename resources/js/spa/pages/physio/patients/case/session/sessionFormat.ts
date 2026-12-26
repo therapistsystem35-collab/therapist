@@ -2,6 +2,13 @@ import { t, tChoice } from '@/lib/i18n/t';
 import { PROGRESSION_VALUES, type ExerciseSide, type SessionExerciseRow } from '@/lib/api/physio/caseSession';
 
 /** A line of the session panel's copy. */
+/**
+ * Hides the browser's up/down spinners on the number inputs inside (sets, reps, weight, duration, how often). Put on a
+ * wrapper (Input takes no className); `contents` wrappers keep the parent grid.
+ */
+export const NO_SPINNERS =
+  '[&_input[type=number]]:[appearance:textfield] [&_input::-webkit-inner-spin-button]:appearance-none [&_input::-webkit-outer-spin-button]:appearance-none';
+
 export const panelText = (key: string, replace?: Record<string, string | number>): string => t(`physio.case_session_panel.${key}`, replace);
 
 export const panelChoice = (key: string, count: number, replace?: Record<string, string | number>): string =>
