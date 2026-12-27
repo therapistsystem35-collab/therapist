@@ -70,7 +70,7 @@ export function TherapistDetailView({ detail, failed, pending, retrying, onRetry
             <h1 className={careHeroTitleClass} data-pt="header-title">
               <bdi>{detail.therapist.name ?? t('patient.therapist_detail_page.your_therapist')}</bdi>
             </h1>
-            <CareOwner name={detail.patientName} />
+            <CareOwner name={detail.patientName ?? undefined} />
             <p data-pt="badge">
               <ShieldCheckIcon aria-hidden="true" />
               {t('patient.therapist_detail_page.access_approved')}

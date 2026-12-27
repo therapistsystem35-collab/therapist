@@ -123,7 +123,7 @@ export function CaseDetailPage() {
                 <bdi>{detail.therapist.name}</bdi>
               </p>
             )}
-            <CareOwner name={detail.patientName} />
+            <CareOwner name={detail.patientName ?? undefined} />
             <section className={careStatsClass + ' items-baseline'} data-pt="summary" aria-label={t('patient.case_detail_page.treatment_activity')}>
               <div className={careStatClass}>
                 <strong className={careStatValueClass}>{formatNumber(detail.totalSessions)}</strong>
@@ -168,7 +168,7 @@ export function CaseDetailPage() {
       <CaseExercisesModal
         open={viewingSession !== null}
         unavailable={missing}
-        patientName={detail?.patientName}
+        patientName={detail?.patientName ?? undefined}
         onClose={closeExercises}
         exercises={exercisesQuery.data}
         failed={exercisesQuery.isError}

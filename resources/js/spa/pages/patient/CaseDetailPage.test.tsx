@@ -29,6 +29,7 @@ const session = (id: string, ordinal: number, extra: Partial<CaseSessionRow> = {
 function detail(extra: Partial<PatientCaseDetail> = {}): { data: PatientCaseDetail } {
   return {
     data: {
+      patientName: 'Rana Haddad',
       case: { title: 'Knee pain', status: 'active', injuryDate: 'Oct 1, 2026', injuryDateIso: '2026-10-01', endDate: null, endDateIso: null },
       therapist: { name: 'Dr. Maya Saab', encryptedPatientId: 'rel/1' },
       totalSessions: 2,

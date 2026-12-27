@@ -744,6 +744,11 @@ open_cases: number,
 export type DocumentUrlData = {
 url: string,
 };
+export type ExerciseDocumentLinkData = {
+id: string,
+name: string | null,
+isImage: boolean,
+};
 export type ExpenseShareData = {
 category: string,
 total: number,
@@ -752,6 +757,46 @@ export type ExpiryNoticeViewData = {
 show_plan_grace: boolean,
 plan_grace_days_remaining: number,
 subscription_path: string,
+};
+export type HomeGuardianData = {
+firstName: string,
+};
+export type HomeLatestSessionData = {
+date: string,
+caseId: string,
+sessionId: string,
+title: string | null,
+};
+export type HomeNoticeData = {
+personKey: string,
+patientId: string,
+title: string,
+message: string,
+};
+export type HomePersonData = {
+key: string,
+name: string,
+self: boolean,
+patientId: string,
+};
+export type HomeRelationshipData = {
+personKey: string,
+therapistKey: string,
+patientName: string | null,
+latest: HomeLatestSessionData | null,
+encryptedId: string,
+status: string,
+therapist: PortalTherapistData,
+isActive: boolean,
+caseCount: number,
+countdownValue: number | null,
+countdownUnit: string | null,
+expired: boolean,
+};
+export type HomeStatsData = {
+therapists: number,
+active: number,
+files: number,
 };
 export type IncomeSeriesPointData = {
 label: string,
@@ -947,6 +992,18 @@ extra: number,
 effective: number | null,
 label: string,
 };
+export type PatientCaseDetailData = {
+patientName: string | null,
+case: PortalCaseSummaryData,
+therapist: PortalCaseTherapistData,
+totalSessions: number,
+shownSessions: number,
+capped: boolean,
+latestSession: string | null,
+latestSessionIso: string | null,
+sessions: PortalCaseSessionData[],
+pain: PainProgressionData,
+};
 export type PatientGuardianData = {
 id: string,
 name: string,
@@ -955,6 +1012,15 @@ last_name: string,
 phone: string,
 phone_display: string,
 relationship: string,
+};
+export type PatientHomeViewData = {
+bookingEnabled: boolean,
+people: HomePersonData[],
+guardian: HomeGuardianData | null,
+notices: HomeNoticeData[],
+canBook: boolean,
+stats: HomeStatsData,
+relationships: HomeRelationshipData[],
 };
 export type PatientListStatsData = {
 caseload: number,
@@ -1007,6 +1073,14 @@ results: PatientSearchHitData[],
 too_many: boolean,
 };
 export type PatientSearchState = 'results' | 'toomany' | 'notfound';
+export type PatientSessionExercisesData = {
+date: string,
+dateIso: string | null,
+notes: string | null,
+feedback: string | null,
+treatment: string | null,
+exercises: PortalSessionExerciseData[],
+};
 export type PatientsUsageData = {
 used: number,
 max: number | null,
@@ -1134,6 +1208,47 @@ export type PlanPeriodDiscountData = {
 label: string,
 expiry_date: string | null,
 expiry_label: string,
+};
+export type PortalCaseSessionData = {
+encryptedId: string,
+ordinal: number,
+date: string,
+dateIso: string | null,
+durationMinutes: number | null,
+exercises: string[],
+paid: boolean,
+painDot: string,
+viewPath: string,
+};
+export type PortalCaseSummaryData = {
+title: string | null,
+status: string,
+injuryDate: string | null,
+injuryDateIso: string | null,
+endDate: string | null,
+endDateIso: string | null,
+};
+export type PortalCaseTherapistData = {
+name: string | null,
+encryptedPatientId: string,
+};
+export type PortalSessionExerciseData = {
+name: string | null,
+sets: number | null,
+reps: number | null,
+durationSeconds: number | null,
+weight: string | null,
+equipment: string | null,
+notes: string | null,
+videoUrl: string | null,
+documents: ExerciseDocumentLinkData[],
+};
+export type PortalTherapistData = {
+name: string | null,
+type: string | null,
+phone: string | null,
+phoneDisplay: string | null,
+email: string | null,
 };
 export type ProfileActivationData = {
 can_send: boolean,
@@ -1622,6 +1737,23 @@ deactivated: boolean,
 export type TextWithTitleData = {
 text: string,
 title: string,
+};
+export type TherapistCaseData = {
+encryptedId: string,
+title: string | null,
+status: string,
+injuryDate: string | null,
+endDate: string | null,
+sessionCount: number,
+latestSessionDate: string | null,
+};
+export type TherapistDetailData = {
+patientName: string | null,
+pageTitle: string | null,
+therapist: PortalTherapistData,
+fileNo: string | null,
+isActive: boolean,
+cases: TherapistCaseData[],
 };
 export type TransactionCategoriesData = {
 type: string,

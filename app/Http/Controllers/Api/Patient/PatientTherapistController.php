@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Patient;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Http\Controllers\Api\Patient\Support\PatientRecords;
-use App\Http\Resources\Patient\Home\PatientTherapistDetailResource;
+use App\Http\Data\Patient\Portal\TherapistDetailData;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -19,6 +19,6 @@ final class PatientTherapistController
     {
         $record = $records->relationship(PatientRecords::viewer(), $patient);
 
-        return (new PatientTherapistDetailResource($portal->findPatientForTherapistDetail((int) $record->id), $phones))->response();
+        return new JsonResponse(['data' => TherapistDetailData::forRelationship($portal->findPatientForTherapistDetail((int) $record->id), $phones)]);
     }
 }

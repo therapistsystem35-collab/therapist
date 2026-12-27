@@ -12,9 +12,9 @@ use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Services\PainProgressionService;
 use App\Http\Controllers\Api\Patient\Support\PatientRecords;
+use App\Http\Data\Patient\Portal\PatientCaseDetailData;
+use App\Http\Data\Patient\Portal\PatientSessionExercisesData;
 use App\Http\Data\Shared\DocumentUrlData;
-use App\Http\Resources\Patient\Cases\PatientCaseDetailResource;
-use App\Http\Resources\Patient\Cases\PatientSessionExercisesResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -44,12 +44,12 @@ final class PatientCaseController
             ? []
             : $transactions->sessionPaymentPaidFlagsByDates((int) $relationship->therapist_id, (int) $relationship->id, $dates->all());
 
-        return (new PatientCaseDetailResource(
+        return new JsonResponse(['data' => PatientCaseDetailData::forCase(
             $loaded,
             $relationship,
             $paid,
             $pain->buildChartPayload($loaded->workoutSessions),
-        ))->response();
+        )]);
     }
 
     public function exercises(string $injury, string $session): JsonResponse
@@ -64,7 +64,7 @@ final class PatientCaseController
         $found = $this->portal->findSessionForPortalExercisesModal($sessionId, (int) $record->id);
         abort_unless($found instanceof WorkoutSession, 404);
 
-        return (new PatientSessionExercisesResource($found))->response();
+        return new JsonResponse(['data' => PatientSessionExercisesData::forSession($found)]);
     }
 
     public function documentUrl(Request $request, string $injury, string $document, ExerciseDocumentService $documents): JsonResponse

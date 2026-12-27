@@ -10,6 +10,10 @@ import { HomePage, CarePage } from './HomePage';
 const HOME = 'GET /patient/home';
 
 const relationship = (id: string, name: string, extra: Partial<HomeRelationship> = {}): HomeRelationship => ({
+  personKey: 'person-1',
+  therapistKey: `therapist-${id}`,
+  patientName: 'Rana Haddad',
+  latest: null,
   encryptedId: id,
   status: 'approved',
   therapist: { name, type: 'Sports physio', phone: '+96170123456', phoneDisplay: '+961 70 123 456', email: 'maya@example.test' },
@@ -24,6 +28,8 @@ const relationship = (id: string, name: string, extra: Partial<HomeRelationship>
 function home(extra: Partial<PatientHome> = {}): { data: PatientHome } {
   return {
     data: {
+      bookingEnabled: false,
+      people: [],
       guardian: null,
       notices: [],
       canBook: true,
@@ -76,7 +82,7 @@ describe('patient HomePage', () => {
   });
 
   it('links directly to the approved case exercises and hides links on pending records', async () => {
-    const latest = { date: '2026-11-02', caseId: 'case/1', sessionId: 's2' };
+    const latest = { date: '2026-11-02', caseId: 'case/1', sessionId: 's2', title: null };
     const page = await loaded({
       [HOME]: home({
         relationships: [
@@ -120,7 +126,7 @@ describe('patient HomePage', () => {
       path: '/patient-dashboard', panel: 'patient', routes: {
         [HOME]: home({bookingEnabled:true, people:[
           {key:'self',self:true,name:'Rana',patientId:'a'}, {key:'child',self:false,name:'Karim',patientId:'b'}
-        ], relationships:[relationship('a','Dr. Maya',{personKey:'self', latest:{date:'2026-12-12',sessionId:'s1',caseId:'c1'}}),relationship('b','Dr. Omar',{personKey:'child',latest:{date:'2026-12-14',sessionId:'s2',caseId:'c2'}})]}),
+        ], relationships:[relationship('a','Dr. Maya',{personKey:'self', latest:{date:'2026-12-12',sessionId:'s1',caseId:'c1',title:null}}),relationship('b','Dr. Omar',{personKey:'child',latest:{date:'2026-12-14',sessionId:'s2',caseId:'c2',title:null}})]}),
         'GET /patient/booking/mine': {data:{rows:[{state:'confirmed',personKey:'child',when:'Tuesday morning',start:Date.now()/1000+9000}]}}
       }
     });
@@ -193,7 +199,7 @@ describe('patient HomePage', () => {
 
   it('shows whose account a guardian is viewing, and dismisses a care team notice', async () => {
     const page = await loaded({
-      [HOME]: home({ guardian: { firstName: 'Lina' }, notices: [{ patientId: 'n1', title: 'New therapist', message: 'Dr. Maya joined your care team.' }] }),
+      [HOME]: home({ guardian: { firstName: 'Lina' }, notices: [{ personKey: 'person-1', patientId: 'n1', title: 'New therapist', message: 'Dr. Maya joined your care team.' }] }),
       'POST /patient/relationships/n1/dismiss-notice': { data: { updated: true } },
     },false);
 

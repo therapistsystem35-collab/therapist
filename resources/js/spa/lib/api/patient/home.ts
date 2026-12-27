@@ -5,64 +5,31 @@ import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { Updated } from '../types';
+import type { HomeNoticeData, HomeRelationshipData, PatientHomeViewData, TherapistCaseData, TherapistDetailData } from '../generated/api';
 import type { PatientCaseStatus } from './cases';
 
 /**
  * Patient home and therapist relationships: /api/patient/home, /api/patient/relationships/{patient}
- * (PatientHomeController, PatientTherapistController; Resources in app/Http/Resources/Patient/Home).
+ * (PatientHomeController, PatientTherapistController; shapes in app/Http/Data/Patient/Portal, types generated).
  * The signed-in patient sees only their own rows and those of patients they are an active guardian of.
  * Every write refreshes the area.
  */
 
 export type ReportsAccessStatus = 'approved' | 'pending' | 'declined' | 'not_applicable';
 
-export type HomeRelationship = {
-  personKey?: string;
-  patientName?: string;
-  therapistKey?: string;
-  latest?: {date: string; caseId: string; sessionId: string; title?: string} | null;
-  encryptedId: string;
+/** `countdownValue` / `countdownUnit`: time left to approve, null once expired or not shown. */
+export type HomeRelationship = Omit<HomeRelationshipData, 'status' | 'countdownUnit'> & {
   status: ReportsAccessStatus;
-  therapist: { name: string | null; type: string | null; phone: string | null; phoneDisplay: string; email: string | null };
-  isActive: boolean;
-  caseCount: number;
-  countdownValue: number | null;
   countdownUnit: 'minute' | 'hour' | 'day' | null;
-  expired: boolean;
 };
 
-export type HomeNotice = { personKey?: string; patientId: string; title: string; message: string };
+export type HomeNotice = HomeNoticeData;
 
-/** PatientHomeResource. */
-export type PatientHome = {
-  bookingEnabled?: boolean;
-  people?: import('@/components/patient/PersonPicker').Person[];
-  guardian: { firstName: string } | null;
-  notices: HomeNotice[];
-  canBook: boolean;
-  stats: { therapists: number; active: number; files: number };
-  relationships: HomeRelationship[];
-};
+export type PatientHome = Omit<PatientHomeViewData, 'relationships'> & { relationships: HomeRelationship[] };
 
-export type TherapistCase = {
-  encryptedId: string;
-  title: string | null;
-  status: PatientCaseStatus;
-  injuryDate: string | null;
-  endDate: string | null;
-  sessionCount: number;
-  latestSessionDate: string | null;
-};
+export type TherapistCase = Omit<TherapistCaseData, 'status'> & { status: PatientCaseStatus };
 
-/** PatientTherapistDetailResource. */
-export type TherapistDetail = {
-  patientName?: string;
-  pageTitle: string | null;
-  therapist: { name: string | null; type: string | null; phone: string | null; phoneDisplay: string | null; email: string | null };
-  fileNo: string | null;
-  isActive: boolean;
-  cases: TherapistCase[];
-};
+export type TherapistDetail = Omit<TherapistDetailData, 'cases'> & { cases: TherapistCase[] };
 
 const relationshipUrl = (patientId: string) => apiUrl('/patient/relationships', patientId);
 const refreshArea = [queryKeys.patient.homeRoot] as const;
