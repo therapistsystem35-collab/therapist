@@ -178,7 +178,7 @@ The shadcn/ui + lucide-react migration is finished (plan deleted afterwards; his
 
 ## Tests: what to run, when
 
-Run the **smallest set that covers the change**; widen only at the end. Never run the full suite after each edit, never re-run a suite that passed if no code changed since, and never run the same check twice in one answer. Where a plan or doc says "standard check" or lists its own check commands, ignore that list: run tier 2 per item and tier 3 once at the end of the whole plan or track, never per item or per commit. Never check work in a throwaway copy of the repo (`git archive`, `storage/framework/*/check`); check the working tree.
+Run the **smallest set that covers the change**; widen only at the end. Never run the full suite after each edit, never re-run a suite that passed if no code changed since, and never run the same check twice in one answer. Where a plan or doc says "standard check" or lists its own check commands, ignore that list: run tier 2 per item and leave tier 3 to CI (see below), never per item or per commit. Never check work in a throwaway copy of the repo (`git archive`, `storage/framework/*/check`); check the working tree.
 
 **Budget per answer:** read with Read/Grep, not shell `cat`/`sed`/`rg` loops; batch independent reads in one call. Tier 1 and 2 take seconds (one Feature file ≈ 4 s, `tests/Unit/Architecture` ≈ 3 s, `tsc` ≈ 3 s); `npm run build` ≈ 1 min; full Pest is the only slow thing. If you are about to run the same heavy command a third time in one answer, stop and say why.
 
@@ -216,19 +216,18 @@ NODE="$DC run --rm --no-deps vite-build sh -c"
 
 **`npm run build`** (i18n export, two Vite builds, prerender) is slow. Reuse the last build unless you changed `documents/`, `renderer/`, a registry, `site/`, `lang/*.php`, CSS, deps or Vite config, or `bootstrap/ssr` is missing (Feature tests that read built documents and `documents.test.ts` need it). After a build, `$DC restart renderer` before using the real renderer.
 
-**Tier 3 — full run, once, at the end:** only when the change touched a shared row above, spans 3+ domains, or the user asks for a commit/PR-ready check.
+**Tier 3 — full run: leave it to CI.** Do not run the whole Pest suite or the whole Vitest suite locally; push and let CI run them. Run a full local pass only when the user asks for one, or once at the end when the change touched a shared row above (`app/Core`, middleware, `bootstrap`, `config`, `tests/Pest.php`, `tests/Support`) — and then folder by folder (`$PEST tests/Unit`, `$PEST tests/Feature/Domains`, …), because `--parallel` fails in this Docker setup (TestCase not found).
 
-```bash
-$NODE "npx tsc --noEmit && npm run lint && npm run build && npm run budget && npm run test:renderer"
-$PEST --parallel --testsuite=Unit,Feature   # Postgres "out of shared memory" → re-run that folder without --parallel before calling it a failure
-$DC restart renderer && $DC exec -T -e PEST_DB_DATABASE=therapist_testing_renderer \
-  -e RENDERER_URL=http://renderer:3100 -e RENDERER_TOKEN=local-renderer-token -e RENDERER_FAKE=false \
-  app php artisan test --compact --group=renderer
-```
+**Never needed while developing (CI runs them on every push):**
+- The full Pest suite (`--testsuite=Unit,Feature`) and the full Vitest run (`npm run test:renderer`).
+- The real-renderer group (`--group=renderer`): run it locally only when you changed rendered mail, PDF or page output and want to see it before CI.
+- `npm run build` and `npm run budget`, unless the tier-2 table asks for them.
+- Pint over the whole repo (run `pint --dirty` on your own files only).
+- The API types diff: CI fails if `resources/js/spa/lib/api/generated` is stale, so run `php artisan typescript:transform` only after changing a Data class.
 
 Pint runs in CI (`vendor/bin/pint --test`); locally run `$DC exec -T app vendor/bin/pint --dirty` on the PHP files you changed, not the whole repo.
 
-**CI (`.github/workflows/tests.yml`):** Pint · Frontend (`tsc`, Oxlint, build, budget, Vitest) · Unit · Feature (2 shards). The `renderer` group is not in CI: run it locally (tier 3) whenever rendered mail, PDF or page output changes. No Larastan / PHPStan.
+**CI (`.github/workflows/tests.yml`):** Pint · PHPStan (Larastan level 5 against the baseline) · Frontend (API types up to date, `tsc`, Oxlint, build, budget, Vitest) · Unit (parallel) · Feature (parallel, 2 shards) · Renderer contract (real renderer, `--group=renderer`). PHPStan is the one CI job to also run locally: `composer analyse` after changing PHP in `app/`.
 
 **Test-speed facts (keep them):**
 - Several suites go comma-separated: `--testsuite=Unit,Feature`. Repeating `--testsuite` runs only the last one.
