@@ -21,8 +21,11 @@ use App\Domains\Users\Models\User;
 use App\Domains\Users\Requests\AdminAccountRules;
 use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Support\PasswordChangeGuard;
-use App\Http\Resources\Admin\Settings\AdminSystemSettingsResource;
-use App\Http\Resources\AdminNotificationSettingsResource;
+use App\Http\Data\Admin\Settings\ActivationLimitsData;
+use App\Http\Data\Admin\Settings\AdminProfileData;
+use App\Http\Data\Admin\Settings\AdminSystemSettingsData;
+use App\Http\Data\Admin\Settings\GeneralSettingsData;
+use App\Http\Data\Admin\Settings\NotificationSettingsData;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,7 +52,7 @@ final class AdminSystemSettingsController
         $row = $settings->getOrCreate();
         Gate::authorize('update', $row);
 
-        return (new AdminSystemSettingsResource($row, $this->admin()))->response();
+        return new JsonResponse(['data' => AdminSystemSettingsData::forRow($row, $this->admin())]);
     }
 
     public function updateGeneral(Request $request, AdminSettingService $settings): JsonResponse
@@ -60,7 +63,7 @@ final class AdminSystemSettingsController
         $validated = $request->validate(AdminSystemSettingsRules::general(), [], AdminSystemSettingsRules::generalAttributes());
         $saved = $settings->updateGeneral(UpdateGeneralSettingsDTO::fromArray($validated));
 
-        return MutationResultResource::of(AdminSystemSettingsResource::general($saved));
+        return MutationResultResource::of(GeneralSettingsData::forRow($saved)->toArray());
     }
 
     public function updateNotifications(Request $request, AdminSettingService $settings): JsonResponse
@@ -71,7 +74,7 @@ final class AdminSystemSettingsController
         $validated = $request->validate(UpdateNotificationSettingsRules::rules(), [], UpdateNotificationSettingsRules::attributes());
         $saved = $settings->updateNotifications(UpdateNotificationSettingsDTO::fromArray($validated));
 
-        return MutationResultResource::of((new AdminNotificationSettingsResource($saved))->resolve($request));
+        return MutationResultResource::of(NotificationSettingsData::forRow($saved)->toArray());
     }
 
     public function updateProfile(Request $request, UpdateAdminProfileAction $action): JsonResponse
@@ -82,7 +85,7 @@ final class AdminSystemSettingsController
         $validated = $request->validate(AdminAccountRules::profile((int) $user->id), [], AdminAccountRules::profileAttributes());
         $action->execute($user, UpdateAdminProfileDTO::fromArray($validated));
 
-        return MutationResultResource::of(AdminSystemSettingsResource::profile($user->refresh()));
+        return MutationResultResource::of(AdminProfileData::forUser($user->refresh())->toArray());
     }
 
     public function updateActivationLimits(Request $request, AdminSettingService $settings): JsonResponse
@@ -93,7 +96,7 @@ final class AdminSystemSettingsController
         $validated = $request->validate(AdminSystemSettingsRules::activationLimits(), [], AdminSystemSettingsRules::activationLimitsAttributes());
         $saved = $settings->updateActivationLimits(UpdateActivationLimitSettingsDTO::fromArray($validated));
 
-        return MutationResultResource::of(AdminSystemSettingsResource::activationLimits($saved));
+        return MutationResultResource::of(ActivationLimitsData::forRow($saved)->toArray());
     }
 
     /**

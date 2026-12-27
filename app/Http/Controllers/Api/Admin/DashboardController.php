@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Core\Analytics\Services\AdminDashboardHome;
 use App\Domains\Users\Repositories\AdminUserRepository;
 use App\Domains\Users\Requests\OnlineAccountsRules;
-use App\Http\Resources\Admin\Dashboard\OnlineAccountResource;
-use App\Http\Resources\AdminDashboardResource;
+use App\Http\Data\Admin\Dashboard\AdminDashboardData;
+use App\Http\Data\Admin\Dashboard\OnlineAccountData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -20,11 +20,11 @@ use Illuminate\Http\Request;
  */
 final class DashboardController
 {
-    public function show(AdminDashboardHome $home): AdminDashboardResource
+    public function show(AdminDashboardHome $home): JsonResponse
     {
         $data = $home->read();
 
-        return new AdminDashboardResource([
+        return new JsonResponse(['data' => AdminDashboardData::from([
             'therapist_stats' => $data->therapistStats,
             'patient_stats' => $data->patientStats,
             'subscription_stats' => $data->subscriptionStats,
@@ -34,7 +34,7 @@ final class DashboardController
             'storage_labels' => $data->storageLabels,
             'storage_therapist_count' => $data->storageTherapistCount,
             'recent_activity' => $data->recentActivity,
-        ]);
+        ])]);
     }
 
     public function onlineAccounts(Request $request, AdminUserRepository $users): JsonResponse
@@ -43,6 +43,6 @@ final class DashboardController
 
         $rows = $users->listOnlineAccountsByIds($validated['ids'], (int) $request->user()?->id);
 
-        return OnlineAccountResource::collection(collect($rows))->response();
+        return new JsonResponse(['data' => OnlineAccountData::collect($rows)]);
     }
 }

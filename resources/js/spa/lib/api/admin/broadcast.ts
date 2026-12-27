@@ -4,6 +4,7 @@ import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import type { NamedOption } from '../types';
+import type { BroadcastUserData } from '../generated/api';
 
 /**
  * Admin notification broadcast: /api/admin/notifications/broadcast/* (AdminBroadcastController; Resources in
@@ -12,7 +13,7 @@ import type { NamedOption } from '../types';
 
 export type BroadcastAudience = 'all_users' | 'all_therapists' | 'therapists_by_plan' | 'all_patients' | 'specific_user';
 
-export type BroadcastUser = { id: string; name: string; role: string; phone: string | null; phone_display: string; email: string | null };
+export type BroadcastUser = BroadcastUserData;
 
 export type SendBroadcastFields = { audience: BroadcastAudience; title: string; message: string; planId: string; userIds: string[] };
 

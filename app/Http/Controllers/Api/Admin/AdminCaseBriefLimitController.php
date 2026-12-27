@@ -18,7 +18,7 @@ use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
 use App\Core\AgenticAi\Requests\CreateCaseAgentBriefLimitRules;
 use App\Core\AgenticAi\Requests\UpdateCaseAgentBriefLimitRules;
 use App\Core\Support\EncryptedId;
-use App\Http\Resources\Admin\CaseBriefLimits\CaseBriefLimitListResource;
+use App\Http\Data\Admin\CaseBriefLimits\CaseBriefLimitListData;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -59,15 +59,16 @@ final class AdminCaseBriefLimitController
             $paginator = $this->limits->paginate($filters, 1, self::PER_PAGE);
         }
 
-        return (new CaseBriefLimitListResource(
-            rows: collect($paginator->items()),
-            eligibleTherapists: $this->limits->eligibleTherapistOptions(),
-            defaultLimit: $this->usage->defaultLimit(),
-            search: $search,
-            status: $status,
-        ))
-            ->additional(['meta' => NumberedPageMeta::of($paginator)])
-            ->response();
+        return new JsonResponse([
+            'data' => CaseBriefLimitListData::forPage(
+                rows: array_values($paginator->items()),
+                eligibleTherapists: $this->limits->eligibleTherapistOptions(),
+                defaultLimit: $this->usage->defaultLimit(),
+                search: $search,
+                status: $status,
+            ),
+            'meta' => NumberedPageMeta::of($paginator),
+        ]);
     }
 
     public function store(Request $request): JsonResponse

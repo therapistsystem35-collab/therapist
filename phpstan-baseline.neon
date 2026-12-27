@@ -2347,24 +2347,6 @@ parameters:
 			path: app/Domains/Subscriptions/Services/SubscriptionExpiryService.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: bool\)\|null, Closure\(App\\Domains\\Subscriptions\\Models\\SubscriptionPlan\)\: bool given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Domains/Subscriptions/Services/SubscriptionPlanPreviewService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:reject\(\) expects bool\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: bool\)\|Illuminate\\Database\\Eloquent\\Model, Closure\(App\\Domains\\Subscriptions\\Models\\SubscriptionPlan\)\: bool given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Domains/Subscriptions/Services/SubscriptionPlanPreviewService.php
-
-		-
-			message: '#^Parameter \#1 \$plans of method App\\Domains\\Subscriptions\\Services\\SubscriptionPlanPreviewService\:\:sortPlansForPublicTierDisplay\(\) expects Illuminate\\Database\\Eloquent\\Collection\<int, App\\Domains\\Subscriptions\\Models\\SubscriptionPlan\>, Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), Illuminate\\Database\\Eloquent\\Model\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Domains/Subscriptions/Services/SubscriptionPlanPreviewService.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between App\\Domains\\Subscriptions\\Models\\DiscountSubscriptionPlan and null will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
 			count: 1
@@ -2953,40 +2935,10 @@ parameters:
 			path: app/Domains/Users/Support/UserPhoneComparableQuery.php
 
 		-
-			message: '#^Parameter \$requests of class App\\Http\\Resources\\Admin\\AiUsage\\AiUsageResource constructor expects Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<int, array\<string, mixed\>\>, Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<int, array\<string, int\|string\>\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Admin/AdminAiUsageController.php
-
-		-
-			message: '#^Parameter \#4 \$plans of class App\\Http\\Resources\\Admin\\Billing\\PaymentPageResource constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Subscriptions\\Models\\SubscriptionPlan\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Admin/AdminBillingController.php
-
-		-
 			message: '#^Parameter \$discounts of class App\\Http\\Resources\\Admin\\SubscriptionPlans\\SubscriptionPlanDetailsResource constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Subscriptions\\Models\\DiscountSubscriptionPlan\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/Admin/AdminPlanDetailsController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Admin/AdminTherapistController.php
-
-		-
-			message: '#^Parameter \#1 \$plans of class App\\Http\\Resources\\Admin\\Therapists\\TherapistFormOptionsResource constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Subscriptions\\Models\\SubscriptionPlan\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Admin/AdminTherapistController.php
-
-		-
-			message: '#^Parameter \#1 \$plans of static method App\\Http\\Resources\\Admin\\Therapists\\TherapistFormOptionsResource\:\:filterOptions\(\) expects Illuminate\\Support\\Collection\<int, App\\Domains\\Subscriptions\\Models\\SubscriptionPlan\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Admin/AdminTherapistController.php
 
 		-
 			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'
@@ -3311,12 +3263,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Resources/Admin/Therapists/TherapistRowResource.php
-
-		-
-			message: '#^PHPDoc tag @mixin contains non\-object type array\<string, mixed\>\.$#'
-			identifier: mixin.nonObject
-			count: 1
-			path: app/Http/Resources/AdminDashboardResource.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Domains\\Blog\\Models\\BlogPost\>\:\:getCollection\(\)\.$#'

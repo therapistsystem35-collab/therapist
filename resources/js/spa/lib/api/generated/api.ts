@@ -1,3 +1,167 @@
+export type ActivationLimitsData = {
+activation_sends_per_therapist_per_hour: number,
+activation_sends_per_patient_per_15min: number,
+};
+export type AdminDashboardAttentionStatsData = {
+expired_subscriptions: number,
+payment_alerts: number,
+high_storage_users: number,
+pending_activations: number,
+};
+export type AdminDashboardData = {
+therapist_stats: AdminDashboardTherapistStatsData,
+patient_stats: AdminDashboardPatientStatsData,
+subscription_stats: AdminDashboardSubscriptionStatsData,
+monthly_revenue: AdminDashboardMonthlyRevenueData,
+attention_stats: AdminDashboardAttentionStatsData,
+whatsapp_stats: AdminDashboardWhatsappStatsData,
+storage_labels: AdminDashboardStorageLabelsData,
+storage_therapist_count: number,
+recent_activity: AdminDashboardRecentActivityItemData[],
+};
+export type AdminDashboardMonthlyRevenueData = {
+current_amount: number,
+prior_amount: number,
+current_label: string,
+prior_label: string,
+has_prior_data: boolean,
+change_label: any,
+change_positive: boolean,
+};
+export type AdminDashboardPatientStatsData = {
+total: number,
+active: number,
+disabled: number,
+open: number,
+closed: number,
+};
+export type AdminDashboardRecentActivityItemData = {
+text: string,
+meta: string,
+time: string,
+badge_label: string,
+badge_variant: string,
+};
+export type AdminDashboardStorageLabelsData = {
+total: string,
+average: string,
+};
+export type AdminDashboardSubscriptionStatsData = {
+active_count: number,
+expiring_seven_days: number,
+};
+export type AdminDashboardTherapistStatsData = {
+total: number,
+active: number,
+expiring_soon: number,
+states: AdminDashboardTherapistStatsStatesData,
+};
+export type AdminDashboardTherapistStatsStatesData = {
+active: number,
+expiring: number,
+grace: number,
+read_only: number,
+cancelled: number,
+};
+export type AdminDashboardWhatsappStatsData = {
+activation: number,
+reminders: number,
+total: number,
+};
+export type AdminProfileData = {
+email: string,
+phone: string,
+};
+export type AdminSystemSettingsData = {
+general: GeneralSettingsData,
+notifications: NotificationSettingsData,
+activation_limits: ActivationLimitsData,
+profile: AdminProfileData,
+phone_countries: PhoneCountryData[],
+};
+export type AdminUserData = {
+id: string,
+first_name: string,
+middle_name: string,
+last_name: string,
+name: string,
+initials: string,
+email: string,
+phone: string,
+phone_display: string,
+created_at: string | null,
+};
+export type AiUsageCacheData = {
+seconds: number,
+label: string,
+};
+export type AiUsageChartsData = {
+daily_tokens: AiUsageDailyData,
+label_split: AiUsageSplitData,
+};
+export type AiUsageDailyData = {
+has_data: boolean,
+labels: string[],
+prompt: number[],
+completion: number[],
+total: number[],
+requests: number[],
+};
+export type AiUsageData = {
+summary: AiUsageSummaryData,
+charts: AiUsageChartsData,
+requests: AiUsageRequestData[],
+has_any_requests: boolean,
+cache: AiUsageCacheData,
+filters: AiUsageFiltersData,
+period_label: string,
+};
+export type AiUsageFiltersData = {
+period: string,
+date_from: string,
+date_to: string,
+label: string,
+status: string,
+has_active_filters: boolean,
+};
+export type AiUsageRequestData = {
+id: string,
+created_at: string,
+created_at_full: string,
+therapist_name: string,
+label: string,
+label_display: string,
+status: string,
+status_display: string,
+model: string,
+prompt_tokens: number,
+completion_tokens: number,
+total_tokens: number,
+duration_ms: number,
+duration_label: string,
+};
+export type AiUsageSliceData = {
+label: string,
+value: number,
+color: string,
+};
+export type AiUsageSplitData = {
+has_data: boolean,
+donut_data: AiUsageSliceData[],
+};
+export type AiUsageSummaryData = {
+request_count: number,
+success_count: number,
+failed_count: number,
+prompt_tokens: number,
+completion_tokens: number,
+total_tokens: number,
+therapist_count: number,
+request_trend: string,
+request_trend_up: boolean,
+token_trend: string,
+token_trend_up: boolean,
+};
 export type AppointmentDaySessionData = {
 id: string,
 case_title: string | null,
@@ -28,6 +192,18 @@ export type BlockedAppointmentData = {
 date: string,
 time: string,
 patient: string,
+};
+export type BlockedNumberData = {
+id: string,
+number: string,
+reason: string,
+therapist: string | null,
+blocked_by: string,
+blocked_at: string,
+};
+export type BlockedNumbersData = {
+numbers: BlockedNumberData[],
+therapists: NamedOptionData[],
 };
 export type BlockedRequestData = {
 id: string,
@@ -401,6 +577,20 @@ notifications: string,
 analysis: string,
 income_statement: string,
 };
+export type BroadcastOptionsData = {
+plans: NamedOptionData[],
+};
+export type BroadcastPreviewData = {
+count: number,
+};
+export type BroadcastUserData = {
+id: string,
+name: string,
+role: string,
+phone: string | null,
+phone_display: string,
+email: string | null,
+};
 export type CalendarAppointmentDetailData = {
 id: string,
 patientName: string,
@@ -521,6 +711,28 @@ step_index: number,
 at_limit: boolean,
 usage: CaseBriefUsageData,
 history: BriefHistoryItemData[],
+};
+export type CaseBriefLimitFiltersData = {
+search: string,
+status: string,
+has_active_filters: boolean,
+};
+export type CaseBriefLimitListData = {
+rows: CaseBriefLimitRowData[],
+eligible_therapists: EligibleTherapistData[],
+default_limit: number,
+max_limit: number,
+filters: CaseBriefLimitFiltersData,
+};
+export type CaseBriefLimitRowData = {
+id: string,
+therapist_name: string,
+therapist_email: string,
+used: number,
+request_limit: number,
+status: string,
+status_label: string,
+min_limit: number,
 };
 export type CaseBriefUsageData = {
 used: number,
@@ -659,6 +871,26 @@ locationId: string,
 date: string,
 time: string,
 };
+export type ContactSubmissionDetailData = {
+id: string,
+name: string,
+email: string,
+phone: string,
+enquiry_type: string,
+enquiry_type_badge_variant: string,
+subject: string,
+message: string,
+ip_address: string,
+user_agent: string,
+submitted_at: string,
+};
+export type ContactSubmissionRowData = {
+id: string,
+name: string,
+enquiry_type: string,
+enquiry_type_badge_variant: string,
+subject: string,
+};
 export type CursorPageMetaData = {
 per_page: number,
 next_cursor: string | null,
@@ -744,6 +976,10 @@ open_cases: number,
 export type DocumentUrlData = {
 url: string,
 };
+export type EligibleTherapistData = {
+id: string,
+label: string,
+};
 export type ExerciseDocumentLinkData = {
 id: string,
 name: string | null,
@@ -757,6 +993,13 @@ export type ExpiryNoticeViewData = {
 show_plan_grace: boolean,
 plan_grace_days_remaining: number,
 subscription_path: string,
+};
+export type GeneralSettingsData = {
+maintenance_mode: boolean,
+plans_purchase_enabled: boolean,
+whatsapp_reminders_enabled: boolean,
+login_turnstile_enabled: boolean,
+online_booking_enabled: boolean,
 };
 export type HomeGuardianData = {
 firstName: string,
@@ -953,12 +1196,21 @@ group: string,
 exportReady: boolean,
 exportFailed: boolean,
 };
+export type NotificationSettingsData = {
+payment_reminder: boolean,
+expiry_reminders: boolean,
+};
 export type NotificationSummaryData = {
 id: string,
 title: string,
 body: string,
 subtitle: string,
 type: string,
+};
+export type OnlineAccountData = {
+name: string,
+role: string,
+is_you: boolean,
 };
 export type OnlinePatientType = 'new' | 'returning';
 export type OptionData = {

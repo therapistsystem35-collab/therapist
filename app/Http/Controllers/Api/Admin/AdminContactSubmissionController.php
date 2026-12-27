@@ -11,8 +11,9 @@ use App\Domains\PublicIntake\Submissions\Requests\ContactSubmissionAdminRules;
 use App\Domains\PublicIntake\Submissions\Services\ContactSubmissionAdminService;
 use App\Domains\Users\Models\User;
 use App\Http\Controllers\Api\Admin\Support\AdminRecords;
-use App\Http\Resources\Admin\ContactSubmissions\ContactSubmissionDetailResource;
-use App\Http\Resources\Admin\ContactSubmissions\ContactSubmissionRowResource;
+use App\Http\Data\Admin\ContactSubmissions\ContactSubmissionDetailData;
+use App\Http\Data\Admin\ContactSubmissions\ContactSubmissionRowData;
+use App\Http\Data\Shared\OptionData;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
@@ -58,12 +59,14 @@ final class AdminContactSubmissionController
             $paginator = $submissions->paginate($filters, self::PER_PAGE, 1);
         }
 
-        return ContactSubmissionRowResource::collection(collect($paginator->items()))
-            ->additional([
-                'meta' => NumberedPageMeta::withRange($paginator),
-                'enquiry_types' => ContactSubmissionRowResource::enquiryTypes(),
-            ])
-            ->response();
+        return new JsonResponse([
+            'data' => array_map(ContactSubmissionRowData::forRow(...), array_values($paginator->items())),
+            'meta' => NumberedPageMeta::withRange($paginator),
+            'enquiry_types' => array_map(
+                static fn (ContactEnquiryType $type): OptionData => new OptionData($type->value, $type->label()),
+                ContactEnquiryType::cases(),
+            ),
+        ]);
     }
 
     public function show(Request $request, string $submission, ContactSubmissionAdminService $submissions): JsonResponse
@@ -78,7 +81,7 @@ final class AdminContactSubmissionController
         $presented = $submissions->findPresented((int) $model->getKey());
         abort_if($presented === null, 404);
 
-        return (new ContactSubmissionDetailResource($presented))->response();
+        return new JsonResponse(['data' => ContactSubmissionDetailData::forRow($presented)]);
     }
 
     public function destroy(Request $request, string $submission, ContactSubmissionAdminService $submissions): JsonResponse

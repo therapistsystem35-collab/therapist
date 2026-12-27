@@ -7,28 +7,16 @@ import { queryKeys } from '../queryKeys';
 import { useQueuePanelExport } from '../queuePanelExport';
 import { apiUrl } from '../url';
 import type { Deleted, Option, RangePageMeta } from '../types';
+import type { ContactSubmissionDetailData, ContactSubmissionRowData } from '../generated/api';
 
 /**
  * Admin contact submissions: /api/admin/contact-submissions/* (AdminContactSubmissionController; Resources in
  * app/Http/Resources/Admin/ContactSubmissions). Every write refreshes the whole area, the sidebar's unviewed count included.
  */
 
-export type ContactSubmissionRow = {
-  id: string;
-  name: string;
-  enquiry_type: string;
-  enquiry_type_badge_variant: string;
-  subject: string;
-};
+export type ContactSubmissionRow = ContactSubmissionRowData;
 
-export type ContactSubmissionDetail = ContactSubmissionRow & {
-  email: string;
-  phone: string;
-  message: string;
-  ip_address: string;
-  user_agent: string;
-  submitted_at: string;
-};
+export type ContactSubmissionDetail = ContactSubmissionDetailData;
 
 export type ContactSubmissionList = { data: ContactSubmissionRow[]; meta: RangePageMeta; enquiry_types: Option[] };
 

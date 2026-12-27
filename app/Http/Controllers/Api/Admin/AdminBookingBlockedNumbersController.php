@@ -11,7 +11,7 @@ use App\Domains\Booking\Repositories\BlockedPhoneRepository;
 use App\Domains\Booking\Requests\BlockedNumberRules;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use App\Http\Resources\Admin\BookingBlockedNumbersResource;
+use App\Http\Data\Admin\BlockedNumbers\BlockedNumbersData;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,7 +36,7 @@ final class AdminBookingBlockedNumbersController
             ->orderBy('last_name')
             ->get(['id', 'first_name', 'last_name', 'role']);
 
-        return (new BookingBlockedNumbersResource($this->blocked->all(), $therapists))->response();
+        return new JsonResponse(['data' => BlockedNumbersData::forRows($this->blocked->all(), $therapists)]);
     }
 
     public function store(Request $request, BlockBookingPhoneAction $block): JsonResponse

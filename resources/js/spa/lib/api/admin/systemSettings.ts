@@ -1,12 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { t } from '../../i18n/t';
-import type { PhoneCountryOption } from '../../phone';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import type { Updated } from '../types';
+import type { ActivationLimitsData, AdminProfileData, AdminSystemSettingsData, GeneralSettingsData, NotificationSettingsData } from '../generated/api';
 
 /**
  * Admin system settings: /api/admin/settings/* (AdminSystemSettingsController; Resources in app/Http/Resources/Admin/Settings).
@@ -14,28 +14,15 @@ import type { Updated } from '../types';
  * (the field names).
  */
 
-export type GeneralSettings = {
-  maintenance_mode: boolean;
-  plans_purchase_enabled: boolean;
-  whatsapp_reminders_enabled: boolean;
-  login_turnstile_enabled: boolean;
-  /** Off pauses new online bookings for every therapist; what is already booked keeps working. */
-  online_booking_enabled: boolean;
-};
+export type GeneralSettings = GeneralSettingsData;
 
-export type NotificationSettings = { payment_reminder: boolean; expiry_reminders: boolean };
+export type NotificationSettings = NotificationSettingsData;
 
-export type ActivationLimits = { activation_sends_per_therapist_per_hour: number; activation_sends_per_patient_per_15min: number };
+export type ActivationLimits = ActivationLimitsData;
 
-export type AdminProfile = { email: string; phone: string };
+export type AdminProfile = AdminProfileData;
 
-export type SystemSettings = {
-  general: GeneralSettings;
-  notifications: NotificationSettings;
-  activation_limits: ActivationLimits;
-  profile: AdminProfile;
-  phone_countries: PhoneCountryOption[];
-};
+export type SystemSettings = AdminSystemSettingsData;
 
 const SETTINGS = '/admin/settings';
 const refreshArea = [queryKeys.admin.settingsRoot] as const;

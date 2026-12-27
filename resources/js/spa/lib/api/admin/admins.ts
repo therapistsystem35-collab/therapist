@@ -7,23 +7,13 @@ import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { NumberedPageMeta } from '../types';
+import type { AdminUserData } from '../generated/api';
 
 /**
  * Admin accounts: /api/admin/admins. Every write refreshes every page of the list.
  */
 
-export type AdminRow = {
-  id: string;
-  first_name: string;
-  middle_name: string;
-  last_name: string;
-  name: string;
-  initials: string;
-  email: string;
-  phone: string;
-  phone_display: string;
-  created_at: string | null;
-};
+export type AdminRow = AdminUserData;
 
 export type AdminList = { data: AdminRow[]; meta: NumberedPageMeta; phone_countries: PhoneCountryOption[] };
 
