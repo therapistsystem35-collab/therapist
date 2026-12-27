@@ -19,7 +19,7 @@ use App\Domains\Subscriptions\Requests\TherapistSubscriptionHistoryRules;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Therapists\Services\TherapistAdminDetailService;
 use App\Http\Controllers\Api\Admin\Support\AdminTherapistLocator;
-use App\Http\Resources\Admin\Therapists\TherapistSubscriptionsResource;
+use App\Http\Data\Admin\Therapists\TherapistSubscriptionsData;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,7 +50,7 @@ final class AdminTherapistSubscriptionController
 
         $days = $validityDays->paginateForTherapist((int) $profile->user_id, 10, (int) ($validated['validity_page'] ?? 1));
 
-        return (new TherapistSubscriptionsResource($detail, $history, $days, EndDateChange::recentFor((int) $profile->user_id)))->response();
+        return new JsonResponse(['data' => TherapistSubscriptionsData::forDetail($detail, $history, $days, EndDateChange::recentFor((int) $profile->user_id))]);
     }
 
     public function store(

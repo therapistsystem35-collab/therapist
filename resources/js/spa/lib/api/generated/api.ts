@@ -221,6 +221,45 @@ types: OptionData[],
 therapists: EligibleTherapistData[],
 field_builder: TemplateFieldBuilderData,
 };
+export type AdminTherapistDetailData = {
+id: string,
+name: string,
+email: string,
+initials: string,
+is_active: boolean,
+can_edit_patient_identity: boolean,
+can_resend_activation: boolean,
+has_known_password: boolean,
+account_status: string,
+subscription_plan: string,
+subscription_status: string,
+total_patients: number,
+max_patients: number | null,
+plan_max_patients: number | null,
+plan_max_patients_unlimited: boolean,
+extra_patients: number,
+patient_limit_breakdown: string,
+specialty: string,
+registration_date: string,
+last_login_at: string,
+phone: string,
+phone_display: string,
+license_nb: string,
+clinic_address: string,
+date_of_birth: string,
+reminder_mode: string,
+reminder_mode_label: string,
+reminder_time_label: string,
+renewal_date: string,
+subscription_ends_at: string,
+subscription_ends_at_human: string,
+subscription_days_remaining: number | null,
+subscription_ends_state: string,
+edit: TherapistEditData,
+export: TherapistExportStatusViewData,
+storage: TherapistStorageData,
+adjust_storage_quota: boolean,
+};
 export type AdminUserData = {
 id: string,
 first_name: string,
@@ -340,6 +379,10 @@ assigned_at_label: string | null,
 read_only: boolean,
 schema: Record<string, any>,
 answers: object,
+};
+export type BadgeData = {
+label: string,
+variant: string,
 };
 export type BlockedAppointmentData = {
 date: string,
@@ -1869,6 +1912,23 @@ export type PlanFeatureData = {
 text: string,
 tone: string,
 };
+export type PlanOptionData = {
+id: string,
+name: string,
+price: number,
+durations: number[],
+duration_days: number | null,
+allows_custom: boolean,
+discount: PlanOptionDiscountData | null,
+};
+export type PlanOptionDiscountData = {
+type: string,
+value: number,
+label: string,
+desc: string,
+durations: number[],
+durations_label: string,
+};
 export type PlanPeriodData = {
 available: boolean,
 months: number,
@@ -1902,6 +1962,10 @@ max_storage_label: string,
 is_active: boolean,
 active_discount: PlanActiveDiscountData | null,
 periods: Record<string, PlanPeriodData>,
+};
+export type PlanStateData = {
+state: string,
+days: number | null,
 };
 export type PlanSubscriptionRowData = {
 therapist_name: string,
@@ -2116,6 +2180,15 @@ filters: ReminderFilterData[],
 ranges: ReminderRangeOptionData[],
 range_limited: boolean,
 empty_state: string,
+};
+export type RowPageData = {
+data: Record<string, any>[],
+meta: {
+total: number,
+per_page: number,
+current_page: number,
+last_page: number,
+},
 };
 export type SessionExerciseRowData = {
 id: string,
@@ -2532,6 +2605,12 @@ export type TextWithTitleData = {
 text: string,
 title: string,
 };
+export type TherapistActivityData = {
+activation: number,
+reminders: number,
+total: number,
+period_label: string,
+};
 export type TherapistCaseData = {
 encryptedId: string,
 title: string | null,
@@ -2549,12 +2628,80 @@ fileNo: string | null,
 isActive: boolean,
 cases: TherapistCaseData[],
 };
+export type TherapistEditData = {
+first_name: string | null,
+middle_name: string,
+last_name: string | null,
+email: string | null,
+phone: string | null,
+date_of_birth: string | null,
+type: string | null,
+license_nb: string | null,
+clinic_address: string | null,
+};
+export type TherapistExportStatusViewData = {
+status: string | null,
+progress_percent: number | null,
+current_step: string | null,
+patients_processed: number | null,
+total_patients: number | null,
+eta_seconds: number | null,
+};
+export type TherapistFormOptionsData = {
+plans: PlanOptionData[],
+phone_countries: PhoneCountryData[],
+};
 export type TherapistOptionData = {
 id: string,
 name: string,
 type: string | null,
 email: string | null,
 phone: string | null,
+};
+export type TherapistQuotaData = {
+total_patients: number,
+max_patients: number | null,
+plan_max_patients: number | null,
+plan_max_patients_unlimited: boolean,
+extra_patients: number,
+patient_limit_breakdown: string,
+remaining_patients_label: string,
+limits: RowPageData,
+};
+export type TherapistRowData = {
+id: string,
+name: string,
+initials: string,
+type: string,
+phone_display: string,
+email: string,
+subscription: BadgeData,
+plan_state: PlanStateData,
+is_active: boolean,
+};
+export type TherapistStorageData = {
+used_bytes: number,
+quota_mb: number,
+quota_bytes: number,
+file_count: number,
+used_percent: number,
+usage_label: string,
+quota_label: string,
+used_label: string,
+status: string,
+remaining_label: string,
+};
+export type TherapistSubscriptionsData = {
+plan: string,
+status: string,
+renewal_date: string,
+ends_at: string,
+ends_at_human: string,
+days_remaining: number | null,
+ends_state: string,
+end_date_changes: Record<string, any>[],
+history: RowPageData,
+validity_days: RowPageData,
 };
 export type TransactionCategoriesData = {
 type: string,

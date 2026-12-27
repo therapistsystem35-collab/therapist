@@ -3127,18 +3127,6 @@ parameters:
 			path: app/Http/Resources/Admin/Leads/TherapistLeadRowResource.php
 
 		-
-			message: '#^Instanceof between App\\Domains\\Therapists\\Enums\\TherapistType and BackedEnum will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Http/Resources/Admin/Therapists/TherapistRowResource.php
-
-		-
-			message: '#^Parameter \#1 \$endsAt of static method App\\Domains\\Subscriptions\\Support\\SubscriptionPlanState\:\:of\(\) expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Resources/Admin/Therapists/TherapistRowResource.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Domains\\Blog\\Models\\BlogPost\>\:\:getCollection\(\)\.$#'
 			identifier: method.notFound
 			count: 2
