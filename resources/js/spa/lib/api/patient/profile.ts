@@ -1,56 +1,25 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
-import type { PhoneCountryOption } from '../../phone';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { NationalityOption, PasswordFields, Updated } from '../types';
+import type { PasswordFields, Updated } from '../types';
+import type { PatientProfileViewData, ProfileFormData, ProfileIdentityData } from '../generated/api';
 
 /**
- * Patient profile: /api/patient/profile/* (PatientProfileController; PatientProfileResource) and the
+ * Patient profile: /api/patient/profile/* (PatientProfileController; PatientProfileViewData) and the
  * signed-in user's password (/api/me/password). A guardian edits a ward's profile through the same
  * endpoints with the ward's `patientId`. Field names are the 422 keys. Every write refreshes the area.
  */
 
 /** The identity form; the field names are the 422 keys. */
-export type ProfileForm = {
-  firstName: string;
-  lastName: string;
-  middleName: string;
-  dateOfBirth: string;
-  gender: string;
-  phone: string;
-  email: string;
-  nationality: string | null;
-  bloodType: string;
-  address: string;
-};
+export type ProfileForm = ProfileFormData;
 
-export type ProfileIdentity = { personKey?: string; selected?: boolean; patientId: string; userId: string; name: string | null; initials: string; isSelf: boolean };
+export type ProfileIdentity = ProfileIdentityData;
 
-/** PatientProfileResource. */
-export type PatientProfile = {
-  personKey?: string;
-  ownerName?: string;
-  identities: ProfileIdentity[];
-  selectedPatientId: string | null;
-  selectedUserId: string | null;
-  form: ProfileForm;
-  isGuardian: boolean;
-  guardedName: string | null;
-  showPassword: boolean;
-  guardianLink: boolean;
-  remindersEnabled: boolean;
-  actorPhone: string;
-  phoneCountries: PhoneCountryOption[];
-  nationalities: NationalityOption[];
-  bloodTypes: string[];
-  /** The viewer's own booking code (never a ward's); null until the account is activated. */
-  bookingCode: string | null;
-  /** "Lost your code?": the support contacts, null when not configured. */
-  support: { whatsapp: string | null; email: string | null };
-};
+/** `bookingCode`: the viewer's own (never a ward's); `support`: the "Lost your code?" contacts. */
+export type PatientProfile = PatientProfileViewData;
 
 export type PhoneTransfer = { old: string; new: string };
 

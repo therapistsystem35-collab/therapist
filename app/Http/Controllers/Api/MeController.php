@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Domains\Users\Models\User;
-use App\Http\Resources\MeResource;
+use App\Http\Data\Shared\MeData;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -13,13 +14,13 @@ use Illuminate\Http\Request;
  */
 final class MeController
 {
-    public function __invoke(Request $request): MeResource
+    public function __invoke(Request $request): JsonResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
         $user->loadMissing(['therapistProfile', 'patient']);
 
-        return new MeResource($user);
+        return new JsonResponse(['data' => MeData::forUser($user)]);
     }
 }

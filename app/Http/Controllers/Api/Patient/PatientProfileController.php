@@ -21,8 +21,8 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Http\Controllers\Api\Patient\Support\PatientRecords;
+use App\Http\Data\Patient\Portal\PatientProfileViewData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Patient\Profile\PatientProfileResource;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -48,7 +48,7 @@ final class PatientProfileController
         $visible = $this->visible($viewer);
         $selected = $this->selected($visible, $request->query('patientId'), required: false);
 
-        return $this->profile($viewer, $visible, $selected)->response();
+        return new JsonResponse(['data' => $this->profile($viewer, $visible, $selected)]);
     }
 
     public function update(Request $request, string $patient, UpdateSharedPatientIdentityAction $identities, PatientIdentityService $identityService): JsonResponse
@@ -139,7 +139,7 @@ final class PatientProfileController
         $link = $this->guardianLink($viewer, $selected);
         $phone = $this->phones->formatOrBlank($request->string('phone')->toString()) ?? '';
 
-        abort_unless($link !== null && PatientProfileResource::canEndGuardianAccess(true, $link, $phone), 403);
+        abort_unless($link !== null && PatientProfileViewData::canEndGuardianAccess(true, $link, $phone), 403);
 
         $transfer->execute(new TransferGuardianPortalAccessData(
             guardianPatientId: (int) $link->id,
@@ -190,20 +190,21 @@ final class PatientProfileController
     /**
      * @param  Collection<int, Patient>  $visible
      */
-    private function profile(User $viewer, Collection $visible, ?Patient $selected, ?string $formPhone = null): PatientProfileResource
+    private function profile(User $viewer, Collection $visible, ?Patient $selected, ?string $formPhone = null): PatientProfileViewData
     {
-        return new PatientProfileResource($visible, $viewer, $selected, $this->guardianLink($viewer, $selected), $formPhone);
+        return PatientProfileViewData::forViewer($visible, $viewer, $selected, $this->guardianLink($viewer, $selected), request(), $formPhone);
     }
 
     /**
      * @param  array{old: string, new: string}|null  $transfer
      */
-    private function saved(PatientProfileResource $profile, string $status, bool $otherFieldsSaved, ?array $transfer): JsonResponse
+    private function saved(PatientProfileViewData $profile, string $status, bool $otherFieldsSaved, ?array $transfer): JsonResponse
     {
-        return $profile->additional([
+        return new JsonResponse([
+            'data' => $profile,
             'status' => $status,
             'otherFieldsSaved' => $otherFieldsSaved,
             'phoneTransfer' => $transfer,
-        ])->response();
+        ]);
     }
 }

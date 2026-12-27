@@ -48,7 +48,7 @@ function profile(extra: Partial<PatientProfile> = {}): PatientProfile {
 }
 
 const ward = profile({
-  identities: [{ patientId: 'p1', userId: 'u1', name: 'Rana Haddad', initials: 'RH', isSelf: true }, { patientId: 'p2', userId: 'u2', name: 'Karim Haddad', initials: 'KH', isSelf: false }],
+  identities: [{ patientId: 'p1', userId: 'u1', name: 'Rana Haddad', initials: 'RH', personKey: 'person-1', selected: false, isSelf: true }, { patientId: 'p2', userId: 'u2', name: 'Karim Haddad', initials: 'KH', personKey: 'person-2', selected: true, isSelf: false }],
   selectedPatientId: 'p2',
   selectedUserId: 'u2',
   form: form({ firstName: 'Karim', phone: '' }),

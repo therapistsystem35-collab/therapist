@@ -10,9 +10,10 @@ use App\Domains\Notifications\Requests\NotificationInboxRules;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
+use App\Http\Data\Shared\Notifications\NotificationDetailData;
+use App\Http\Data\Shared\Notifications\NotificationInboxData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Shared\Notifications\NotificationDetailResource;
-use App\Http\Resources\Shared\Notifications\NotificationInboxResource;
+use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,10 @@ final class MeNotificationsController
             self::PER_PAGE,
         );
 
-        return (new NotificationInboxResource($page))->response();
+        return new JsonResponse([
+            'data' => NotificationInboxData::forPage($page),
+            'meta' => NumberedPageMeta::make($page->total, $page->perPage, $page->page, $page->lastPage),
+        ]);
     }
 
     public function show(Request $request, string $notification, NotificationService $notifications): JsonResponse
@@ -49,7 +53,7 @@ final class MeNotificationsController
             abort(403);
         }
 
-        return (new NotificationDetailResource($record))->response();
+        return new JsonResponse(['data' => NotificationDetailData::forNotification($record)]);
     }
 
     public function read(Request $request, NotificationService $notifications): JsonResponse

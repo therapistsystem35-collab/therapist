@@ -854,6 +854,22 @@ longitude: string,
 export type LocationPinData = {
 pin: LocationCoordinatesData | null,
 };
+export type MeData = {
+name: string,
+first_name: string,
+initials: string,
+email: string | null,
+role: string,
+panel: string | null,
+theme: string | null,
+inbox_channel: string,
+subscription: MeSubscriptionData | null,
+};
+export type MeSubscriptionData = {
+locked_out: boolean,
+in_grace: boolean,
+can_use_panel_features: boolean,
+};
 export type MedicalConditionData = {
 id: string,
 name: string,
@@ -905,6 +921,44 @@ pinned: boolean,
 export type NextAppointmentData = {
 date: string | null,
 time: string | null,
+};
+export type NotificationCountsData = {
+total: number,
+unread: number,
+system: number,
+activity: number,
+};
+export type NotificationDetailData = {
+notification: NotificationSummaryData,
+downloadUrl: string | null,
+actionUrl: string | null,
+actionExpired: boolean,
+};
+export type NotificationInboxData = {
+rows: NotificationRowData[],
+counts: NotificationCountsData,
+globalUnread: number,
+};
+export type NotificationRowData = {
+id: string,
+title: string,
+preview: string,
+from: string,
+type: string,
+unread: boolean,
+createdAt: string,
+dateLabel: string,
+fullDate: string,
+group: string,
+exportReady: boolean,
+exportFailed: boolean,
+};
+export type NotificationSummaryData = {
+id: string,
+title: string,
+body: string,
+subtitle: string,
+type: string,
 };
 export type OnlinePatientType = 'new' | 'returning';
 export type OptionData = {
@@ -1055,6 +1109,27 @@ email: string | null,
 links: ProfileLinksData,
 cases: ProfileCaseData[],
 body_areas: string[],
+};
+export type PatientProfileViewData = {
+ownerName: string,
+personKey: string | null,
+identities: ProfileIdentityData[],
+selectedPatientId: string | null,
+selectedUserId: string | null,
+form: ProfileFormData,
+isGuardian: boolean,
+guardedName: string | null,
+showPassword: boolean,
+guardianLink: boolean,
+canEndGuardianAccess: boolean,
+remindersEnabled: boolean,
+theme: string,
+actorPhone: string,
+phoneCountries: PhoneCountryData[],
+nationalities: NationalityData[],
+bloodTypes: string[],
+bookingCode: string | null,
+support: SupportContactsData,
 };
 export type PatientSearchHitData = {
 encrypted_user_id: string,
@@ -1287,6 +1362,27 @@ key: string,
 title: string,
 open: boolean,
 files: ProfileFileData[],
+};
+export type ProfileFormData = {
+firstName: string,
+lastName: string,
+middleName: string,
+dateOfBirth: string,
+gender: string,
+phone: string,
+email: string,
+nationality: string | null,
+bloodType: string,
+address: string,
+};
+export type ProfileIdentityData = {
+patientId: string,
+userId: string,
+name: string | null,
+initials: string,
+personKey: string,
+selected: boolean,
+isSelf: boolean,
 };
 export type ProfileLinksData = {
 appointments: string,
@@ -1653,6 +1749,10 @@ storage: UsageTrendData,
 export type SubscriptionUsageData = {
 patients: PatientsUsageData,
 storage: StorageUsageData,
+};
+export type SupportContactsData = {
+whatsapp: string | null,
+email: string | null,
 };
 export type SurgeryHistoryData = {
 id: string,

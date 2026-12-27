@@ -3349,30 +3349,6 @@ parameters:
 			path: app/Http/Resources/Blog/BlogIndexResource.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>appointment_reminders_enabled" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Patient/Profile/PatientProfileResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>panel_theme" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Patient/Profile/PatientProfileResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Patient/Profile/PatientProfileResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Patient/Profile/PatientProfileResource.php
-
-		-
 			message: '#^Method App\\Http\\Resources\\Shared\\Patients\\PatientHeaderResource\:\:toArray\(\) should return array\<string, mixed\> but returns array\<int\|string, mixed\>\.$#'
 			identifier: return.type
 			count: 1
