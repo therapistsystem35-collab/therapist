@@ -2563,18 +2563,6 @@ parameters:
 			path: app/Domains/Templates/Presenters/TemplateEditorPresenter.php
 
 		-
-			message: '#^Strict comparison using \!\=\= between non\-falsy\-string and '''' will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Domains/Templates/Presenters/TemplateResponsePresenter.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Domains/Templates/Presenters/TemplateResponsePresenter.php
-
-		-
 			message: '#^Method App\\Domains\\Templates\\Repositories\\FormEntryRepository\:\:findCaseUsageForTemplate\(\) should return App\\Domains\\Templates\\Models\\FormEntry\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: return.type
 			count: 1

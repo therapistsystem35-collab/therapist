@@ -1548,6 +1548,77 @@ hospital: string | null,
 surgeon: string | null,
 notes: string | null,
 };
+export type TemplateEditorData = {
+id: string | null,
+read_only: boolean,
+can_save_draft: boolean,
+status: string,
+status_label: string,
+newTemplate_name: string,
+newTemplate_desc: string | null,
+newTemplate_appliesToCase: boolean,
+newTemplate_appliesToSession: boolean,
+newTemplate_allowsRepeat: boolean,
+newTemplate_fields: Record<string, any>[],
+locked_field_ids: number[],
+empty_field: Record<string, any>,
+type_options: OptionData[],
+option_types: string[],
+scale_type: string,
+section_type: string,
+scale_min: number,
+scale_max: number,
+preview: Record<string, any>,
+links: TemplateEditorLinksData,
+};
+export type TemplateEditorLinksData = {
+library: string,
+};
+export type TemplateQuestionSummaryViewData = {
+number: number,
+label: string,
+type_label: string,
+response_count: number,
+deactivated: boolean,
+kind: string,
+buckets: {
+label: string,
+count: number,
+percent: number,
+}[],
+average: string | null,
+minimum: string | null,
+maximum: string | null,
+samples: {
+patient: string,
+value: string,
+}[],
+sample_total: number,
+};
+export type TemplateResponsesData = {
+collecting: boolean,
+total: number,
+filled: number,
+first_entry_id: string | null,
+questions: TemplateQuestionSummaryViewData[],
+};
+export type TemplateSubmissionData = {
+id: string,
+patient: string,
+context: string,
+filled_at: string | null,
+index: number | null,
+total: number | null,
+previous_id: string | null,
+next_id: string | null,
+lines: TemplateSubmissionLineData[],
+};
+export type TemplateSubmissionLineData = {
+kind: string,
+label: string,
+value: string,
+deactivated: boolean,
+};
 export type TextWithTitleData = {
 text: string,
 title: string,
