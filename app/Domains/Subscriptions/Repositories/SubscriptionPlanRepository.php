@@ -82,6 +82,9 @@ class SubscriptionPlanRepository
             ->get();
     }
 
+    /**
+     * @return Collection<int, SubscriptionPlan>
+     */
     public function listFiltered(ListSubscriptionPlansData $data): Collection
     {
         $query = SubscriptionPlan::query()

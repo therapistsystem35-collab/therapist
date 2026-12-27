@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Core\Support\EncryptedId;
 use App\Domains\Subscriptions\Addons\Actions\UpdateAddonCatalogAction;
 use App\Domains\Subscriptions\Addons\DTO\UpdateAddonCatalogData;
+use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 use App\Domains\Subscriptions\Addons\Repositories\AddonCatalogRepository;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
@@ -18,10 +19,11 @@ use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFormMapper;
-use App\Http\Resources\Admin\SubscriptionPlans\AddonCatalogResource;
-use App\Http\Resources\Admin\SubscriptionPlans\PlanFeatureCatalogPayload;
-use App\Http\Resources\Admin\SubscriptionPlans\SubscriptionPlanCardResource;
-use App\Http\Resources\Admin\SubscriptionPlans\SubscriptionPlanPreviewResource;
+use App\Http\Data\Admin\SubscriptionPlans\AddonCatalogData;
+use App\Http\Data\Admin\SubscriptionPlans\PlanFeatureCatalogData;
+use App\Http\Data\Admin\SubscriptionPlans\AdminPlanCardData;
+use App\Http\Data\Admin\SubscriptionPlans\SubscriptionPlanListMetaData;
+use App\Http\Data\Admin\SubscriptionPlans\SubscriptionPlanPreviewData;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,24 +51,23 @@ final class AdminSubscriptionPlanController
             billingMonths: in_array($billing, ['1', '12'], true) ? (int) $billing : null,
         ));
 
-        return SubscriptionPlanCardResource::collection($rows->values())
-            ->additional([
-                'meta' => [
-                    'has_any' => $plans->listAll(null)->isNotEmpty(),
-                    'feature_catalog' => PlanFeatureCatalogPayload::build(),
-                ],
-                'addons' => config('subscriptions.addons_purchasable')
-                    ? AddonCatalogResource::collection($addons->listAll())->resolve($request)
-                    : [],
-            ])
-            ->response();
+        return new JsonResponse([
+            'data' => $rows->map(static fn (SubscriptionPlan $plan): AdminPlanCardData => AdminPlanCardData::forPlan($plan))->values()->all(),
+            'meta' => new SubscriptionPlanListMetaData(
+                hasAny: $plans->listAll(null)->isNotEmpty(),
+                featureCatalog: PlanFeatureCatalogData::build(),
+            ),
+            'addons' => config('subscriptions.addons_purchasable')
+                ? $addons->listAll()->map(static fn (AddonCatalog $addon): AddonCatalogData => AddonCatalogData::forAddon($addon))->values()->all()
+                : [],
+        ]);
     }
 
     public function preview(SubscriptionPlanPreviewService $preview): JsonResponse
     {
         Gate::authorize('viewAny', SubscriptionPlan::class);
 
-        return (new SubscriptionPlanPreviewResource($preview->buildPreviewPayload(activeOnly: true)))->response();
+        return new JsonResponse(['data' => SubscriptionPlanPreviewData::forPayload($preview->buildPreviewPayload(activeOnly: true))]);
     }
 
     public function store(Request $request, SubscriptionPlanService $plans): JsonResponse

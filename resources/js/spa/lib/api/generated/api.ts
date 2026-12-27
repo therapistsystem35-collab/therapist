@@ -36,6 +36,14 @@ time_ago: string | null,
 time_exact: string | null,
 time_iso: string | null,
 };
+export type AddonCatalogData = {
+id: string,
+name: string,
+addon_key: string,
+is_active: boolean,
+price: string,
+price_label: string,
+};
 export type AdminDashboardAttentionStatsData = {
 expired_subscriptions: number,
 payment_alerts: number,
@@ -101,6 +109,18 @@ export type AdminDashboardWhatsappStatsData = {
 activation: number,
 reminders: number,
 total: number,
+};
+export type AdminPlanCardData = {
+id: string,
+name: string,
+desc: string,
+price_label: string,
+storage_label: string,
+max_patients: number,
+is_active: boolean,
+has_1_month: boolean,
+has_12_month: boolean,
+edit: PlanEditData,
 };
 export type AdminProfileData = {
 email: string,
@@ -1176,6 +1196,10 @@ transaction_date: string,
 amount: string,
 amount_input: string,
 };
+export type KeyLabelData = {
+key: string,
+label: string,
+};
 export type LengthAwarePaginator<TKey, TValue> = {
 data: TKey extends string ? Record<TKey, TValue> : TValue[],
 links: {
@@ -1528,6 +1552,34 @@ percent: number | null,
 export type PaymentInProgressData = {
 collect_url: string,
 };
+export type PaymentRowData = {
+id: string,
+therapist_id: string | null,
+therapist_name: string,
+therapist_name_title: string,
+therapist_name_full: string,
+therapist_email: string,
+therapist_email_title: string,
+therapist_initials: string,
+plan_name: string,
+plan_name_title: string,
+plan_name_full: string,
+amount: string,
+amount_raw: string,
+currency: string,
+status_label: string,
+status_variant: string,
+billing_date: string,
+invoice_number: string,
+invoice_number_title: string,
+amount_verified: boolean | null,
+};
+export type PaymentStatsData = {
+total_paid_formatted: string,
+paid_count: number,
+failed_count: number,
+outstanding_count: number,
+};
 export type PhoneCountryData = {
 iso: string,
 name: string,
@@ -1619,6 +1671,55 @@ expiry_label: string,
 periods: number[],
 periods_label: string,
 };
+export type PlanDetailsMetaData = {
+feature_catalog: PlanFeatureCatalogData,
+discount_constraints: Record<string, number>,
+discount_total: number,
+has_active_discount: boolean,
+discount_types: OptionData[],
+subscriptions: {
+total: number,
+per_page: number,
+current_page: number,
+has_more: boolean,
+},
+};
+export type PlanDiscountRowData = {
+id: string,
+type: string,
+type_label: string,
+value: string,
+is_active: boolean,
+status_label: string,
+billing_periods: string,
+expiry_date: string,
+is_expired: boolean,
+created_at: string,
+};
+export type PlanEditData = {
+name: string,
+price: string,
+max_patients: number,
+max_storage_gb: number,
+desc: string,
+is_active: boolean,
+has_1_month: boolean,
+has_12_month: boolean,
+duration_days: number | null,
+features: PlanEditFeaturesData,
+};
+export type PlanEditFeaturesData = {
+automation_enabled: boolean,
+analytics_exports_enabled: boolean,
+document_exports_enabled: boolean,
+analytics_metrics: string[],
+};
+export type PlanFeatureCatalogData = {
+metrics: KeyLabelData[],
+dependency_pairs: string[][],
+defaults: PlanEditFeaturesData,
+constraints: Record<string, number>,
+};
 export type PlanFeatureData = {
 text: string,
 tone: string,
@@ -1643,6 +1744,29 @@ export type PlanPeriodDiscountData = {
 label: string,
 expiry_date: string | null,
 expiry_label: string,
+};
+export type PlanPreviewCardData = {
+id: string,
+name: string,
+desc: string,
+monthly_price: number,
+monthly_price_label: string,
+max_patients: number,
+max_storage_mb: number,
+max_storage_label: string,
+is_active: boolean,
+active_discount: PlanActiveDiscountData | null,
+periods: Record<string, PlanPeriodData>,
+};
+export type PlanSubscriptionRowData = {
+therapist_name: string,
+therapist_email: string,
+plan_name: string,
+total_price: string,
+discount: string,
+created_at: string,
+cancelled_at: string,
+notes: string,
 };
 export type PortalCaseSessionData = {
 encryptedId: string,
@@ -2113,6 +2237,29 @@ periods: Record<string, PlanPeriodData>,
 active_discount: PlanActiveDiscountData | null,
 features: PlanFeatureData[],
 };
+export type SubscriptionPlanDetailsData = {
+id: string,
+name: string,
+price_label: string,
+is_active: boolean,
+max_patients: number,
+storage_label: string,
+billing_periods: string,
+desc: string,
+can_delete: boolean,
+edit: PlanEditData,
+subscriptions: PlanSubscriptionRowData[],
+discounts: PlanDiscountRowData[],
+meta: PlanDetailsMetaData,
+};
+export type SubscriptionPlanListMetaData = {
+has_any: boolean,
+feature_catalog: PlanFeatureCatalogData,
+};
+export type SubscriptionPlanPreviewData = {
+periods: number[],
+plans: PlanPreviewCardData[],
+};
 export type SubscriptionThankYouData = {
 planName: string,
 periodLabel: string,
@@ -2280,7 +2427,48 @@ export type ValueLabelData = {
 value: string,
 label: string,
 };
+export type WhishConfigData = {
+enabled: boolean,
+configured: boolean,
+base_url: string,
+website_url: string,
+public_base_url: string,
+currency: string,
+success_callback_example: string,
+};
+export type WhishEventData = {
+at: string,
+type: string,
+payload_json: string,
+};
 export type WhishFlashData = {
 type: string,
 message: string,
+};
+export type WhishIntentData = {
+external_id: string,
+summary: string,
+last_error: string,
+};
+export type WhishIntentDetailData = {
+external_id: string,
+status: string,
+purpose: string,
+amount_label: string,
+collect_url: string,
+last_error: string,
+payer_phone: string,
+linked_records: string,
+events: WhishEventData[],
+amount_verified: boolean | null,
+needs_review: boolean,
+can_apply: boolean,
+provider_response_json: string,
+};
+export type WhishPayPageData = {
+config: WhishConfigData,
+flash: WhishFlashData | null,
+intents: WhishIntentData[],
+review: WhishIntentData[],
+selected: WhishIntentDetailData | null,
 };

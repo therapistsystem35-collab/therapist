@@ -2935,12 +2935,6 @@ parameters:
 			path: app/Domains/Users/Support/UserPhoneComparableQuery.php
 
 		-
-			message: '#^Parameter \$discounts of class App\\Http\\Resources\\Admin\\SubscriptionPlans\\SubscriptionPlanDetailsResource constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Subscriptions\\Models\\DiscountSubscriptionPlan\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Admin/AdminPlanDetailsController.php
-
-		-
 			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'
 			identifier: return.unusedType
 			count: 1
@@ -3167,42 +3161,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Resources/Admin/Patients/AdminPatientRowResource.php
-
-		-
-			message: '#^Cannot cast App\\Domains\\Subscriptions\\Enums\\DiscountType to string\.$#'
-			identifier: cast.string
-			count: 2
-			path: app/Http/Resources/Admin/SubscriptionPlans/PlanDiscountRowResource.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: app/Http/Resources/Admin/SubscriptionPlans/PlanDiscountRowResource.php
-
-		-
-			message: '#^Instanceof between App\\Domains\\Subscriptions\\Enums\\DiscountType and App\\Domains\\Subscriptions\\Enums\\DiscountType will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Http/Resources/Admin/SubscriptionPlans/PlanDiscountRowResource.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Subscriptions\\Enums\\DiscountType\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Admin/SubscriptionPlans/PlanDiscountRowResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Admin/SubscriptionPlans/PlanSubscriptionRowResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Admin/SubscriptionPlans/PlanSubscriptionRowResource.php
 
 		-
 			message: '#^Instanceof between App\\Domains\\Therapists\\Enums\\TherapistType and BackedEnum will always evaluate to true\.$#'
