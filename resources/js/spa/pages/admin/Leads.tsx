@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
+import { IconButton } from '@/components/common/IconButton';
 import { ErrorState } from '@/components/common/ErrorState';
 import { Icon, PhoneOutgoingIcon, PlusIcon, UploadIcon } from '@/components/common/icons';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -171,16 +172,13 @@ export function LeadsPage() {
               >
                 {SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
-              <button
+              <IconButton
                 type="button"
-                className="leads-page__direction"
                 onClick={() => setView({ direction: direction === 'asc' ? 'desc' : 'asc' })}
                 disabled={sort === ''}
-                aria-label={direction === 'desc' ? 'Sorted descending. Sort ascending' : 'Sorted ascending. Sort descending'}
-                title={direction === 'desc' ? 'Descending' : 'Ascending'}
-              >
-                {direction === 'desc' ? <SortDescendingIcon className="leads-page__direction-icon" /> : <SortAscendingIcon className="leads-page__direction-icon" />}
-              </button>
+                label={direction === 'desc' ? 'Sorted descending. Sort ascending' : 'Sorted ascending. Sort descending'}
+                icon={direction === 'desc' ? <SortDescendingIcon aria-hidden="true" /> : <SortAscendingIcon aria-hidden="true" />}
+              />
             </div>
             <div className="leads-page__control">
               <label htmlFor="leads-per-page">Per page</label>

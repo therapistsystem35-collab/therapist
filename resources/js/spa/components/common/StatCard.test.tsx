@@ -120,7 +120,7 @@ describe('StatCard', () => {
   });
 
   it('AdminStatCard shows the delta with its comparison period', async () => {
-    const page = await renderPage(<AdminStatCard label="Revenue" value="$900.00" delta="+12%" deltaPeriod="vs last month" tone="success" />, { panel: null });
+    const page = await renderPage(<AdminStatCard icon={<span aria-hidden="true" />} label="Revenue" value="$900.00" delta="+12%" deltaPeriod="vs last month" tone="success" />, { panel: null });
 
     expect(hasText(page.root, '+12%')).toBe(true);
     expect(hasText(page.root, 'vs last month')).toBe(true);
@@ -152,5 +152,29 @@ describe('StatGrid', () => {
 
     const plain = await renderPage(<StatGrid><StatCard label="A" value={1} /></StatGrid>, { panel: null });
     expect((plain.root.querySelector('div.grid') as HTMLElement).className).toContain('auto-fit');
+  });
+
+  it('draws a selected filter card with a primary border on the card itself, and a focus ring on the card corners', async () => {
+    const page = await renderPage(
+      <StatGrid columns="auto">
+        <AdminStatCard icon={<span aria-hidden="true" />} label="Active" value={3} onClick={() => {}} actionLabel="Active" pressed />
+        <AdminStatCard icon={<span aria-hidden="true" />} label="Closed" value={1} onClick={() => {}} actionLabel="Closed" pressed={false} />
+      </StatGrid>,
+      { panel: null },
+    );
+    const [on, off] = Array.from(page.root.querySelectorAll<HTMLElement>('[data-slot="stat-card-link"]'));
+    const onCard = on.querySelector('[data-slot="card"]') as HTMLElement;
+    const offCard = off.querySelector('[data-slot="card"]') as HTMLElement;
+    const control = on.querySelector('button') as HTMLButtonElement;
+
+    expect(control.getAttribute('aria-pressed')).toBe('true');
+    expect(on.hasAttribute('data-pressed')).toBe(true);
+    expect(onCard.className).toContain('border-primary');
+    expect(offCard.className).not.toContain('shadow-[0_0_0_1px_var(--primary)]');
+    // No ring around the wrapper (it had square corners against the rounded card), no tint laid over the numbers.
+    expect(on.className).not.toContain('ring-');
+    expect(control.className).not.toContain('hover:bg-');
+    expect(control.className).toContain('focus-visible:ring-2');
+    expect(control.className).toContain(onCard.className.includes('rounded-xl') ? 'rounded-xl' : 'rounded-lg');
   });
 });

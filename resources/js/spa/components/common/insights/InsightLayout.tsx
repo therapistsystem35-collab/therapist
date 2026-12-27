@@ -60,7 +60,21 @@ const SLOT_PRESET = {
   'income-donut': 'h-[180px] min-[1280px]:h-[200px] max-lg:h-[180px] max-[399px]:h-[160px]',
 } as const;
 
-/** A relative box of reserved height for a chart or its empty state, so the card keeps its size before and after the chart paints. */
-export function ChartSlot({ height = 220, preset, children }: { height?: ChartSlotHeight; preset?: keyof typeof SLOT_PRESET; children: ReactNode }) {
-  return <div className={`relative w-full min-w-0 touch-pan-y [&>canvas]:block [&>canvas]:size-full ${preset ? SLOT_PRESET[preset] : SLOT_HEIGHT[height]}`}>{children}</div>;
+const SLOT_MIN_HEIGHT: Record<ChartSlotHeight, string> = {
+  170: 'min-h-[170px]',
+  180: 'min-h-[180px]',
+  190: 'min-h-[190px]',
+  200: 'min-h-[200px]',
+  220: 'min-h-[220px]',
+  240: 'min-h-[240px]',
+  250: 'min-h-[250px]',
+};
+
+/**
+ * A relative box of reserved height for a chart or its empty state, so the card keeps its size before and after the chart paints.
+ * `grow`: `height` becomes the minimum and the box stretches to the bottom of its card, when a taller card beside it sets the row height.
+ */
+export function ChartSlot({ height = 220, preset, grow = false, children }: { height?: ChartSlotHeight; preset?: keyof typeof SLOT_PRESET; grow?: boolean; children: ReactNode }) {
+  const size = preset ? SLOT_PRESET[preset] : grow ? `flex-1 ${SLOT_MIN_HEIGHT[height]}` : SLOT_HEIGHT[height];
+  return <div className={`relative w-full min-w-0 touch-pan-y [&>canvas]:block [&>canvas]:size-full ${size}`}>{children}</div>;
 }

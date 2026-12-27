@@ -53,7 +53,7 @@ export function CollapsibleCard({
           className={cn('group flex min-h-10 flex-1 items-center gap-3 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary', admin && ADMIN_COLLAPSIBLE_HEAD)}
         >
           <span className="flex min-w-0 flex-col gap-0.5">
-            <span className={cn('text-[15px] font-semibold text-foreground', titleCase === 'upper' ? 'tracking-[0.04em] uppercase' : 'tracking-normal normal-case')}>{title}</span>
+            <span className={cn(admin ? 'text-sm' : 'text-[15px]', 'font-semibold text-foreground', titleCase === 'upper' ? 'tracking-[0.04em] uppercase' : 'tracking-normal normal-case')}>{title}</span>
             {hasSubtitle ? <span className="text-xs leading-[1.35] font-medium text-muted-foreground">{shownSubtitle}</span> : null}
           </span>
           <span

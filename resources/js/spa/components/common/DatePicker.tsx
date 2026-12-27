@@ -5,6 +5,8 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CalendarIcon } from '@/components/common/icons';
 import { cn } from '@/lib/cn';
+import { useAdminKit } from '@/lib/kit/adminKit';
+import { ADMIN_FIELD_TRIGGER } from '@/components/ui/adminLooks';
 import { formatDay } from '@/lib/dates/format';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 
@@ -66,6 +68,7 @@ export function DatePicker({
 }: DatePickerProps) {
   const { t } = useT();
   const { locale } = useLocale();
+  const admin = useAdminKit();
   placeholder ??= t('kit.pick_date');
   const [open, setOpen] = useState(false);
   const [inner, setInner] = useState(defaultValue ?? '');
@@ -97,7 +100,7 @@ export function DatePicker({
             aria-invalid={isInvalid || undefined}
             aria-required={required || undefined}
             data-empty={selected ? undefined : true}
-            className={cn('w-full justify-start gap-2 font-normal data-[empty=true]:text-muted-foreground')}
+            className={cn('w-full justify-start gap-2 font-normal data-[empty=true]:text-muted-foreground', admin && ADMIN_FIELD_TRIGGER)}
           >
             {iconPosition === 'start' ? <CalendarIcon aria-hidden="true" /> : null}
             {selected ? (locale === 'ar' ? (formatDay(format(selected, ISO), 'ar') ?? format(selected, 'PP')) : format(selected, 'PP')) : placeholder}

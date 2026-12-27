@@ -4,7 +4,8 @@ import { Text } from '@/components/common/Text';
 import { Card } from '@/components/common/Card';
 import { DescriptionList } from '@/components/common/DescriptionList';
 import { ErrorState } from '@/components/common/ErrorState';
-import { StatCard, StatGrid } from '@/components/common/StatCard';
+import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
+import { StatGrid } from '@/components/common/StatCard';
 import { useTherapistActivity, type TherapistDetail } from '../../../lib/api/admin/therapists';
 import { DateRangeFilter } from '@/components/common/DateRangeFilter';
 import { t } from '@/lib/i18n/t';
@@ -51,10 +52,10 @@ export function ActivityPanel({ id, row }: { id: string; row: TherapistDetail })
           {failed ? (
             <ErrorState size="compact" onRetry={() => void query.refetch()} retrying={query.isFetching} />
           ) : (
-            <StatGrid columns={3}>
-              <StatCard variant="compact" tone="primary" icon={<Icon icon={SendIcon} />} loading={query.isPending} label={t('admin.therapist_details.total')} value={formatCount(query.data?.total ?? 0)} />
-              <StatCard variant="compact" tone="primary" icon={<Icon icon={ShieldCheckIcon} />} loading={query.isPending} label={t('admin.therapist_details.activation')} value={formatCount(query.data?.activation ?? 0)} />
-              <StatCard variant="compact" tone="primary" icon={<Icon icon={BellRingIcon} />} loading={query.isPending} label={t('admin.therapist_details.reminders')} value={formatCount(query.data?.reminders ?? 0)} />
+            <StatGrid columns="auto">
+              <AdminStatCard tone="primary" icon={<Icon icon={SendIcon} />} loading={query.isPending} label={t('admin.therapist_details.total')} value={formatCount(query.data?.total ?? 0)} />
+              <AdminStatCard tone="primary" icon={<Icon icon={ShieldCheckIcon} />} loading={query.isPending} label={t('admin.therapist_details.activation')} value={formatCount(query.data?.activation ?? 0)} />
+              <AdminStatCard tone="primary" icon={<Icon icon={BellRingIcon} />} loading={query.isPending} label={t('admin.therapist_details.reminders')} value={formatCount(query.data?.reminders ?? 0)} />
             </StatGrid>
           )}
         </div>

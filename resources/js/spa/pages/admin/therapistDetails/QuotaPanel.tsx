@@ -134,6 +134,7 @@ export function QuotaPanel({ id, row }: { id: string; row: TherapistDetail }) {
 
       <Card title={t('admin.therapist_details.quota_increases_title')}>
         <DataTable
+          appearance="admin"
           columns={columns}
           rows={rows}
           rowKey={(limit) => limit.id}

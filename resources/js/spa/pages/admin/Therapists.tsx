@@ -19,7 +19,8 @@ import { FilterBar } from '@/components/common/FilterBar';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
-import { PeopleSummary, PeopleFact } from '@/components/common/admin/PeopleSummary';
+import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
+import { StatGrid } from '@/components/common/StatCard';
 import { NoneText, StatusBadge } from '@/components/common/admin/StatusBadge';
 import { Tooltip } from '@/components/common/Tooltip';
 import { useDeleteTherapist, useSetTherapistActive, useTherapists, type TherapistFilters, type TherapistRow } from '../../lib/api/admin/therapists';
@@ -193,20 +194,23 @@ export function TherapistsPage() {
         actions={<>{tableView.control}<Button type="button" variant="primary" icon={<Icon icon={PlusIcon} />} onClick={() => create.openWith()}>{t('admin.therapists.add_therapist')}</Button></>}
       />
 
-      <PeopleSummary columns={3}>
-        <PeopleFact
-          selected={activeCount === 0}
-          onSelect={() => setApplied(EMPTY)}
-          tone="primary" loading={list.isPending} label={t('admin.therapists.total_therapists')} value={formatCount(stats?.total ?? 0)} hint={t('admin.therapists.all_therapists_on_the_platform')} icon={<Icon icon={UsersIcon} />} />
-        <PeopleFact
-          selected={applied.status === 'active'}
-          onSelect={() => change({ status: applied.status === 'active' ? 'all' : 'active' })}
-          tone="success" loading={list.isPending} label={t('admin.therapists.active_therapists')} value={formatCount(stats?.active ?? 0)} hint={t('admin.therapists.accounts_currently_active')} icon={<Icon icon={CircleCheckIcon} />} />
-        <PeopleFact
-          selected={applied.ending === 'next30' && applied.status === 'active'}
-          onSelect={() => change(applied.ending === 'next30' && applied.status === 'active' ? { ending: 'all', status: 'all' } : { ending: 'next30', status: 'active' })}
-          tone="warning" loading={list.isPending} label={t('admin.therapists.expiring_soon')} value={formatCount(stats?.expiring_soon ?? 0)} hint={t('admin.therapists.subscriptions_expiring_within_30_days')} icon={<Icon icon={ClockIcon} />} />
-      </PeopleSummary>
+      <StatGrid columns="auto">
+        <AdminStatCard
+          pressed={activeCount === 0}
+          onClick={() => setApplied(EMPTY)}
+          actionLabel={t('admin.therapists.total_therapists')}
+          tone="primary" loading={list.isPending} label={t('admin.therapists.total_therapists')} value={formatCount(stats?.total ?? 0)} helper={t('admin.therapists.all_therapists_on_the_platform')} icon={<Icon icon={UsersIcon} />} />
+        <AdminStatCard
+          pressed={applied.status === 'active'}
+          onClick={() => change({ status: applied.status === 'active' ? 'all' : 'active' })}
+          actionLabel={t('admin.therapists.active_therapists')}
+          tone="success" loading={list.isPending} label={t('admin.therapists.active_therapists')} value={formatCount(stats?.active ?? 0)} helper={t('admin.therapists.accounts_currently_active')} icon={<Icon icon={CircleCheckIcon} />} />
+        <AdminStatCard
+          pressed={applied.ending === 'next30' && applied.status === 'active'}
+          onClick={() => change(applied.ending === 'next30' && applied.status === 'active' ? { ending: 'all', status: 'all' } : { ending: 'next30', status: 'active' })}
+          actionLabel={t('admin.therapists.expiring_soon')}
+          tone="warning" loading={list.isPending} label={t('admin.therapists.expiring_soon')} value={formatCount(stats?.expiring_soon ?? 0)} helper={t('admin.therapists.subscriptions_expiring_within_30_days')} icon={<Icon icon={ClockIcon} />} />
+      </StatGrid>
 
       <FilterBar
         stretch

@@ -368,8 +368,28 @@
     }
 }
 
+/* Admin's rail matches Physio's (the block below): brand row, group dividers, nav type, account footer. */
 [data-portal="admin"] {
     --shell-sidebar-w: 16rem;
+    --shell-brand-row-h: 3rem;
+    --shell-brand-pad-y: 0.5rem;
+    --shell-group-chevron: 0.875rem;
+    --shell-logo-h: 1.75rem;
+    --shell-logo-icon: 1.75rem;
+    --shell-logo-max-w: min(11.5rem, 100%);
+    --shell-content-pad-top: 0.625rem;
+    --shell-group-pad-y: 0.125rem;
+    --shell-group-gap: 0.5rem;
+    --shell-group-divider-space: 0.625rem;
+    --shell-group-divider-w: 1px;
+    --shell-nav-font: 1rem;
+    --shell-nav-radius: 0.5rem;
+    --shell-account-pad-y: 0.375rem;
+    --shell-account-pad-x: 0.5rem;
+    --shell-account-gap: 0.625rem;
+    --shell-account-radius: 0.5rem;
+    --shell-account-avatar-radius: 0.625rem;
+    --shell-account-name-weight: 500;
 }
 
 [data-portal="physio"] {

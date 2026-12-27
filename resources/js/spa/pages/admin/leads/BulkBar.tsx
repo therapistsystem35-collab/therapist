@@ -86,9 +86,7 @@ export function BulkBar({
 
         <div className="leads-page__bulk-group">
           <Button variant="secondary" type="button" icon={<Icon icon={DownloadIcon} />} disabled={exporting} onClick={onExport}>Export to Excel</Button>
-          <span className="leads-page__bulk-delete">
-            <Button variant="secondary" type="button" icon={<Icon icon={Trash2Icon} />} onClick={onDelete}>Delete</Button>
-          </span>
+          <Button variant="danger-outline" type="button" icon={<Icon icon={Trash2Icon} />} onClick={onDelete}>Delete</Button>
         </div>
       </div>
     </section>

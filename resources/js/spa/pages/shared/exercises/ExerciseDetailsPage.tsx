@@ -381,15 +381,30 @@ export function ExerciseDetailsPage({ panel }: { panel: ExercisePanel }) {
                 <DataTable columns={physioColumns} rows={physioUsage?.rows ?? []} rowKey={(row) => row.id} loading={usage.isLoading} refetching={usage.isFetching && !usage.isLoading} empty={usageEmpty} />
               )}
               {pagination && pagination.last_page > 1 ? (
-                <Pagination
-                  page={page}
-                  lastPage={pagination.last_page}
-                  onPage={setPage}
-                  total={pagination.total}
-                  perPage={pagination.per_page}
-                  label={t(admin ? 'admin.exercise_details.sessions_label' : 'physio.exercise_details.sessions')}
-                  showSummary
-                />
+                admin ? (
+                  <Pagination
+                    variant="footer"
+                    look="admin"
+                    total={pagination.total}
+                    perPage={pagination.per_page}
+                    currentPage={page}
+                    hasMore={page < pagination.last_page}
+                    hasPrev={page > 1}
+                    label={t('admin.exercise_details.sessions_label')}
+                    onPrev={() => setPage(Math.max(1, page - 1))}
+                    onNext={() => setPage(page + 1)}
+                  />
+                ) : (
+                  <Pagination
+                    page={page}
+                    lastPage={pagination.last_page}
+                    onPage={setPage}
+                    total={pagination.total}
+                    perPage={pagination.per_page}
+                    label={t('physio.exercise_details.sessions')}
+                    showSummary
+                  />
+                )
               ) : null}
               {admin && pagination?.capped ? <Text>{t('admin.exercise_details.max_displayed')}</Text> : null}
             </div>

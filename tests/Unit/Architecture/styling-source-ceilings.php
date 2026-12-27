@@ -57,8 +57,8 @@ return [
             'apply' => 0,
         ],
         'resources/js/spa/pages/admin/leads/leads.css' => [
-            'styling_rules' => 307,
-            'hex' => 50,
+            'styling_rules' => 255,
+            'hex' => 36,
             'apply' => 0,
         ],
         'resources/js/spa/pages/admin/whatsapp-messages/whatsapp-messages.css' => [

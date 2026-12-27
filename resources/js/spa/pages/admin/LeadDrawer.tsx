@@ -1,6 +1,8 @@
 import type { ComponentType, SVGProps } from 'react';
 import { Dialog } from 'radix-ui';
-import { GlobeIcon, MailIcon, MessagesSquareIcon, PencilIcon, PhoneIcon, XIcon } from '@/components/common/icons';
+import { Button } from '@/components/common/Button';
+import { IconButton } from '@/components/common/IconButton';
+import { GlobeIcon, Icon, MailIcon, MessagesSquareIcon, PencilIcon, PhoneIcon, XIcon } from '@/components/common/icons';
 import type { Lead } from '@/lib/api/admin/leads';
 import { CameraIcon } from './leads/icons';
 import { drawerMeta, formatCount, formatDate, notRecorded } from './leads/leadFormat';
@@ -51,9 +53,7 @@ function Panel({ lead, onClose, onEdit }: { lead: Lead; onClose: () => void; onE
               {lead.source_label ? <span className="leads-page__badge leads-page__badge--source">{lead.source_label}</span> : null}
             </div>
           </div>
-          <button type="button" className="leads-page__drawer-close" onClick={onClose} aria-label="Close lead details">
-            <XIcon className="leads-page__drawer-close-icon" aria-hidden="true" />
-          </button>
+          <IconButton onClick={onClose} label="Close lead details" icon={<Icon icon={XIcon} />} />
         </header>
 
         <div className="leads-page__drawer-body">
@@ -94,11 +94,8 @@ function Panel({ lead, onClose, onEdit }: { lead: Lead; onClose: () => void; onE
         </div>
 
         <footer className="leads-page__drawer-footer">
-          <button type="button" className="leads-page__toggle" onClick={onClose}>Close</button>
-          <button type="button" className="leads-page__toggle leads-page__drawer-edit" onClick={() => onEdit(lead)}>
-            <PencilIcon className="leads-page__drawer-btn-icon" aria-hidden="true" />
-            Edit lead
-          </button>
+          <Button variant="secondary" onClick={onClose}>Close</Button>
+          <Button variant="primary" icon={<Icon icon={PencilIcon} />} onClick={() => onEdit(lead)}>Edit lead</Button>
         </footer>
       </Dialog.Content>
     </div>

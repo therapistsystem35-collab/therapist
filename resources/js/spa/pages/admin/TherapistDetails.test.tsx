@@ -107,6 +107,9 @@ describe('admin therapist details: loading and header', () => {
     expect(hasText(page.root, '12')).toBe(true);
     expect(hasText(page.root, 'Current plan')).toBe(true);
     expect(page.api.requests.map((r) => r.url)).toEqual([BASE]);
+    // The admin tab bar (as on Analytics and the blog post form), not the physio record bar.
+    expect(page.root.querySelector('[data-appearance="record"]')).toBeNull();
+    expect(byRole(page.root, 'tab', 'Profile')).not.toBeNull();
   });
 
   it('says the therapist is not found, and sends nothing, without an id', async () => {

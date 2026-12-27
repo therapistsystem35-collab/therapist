@@ -793,16 +793,23 @@ return [
 
 Topic: :topic
 
-TheraLink features that are live today (mention only these): appointment calendar, patient records, cases and sessions, exercise library, clinical templates, WhatsApp reminders, progress tracking, practice analytics, income tracking. Plans: Starter $15/month (up to 150 patients), Epic $30/month (up to 500 patients).
+GOAL
+This post must rank on Google (and be quoted by AI search) for what physiotherapists and clinic owners in Lebanon actually search, then turn those readers into TheraLink trials. Before writing, decide:
+1. The primary keyword: the 2 to 5 word English phrase a physio or clinic owner would type into Google for this topic. Turn the topic into that phrase; do not copy the topic as written.
+2. The search intent: what the searcher wants to know or do. Answer it fully near the top of the post.
+3. 3 to 6 secondary phrases and related questions people search around this topic. Use them naturally in headings, text and FAQs.
+Do not target the same keyword as an existing post: :posts.
+
+TheraLink features that are live today (mention only these): appointment calendar, online booking, patient records, cases and sessions, exercise library, clinical templates, WhatsApp reminders, progress tracking, practice analytics, income tracking, patient portal. Plans: Starter $15/month (up to 150 patients), Epic $30/month (up to 500 patients).
 
 Answer with ONE JSON object only: no explanation before or after it, no code fence. Use these keys:
 
 REQUIRED
-- "title" (text): the headline, up to 70 characters, specific and useful. Include the primary keyword.
+- "title" (text): the headline, up to 70 characters, specific and useful. Include the primary keyword, as early as it reads naturally.
 - "body" (text): the full article in Markdown, 800 to 1,800 words.
   - Start with a 2–3 sentence introduction that contains the primary keyword in the first 100 words.
   - Then sections with "## " headings (and "### " sub-headings), phrased as questions or clear steps. Use the primary keyword in at least one "## " heading.
-  - Open every "## " section with a one-sentence direct answer, then the details.
+  - Open every "## " section with a direct answer of 40 to 60 words that makes sense on its own, then the details.
   - Include at least one thing readers can copy or use: a template, checklist, table or worked example.
   - Use Lebanese context where relevant: prices in USD (and LBP if useful), WhatsApp, local clinic realities.
   - Include exactly one short paragraph showing how TheraLink helps with this problem.
@@ -813,9 +820,9 @@ REQUIRED
 RECOMMENDED
 - "excerpt" (text): :excerpt_min to :excerpt_max characters. The teaser on post cards.
 - "tldr" (text): :tldr_min to :tldr_max words, 2 or 3 sentences. The direct answer to the article\'s main question. Do not repeat the excerpt.
-- "faqs" (list of {"question": text, "answer": text}): 3 to 5 questions physios really ask, each answered in 1 to 3 sentences.
-- "meta_title" (text): 50 to 60 characters, ending with " | TheraLink".
-- "meta_description" (text): 140 to 155 characters, stating the answer or benefit.
+- "faqs" (list of {"question": text, "answer": text}): 3 to 5 questions physios really ask, worded the way people type them into Google and not repeating a heading from the body, each answered in 1 to 3 sentences.
+- "meta_title" (text): 50 to 60 characters, starting with or near the primary keyword and ending with " | TheraLink". Do not copy the title word for word.
+- "meta_description" (text): 140 to 155 characters, containing the primary keyword and stating the answer or benefit.
 - "primary_keyword" (text): the main search phrase this post should rank for. Internal only.
 - "cover" ({"alt": text, "caption": text}): "alt" up to :alt_max characters describing a suitable picture; "caption" optional.
 
@@ -824,6 +831,16 @@ OPTIONAL
 - "related_posts" (list of text): up to :related_max titles chosen from: :posts.
 - "slug" (text): lowercase words joined by dashes, containing the primary keyword, no dates. Leave it out to make it from the title.
 - "language" (text): :languages. Leave it out for English.
+
+SEO WRITING
+- Use the primary keyword and secondary phrases where they fit naturally. Never stuff them or repeat them awkwardly.
+- Give readers something generic articles lack: Lebanese specifics, a worked example with numbers, or a ready-to-use template.
+- Keep paragraphs short (2 to 4 sentences); use lists and tables where they make the post easier to scan.
+- Internal link text must describe the page it opens; never "click here" or "read more".
+- Match the format to the search: a "how to" topic gets numbered steps, an "X vs Y" topic gets a comparison table, a "best way" or "ideas" topic gets a list. Pick the format searchers expect for the primary keyword.
+- Cover the topic completely: include every subtopic a reader would expect from the top Google results for the primary keyword, so they do not need to open another page.
+- Show first-hand experience: describe real clinic situations from a physio\'s or clinic owner\'s point of view (for example the front desk on a busy morning, or a patient who stops coming after three sessions). Never invent named people, clinics or quotes.
+- Write so AI assistants can quote you: one clear idea per paragraph, name things explicitly instead of saying "it" or "this", and state facts in full sentences that still make sense when read alone.
 
 RULES
 - Write in clear, plain language; be accurate and practical.
