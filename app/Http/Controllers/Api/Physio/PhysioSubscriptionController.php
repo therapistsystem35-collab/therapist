@@ -24,11 +24,12 @@ use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Repositories\QuotaLimitRepository;
 use App\Domains\Therapists\Services\TherapistUsageService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\Subscription\PaymentInProgressData;
+use App\Http\Data\Physio\Subscription\PhysioSubscriptionData;
+use App\Http\Data\Physio\Subscription\SubscriptionCheckoutData;
+use App\Http\Data\Physio\Subscription\SubscriptionHistoryData;
+use App\Http\Data\Physio\Subscription\SubscriptionThankYouData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Subscription\PaymentInProgressResource;
-use App\Http\Resources\Physio\Subscription\PhysioSubscriptionResource;
-use App\Http\Resources\Physio\Subscription\SubscriptionCheckoutResource;
-use App\Http\Resources\Physio\Subscription\SubscriptionHistoryResource;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -66,7 +67,7 @@ final class PhysioSubscriptionController
             ? $request->session()->pull(WhishReturnMessage::SESSION_KEY) ?? $request->session()->pull('whish_flash')
             : null;
 
-        return (new PhysioSubscriptionResource(
+        return new JsonResponse(['data' => PhysioSubscriptionData::forPage(
             purchaseEnabled: $purchaseEnabled,
             subscribeLocked: $renewalGate->isLocked($user),
             subscribeLockedMessage: $renewalGate->lockedMessage($user),
@@ -82,7 +83,7 @@ final class PhysioSubscriptionController
             ]),
             whishFlash: $returnMessage->present($flash, (int) $user->id),
             checkoutMode: $selfService->checkoutMode(),
-        ))->response();
+        )]);
     }
 
     public function history(Request $request, TherapistSubscriptionHistoryService $history): JsonResponse
@@ -103,11 +104,11 @@ final class PhysioSubscriptionController
             $paginator = $history->paginateForTherapist((int) $user->id, $filters, 10, $page);
         }
 
-        return (new SubscriptionHistoryResource(
+        return new JsonResponse(['data' => SubscriptionHistoryData::forPage(
             $paginator,
             $history->countForTherapist((int) $user->id),
             $history->listCreatedDatesForTherapist((int) $user->id),
-        ))->response();
+        )]);
     }
 
     public function store(Request $request, TherapistSelfSubscriptionService $action, SubscriptionRenewalGate $renewalGate, AdminSettingService $settings): JsonResponse
@@ -138,7 +139,11 @@ final class PhysioSubscriptionController
                 durationMonths: (int) $validated['duration_months'],
             ));
         } catch (PaymentInProgressException $exception) {
-            return (new PaymentInProgressResource($exception))->response()->setStatusCode(422);
+            return new JsonResponse([
+                'data' => ['payment_in_progress' => new PaymentInProgressData($exception->collectUrl)],
+                'message' => $exception->getMessage(),
+                'errors' => ['subscription' => [$exception->getMessage()]],
+            ], 422);
         } catch (DomainException $exception) {
             throw ValidationException::withMessages(['subscription' => $exception->getMessage()]);
         }
@@ -155,7 +160,7 @@ final class PhysioSubscriptionController
         $subscription->loadMissing('plan');
         $profile->refresh();
 
-        return (new SubscriptionCheckoutResource($subscription, $profile))->response()->setStatusCode(200);
+        return new JsonResponse(['data' => new SubscriptionCheckoutData(SubscriptionThankYouData::forSubscription($subscription, $profile))]);
     }
 
     public function cancel(Request $request, SubscriptionRepository $subscriptions, TherapistSubscriptionCancellationService $action): JsonResponse

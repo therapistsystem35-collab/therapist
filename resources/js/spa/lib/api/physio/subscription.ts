@@ -4,146 +4,69 @@ import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
-import type { NumberedPageMeta, Option } from '../types';
+import type { NumberedPageMeta } from '../types';
+import type {
+  PatientsUsageData,
+  PhysioSubscriptionData,
+  PlanPeriodData,
+  PlanPeriodDiscountData,
+  StorageUsageData,
+  SubscriptionAccountData,
+  SubscriptionCurrentPlanData,
+  SubscriptionHistoryData,
+  SubscriptionHistoryRowData,
+  SubscriptionPlanCardData,
+  SubscriptionThankYouData,
+  UsageTrendData,
+} from '../generated/api';
 
 /**
  * Physio subscription page: the account, usage and plans, the history, checkout and cancel
- * (/api/physio/subscription*; PhysioSubscriptionController). Resources in
- * app/Http/Resources/Physio/Subscription. Checkout and cancel refresh the whole area.
+ * (/api/physio/subscription*; PhysioSubscriptionController). Shapes in
+ * app/Http/Data/Physio/Subscription (types generated). Checkout and cancel refresh the whole area.
  *
  * A refused checkout or cancel (purchases off, renewal locked, …) fails with the reason. A checkout
  * refused because another payment is open also carries the link to continue it.
  */
 
 /** A discount as the plan period and the plan card carry it (SubscriptionPlanPreviewService). */
-export type PlanPeriodDiscount = { label: string; expiry_date: string | null; expiry_label: string };
+export type PlanPeriodDiscount = PlanPeriodDiscountData;
 
-export type PlanPeriod = {
-  available: boolean;
-  months: number;
-  period_label: string;
-  has_discount: boolean;
-  discount: PlanPeriodDiscount | null;
-  base_total: number;
-  base_total_label: string;
-  discounted_total: number;
-  discounted_total_label: string;
-  base_display_total: number;
-  base_display_label: string;
-  discounted_display_total: number;
-  discounted_display_label: string;
-  supporting_price_label: string;
-};
+export type PlanPeriod = PlanPeriodData;
 
-export type SubscriptionPlan = {
-  id: string;
-  name: string;
-  desc: string;
+/** `periods` and `new_ends_at` are keyed by billing period in months ("1", "12"). */
+export type SubscriptionPlan = Omit<SubscriptionPlanCardData, 'tier' | 'features'> & {
   tier: 'starter' | 'basic' | 'other';
-  monthly_price: number;
-  monthly_price_label: string;
-  max_patients: number;
-  max_storage_mb: number;
-  max_storage_label: string;
-  is_active: boolean;
-  /** The therapist's own plan. Ids are encrypted afresh on every read, so they cannot be compared. */
-  is_current: boolean;
-  /** The exact end date a payment confirmed now would give, keyed by billing period in months. */
-  new_ends_at: Record<string, string>;
-  /** The period is added to the old end date (before it, or in the grace). */
-  adds_to_current_end: boolean;
-  periods: Record<string, PlanPeriod>;
-  active_discount: (PlanPeriodDiscount & { periods: number[]; periods_label: string }) | null;
   features: { text: string; tone: 'ok' | 'unavailable' | 'highlight' }[];
 };
 
-export type SubscriptionCurrentPlan = {
-  plan_name: string;
-  duration_months: number | null;
-  duration_label: string;
-  total_price_label: string;
-  display_price_label: string;
-  supporting_price_label: string;
-  status_label: string;
-  registered_at_label: string;
-  max_patients: number | null;
-  max_storage_label: string | null;
-};
+export type SubscriptionCurrentPlan = SubscriptionCurrentPlanData;
 
-export type SubscriptionAccount = {
-  has_active_subscription: boolean;
-  /** ISO 8601 with offset, null when the account never had a term. */
-  subscription_ends_at: string | null;
-  subscription_ends_at_label: string | null;
-  days_remaining: number | null;
-  can_cancel_subscription: boolean;
-  is_cancelled_grace_period: boolean;
-  cancellation_grace_ends_at_label: string;
-  /** "Jul 17, 2026" while the running plan locks renewal, else null. */
-  renewal_opens_at_label: string | null;
-  /** "6:00 PM": renewal opens to the minute. */
-  renewal_opens_at_time_label: string | null;
-  /** Days from an admin with no plan record: show the end date, not "no plan". */
-  admin_granted: boolean;
-  current_plan_id: string | null;
-  current_plan_name: string | null;
-  current_plan: SubscriptionCurrentPlan | null;
-};
+export type SubscriptionAccount = SubscriptionAccountData;
 
-type UsageSide = { is_unlimited: boolean; used_label: string; max_label: string; summary_label: string; percent: number | null };
+export type PatientsUsage = PatientsUsageData;
 
-export type PatientsUsage = UsageSide & { used: number; max: number | null };
+export type StorageUsage = StorageUsageData;
 
-export type StorageUsage = UsageSide & { used_bytes: number; max_mb: number | null };
+export type UsageTrend = UsageTrendData;
 
-export type UsageTrend = { labels: string[]; values: number[]; has_data: boolean };
-
-/** PhysioSubscriptionResource. */
-export type SubscriptionOverview = {
-  plans_purchase_enabled: boolean;
-  subscribe_locked: boolean;
-  subscribe_locked_message: string;
-  account: SubscriptionAccount;
-  usage: { patients: PatientsUsage; storage: StorageUsage };
-  trends: { from: string; to: string; patients: UsageTrend; storage: UsageTrend };
-  patient_capacity: { base: number | null; extra: number; effective: number | null; label: string };
-  periods: number[];
+/** `checkout_mode` `contact`: online payment is not available, so nothing may start a checkout. */
+export type SubscriptionOverview = Omit<PhysioSubscriptionData, 'plans' | 'checkout_mode'> & {
   plans: SubscriptionPlan[];
-  maximum_yearly_saving: number;
-  contact_url: string;
-  /** The result of a Whish payment, sent once. */
-  whish_flash: { type: string; message: string } | null;
-  /** `contact`: online payment is not available, so nothing may start a checkout. */
   checkout_mode: 'whish' | 'demo' | 'contact';
 };
 
-export type SubscriptionHistoryRow = {
-  id: string;
+/** `cancelled_at` only on subscription rows; `receipt_url` is the PDF receipt of a confirmed payment. */
+export type SubscriptionHistoryRow = Omit<SubscriptionHistoryRowData, 'record_type' | 'status_variant'> & {
   record_type: 'subscription' | 'validity_days';
-  plan_name: { text: string; title: string };
-  duration: string;
-  total_price: string;
-  discount: { text: string; title: string };
-  /** `Y-m-d H:i`, or `—` (subscription rows only). */
-  cancelled_at?: string;
-  status_label: string;
   status_variant: 'success' | 'info' | 'gray' | 'danger';
-  has_notes: boolean;
-  notes_full: string;
-  /** `Y-m-d` and `H:i` joined by a no-break space, or `—` when the record has no timestamp. */
-  created_at: string;
-  date_label: string | null;
-  time_label: string | null;
-  /** The PDF receipt of a confirmed payment. */
-  receipt_url?: string | null;
 };
 
-/** SubscriptionHistoryResource. */
-export type SubscriptionHistory = { rows: SubscriptionHistoryRow[]; total: number; history_total: number; dates: Option[]; meta: NumberedPageMeta };
+export type SubscriptionHistory = Omit<SubscriptionHistoryData, 'rows' | 'meta'> & { rows: SubscriptionHistoryRow[]; meta: NumberedPageMeta };
 
 export type SubscriptionHistoryFilters = { page: number; order: string; date: string; recordType: string };
 
-export type ThankYou = { planName: string; periodLabel: string; totalLabel: string; endsAtLabel: string };
+export type ThankYou = SubscriptionThankYouData;
 
 const BASE = '/physio/subscription';
 // `me` carries the read-only flag, so a renewal gives full access back at once.
@@ -172,7 +95,7 @@ export function isRefusal(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 422;
 }
 
-/** The open payment a refused checkout points to (PaymentInProgressResource), null for any other failure. */
+/** The open payment a refused checkout points to (PaymentInProgressData), null for any other failure. */
 export function paymentInProgress(error: unknown): PaymentInProgress | null {
   if (!isAxiosError(error)) return null;
   const body = error.response?.data as { message?: string; data?: { payment_in_progress?: { collect_url?: string } } } | undefined;

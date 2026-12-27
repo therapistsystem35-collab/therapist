@@ -862,6 +862,10 @@ date: string | null,
 time: string | null,
 };
 export type OnlinePatientType = 'new' | 'returning';
+export type OptionData = {
+value: string,
+label: string,
+};
 export type PaginatedDataCollection<TKey, TValue> = LengthAwarePaginator<TKey, TValue>;
 export type PainPointData = {
 x: number,
@@ -937,6 +941,12 @@ requires_clinic_location: boolean,
 durations: Record<string, string>,
 types: Record<string, string>,
 };
+export type PatientCapacityData = {
+base: number | null,
+extra: number,
+effective: number | null,
+label: string,
+};
 export type PatientGuardianData = {
 id: string,
 name: string,
@@ -997,6 +1007,18 @@ results: PatientSearchHitData[],
 too_many: boolean,
 };
 export type PatientSearchState = 'results' | 'toomany' | 'notfound';
+export type PatientsUsageData = {
+used: number,
+max: number | null,
+is_unlimited: boolean,
+used_label: string,
+max_label: string,
+summary_label: string,
+percent: number | null,
+};
+export type PaymentInProgressData = {
+collect_url: string,
+};
 export type PhoneCountryData = {
 iso: string,
 name: string,
@@ -1054,6 +1076,21 @@ booking_enabled: boolean,
 booking_paused: boolean,
 phone_countries: PhoneCountryData[],
 };
+export type PhysioSubscriptionData = {
+plans_purchase_enabled: boolean,
+subscribe_locked: boolean,
+subscribe_locked_message: string,
+account: SubscriptionAccountData,
+usage: SubscriptionUsageData,
+trends: SubscriptionTrendsData,
+patient_capacity: PatientCapacityData,
+periods: number[],
+plans: SubscriptionPlanCardData[],
+maximum_yearly_saving: number,
+contact_url: string,
+whish_flash: WhishFlashData | null,
+checkout_mode: string,
+};
 export type PhysioTemplateCardData = {
 id: string,
 name: string,
@@ -1065,6 +1102,38 @@ publication_label: string | null,
 icon: string,
 action: string,
 can_edit: boolean,
+};
+export type PlanActiveDiscountData = {
+label: string,
+expiry_date: string | null,
+expiry_label: string,
+periods: number[],
+periods_label: string,
+};
+export type PlanFeatureData = {
+text: string,
+tone: string,
+};
+export type PlanPeriodData = {
+available: boolean,
+months: number,
+period_label: string,
+has_discount: boolean,
+discount: PlanPeriodDiscountData | null,
+base_total: number,
+base_total_label: string,
+discounted_total: number,
+discounted_total_label: string,
+base_display_total: number,
+base_display_label: string,
+discounted_display_total: number,
+discounted_display_label: string,
+supporting_price_label: string,
+};
+export type PlanPeriodDiscountData = {
+label: string,
+expiry_date: string | null,
+expiry_label: string,
 };
 export type ProfileActivationData = {
 can_send: boolean,
@@ -1291,6 +1360,15 @@ total: number,
 meta: CursorPageMetaData,
 rows: IncomeTransactionData[],
 };
+export type StorageUsageData = {
+used_bytes: number,
+max_mb: number | null,
+is_unlimited: boolean,
+used_label: string,
+max_label: string,
+summary_label: string,
+percent: number | null,
+};
 export type StoreBookingData = {
 therapistId: string,
 locationId: string,
@@ -1367,6 +1445,100 @@ export type SubjectiveReportsAccessData = {
 label: string,
 can_resend: boolean,
 };
+export type SubscriptionAccountData = {
+has_active_subscription: boolean,
+subscription_ends_at: string | null,
+subscription_ends_at_label: string | null,
+days_remaining: number | null,
+can_cancel_subscription: boolean,
+is_cancelled_grace_period: boolean,
+cancellation_grace_ends_at_label: string,
+renewal_opens_at_label: string | null,
+renewal_opens_at_time_label: string | null,
+admin_granted: boolean,
+current_plan_id: string | null,
+current_plan_name: string | null,
+current_plan: SubscriptionCurrentPlanData | null,
+};
+export type SubscriptionCheckoutData = {
+thank_you: SubscriptionThankYouData,
+};
+export type SubscriptionCurrentPlanData = {
+plan_name: string,
+duration_months: number | null,
+duration_label: string,
+total_price_label: string,
+display_price_label: string,
+supporting_price_label: string,
+status_label: string,
+registered_at_label: string,
+max_patients: number | null,
+max_storage_label: string | null,
+};
+export type SubscriptionHistoryData = {
+rows: SubscriptionHistoryRowData[],
+total: number,
+history_total: number,
+dates: OptionData[],
+meta: {
+total: number,
+per_page: number,
+current_page: number,
+last_page: number,
+},
+};
+export type SubscriptionHistoryRowData = {
+id: string,
+record_type: string,
+plan_name: TextWithTitleData,
+duration: string,
+total_price: string,
+discount: TextWithTitleData,
+cancelled_at?: string,
+notes: TextWithTitleData,
+status_label: string,
+status_variant: string,
+has_notes: boolean,
+notes_full: string,
+created_at: string,
+date_label: string | null,
+time_label: string | null,
+receipt_url: string | null,
+};
+export type SubscriptionPlanCardData = {
+id: string,
+name: string,
+desc: string,
+tier: string,
+monthly_price: number,
+monthly_price_label: string,
+max_patients: number,
+max_storage_mb: number,
+max_storage_label: string,
+is_active: boolean,
+is_current: boolean,
+new_ends_at: Record<string, string>,
+adds_to_current_end: boolean,
+periods: Record<string, PlanPeriodData>,
+active_discount: PlanActiveDiscountData | null,
+features: PlanFeatureData[],
+};
+export type SubscriptionThankYouData = {
+planName: string,
+periodLabel: string,
+totalLabel: string,
+endsAtLabel: string,
+};
+export type SubscriptionTrendsData = {
+from: string,
+to: string,
+patients: UsageTrendData,
+storage: UsageTrendData,
+};
+export type SubscriptionUsageData = {
+patients: PatientsUsageData,
+storage: StorageUsageData,
+};
 export type SurgeryHistoryData = {
 id: string,
 name: string,
@@ -1375,6 +1547,10 @@ date_label: string | null,
 hospital: string | null,
 surgeon: string | null,
 notes: string | null,
+};
+export type TextWithTitleData = {
+text: string,
+title: string,
 };
 export type TransactionCategoriesData = {
 type: string,
@@ -1395,7 +1571,16 @@ timeLabel: string,
 locationName: string,
 whatsAppUrl: string | null,
 };
+export type UsageTrendData = {
+labels: string[],
+values: number[],
+has_data: boolean,
+};
 export type ValueLabelData = {
 value: string,
 label: string,
+};
+export type WhishFlashData = {
+type: string,
+message: string,
 };

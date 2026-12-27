@@ -3439,12 +3439,6 @@ parameters:
 			path: app/Http/Resources/Patient/Profile/PatientProfileResource.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/Subscription/SubscriptionCheckoutResource.php
-
-		-
 			message: '#^Method App\\Http\\Resources\\Shared\\Patients\\PatientHeaderResource\:\:toArray\(\) should return array\<string, mixed\> but returns array\<int\|string, mixed\>\.$#'
 			identifier: return.type
 			count: 1
