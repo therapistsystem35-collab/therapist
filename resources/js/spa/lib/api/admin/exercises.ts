@@ -1,36 +1,25 @@
+import type { AdminExerciseCardData, AdminExerciseDetailData, AdminExerciseOptionsData, AdminExerciseUsageData, AdminExerciseUsageRowData, ExerciseImportProgressData, ExerciseLibraryImportData } from '../generated/api';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { Created, LabeledOption, NamedOption, PageMeta, Updated } from '../types';
+import type { Created, PageMeta, Updated } from '../types';
 import type {
-  ExerciseAttachment,
-  ExerciseCardBase,
   ExerciseChoiceOptions,
   ExerciseDetailValues,
-  ExerciseOption,
-  ExerciseUsagePagination,
 } from '../shared/exercises';
 
 /**
  * Admin exercise library and form (/api/admin/exercises; AdminExerciseController) and the library import
  * page (/api/admin/exercise-library-import; AdminExerciseLibraryImportController). One exercise, its usage
- * and delete are in lib/api/shared/exercises.ts. Resources in app/Http/Resources/Admin/Exercises and
- * app/Http/Resources/Exercises. Every write refreshes the whole area.
+ * and delete are in lib/api/shared/exercises.ts. Shapes in app/Http/Data/Admin/Exercises and
+ * app/Http/Data/Shared/Exercises (types generated). Every write refreshes the whole area.
  */
 
-export type AdminExerciseCard = ExerciseCardBase & {
-  images_count: number;
-  documents_count: number;
-  can_delete: boolean;
-  creater_owner_label: string | null;
-  /** The catalog labels of the stored values (null when unset); the raw values stay the filter keys. */
-  body_area_label: string | null;
-  difficulty_label: string | null;
-  target_muscle_label: string | null;
-};
+/** The catalog labels of the stored values (null when unset); the raw values stay the filter keys. */
+export type AdminExerciseCard = AdminExerciseCardData;
 
 export type AdminExerciseStats = {
   total: number;
@@ -50,11 +39,8 @@ export type AdminExerciseList = {
 
 export type AdminExerciseFilters = { search: string; bodyArea: string; difficulty: string; activeStatus: string; defaultFilter: string };
 
-/** AdminExerciseOptionsResource: the pickers of the exercise form. */
-export type AdminExerciseOptions = ExerciseChoiceOptions & {
-  therapists: LabeledOption[];
-  not_specified: string;
-};
+/** The pickers of the exercise form. */
+export type AdminExerciseOptions = AdminExerciseOptionsData;
 
 /** The admin exercise form; the field names are the 422 keys (`creater_therapist_user_id` for the therapist). */
 export type AdminExerciseFields = ExerciseDetailValues & {
@@ -65,43 +51,18 @@ export type AdminExerciseFields = ExerciseDetailValues & {
   is_default: boolean;
 };
 
-export type AdminExerciseDetail = AdminExerciseCard & {
-  desc: string;
-  instructions: string;
-  instruction_steps: string[];
-  created_at: string | null;
-  updated_at: string | null;
-  /** "M j, Y · H:i", formatted by the server. */
-  created_at_label: string | null;
-  updated_at_label: string | null;
-  /** The exercise's own number, shown as "#N". */
-  exercise_number: number;
-  owner_label: string | null;
-  documents: ExerciseAttachment[];
-  edit: AdminExerciseFields;
-  options: AdminExerciseOptions;
-};
+/** `created_at_label` is "M j, Y · H:i"; `exercise_number` is shown as "#N". */
+export type AdminExerciseDetail = AdminExerciseDetailData;
 
-export type AdminExerciseUsageRow = { patient_user_id: number | null; therapist_name: string; date: string | null };
+export type AdminExerciseUsageRow = AdminExerciseUsageRowData;
 
-export type AdminExerciseUsage = {
-  rows: AdminExerciseUsageRow[];
-  pagination: ExerciseUsagePagination;
-  stats: { total: number; unique_sessions: number; unique_patients: number };
-  therapist_filter_options: LabeledOption[];
-};
+export type AdminExerciseUsage = AdminExerciseUsageData;
 
 export type AdminExerciseUsageFilters = { page: number; search: string; therapist: string };
 
-export type LibraryImportProgress = { active: boolean; percent: number; processed: number; total: number; label: string; kind: string };
+export type LibraryImportProgress = ExerciseImportProgressData;
 
-/** ExerciseLibraryImportResource. */
-export type LibraryImportPage = {
-  progress: LibraryImportProgress;
-  body_areas: ExerciseOption[];
-  target_muscles: ExerciseOption[];
-  exercises: NamedOption[];
-};
+export type LibraryImportPage = ExerciseLibraryImportData;
 
 export type LibraryWipeFilters = { active_status: string; body_area: string; target_muscle: string };
 

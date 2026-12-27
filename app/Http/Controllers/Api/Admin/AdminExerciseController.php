@@ -30,10 +30,11 @@ use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
-use App\Http\Resources\Admin\Exercises\AdminExerciseDetailResource;
-use App\Http\Resources\Admin\Exercises\AdminExerciseOptionsResource;
-use App\Http\Resources\Admin\Exercises\AdminExerciseUsageResource;
-use App\Http\Resources\Exercises\ExerciseCardResource;
+use App\Http\Data\Admin\Exercises\AdminExerciseCardData;
+use App\Http\Data\Admin\Exercises\AdminExerciseDetailData;
+use App\Http\Data\Admin\Exercises\AdminExerciseOptionsData;
+use App\Http\Data\Admin\Exercises\AdminExerciseUsageData;
+use App\Http\Data\Shared\Exercises\ExerciseLabels;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\PageMeta;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -70,21 +71,21 @@ final class AdminExerciseController
 
         $extra = Arr::except($result, ['data', 'page']);
         if (isset($extra['filterOptions'])) {
-            $extra['filterOptions'] = AdminExerciseDetailResource::labelledFilterOptions($extra['filterOptions']);
+            $extra['filterOptions'] = ExerciseLabels::labelledFilterOptions($extra['filterOptions']);
         }
 
-        return ExerciseCardResource::collection(collect($result['data'])->map(
-            static fn (array $row): array => [...$row, ...AdminExerciseDetailResource::labels($row)],
-        ))
-            ->additional([...$extra, 'meta' => PageMeta::of($result['page'])])
-            ->response();
+        return new JsonResponse([
+            'data' => array_map(AdminExerciseCardData::forRow(...), $result['data']),
+            ...$extra,
+            'meta' => PageMeta::of($result['page']),
+        ]);
     }
 
     public function options(TherapistUserSelectRepository $therapists): JsonResponse
     {
         Gate::authorize('viewAny', Exercise::class);
 
-        return (new AdminExerciseOptionsResource($therapists->allTherapistsForAdminSelectOrderedByLabel()))->response();
+        return new JsonResponse(['data' => AdminExerciseOptionsData::forTherapists($therapists->allTherapistsForAdminSelectOrderedByLabel())]);
     }
 
     public function store(Request $request, CreateExerciseAction $action): JsonResponse
@@ -107,7 +108,7 @@ final class AdminExerciseController
         $record = $this->exercise($exercise, $exercises);
         Gate::authorize('view', $record);
 
-        return (new AdminExerciseDetailResource($record, $therapists->allTherapistsForAdminSelectOrderedByLabel()))->response();
+        return new JsonResponse(['data' => AdminExerciseDetailData::forExercise($record, $therapists->allTherapistsForAdminSelectOrderedByLabel(), auth()->id() !== null ? (int) auth()->id() : null)]);
     }
 
     public function update(Request $request, string $exercise, ExerciseRepository $exercises, UpdateExerciseAction $action): JsonResponse
@@ -163,7 +164,7 @@ final class AdminExerciseController
             ),
         ));
 
-        return (new AdminExerciseUsageResource($result))->response();
+        return new JsonResponse(['data' => AdminExerciseUsageData::forResult($result, request())]);
     }
 
     public function storeDocument(Request $request, string $exercise, ExerciseRepository $exercises, UploadExerciseDocumentFileAction $action): JsonResponse

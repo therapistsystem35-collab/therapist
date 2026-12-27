@@ -47,11 +47,12 @@ use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Users\Models\User;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
-use App\Http\Resources\Exercises\ExerciseCardResource;
+use App\Http\Data\Physio\Exercises\ExerciseCatalogData;
+use App\Http\Data\Physio\Exercises\PhysioExerciseCardData;
+use App\Http\Data\Physio\Exercises\PhysioExerciseDetailData;
+use App\Http\Data\Physio\Exercises\PhysioExerciseUsageData;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\PageMeta;
-use App\Http\Resources\Physio\Exercises\PhysioExerciseDetailResource;
-use App\Http\Resources\Physio\Exercises\PhysioExerciseUsageResource;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -89,14 +90,13 @@ final class PhysioExerciseController
             includeStats: $includeStats,
         ));
 
-        return ExerciseCardResource::collection(collect($result['data']))
-            ->additional([
-                ...Arr::except($result, ['data', 'page']),
-                'meta' => PageMeta::of($result['page']),
-                'pinned_count' => ExercisePinOrder::countForTherapist((int) $user->id),
-                'catalog' => PhysioExerciseDetailResource::catalog(),
-            ])
-            ->response();
+        return new JsonResponse([
+            'data' => array_map(PhysioExerciseCardData::forRow(...), $result['data']),
+            ...Arr::except($result, ['data', 'page']),
+            'meta' => PageMeta::of($result['page']),
+            'pinned_count' => ExercisePinOrder::countForTherapist((int) $user->id),
+            'catalog' => ExerciseCatalogData::build(),
+        ]);
     }
 
     /** Attachments that fail after the exercise is saved come back as `warning`. */
@@ -126,7 +126,7 @@ final class PhysioExerciseController
         $user = PhysioRecords::therapist();
         $record = $this->visibleExercise($exercise, $exercises, $user);
 
-        return (new PhysioExerciseDetailResource($record, (int) $user->id))->response();
+        return new JsonResponse(['data' => PhysioExerciseDetailData::forExercise($record, (int) $user->id)]);
     }
 
     public function update(Request $request, string $exercise, ExerciseRepository $exercises, UpdateExerciseAction $action): JsonResponse
@@ -308,7 +308,7 @@ final class PhysioExerciseController
             ),
         ));
 
-        return (new PhysioExerciseUsageResource($result))->response();
+        return new JsonResponse(['data' => PhysioExerciseUsageData::forResult($result, request())]);
     }
 
     private function visibleExercise(string $encrypted, ExerciseRepository $exercises, User $user): Exercise
