@@ -105,12 +105,28 @@ export type Analysis = {
     appointmentsByStatus: { has_data?: boolean; labels?: string[]; completed?: number[]; missed?: number[]; cancelled?: number[]; totals?: Record<string, number>; sparse?: boolean };
     casesOpenedVsClosed: { has_data?: boolean; labels?: string[]; opened?: number[]; closed?: number[]; sparse?: boolean };
     peakHours: { has_data?: boolean; labels?: string[]; counts?: number[]; peak_index?: number };
+    dayPeakHours: DayPeakHours;
     busiestDays: { has_data?: boolean; labels?: string[]; counts?: number[]; peak_index?: number };
     remindersSent: { has_data?: boolean; labels?: string[]; sent?: number[] };
     noShowBySlot: NoShowSlots;
     bookingLeadTime: { has_data?: boolean; labels?: string[]; counts?: number[]; total?: number; median_days?: number | null; same_day_share?: number | null; backdated?: number };
     locked: Record<string, boolean>;
   };
+};
+
+/** One half hour of the day: `average` = sessions running at once on an average day of the period; `level` 0..5 of the busiest half hour. */
+export type DayPeakSlot = { slot: number; start: string; end: string; minutes: number; average: number; level: number; peak: boolean };
+
+/** The 24-hour day in 48 half hours (the half-circle chart). Only `has_data` is sent when the chart is locked. */
+export type DayPeakHours = {
+  has_data?: boolean;
+  slots?: DayPeakSlot[];
+  days?: number;
+  max_average?: number;
+  peak?: DayPeakSlot | null;
+  first?: DayPeakSlot | null;
+  last?: DayPeakSlot | null;
+  busiest?: { from_slot: number; to_slot: number; start: string; end: string; share: number } | null;
 };
 
 export function usePhysioAnalysis(filters: StatementPeriod) {

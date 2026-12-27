@@ -126,6 +126,7 @@ final class PhysioAnalysisPresenter
                 'appointmentsByStatus' => $empty,
                 'casesOpenedVsClosed' => $empty,
                 'peakHours' => $empty,
+                'dayPeakHours' => $empty,
                 'busiestDays' => $empty,
                 'remindersSent' => $empty,
                 'noShowBySlot' => $empty,
@@ -133,6 +134,7 @@ final class PhysioAnalysisPresenter
                 'locked' => [
                     'casesOpenedVsClosed' => true,
                     'peakHours' => true,
+                    'dayPeakHours' => true,
                     'busiestDays' => true,
                     'remindersSent' => true,
                     'noShowBySlot' => true,
@@ -149,6 +151,9 @@ final class PhysioAnalysisPresenter
             : null;
         $peak = ($access[PhysioAnalyticsMetricGate::SESSION_PEAK_HOURS] ?? false)
             ? $this->analytics->getPeakHours($filter)
+            : null;
+        $dayPeak = ($access[PhysioAnalyticsMetricGate::SESSION_PEAK_HOURS] ?? false)
+            ? $this->analytics->getDayPeakHours($filter)
             : null;
         $busiest = ($access[PhysioAnalyticsMetricGate::SESSION_BUSIEST_DAYS] ?? false)
             ? $this->analytics->getBusiestDays($filter)
@@ -168,6 +173,7 @@ final class PhysioAnalysisPresenter
             'appointmentsByStatus' => $this->analytics->getAppointmentsByStatus($filter),
             'casesOpenedVsClosed' => $cases ?? ['has_data' => false],
             'peakHours' => $peak ?? ['has_data' => false],
+            'dayPeakHours' => $dayPeak ?? ['has_data' => false],
             'busiestDays' => $busiest ?? ['has_data' => false],
             'remindersSent' => $reminders ?? ['has_data' => false],
             'noShowBySlot' => $noShow ?? ['has_data' => false],
@@ -175,6 +181,7 @@ final class PhysioAnalysisPresenter
             'locked' => [
                 'casesOpenedVsClosed' => $cases === null,
                 'peakHours' => $peak === null,
+                'dayPeakHours' => $dayPeak === null,
                 'busiestDays' => $busiest === null,
                 'remindersSent' => $reminders === null,
                 'noShowBySlot' => $noShow === null,

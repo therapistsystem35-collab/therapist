@@ -17,7 +17,8 @@ import { useQueuePanelExport } from '@/lib/api/queuePanelExport';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 import { useDocumentTheme } from '@/lib/theme/useDocumentTheme';
-import { BodyAreasCard, BusiestDaysCard, CasesCard, CompletionCard, ExerciseUsageCard, LeadTimeCard, NoShowCard, PainCard, PeakHoursCard, RemindersCard, StatusCard, UnbookedCard } from './analysis/AnalysisPanels';
+import { DayPeakHoursCard } from './analysis/DayPeakHoursCard';
+import { BodyAreasCard, BusiestDaysCard, CasesCard, CompletionCard, ExerciseUsageCard, LeadTimeCard, NoShowCard, PainCard, RemindersCard, StatusCard, UnbookedCard } from './analysis/AnalysisPanels';
 import { PatientBookingModal } from './patients/PatientBookingModal';
 import { readPalette } from './analysisCharts';
 
@@ -190,7 +191,7 @@ export function PhysioAnalysisPage() {
           {message ? <InsightBanner label={t('physio.analysis_page.key_insight')}><span dir="auto">{message}</span></InsightBanner> : null}
           <InsightRegion measure={false} busy={analysis.isFetching} busyLabel={t('physio.analysis_page.loading')}>
             <InsightRow>
-              <PeakHoursCard data={data} palette={palette} />
+              <DayPeakHoursCard data={data} />
               <BusiestDaysCard data={data} palette={palette} />
             </InsightRow>
             {data ? (

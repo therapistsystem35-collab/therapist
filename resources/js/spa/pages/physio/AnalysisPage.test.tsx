@@ -84,6 +84,10 @@ function full(): Analysis {
       appointmentsByStatus: { has_data: true, labels: ['Oct'], completed: [30], missed: [3], cancelled: [1], totals: { completed: 30, missed: 3, cancelled: 1 } },
       casesOpenedVsClosed: { has_data: true, labels: ['Oct'], opened: [4, 2], closed: [3, 1] },
       peakHours: { has_data: true, labels: ['9am'], counts: [4], peak_index: 0 },
+      dayPeakHours: (() => {
+        const slots = Array.from({ length: 48 }, (_, slot) => ({ slot, start: `${String(Math.floor(slot / 2)).padStart(2, '0')}:${slot % 2 ? '30' : '00'}`, end: '', minutes: slot === 20 ? 60 : 0, average: slot === 20 ? 0.07 : 0, level: slot === 20 ? 5 : 0, peak: slot === 20 }));
+        return { has_data: true, slots, days: 30, max_average: 0.07, peak: slots[20], first: slots[20], last: slots[20], busiest: { from_slot: 17, to_slot: 20, start: '08:30', end: '10:30', share: 100 } };
+      })(),
       busiestDays: { has_data: true, labels: ['Tue'], counts: [7], peak_index: 0 },
       remindersSent: { has_data: true, labels: ['Oct 1'], sent: [2] },
       noShowBySlot: noShow,
@@ -163,7 +167,7 @@ describe('PhysioAnalysisPage', () => {
 
     expect(headings(page.root)).toEqual([
       'Analytics',
-      'Peak appointment hours',
+      'When your day is busiest',
       'Busiest days of the week',
       'Mid-treatment, nothing booked',
       'Appointments by status',
@@ -221,7 +225,7 @@ describe('PhysioAnalysisPage', () => {
     const page = await withChange((data) => {
       data.dashboard.caseCompletionRate = null;
       data.dashboard.clinicalPainChange = null;
-      data.charts.locked = { peakHours: true, busiestDays: true, casesOpenedVsClosed: true, noShowBySlot: true, bookingLeadTime: true };
+      data.charts.locked = { dayPeakHours: true, busiestDays: true, casesOpenedVsClosed: true, noShowBySlot: true, bookingLeadTime: true };
       data.upgrade = {
         session_peak_hours: 'Starter',
         session_busiest_days: 'Starter',
@@ -495,7 +499,7 @@ describe('PhysioAnalysisPage', () => {
 
   it('keeps the empty chart states, with the wider-range hint', async () => {
     const page = await withChange((data) => {
-      data.charts.peakHours = { has_data: false };
+      data.charts.dayPeakHours = { has_data: false };
       data.charts.appointmentsByStatus = { has_data: false };
     });
 

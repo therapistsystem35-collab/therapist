@@ -1,8 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
-import { AlarmClockOffIcon, CalendarOffIcon, ChartBarIcon, FolderXIcon, PersonStandingIcon, TrendingDownIcon } from '@/components/common/icons';
+import { CalendarOffIcon, ChartBarIcon, FolderXIcon, PersonStandingIcon, TrendingDownIcon } from '@/components/common/icons';
 import { Badge } from '@/components/common/Badge';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
-import { PeakBarChart } from '@/components/common/canvas/charts/PeakBarChart';
 import { EmptyState } from '@/components/common/EmptyState';
 import { FeatureLock, LockedActionButton } from '@/components/common/FeatureLock';
 import type { IconComponent } from '@/components/common/icons';
@@ -21,7 +20,7 @@ import type { Locale } from '@/lib/i18n/translator';
 import { formatPercent, formatServerDay } from '@/lib/dates/format';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import { hourLabel, weekdayLabel, withAxisLabels } from './serverLabels';
-import { busiestChart, leadTimeChart, openedClosedChart, peakChart, peakIndexOf, remindersChart, statusChart, type Palette } from '../analysisCharts';
+import { busiestChart, leadTimeChart, openedClosedChart, remindersChart, statusChart, type Palette } from '../analysisCharts';
 
 const PENDING = '–';
 
@@ -55,31 +54,6 @@ function Locked({ data, metric, height }: { data: Analysis | undefined; metric: 
   return <FeatureLock plan={data?.upgrade?.[metric] ?? null} height={height} />;
 }
 
-export function PeakHoursCard({ data, palette }: PanelProps) {
-  const { t } = useT();
-  const series = data?.charts.peakHours;
-  const { locale } = useLocale();
-  const config = useMemo(() => (series?.has_data && palette ? peakChart(withAxisLabels(series, locale), palette) : null), [series, palette, locale]);
-
-  return (
-    <InsightCard
-      eyebrow={t('physio.analysis_page.eyebrow_demand_by_hour')}
-      title={t('physio.analysis_page.peak_appointment_hours')}
-      tip={{ label: t('physio.analysis_page.about_peak_hours'), text: t('physio.analysis_page.tip_peak_hours') }}
-    >
-      {data?.charts.locked.peakHours ? (
-        <Locked data={data} metric="session_peak_hours" height={220} />
-      ) : config && series ? (
-        <ChartSlot height={220}>
-          <PeakBarChart config={config} peakIndex={peakIndexOf(series)} label={t('physio.analysis_page.peak')} />
-        </ChartSlot>
-      ) : (
-        <ChartEmpty height={220} icon={AlarmClockOffIcon} />
-      )}
-    </InsightCard>
-  );
-}
-
 export function BusiestDaysCard({ data, palette }: PanelProps) {
   const { t } = useT();
   const series = data?.charts.busiestDays;
@@ -95,7 +69,7 @@ export function BusiestDaysCard({ data, palette }: PanelProps) {
       {data?.charts.locked.busiestDays ? (
         <Locked data={data} metric="session_busiest_days" height={220} />
       ) : config ? (
-        <ChartSlot height={220}>
+        <ChartSlot height={220} grow>
           <ChartJs config={config} lazy />
         </ChartSlot>
       ) : (
