@@ -2,15 +2,20 @@
 
 declare(strict_types=1);
 
+use App\Domains\Booking\DTO\BookingConfirmationInput;
+use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Services\BookingConfirmationService;
 use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingTokenService;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Same technique as PatientFileNoGenerationTest: RefreshDatabase wraps the default
  * connection, so lock proof uses separate named connections.
  */
-function lockProbeConnection(string $name): Illuminate\Database\Connection
+function lockProbeConnection(string $name): Connection
 {
     config(["database.connections.{$name}" => config('database.connections.pgsql')]);
     DB::purge($name);
@@ -18,7 +23,7 @@ function lockProbeConnection(string $name): Illuminate\Database\Connection
     return DB::connection($name);
 }
 
-function lockTry(Illuminate\Database\Connection $connection, int $therapistId): bool
+function lockTry(Connection $connection, int $therapistId): bool
 {
     $row = $connection->selectOne("SELECT pg_try_advisory_xact_lock(hashtext('booking_therapist:' || ?::text)) AS acquired", [$therapistId]);
 
@@ -106,7 +111,7 @@ it('derives 48 character url safe tokens and hashes them with sha256', function 
     $seen = [];
 
     for ($i = 0; $i < 50; $i++) {
-        $token = $tokens->forRequest((string) Illuminate\Support\Str::uuid());
+        $token = $tokens->forRequest((string) Str::uuid());
         expect($token)->toMatch('/^[A-Za-z0-9_-]{48}$/')->and($tokens->hash($token))->toBe(hash('sha256', $token));
         $seen[$token] = true;
     }
@@ -117,26 +122,26 @@ it('derives 48 character url safe tokens and hashes them with sha256', function 
 it('refuses direct confirm that does not hold the lock', function (): void {
     config()->set('booking.enabled', true);
     config()->set('booking.phone_hash_key', 'test-booking-phone-hash-key');
-    $input = new App\Domains\Booking\DTO\BookingConfirmationInput(
+    $input = new BookingConfirmationInput(
         therapistId: 12345, therapistLocationId: 1, date: '2026-11-04', startTime: '10:00',
-        patientType: App\Domains\Booking\Enums\BookingPatientType::Returning, patientId: 1, durationMin: 45,
+        patientType: BookingPatientType::Returning, patientId: 1, durationMin: 45,
         phoneHash: str_repeat('a', 64), phoneE164: '+96171123456', phoneOwnerUserId: null, ipHash: str_repeat('b', 64),
         storedIdempotencyKey: str_repeat('c', 64), manageTokenHash: str_repeat('d', 64), consent: true,
     );
 
-    expect(fn () => DB::transaction(fn () => app(App\Domains\Booking\Services\BookingConfirmationService::class)->confirm($input)))
+    expect(fn () => DB::transaction(fn () => app(BookingConfirmationService::class)->confirm($input)))
         ->toThrow(LogicException::class, 'lock');
 });
 
 it('refuses the accept update path when the therapist lock is not held', function (): void {
-    $input = new App\Domains\Booking\DTO\BookingConfirmationInput(
+    $input = new BookingConfirmationInput(
         therapistId: 12345, therapistLocationId: 1, date: '2026-11-04', startTime: '10:00',
-        patientType: App\Domains\Booking\Enums\BookingPatientType::Returning, patientId: 1, durationMin: 45,
+        patientType: BookingPatientType::Returning, patientId: 1, durationMin: 45,
         phoneHash: str_repeat('a', 64), phoneE164: '+96171123456', phoneOwnerUserId: null, ipHash: str_repeat('b', 64),
         storedIdempotencyKey: str_repeat('c', 64), manageTokenHash: str_repeat('d', 64), consent: true,
         existingRequestId: 77,
     );
 
-    expect(fn () => DB::transaction(fn () => app(App\Domains\Booking\Services\BookingConfirmationService::class)->confirm($input)))
+    expect(fn () => DB::transaction(fn () => app(BookingConfirmationService::class)->confirm($input)))
         ->toThrow(LogicException::class, 'lock');
 });

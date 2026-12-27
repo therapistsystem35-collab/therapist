@@ -13,6 +13,7 @@ use App\Domains\PatientPortal\Exceptions\ActivationTokenConsumedException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenExpiredException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenInvalidException;
 use App\Domains\PatientPortal\Services\AccountActivationService;
+use App\Http\Controllers\Spa\SpaController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -92,7 +93,7 @@ final class ActivateAccountController extends Controller
 
     private function activationScreen(string $token): Response
     {
-        return app(\App\Http\Controllers\Spa\SpaController::class)->activate(
+        return app(SpaController::class)->activate(
             $token,
             app(AccountActivationService::class),
         );

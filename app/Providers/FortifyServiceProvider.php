@@ -13,9 +13,13 @@ use App\Domains\Settings\Services\MaintenanceModeService;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use App\Http\Controllers\Spa\SpaController;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +28,7 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Requests\LoginRequest;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -49,7 +54,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
         $this->app->singleton(TwoFactorLoginResponseContract::class, TwoFactorLoginResponse::class);
         $this->app->bind(
-            \Laravel\Fortify\Http\Requests\LoginRequest::class,
+            LoginRequest::class,
             \App\Core\Auth\Http\Requests\LoginRequest::class
         );
     }
@@ -216,16 +221,16 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /** The banner the recovery forms already show for "please wait", as a redirect or the SPA's JSON. */
-    private static function authThrottled(): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    private static function authThrottled(): JsonResponse|RedirectResponse
     {
         return AuthSpaResponse::fromRedirect(back()->with('error', self::THROTTLED_MESSAGE));
     }
 
     private function configureFailedLoginListener(): void
     {
-        \Illuminate\Support\Facades\Event::listen(
-            \Illuminate\Auth\Events\Failed::class,
-            function (\Illuminate\Auth\Events\Failed $event): void {
+        Event::listen(
+            Failed::class,
+            function (Failed $event): void {
                 $email = $event->credentials['email'] ?? '';
                 if ($email) {
                     LoginAttemptService::recordFailedAttempt($email);

@@ -10,7 +10,9 @@ use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 
 beforeEach(function (): void {
     Carbon::setTestNow(Carbon::create(2026, 7, 22, 10, 0, 0));
@@ -193,7 +195,7 @@ it('prunes expired codes', function (): void {
  *
  * @return array<string, mixed>
  */
-function linkHeaders(Illuminate\Testing\TestResponse $response): array
+function linkHeaders(TestResponse $response): array
 {
     $headers = $response->headers->all();
     unset($headers['date'], $headers['set-cookie'], $headers['x-ratelimit-remaining']);
@@ -202,7 +204,7 @@ function linkHeaders(Illuminate\Testing\TestResponse $response): array
     return array_map(fn (array $values): array => array_map(fn ($v) => preg_replace("/'nonce-[^']*'/", "'nonce-'", (string) $v), $values), $headers);
 }
 
-function linkBody(Illuminate\Testing\TestResponse $response): string
+function linkBody(TestResponse $response): string
 {
     $body = (string) preg_replace('/nonce="[^"]*"/', 'nonce=""', (string) $response->getContent());
     $body = (string) preg_replace("/nonce: '[^']*'/", "nonce: ''", $body);
@@ -210,7 +212,7 @@ function linkBody(Illuminate\Testing\TestResponse $response): string
     return (string) preg_replace('/content="[^"]*" id="theralink-csp-nonce"/', 'content="" id="theralink-csp-nonce"', $body);
 }
 
-function linkPrivate(Illuminate\Testing\TestResponse $response): void
+function linkPrivate(TestResponse $response): void
 {
     $response->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertHeader('Referrer-Policy', 'no-referrer');
     expect($response->headers->get('Cache-Control'))->toContain('no-store');
@@ -252,12 +254,12 @@ it('looks an expired code up with the same single query as an unknown one', func
     $codes = app(AppointmentLinkCodeService::class);
 
     $queries = function (string $code) use ($codes): array {
-        Illuminate\Support\Facades\DB::flushQueryLog();
-        Illuminate\Support\Facades\DB::enableQueryLog();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
         $found = $codes->resolve($code, AppointmentLinkPurpose::Map);
-        Illuminate\Support\Facades\DB::disableQueryLog();
+        DB::disableQueryLog();
 
-        return [$found, array_map(fn (array $q): string => $q['query'], Illuminate\Support\Facades\DB::getQueryLog())];
+        return [$found, array_map(fn (array $q): string => $q['query'], DB::getQueryLog())];
     };
 
     [$expiredFound, $expired] = $queries($code);

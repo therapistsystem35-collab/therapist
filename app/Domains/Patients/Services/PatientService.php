@@ -11,6 +11,7 @@ use App\Core\Support\RequestMemo;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
+use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
@@ -667,7 +668,7 @@ class PatientService
         return $this->guardRepository->hasClinicalData($patientId);
     }
 
-    public function describeRelationshipClinicalData(int $patientId): \App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts
+    public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts
     {
         return $this->guardRepository->describeRelationshipClinicalData($patientId);
     }

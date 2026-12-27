@@ -14,6 +14,7 @@ use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use Database\Seeders\PhysicalExamTemplateSeeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -83,7 +84,7 @@ function oldEntry(array $fx, array $answers, ?Carbon $filledAt, ?int $sessionId 
     return $entry;
 }
 
-function newCopies(FormEntry $old, string $name): \Illuminate\Support\Collection
+function newCopies(FormEntry $old, string $name): Collection
 {
     $templateId = Template::query()->where('name', $name)->where('type', 'system')->value('id');
 

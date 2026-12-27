@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\PatientPortal\Actions\AutoDeclineStalePendingReportsAccessAction;
 use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
@@ -42,7 +43,7 @@ describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
     it('auto-declines pending rows older than 7 days', function (): void {
         ['patient' => $patient] = phaseDMakePendingPatient(now()->subDays(8)->toDateTimeString());
 
-        (new AutoDeclineStalePendingReportsAccessJob)->handle(app(\App\Domains\PatientPortal\Actions\AutoDeclineStalePendingReportsAccessAction::class));
+        (new AutoDeclineStalePendingReportsAccessJob)->handle(app(AutoDeclineStalePendingReportsAccessAction::class));
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Declined);
@@ -51,7 +52,7 @@ describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
     it('writes patient.reports_access_auto_declined audit events for stale rows', function (): void {
         ['patient' => $patient] = phaseDMakePendingPatient(now()->subDays(8)->toDateTimeString());
 
-        (new AutoDeclineStalePendingReportsAccessJob)->handle(app(\App\Domains\PatientPortal\Actions\AutoDeclineStalePendingReportsAccessAction::class));
+        (new AutoDeclineStalePendingReportsAccessJob)->handle(app(AutoDeclineStalePendingReportsAccessAction::class));
 
         expect(AuditLog::query()
             ->where('action', 'patient.reports_access_auto_declined')
@@ -63,7 +64,7 @@ describe('AutoDeclineStalePendingReportsAccessJob', function (): void {
     it('leaves pending rows younger than 7 days unchanged', function (): void {
         ['patient' => $patient] = phaseDMakePendingPatient(now()->subDays(3)->toDateTimeString());
 
-        (new AutoDeclineStalePendingReportsAccessJob)->handle(app(\App\Domains\PatientPortal\Actions\AutoDeclineStalePendingReportsAccessAction::class));
+        (new AutoDeclineStalePendingReportsAccessJob)->handle(app(AutoDeclineStalePendingReportsAccessAction::class));
 
         $patient->refresh();
         expect($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Pending);

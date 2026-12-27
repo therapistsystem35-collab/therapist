@@ -16,6 +16,7 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Services\SessionExerciseService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -201,7 +202,7 @@ describe('share token', function (): void {
         SessionExercise::query()->create(['session_id' => $context['session']->id, 'exercise_id' => shareExercise()->id])->forceFill(['share_token' => $token])->save();
 
         expect(fn () => SessionExercise::query()->create(['session_id' => $context['session']->id, 'exercise_id' => shareExercise(['name' => 'Other'])->id])->forceFill(['share_token' => $token])->save())
-            ->toThrow(Illuminate\Database\QueryException::class);
+            ->toThrow(QueryException::class);
     });
 
     it('clears the token when the exercise is removed from the session, and the link stops working', function (): void {

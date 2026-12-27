@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Validation\ValidationException;
 
 if (! function_exists('bookingSetupTherapist')) {
     /**
@@ -47,7 +48,7 @@ if (! function_exists('bookingSetupValidationErrors')) {
     {
         try {
             $callback();
-        } catch (Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return $e->errors();
         }
 

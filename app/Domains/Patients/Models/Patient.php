@@ -10,6 +10,7 @@ use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Relations\PatientInjuriesRelation;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Database\Factories\PatientFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,12 +19,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Patient extends Model
 {
-    /** @use HasFactory<\Database\Factories\PatientFactory> */
+    /** @use HasFactory<PatientFactory> */
     use HasFactory, SoftDeletes;
 
-    protected static function newFactory(): \Database\Factories\PatientFactory
+    protected static function newFactory(): PatientFactory
     {
-        return \Database\Factories\PatientFactory::new();
+        return PatientFactory::new();
     }
 
     protected $fillable = [

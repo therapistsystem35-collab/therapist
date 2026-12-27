@@ -1,5 +1,8 @@
 <?php
 
+use App\Core\Auth\Middleware\PreventDoubleLoginSubmission;
+use App\Core\Auth\Middleware\RedirectAuthenticatedUsersByRole;
+use App\Core\Auth\Middleware\VerifyTurnstile;
 use Laravel\Fortify\Features;
 
 return [
@@ -103,9 +106,9 @@ return [
 
     'middleware' => [
         'web',
-        \App\Core\Auth\Middleware\VerifyTurnstile::class,
-        \App\Core\Auth\Middleware\RedirectAuthenticatedUsersByRole::class,
-        \App\Core\Auth\Middleware\PreventDoubleLoginSubmission::class,
+        VerifyTurnstile::class,
+        RedirectAuthenticatedUsersByRole::class,
+        PreventDoubleLoginSubmission::class,
     ],
 
     /*

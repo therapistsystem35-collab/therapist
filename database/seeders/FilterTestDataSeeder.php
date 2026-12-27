@@ -14,6 +14,7 @@ use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -149,7 +150,7 @@ class FilterTestDataSeeder extends Seeder
         return $ids;
     }
 
-    private function subscriptionEndsAtForBucket(string $bucket): \Illuminate\Support\Carbon
+    private function subscriptionEndsAtForBucket(string $bucket): Carbon
     {
         return match ($bucket) {
             'today' => now()->addHours(fake()->numberBetween(2, 20)),

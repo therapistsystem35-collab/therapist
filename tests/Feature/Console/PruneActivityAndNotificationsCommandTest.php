@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Users\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -133,7 +134,7 @@ it('deletes in batches past the batch size', function (): void {
 });
 
 it('is scheduled daily after the backup', function (): void {
-    $event = collect(app(Illuminate\Console\Scheduling\Schedule::class)->events())
+    $event = collect(app(Schedule::class)->events())
         ->first(fn ($event) => str_contains((string) $event->command, 'theralink:prune-activity-and-notifications'));
 
     expect($event)->not->toBeNull()

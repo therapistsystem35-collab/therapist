@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Security\Jobs\LogCspViolationJob;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Bus;
@@ -188,7 +189,7 @@ it('uses json payload nodes instead of executable inline scripts on admin templa
 
 it('uses json payload nodes instead of executable inline scripts on admin plan details page', function (): void {
     $admin = User::factory()->admin()->create();
-    $plan = \App\Domains\Subscriptions\Models\SubscriptionPlan::factory()->create();
+    $plan = SubscriptionPlan::factory()->create();
 
     $redirect = $this->actingAs($admin)
         ->get('/admin-dashboard/plan-details?plan_id='.$plan->id)

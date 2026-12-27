@@ -20,6 +20,8 @@ use App\Core\Render\Interface\IRenderer;
 |
 */
 
+use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Sessions\Models\SessionExercise;
 use Illuminate\Support\Facades\Storage;
 
 require_once __DIR__.'/Support/PdfContractCases.php';
@@ -64,14 +66,14 @@ it('runs a long exercise program to more than one page, every card with its page
     $longText = implode("\n", array_fill(0, 12, 'Keep the knee in line with the second toe and breathe steadily.'));
 
     foreach (range(1, 14) as $index) {
-        $exercise = App\Domains\Exercises\Models\Exercise::query()->create([
+        $exercise = Exercise::query()->create([
             'user_id' => $seed['therapist']->id,
             'name' => 'Long exercise '.$index,
             'instructions' => $longText,
             'is_active' => true,
             'is_default' => false,
         ]);
-        App\Domains\Sessions\Models\SessionExercise::query()->create(['session_id' => $seed['session']->id, 'exercise_id' => $exercise->id, 'sets' => 3, 'reps' => 10]);
+        SessionExercise::query()->create(['session_id' => $seed['session']->id, 'exercise_id' => $exercise->id, 'sets' => 3, 'reps' => 10]);
     }
 
     $read = pdfContractRead(pdfContractExports()['exercise-program'][0]($seed));

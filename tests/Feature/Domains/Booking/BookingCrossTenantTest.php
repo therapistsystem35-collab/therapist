@@ -7,12 +7,14 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Actions\CancelAppointmentByPatientAction;
 use App\Domains\Booking\Actions\CancelBookingRequestByPatientAction;
 use App\Domains\Booking\Actions\CreateBookingRequestAction;
+use App\Domains\Booking\DTO\CreateBookingRequestResult;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingStrike;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -121,7 +123,7 @@ it('books nothing for another patient file, with the missing file answer', funct
     foreach ([$s['aPatient']->id, CROSS_TENANT_MISSING_ID] as $patientId) {
         $answers[] = app(CreateBookingRequestAction::class)->executeForPortal(createRequestData(
             User::query()->findOrFail((int) $confirmed->therapist_id),
-            \App\Domains\Therapists\Models\TherapistLocation::query()->findOrFail((int) $confirmed->therapist_location_id),
+            TherapistLocation::query()->findOrFail((int) $confirmed->therapist_location_id),
             [
                 'patientType' => BookingPatientType::Returning,
                 'patientId' => $patientId,
@@ -133,7 +135,7 @@ it('books nothing for another patient file, with the missing file answer', funct
     }
 
     expect($answers[0])->toBe($answers[1])
-        ->and($answers[0])->not->toBe(\App\Domains\Booking\DTO\CreateBookingRequestResult::CONFIRMED)
+        ->and($answers[0])->not->toBe(CreateBookingRequestResult::CONFIRMED)
         ->and(AppointmentSchedule::query()->count())->toBe(1)
         ->and(BookingRequest::query()->count())->toBe(2);
 });

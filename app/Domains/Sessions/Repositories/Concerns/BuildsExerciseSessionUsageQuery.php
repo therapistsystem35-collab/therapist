@@ -9,6 +9,7 @@ use App\Domains\Sessions\DTO\ListExerciseSessionUsageData;
 use App\Domains\Sessions\Models\SessionExercise;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 trait BuildsExerciseSessionUsageQuery
 {
@@ -180,7 +181,7 @@ trait BuildsExerciseSessionUsageQuery
     /**
      * @return list<array{user_id: int, label: string}>
      */
-    private function mapTherapistFilterOptionsFromRows(\Illuminate\Support\Collection $rows): array
+    private function mapTherapistFilterOptionsFromRows(Collection $rows): array
     {
         return $rows
             ->map(static function (object $row): array {

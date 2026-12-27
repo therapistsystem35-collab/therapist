@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
@@ -11,7 +12,7 @@ it('updates therapist profile and user email', function () {
     $plan = SubscriptionPlan::factory()->create();
     $profile = TherapistProfile::factory()->create();
 
-    \App\Domains\Subscriptions\Models\Subscription::query()->create([
+    Subscription::query()->create([
         'therapist_id' => $profile->user_id,
         'plan_id' => $plan->id,
     ]);

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Services\NotificationDispatcher;
@@ -123,7 +124,7 @@ it('skips therapist activation resends when whatsapp reminders are disabled', fu
     (new SendTherapistActivationWhatsAppJob((int) $user->id, (int) $actor->id, true))->handle(
         app(SendTherapistActivationMessageAction::class),
         app(AccountActivationService::class),
-        app(\App\Core\Audit\Services\AuditLogService::class),
+        app(AuditLogService::class),
     );
 
     expect(AuditLog::query()

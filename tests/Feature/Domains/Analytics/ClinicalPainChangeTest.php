@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
+use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
 use App\Domains\Analytics\Physio\Services\AnalyticsService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
@@ -195,7 +196,7 @@ it('uses only scored sessions to pick a case first and latest session', function
     painSession($case, '2026-06-09', 6, 4);     // latest scored
     painSession($case, '2026-06-12', 5, null);  // latest, but unscored
 
-    $raw = app(\App\Domains\Analytics\Physio\Repositories\AnalyticsRepository::class)
+    $raw = app(AnalyticsRepository::class)
         ->getPainChange((int) $this->therapist->id, Carbon::parse('2026-06-01'), Carbon::parse('2026-06-30')->endOfDay());
 
     expect($raw['case_deltas'])->toBe([4.0]);

@@ -8,6 +8,7 @@ use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 // Whether a patient counts as active (hasActiveInjury) is ComputedPatientStatusTest's; this file is the
@@ -16,7 +17,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 it('is_active column defaults to true for new patients in the database', function (): void {
     $patient = Patient::factory()->create();
 
-    $raw = \Illuminate\Support\Facades\DB::table('patients')
+    $raw = DB::table('patients')
         ->where('id', $patient->id)
         ->value('is_active');
 
@@ -32,7 +33,7 @@ it('deactivates a patient column flag for admin use', function (): void {
 
     app(PatientService::class)->deactivatePatient($patient->id, $therapist->user_id);
 
-    $raw = \Illuminate\Support\Facades\DB::table('patients')
+    $raw = DB::table('patients')
         ->where('id', $patient->id)
         ->value('is_active');
 
@@ -47,7 +48,7 @@ it('reactivates a patient column flag for admin use', function (): void {
 
     app(PatientService::class)->reactivatePatient($patient->id, $therapist->user_id);
 
-    $raw = \Illuminate\Support\Facades\DB::table('patients')
+    $raw = DB::table('patients')
         ->where('id', $patient->id)
         ->value('is_active');
 
@@ -62,7 +63,7 @@ it('deactivate action aborts 403 if patient belongs to another therapist', funct
     expect(fn () => app(PatientService::class)->deactivatePatient($patient->id, $therapistB->id))
         ->toThrow(HttpException::class);
 
-    $raw = \Illuminate\Support\Facades\DB::table('patients')
+    $raw = DB::table('patients')
         ->where('id', $patient->id)
         ->value('is_active');
 
@@ -77,7 +78,7 @@ it('reactivate action aborts 403 if patient belongs to another therapist', funct
     expect(fn () => app(PatientService::class)->reactivatePatient($patient->id, $therapistB->id))
         ->toThrow(HttpException::class);
 
-    $raw = \Illuminate\Support\Facades\DB::table('patients')
+    $raw = DB::table('patients')
         ->where('id', $patient->id)
         ->value('is_active');
 
@@ -120,7 +121,7 @@ it('countOpenCasesForTherapist returns only patients with open cases for that th
 it('is_active is NOT encrypted in the database', function (): void {
     $patient = Patient::factory()->create(['is_active' => true]);
 
-    $raw = \Illuminate\Support\Facades\DB::table('patients')
+    $raw = DB::table('patients')
         ->where('id', $patient->id)
         ->value('is_active');
 

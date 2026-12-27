@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Booking\Models\BookingLocationSettings;
+use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Services\BookingCapacityProbeService;
 
@@ -42,12 +43,12 @@ it('stays silent when booking is off with nothing waiting, the flag is off, or t
     expect($probe())->toBeNull();
 
     // Booking off with a request still waiting (edge 11): probed as when booking is on (B2).
-    App\Domains\Booking\Models\BookingRequest::factory()->create([
+    BookingRequest::factory()->create([
         'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id, 'date' => '2026-11-20',
         'start_time' => '10:00:00', 'status' => 'pending', 'expires_at' => now()->addDay(),
     ]);
     expect($probe())->not->toBeNull();
-    App\Domains\Booking\Models\BookingRequest::query()->delete();
+    BookingRequest::query()->delete();
     BookingSettings::query()->update(['enabled' => true]);
 
     config()->set('booking.enabled', false);
@@ -57,7 +58,7 @@ it('stays silent when booking is off with nothing waiting, the flag is off, or t
 it('ignores cancelled appointments and expired holds', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     availabilityAppointment($therapist, $location, '2026-11-04', '10:00', 45, ['status' => 'cancelled']);
-    App\Domains\Booking\Models\BookingRequest::factory()->create([
+    BookingRequest::factory()->create([
         'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id, 'date' => '2026-11-04',
         'start_time' => '10:00:00', 'status' => 'pending', 'expires_at' => now()->subMinute(),
     ]);

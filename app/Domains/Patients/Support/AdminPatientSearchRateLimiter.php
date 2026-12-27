@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Support;
 
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Per-admin rate limit for Patient Overview search, keyed on the authenticated admin user ID —
- * the same backend primitive {@see \Illuminate\Routing\Middleware\ThrottleRequests} uses.
+ * the same backend primitive {@see ThrottleRequests} uses.
  */
 final class AdminPatientSearchRateLimiter
 {

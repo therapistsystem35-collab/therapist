@@ -6,17 +6,18 @@ use App\Domains\Analytics\Physio\Repositories\OnlineBookingAnalyticsRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 it('matches fixed online appointment totals and patient types against SQL for the selected period', function (): void {
     $therapist = User::factory()->therapist()->create();
-    App\Domains\Therapists\Models\TherapistProfile::factory()->physicalTherapist()->for($therapist)->create(['timezone' => 'Asia/Beirut']);
+    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create(['timezone' => 'Asia/Beirut']);
     $location = TherapistLocation::factory()->forTherapistUser((int) $therapist->id)->create();
 
     $anotherTherapist = User::factory()->therapist()->create();
-    App\Domains\Therapists\Models\TherapistProfile::factory()->physicalTherapist()->for($anotherTherapist)->create(['timezone' => 'Asia/Beirut']);
+    TherapistProfile::factory()->physicalTherapist()->for($anotherTherapist)->create(['timezone' => 'Asia/Beirut']);
     $anotherLocation = TherapistLocation::factory()->forTherapistUser((int) $anotherTherapist->id)->create();
 
     $makeAppointment = static function (User $owner, TherapistLocation $place, string $date, string $type, string $appointmentStatus = 'scheduled', string $source = 'online_booking', string $requestStatus = 'accepted'): AppointmentSchedule {

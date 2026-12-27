@@ -2,12 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Domains\Booking\DTO\SlotQueryData;
+use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingWorkingHours;
+use App\Domains\Booking\Services\BookingTokenService;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\BookingDemoSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
@@ -33,15 +39,15 @@ it('creates the demo therapist, two locations, hours, a block, a returning patie
         ->and(BookingRequest::query()->where('therapist_id', $therapist->id)->where('status', 'pending')->count())->toBe(2)
         ->and(BookingRequest::query()->where('therapist_id', $therapist->id)->where('patient_type', 'returning')->whereNotNull('patient_id')->count())->toBe(1);
 
-    $patient = App\Domains\Patients\Models\Patient::query()->where('therapist_id', $therapist->id)->sole();
+    $patient = Patient::query()->where('therapist_id', $therapist->id)->sole();
     expect(trim((string) $patient->user->phone))->not->toBe('');
 
     // The slot engine really offers times at the demo link (booking on, working hours, notice satisfied).
-    $slots = app(App\Domains\Booking\Interface\Services\IAvailabilityService::class)->slotsForDate(new App\Domains\Booking\DTO\SlotQueryData(
+    $slots = app(IAvailabilityService::class)->slotsForDate(new SlotQueryData(
         $therapist->id,
         (int) BookingLocationSettings::query()->where('therapist_id', $therapist->id)->orderBy('capacity')->value('therapist_location_id'),
-        Carbon\CarbonImmutable::now('Asia/Beirut')->addDays(4)->toDateString(),
-        App\Domains\Booking\Enums\BookingPatientType::New,
+        CarbonImmutable::now('Asia/Beirut')->addDays(4)->toDateString(),
+        BookingPatientType::New,
     ));
     expect($slots)->not->toBeEmpty();
 });
@@ -91,7 +97,7 @@ it('gives the pending requests working manage links', function (): void {
     (new BookingDemoSeeder)->run();
 
     $request = BookingRequest::query()->where('patient_type', 'new')->firstOrFail();
-    $token = app(App\Domains\Booking\Services\BookingTokenService::class)->forRequest($request->uuid);
+    $token = app(BookingTokenService::class)->forRequest($request->uuid);
 
     $this->withoutVite()->get('/booking/'.$token)->assertOk();
 });

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Auth\Actions\NotifyAccountLockoutAction;
 use App\Core\Auth\Jobs\DispatchAccountLockoutNotificationJob;
 use App\Core\Auth\Services\LoginAttemptService;
 use App\Domains\Notifications\Models\Notification as InAppNotification;
@@ -12,13 +13,14 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 
 beforeEach(function (): void {
     RateLimiter::clear('login-ip:127.0.0.1');
     Cache::store('database')->flush();
 });
 
-function postFailedLoginForLockout(string $email, string $password = 'wrong-password'): \Illuminate\Testing\TestResponse
+function postFailedLoginForLockout(string $email, string $password = 'wrong-password'): TestResponse
 {
     return test()->post(route('login.store'), withTurnstile([
         'email' => $email,
@@ -102,7 +104,7 @@ it('uses email when the account has an email on file', function (): void {
         'phone' => '+96170111001',
     ]);
 
-    app(\App\Core\Auth\Actions\NotifyAccountLockoutAction::class)->execute($user->fresh());
+    app(NotifyAccountLockoutAction::class)->execute($user->fresh());
 
     Bus::assertDispatched(DispatchAccountLockoutNotificationJob::class, function (DispatchAccountLockoutNotificationJob $job) use ($user): bool {
         return $job->userId === (int) $user->id && $job->deliveryChannel === 'email';
@@ -117,7 +119,7 @@ it('uses WhatsApp when the account has no email on file', function (): void {
         'phone' => '+96170111002',
     ]);
 
-    app(\App\Core\Auth\Actions\NotifyAccountLockoutAction::class)->execute($user->fresh());
+    app(NotifyAccountLockoutAction::class)->execute($user->fresh());
 
     Bus::assertDispatched(DispatchAccountLockoutNotificationJob::class, function (DispatchAccountLockoutNotificationJob $job) use ($user): bool {
         return $job->userId === (int) $user->id

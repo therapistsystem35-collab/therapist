@@ -7,9 +7,10 @@ use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
 
-function makeExportRequest(User $therapist, User $admin, string $status, ?string $r2Path = null, ?\Carbon\Carbon $expiresAt = null): TherapistExportRequest
+function makeExportRequest(User $therapist, User $admin, string $status, ?string $r2Path = null, ?Carbon $expiresAt = null): TherapistExportRequest
 {
     return TherapistExportRequest::create([
         'therapist_id' => $therapist->id,

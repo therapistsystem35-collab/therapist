@@ -17,6 +17,7 @@ use App\Domains\Users\Services\UserService;
 use Carbon\Carbon;
 use Database\Seeders\FullDemo\FullDemoScale;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -343,7 +344,7 @@ class DemoAnalyticsSeeder extends Seeder
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, Patient>  $patients
+     * @param  Collection<int, Patient>  $patients
      * @param  list<int>  $injuryIds
      * @return array{appointments: int, reminders: int}
      */
@@ -438,7 +439,7 @@ class DemoAnalyticsSeeder extends Seeder
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, Patient>  $patients
+     * @param  Collection<int, Patient>  $patients
      * @param  list<int>  $exerciseIds
      * @return array{cases: int, sessions: int}
      */

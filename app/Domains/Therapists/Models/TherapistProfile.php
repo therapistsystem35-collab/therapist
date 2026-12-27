@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Models;
 
+use App\Domains\Therapists\Enums\ReminderMode;
+use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Support\TherapistTitledName;
 use App\Domains\Users\Models\User;
+use Database\Factories\TherapistProfileFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,12 +17,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TherapistProfile extends Model
 {
-    /** @use HasFactory<\Database\Factories\TherapistProfileFactory> */
+    /** @use HasFactory<TherapistProfileFactory> */
     use HasFactory;
 
-    protected static function newFactory(): \Database\Factories\TherapistProfileFactory
+    protected static function newFactory(): TherapistProfileFactory
     {
-        return \Database\Factories\TherapistProfileFactory::new();
+        return TherapistProfileFactory::new();
     }
 
     protected $fillable = [
@@ -46,8 +50,8 @@ class TherapistProfile extends Model
     protected function casts(): array
     {
         return [
-            'type' => \App\Domains\Therapists\Enums\TherapistType::class,
-            'reminder_mode' => \App\Domains\Therapists\Enums\ReminderMode::class,
+            'type' => TherapistType::class,
+            'reminder_mode' => ReminderMode::class,
             'subscription_ends_at' => 'datetime',
             'plan_expiry_popup_acknowledged_at' => 'datetime',
             'referral_gift_granted_at' => 'datetime',
@@ -93,8 +97,8 @@ class TherapistProfile extends Model
     }
 
     /**
-     * @param  \Illuminate\Database\Eloquent\Builder<self>  $query
-     * @return \Illuminate\Database\Eloquent\Builder<self>
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
     public function scopeWithLinkedUser($query)
     {

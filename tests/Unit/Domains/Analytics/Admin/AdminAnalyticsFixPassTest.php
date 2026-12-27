@@ -6,6 +6,8 @@ use App\Core\Analytics\Support\AnalyticsBuckets;
 use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Domains\Analytics\Admin\Actions\RecordUserActivityHourAction;
 use App\Domains\Analytics\Admin\Interface\Repositories\IUserActivityHoursRepository;
+use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -168,7 +170,7 @@ it('does not create an extra therapist profile when PatientFactory gets a therap
     [$therapist] = aaTherapist();
     $before = DB::table('therapist_profiles')->count();
 
-    \App\Domains\Patients\Models\Patient::factory()->create(['therapist_id' => $therapist->id]);
+    Patient::factory()->create(['therapist_id' => $therapist->id]);
 
     expect(DB::table('therapist_profiles')->count())->toBe($before);
 });
@@ -324,7 +326,7 @@ it('adds active hours to the top therapists and the usage blocks to the export',
     aaHour($a, '2026-10-06', 10);
 
     $top = aaSection('top')['metrics']['active_hours'];
-    $service = app(\App\Domains\Analytics\Admin\Services\AdminAnalyticsService::class);
+    $service = app(AdminAnalyticsService::class);
     $titles = array_column($service->exportBlocks($service->buildFilter('30_days')), 'title');
 
     expect($top['label'])->toBe('Active hours')

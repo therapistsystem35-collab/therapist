@@ -16,11 +16,12 @@ use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\DTO\ApplyTherapistSubscriptionChangesResult;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Therapists\Support\TherapistSubscriptionSnapshots;
 
 /**
  * Allowed Therapists↔Subscriptions orchestrator for Admin therapist plan/duration updates.
- * Keeps payment charge + subscription row mutations out of {@see \App\Domains\Therapists\Services\TherapistService}.
+ * Keeps payment charge + subscription row mutations out of {@see TherapistService}.
  */
 final class ApplyTherapistSubscriptionChangesAction
 {

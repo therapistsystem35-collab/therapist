@@ -18,6 +18,7 @@ use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingBlockedPhone;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingStrike;
+use App\Domains\Booking\Presentation\AppointmentCalendarFeed;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -131,7 +132,7 @@ it('L07 leaves a confirmed appointment in place and flags it on the calendar', f
 
     expect(AppointmentSchedule::query()->sole()->status->value)->toBe('scheduled');
 
-    $event = app(App\Domains\Booking\Presentation\AppointmentCalendarFeed::class)->events($therapist->id, '2026-11-04', '2026-11-05')[0];
+    $event = app(AppointmentCalendarFeed::class)->events($therapist->id, '2026-11-04', '2026-11-05')[0];
     expect($event['extendedProps']['blocked_number'])->toBeTrue()
         ->and($event['title'])->toContain('blocked number');
 });

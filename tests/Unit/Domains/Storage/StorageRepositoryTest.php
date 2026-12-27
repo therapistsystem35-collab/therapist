@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Storage\Repositories\StorageRepository;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 
 it('reads used bytes from file_usage by therapist user id', function (): void {
     $therapist = makeTherapistProfile();
-    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
+    $patientUser = User::factory()->patient()->create();
 
     FileUsage::query()->create([
         'user_id' => $patientUser->id,
@@ -29,7 +30,7 @@ it('reads used bytes from file_usage by therapist user id', function (): void {
 
 it('counts files from file_usage in getFileCount', function (): void {
     $therapist = makeTherapistProfile();
-    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
+    $patientUser = User::factory()->patient()->create();
 
     FileUsage::query()->create([
         'user_id' => $patientUser->id,
@@ -56,7 +57,7 @@ it('counts files from file_usage in getFileCount', function (): void {
 
 it('calculates actual used bytes from file_usage independently of the recorded counter', function (): void {
     $therapist = makeTherapistProfile();
-    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
+    $patientUser = User::factory()->patient()->create();
 
     FileUsage::query()->create([
         'user_id' => $patientUser->id,
@@ -102,7 +103,7 @@ it('reads recorded used bytes from therapist_profiles.storage_used_bytes', funct
 it('returns aggregate system stats from file_usage and therapist profile quotas', function (): void {
     $therapistA = makeTherapistProfile();
     $therapistB = makeTherapistProfile();
-    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
+    $patientUser = User::factory()->patient()->create();
 
     DB::table('therapist_profiles')->where('id', $therapistA->id)->update([
         'storage_used_bytes' => 999999999,
@@ -144,7 +145,7 @@ it('returns aggregate system stats from file_usage and therapist profile quotas'
 it('lists therapists ordered by file_usage used_percent descending', function (): void {
     $low = makeTherapistProfile();
     $high = makeTherapistProfile();
-    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
+    $patientUser = User::factory()->patient()->create();
 
     DB::table('therapist_profiles')->where('id', $low->id)->update([
         'storage_used_bytes' => 999999999,

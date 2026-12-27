@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 
 it('uses only the single channel in the default stack', function (): void {
     expect(config('logging.channels.stack.channels'))->toBe(['single'])
@@ -18,7 +20,7 @@ it('still records health check failures to the default log stack during tests', 
         'queue.default' => 'redis',
     ]);
 
-    Illuminate\Support\Facades\Redis::shouldReceive('connection')
+    Redis::shouldReceive('connection')
         ->andReturn($redisConnection = Mockery::mock());
 
     $redisConnection->shouldReceive('ping')
@@ -26,7 +28,7 @@ it('still records health check failures to the default log stack during tests', 
 
     $stackWrites = 0;
 
-    Illuminate\Support\Facades\Log::listen(static function ($event) use (&$stackWrites): void {
+    Log::listen(static function ($event) use (&$stackWrites): void {
         if ($event->message === 'Health check failed: redis unreachable') {
             $stackWrites++;
         }

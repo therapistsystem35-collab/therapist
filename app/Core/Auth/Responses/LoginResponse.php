@@ -23,6 +23,7 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Symfony\Component\HttpFoundation\Response;
@@ -72,7 +73,7 @@ class LoginResponse implements LoginResponseContract
             if ($loginKey !== '') {
                 $lockStatus = LoginAttemptService::isLocked($loginKey);
                 if ($lockStatus['locked']) {
-                    \Illuminate\Support\Facades\Auth::guard('web')->logout();
+                    Auth::guard('web')->logout();
                     $request->session()->invalidate();
                     $request->session()->regenerateToken();
                     $request->session()->flash(
@@ -300,7 +301,7 @@ class LoginResponse implements LoginResponseContract
 
     private function revokeGuardianAccessOnPatientClaim(
         User $patientUser,
-        \Illuminate\Support\Carbon $claimedAt,
+        Carbon $claimedAt,
     ): void {
         try {
             app(RevokeGuardianAccessAction::class)->executeForPatientUser(

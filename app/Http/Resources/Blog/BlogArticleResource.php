@@ -7,6 +7,7 @@ namespace App\Http\Resources\Blog;
 use App\Domains\Blog\Models\BlogPost;
 use App\Http\Resources\Site\SiteChromeResource;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 
 /**
  * Props of the `blog.article` page: /{locale}/blog/{slug} and the admin preview, with the same head,
@@ -16,7 +17,7 @@ use Illuminate\Support\Collection;
 final class BlogArticleResource
 {
     /**
-     * @param  array{html: \Illuminate\Support\HtmlString|string, toc: list<array{id: string, title: string}>}  $rendered
+     * @param  array{html: HtmlString|string, toc: list<array{id: string, title: string}>}  $rendered
      * @param  Collection<int, BlogPost>  $related
      * @param  array{en: string, ar: string}  $locales
      * @return array<string, mixed>

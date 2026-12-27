@@ -3,8 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class);
+uses(TestCase::class);
 
 it('does not ship forbidden ApexCharts or GSAP vendor trees under public/js', function (): void {
     expect(public_path('js/app/components/apexcharts.js'))->not->toBeFile()

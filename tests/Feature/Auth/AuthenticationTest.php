@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Laravel\Fortify\Features;
 
@@ -12,7 +13,7 @@ test('login screen can be rendered', function () {
 test('users can authenticate using the login screen', function () {
     $user = User::factory()->therapist()->create();
 
-    \App\Domains\Therapists\Models\TherapistProfile::factory()
+    TherapistProfile::factory()
         ->physicalTherapist()
         ->create(['user_id' => $user->id]);
 

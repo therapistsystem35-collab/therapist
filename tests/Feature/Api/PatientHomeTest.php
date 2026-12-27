@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -224,7 +225,7 @@ it('carries no booking code and no dependent code on any care team card, guardia
         'therapist_id' => $therapist->id,
         'reports_access_status' => PatientReportsAccessStatus::Approved,
     ]);
-    App\Domains\Patients\Models\GuardianPatient::factory()->create([
+    GuardianPatient::factory()->create([
         'guardian_user_id' => $guardianUser->id,
         'patient_id' => $child->id,
         'relationship' => 'mother',

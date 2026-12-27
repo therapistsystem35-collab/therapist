@@ -9,13 +9,16 @@ use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Booking\Services\BookingOpenState;
+use App\Domains\Booking\Services\BookingSetupService;
+use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Users\Models\User;
 
 require_once __DIR__.'/Support/BookingSetupTestHelpers.php';
 
 /** The saved state the status line reads: settings row, offered location, weekly hours. */
-function bookingPageSaved(App\Domains\Users\Models\User $user, App\Domains\Therapists\Models\TherapistLocation $location, bool $enabled, bool $offered, bool $hours): void
+function bookingPageSaved(User $user, TherapistLocation $location, bool $enabled, bool $offered, bool $hours): void
 {
-    $settings = app(App\Domains\Booking\Services\BookingSetupService::class)->bootstrap($user);
+    $settings = app(BookingSetupService::class)->bootstrap($user);
     $settings->forceFill(['enabled' => $enabled])->save();
     BookingLocationSettings::query()->where('therapist_location_id', $location->id)->update(['offered' => $offered]);
 

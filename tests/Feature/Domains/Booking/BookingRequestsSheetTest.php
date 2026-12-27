@@ -3,7 +3,13 @@
 declare(strict_types=1);
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Booking\Actions\AcceptBookingRequestAction;
+use App\Domains\Booking\Actions\CreateBlockAndRejectRequestsAction;
+use App\Domains\Booking\DTO\AcceptBookingRequestData;
+use App\Domains\Booking\DTO\CreateBookingBlockData;
+use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Presentation\AppointmentCalendarFeed;
+use App\Domains\Booking\Services\BookingRequestSheetService;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
@@ -18,7 +24,7 @@ it('does not call a request a conflict just because the notice window passed', f
     $request = acceptPending($therapist, $location);
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(9, 0));
 
-    expect(app(App\Domains\Booking\Services\BookingRequestSheetService::class)->conflictFor($request))->toBeNull();
+    expect(app(BookingRequestSheetService::class)->conflictFor($request))->toBeNull();
 });
 
 // ─── Actions ───────────────────────────────────────────────────────────────
@@ -54,7 +60,7 @@ it('gives the calendar entry the key of its own card', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     acceptPending($therapist, $location, '71 123 456', 'Rami Khoury');
 
-    $row = app(App\Domains\Booking\Services\BookingRequestSheetService::class)->rows((int) $therapist->id)[0];
+    $row = app(BookingRequestSheetService::class)->rows((int) $therapist->id)[0];
 
     expect($row['key'])->toBeString()->not->toBeEmpty()
         ->and(pageEvents()[0]['extendedProps']['request_key'])->toBe($row['key']);
@@ -63,7 +69,7 @@ it('gives the calendar entry the key of its own card', function (): void {
 it('drops the placeholder once the request is accepted and shows a normal appointment with the badge flag (edge 41)', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     $request = acceptPending($therapist, $location);
-    app(App\Domains\Booking\Actions\AcceptBookingRequestAction::class)->execute(new App\Domains\Booking\DTO\AcceptBookingRequestData($request->id));
+    app(AcceptBookingRequestAction::class)->execute(new AcceptBookingRequestData($request->id));
 
     $events = pageEvents();
 
@@ -80,7 +86,7 @@ it('marks a directly confirmed appointment online booked and a manual one not', 
     [$therapist, [$location]] = acceptSetUp();
     $patient = createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456');
-    createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null]);
+    createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null]);
     availabilityAppointment($therapist, $location, '2026-11-05', '14:00');
 
     $events = collect(pageEvents())->keyBy(fn ($e) => $e['start']);
@@ -106,7 +112,7 @@ it('takes the therapist lock before it reads the waiting requests for "Reject al
         }
     });
 
-    app(App\Domains\Booking\Actions\CreateBlockAndRejectRequestsAction::class)->execute(new App\Domains\Booking\DTO\CreateBookingBlockData(
+    app(CreateBlockAndRejectRequestsAction::class)->execute(new CreateBookingBlockData(
         kind: 'full_day', startDate: '2026-11-04', endDate: '2026-11-04', startTime: null, endTime: null, locationId: null, label: null,
     ));
 

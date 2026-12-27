@@ -7,6 +7,7 @@ use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
+use Illuminate\Validation\ValidationException;
 
 describe('therapist path — PatientService::createForTherapist()', function (): void {
     it('allows phone-only creation without guardian fields', function (): void {
@@ -98,7 +99,7 @@ describe('admin path — AdminCreatePatientAction::execute()', function (): void
 
         expect(fn () => app(AdminCreatePatientAction::class)->execute(
             adminCreatePatientData((int) $therapist->id, ['phone' => '+96112']),
-        ))->toThrow(\Illuminate\Validation\ValidationException::class);
+        ))->toThrow(ValidationException::class);
 
         expect(patientCreationTableCounts())->toBe($before);
     });

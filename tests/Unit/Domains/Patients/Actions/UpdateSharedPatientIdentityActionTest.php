@@ -12,6 +12,7 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function sharedIdentityData(array $overrides = []): UpdateSharedPatientIdentityData
 {
@@ -129,7 +130,7 @@ it('blocks a therapist from editing a field that already has a value', function 
         sharedIdentityData(['firstName' => 'TherapistEdit']),
         (int) $therapist->id,
         UserRole::Therapist->value,
-    ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    ))->toThrow(HttpException::class);
 });
 
 it('allows a therapist to fill a blank field on a claimed account', function (): void {
@@ -159,7 +160,7 @@ it('blocks a therapist from editing a set field on a claimed account', function 
         sharedIdentityData(['firstName' => 'TherapistEdit']),
         (int) $therapist->id,
         UserRole::Therapist->value,
-    ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    ))->toThrow(HttpException::class);
 });
 
 it('blocks an unlinked therapist regardless of blank or claimed state', function (): void {
@@ -180,7 +181,7 @@ it('blocks an unlinked therapist regardless of blank or claimed state', function
         sharedIdentityData(['bloodType' => 'A+']),
         (int) $therapist->id,
         UserRole::Therapist->value,
-    ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    ))->toThrow(HttpException::class);
 });
 
 it('allows a therapist to fill phone while it is blank on an unclaimed account', function (): void {
@@ -210,7 +211,7 @@ it('blocks a therapist from changing phone once it has a value', function (): vo
         sharedIdentityData(['phone' => '+96171111111']),
         (int) $therapist->id,
         UserRole::Therapist->value,
-    ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    ))->toThrow(HttpException::class);
 });
 
 it('rejects the whole call when a therapist mixes one blank field and one set field', function (): void {
@@ -228,7 +229,7 @@ it('rejects the whole call when a therapist mixes one blank field and one set fi
         ]),
         (int) $therapist->id,
         UserRole::Therapist->value,
-    ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    ))->toThrow(HttpException::class);
 
     $user->refresh();
 
@@ -297,7 +298,7 @@ it('blocks an unrelated actor from editing identity', function (): void {
         sharedIdentityData(['firstName' => 'Hacked']),
         (int) $stranger->id,
         UserRole::Patient->value,
-    ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    ))->toThrow(HttpException::class);
 });
 
 it('writes no audit rows when only unchanged fields are supplied', function (): void {

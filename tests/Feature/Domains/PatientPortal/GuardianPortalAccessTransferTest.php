@@ -7,6 +7,8 @@ use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Core\Auth\Models\Session as AuthSession;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\PatientPortal\DTO\SendPatientActivationData;
+use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\TransferGuardianPortalAccessAction;
 use App\Domains\Patients\DTO\TransferGuardianPortalAccessData;
@@ -20,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
+use Predis\Client;
 
 function guardianConfirmTransfer(User $guardian, Patient $patient, string $phone = '+96171234567'): void
 {
@@ -37,15 +40,15 @@ function guardianConfirmTransfer(User $guardian, Patient $patient, string $phone
     ));
 }
 
-function guardianTransferCaptureMessage(): \stdClass
+function guardianTransferCaptureMessage(): stdClass
 {
-    $state = new \stdClass;
+    $state = new stdClass;
     $state->url = null;
     $state->count = 0;
 
     test()->instance(IMessageChannel::class, new class($state) implements IMessageChannel
     {
-        public function __construct(private \stdClass $state) {}
+        public function __construct(private stdClass $state) {}
 
         public function send(MessageData $data): void
         {
@@ -178,8 +181,8 @@ describe('Guardian portal access transfer — session revocation', function (): 
             'relationship' => 'mother',
         ]);
 
-        app(\App\Domains\PatientPortal\Services\AccountActivationService::class)
-            ->sendPatientActivationData(new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
+        app(AccountActivationService::class)
+            ->sendPatientActivationData(new SendPatientActivationData(
                 patientId: (int) $patient->id,
                 phone: '+96171234567',
                 actorUserId: (int) $therapistUser->id,
@@ -253,13 +256,13 @@ describe('Guardian portal access transfer — session revocation', function (): 
 
 describe('Guardian portal access transfer — redis session store', function (): void {
     it('destroys live redis-backed sessions indexed for revocation', function (): void {
-        if (! extension_loaded('redis') && ! class_exists(\Predis\Client::class)) {
+        if (! extension_loaded('redis') && ! class_exists(Client::class)) {
             test()->markTestSkipped('Redis client not available in this environment.');
         }
 
         try {
             Redis::connection()->ping();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             test()->markTestSkipped('Redis is not available: '.$e->getMessage());
         }
 

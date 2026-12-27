@@ -9,10 +9,16 @@ use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Events\BookingRequestCreated;
+use App\Domains\Booking\Interface\IBookingRequestRepository;
+use App\Domains\Booking\Models\BookingBlock;
+use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingStrike;
 use App\Domains\Booking\Support\BookingRateLimits;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -153,7 +159,7 @@ it('refuses a slot inside a block and a slot that does not meet the notice', fun
     // Monday 11:00 is one hour from now, notice is three hours.
     expect(createRequestSubmit($therapist, $location, ['date' => '2026-11-02', 'startTime' => '11:00'])->status)->toBe(R::SLOT_UNAVAILABLE);
 
-    App\Domains\Booking\Models\BookingBlock::factory()->create([
+    BookingBlock::factory()->create([
         'therapist_id' => $therapist->id,
         'therapist_location_id' => null,
         'start_date' => '2026-11-04',
@@ -182,12 +188,12 @@ it('answers CLOSED for every reason the page is closed', function (): void {
     $other = availabilityScenario();
     $foreign = $other[2][0];
 
-    $deleted = App\Domains\Therapists\Models\TherapistLocation::factory()->create(['therapist_profile_id' => $therapist->therapistProfile->id]);
-    App\Domains\Booking\Models\BookingLocationSettings::factory()->create(['therapist_id' => $therapist->id, 'therapist_location_id' => $deleted->id, 'offered' => true]);
+    $deleted = TherapistLocation::factory()->create(['therapist_profile_id' => $therapist->therapistProfile->id]);
+    BookingLocationSettings::factory()->create(['therapist_id' => $therapist->id, 'therapist_location_id' => $deleted->id, 'offered' => true]);
     $deleted->delete();
 
-    $notOffered = App\Domains\Therapists\Models\TherapistLocation::factory()->create(['therapist_profile_id' => $therapist->therapistProfile->id]);
-    App\Domains\Booking\Models\BookingLocationSettings::factory()->create(['therapist_id' => $therapist->id, 'therapist_location_id' => $notOffered->id, 'offered' => false]);
+    $notOffered = TherapistLocation::factory()->create(['therapist_profile_id' => $therapist->therapistProfile->id]);
+    BookingLocationSettings::factory()->create(['therapist_id' => $therapist->id, 'therapist_location_id' => $notOffered->id, 'offered' => false]);
 
     $statuses = [
         createRequestSubmit($therapist, $foreign)->status,
@@ -201,7 +207,7 @@ it('answers CLOSED for every reason the page is closed', function (): void {
     $statuses[] = createRequestSubmit($therapist, $location)->status;
     config()->set('booking.enabled', true);
 
-    App\Domains\Booking\Models\BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
+    BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
     $statuses[] = createRequestSubmit($therapist, $location)->status;
 
     expect(array_unique($statuses))->toBe([R::CLOSED])
@@ -482,7 +488,7 @@ it('rolls everything back when the insert fails after the lock', function (): vo
     [$therapist, [$location]] = createRequestSetUp();
     $phone = createRequestPhone($therapist);
 
-    app()->bind(App\Domains\Booking\Interface\IBookingRequestRepository::class, fn () => new class implements App\Domains\Booking\Interface\IBookingRequestRepository
+    app()->bind(IBookingRequestRepository::class, fn () => new class implements IBookingRequestRepository
     {
         public function create(array $attributes): BookingRequest
         {
@@ -514,32 +520,32 @@ it('rolls everything back when the insert fails after the lock', function (): vo
             return $request;
         }
 
-        public function countLivePendingForPhone(int $therapistId, string $phoneHash, Carbon\CarbonImmutable $now): int
+        public function countLivePendingForPhone(int $therapistId, string $phoneHash, CarbonImmutable $now): int
         {
             return 0;
         }
 
-        public function countLivePendingForTherapist(int $therapistId, Carbon\CarbonImmutable $now): int
+        public function countLivePendingForTherapist(int $therapistId, CarbonImmutable $now): int
         {
             return 0;
         }
 
-        public function countUpcomingOnlineForPhone(int $therapistId, string $phoneHash, Carbon\CarbonImmutable $nowLocal): int
+        public function countUpcomingOnlineForPhone(int $therapistId, string $phoneHash, CarbonImmutable $nowLocal): int
         {
             return 0;
         }
 
-        public function countUpcomingOnlineForPatient(int $therapistId, int $patientId, Carbon\CarbonImmutable $nowLocal): int
+        public function countUpcomingOnlineForPatient(int $therapistId, int $patientId, CarbonImmutable $nowLocal): int
         {
             return 0;
         }
 
-        public function countCreatedBetween(int $therapistId, Carbon\CarbonImmutable $from, Carbon\CarbonImmutable $to): int
+        public function countCreatedBetween(int $therapistId, CarbonImmutable $from, CarbonImmutable $to): int
         {
             return 0;
         }
 
-        public function countPublicLinkOutcomesBetween(int $therapistId, Carbon\CarbonImmutable $from, Carbon\CarbonImmutable $to): array
+        public function countPublicLinkOutcomesBetween(int $therapistId, CarbonImmutable $from, CarbonImmutable $to): array
         {
             return ['bookings' => 0, 'waiting' => 0, 'declined' => 0];
         }

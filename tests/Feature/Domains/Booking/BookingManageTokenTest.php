@@ -6,6 +6,7 @@ use App\Core\Audit\Models\AuditLog;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingTokenService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -49,7 +50,7 @@ it('stores only the sha256 hash of the token, never the token', function (): voi
     [$therapist, [$location]] = acceptSetUp();
     createRequestPhone($therapist, '71 123 456');
     $created = createRequestSubmit($therapist, $location);
-    $row = (array) Illuminate\Support\Facades\DB::table('booking_requests')->where('id', $created->request->id)->first();
+    $row = (array) DB::table('booking_requests')->where('id', $created->request->id)->first();
 
     expect($row['manage_token_hash'])->toBe(hash('sha256', $created->plainToken))
         ->and(json_encode($row))->not->toContain($created->plainToken);

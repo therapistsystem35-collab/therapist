@@ -8,6 +8,7 @@ use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Core\Auth\Jobs\DispatchAccountLockoutNotificationJob;
 use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
@@ -24,9 +25,11 @@ use App\Domains\Subscriptions\Jobs\SendSubscriptionExpiryWhatsAppJob;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
+use App\Domains\Therapists\Jobs\SendTherapistActivationWhatsAppJob;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -52,7 +55,7 @@ function deferredKillSwitch(bool $enabled): void
 }
 
 /**
- * @return array{0: SendAppointmentReminderJob, 1: \App\Domains\Appointments\Models\AppointmentSchedule, 2: string}
+ * @return array{0: SendAppointmentReminderJob, 1: AppointmentSchedule, 2: string}
  */
 function deferredReminderJob(array $appointment = []): array
 {
@@ -320,7 +323,7 @@ describe('appointment reminders', function (): void {
         expect($runs)->toBeGreaterThan(900);
 
         expect($this->channel->messages)->toHaveCount(900)
-            ->and(\App\Domains\Appointments\Models\AppointmentSchedule::query()->whereIn('id', $ids)->whereNull('reminder_sent_at')->count())->toBe(0)
+            ->and(AppointmentSchedule::query()->whereIn('id', $ids)->whereNull('reminder_sent_at')->count())->toBe(0)
             ->and($lastSent->lt($start))->toBeTrue()
             ->and(AuditLog::query()->where('action', 'reminder.skipped_deferred_past_start')->count())->toBe(0)
             ->and(AuditLog::query()->where('action', 'reminder.failed_final')->count())->toBe(0);
@@ -450,7 +453,7 @@ describe('synchronous sends', function (): void {
         expect($this->channel->attempts)->toBe(0)
             ->and(AuditLog::query()->where('action', 'patient.portal_activation_queued')->where('entity_id', $patient->id)->where('user_id', $this->admin->id)->count())->toBe(1)
             ->and(AuditLog::query()->where('action', 'patient.portal_activation_sent')->count())->toBe(0)
-            ->and(deferredQueuedJob())->toBeInstanceOf(\Illuminate\Contracts\Queue\ShouldBeEncrypted::class);
+            ->and(deferredQueuedJob())->toBeInstanceOf(ShouldBeEncrypted::class);
 
         $job = deferredQueuedJob();
         Carbon::setTestNow($job->delay);
@@ -497,7 +500,7 @@ describe('synchronous sends', function (): void {
         ));
 
         // The resend runs in its own queued job; run it, then the budget holds the message.
-        $resend = Queue::pushedJobs()[App\Domains\Therapists\Jobs\SendTherapistActivationWhatsAppJob::class][0]['job'];
+        $resend = Queue::pushedJobs()[SendTherapistActivationWhatsAppJob::class][0]['job'];
         app()->call([$resend, 'handle']);
 
         Queue::assertPushedOn('whatsapp', SendQueuedWhatsAppJob::class);

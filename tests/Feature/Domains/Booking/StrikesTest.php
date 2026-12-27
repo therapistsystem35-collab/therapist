@@ -4,16 +4,31 @@ declare(strict_types=1);
 
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
+use App\Domains\Appointments\DTO\CreateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentStatusSource;
+use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Events\AppointmentDeleting;
 use App\Domains\Appointments\Events\AppointmentStatusChanged;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Booking\Actions\ResetStrikesAction;
+use App\Domains\Booking\Actions\SyncStrikeForAppointmentAction;
+use App\Domains\Booking\Actions\VerifyBookingOtpAction;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingStrike;
 use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Users\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -24,9 +39,9 @@ require_once __DIR__.'/Support/OtpTestHelpers.php';
  *
  * @return array{0: AppointmentSchedule, 1: BookingRequest, 2: string}
  */
-function strikeAppointment(App\Domains\Users\Models\User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, string $phone = '71 123 456', string $date = '2026-11-04', string $time = '10:00'): array
+function strikeAppointment(User $therapist, TherapistLocation $location, string $phone = '71 123 456', string $date = '2026-11-04', string $time = '10:00'): array
 {
-    $patient = App\Domains\Patients\Models\Patient::query()->where('therapist_id', $therapist->id)->whereHas('user', fn ($q) => $q->where('phone_normalized', ltrim(preg_replace('/\D/', '', $phone), '0')))->first()
+    $patient = Patient::query()->where('therapist_id', $therapist->id)->whereHas('user', fn ($q) => $q->where('phone_normalized', ltrim(preg_replace('/\D/', '', $phone), '0')))->first()
         ?? createRequestPatient($therapist, $phone);
     createRequestPhone($therapist, $phone);
     $result = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'date' => $date, 'startTime' => $time]);
@@ -35,7 +50,7 @@ function strikeAppointment(App\Domains\Users\Models\User $therapist, App\Domains
     return [AppointmentSchedule::query()->findOrFail($result->appointmentId), $result->request, app(BookingPhoneService::class)->parse($phone)->hash];
 }
 
-function markMissed(AppointmentSchedule $appointment, App\Domains\Users\Models\User $therapist): void
+function markMissed(AppointmentSchedule $appointment, User $therapist): void
 {
     app(AppointmentService::class)->markNoShow($appointment->id, $therapist->id);
 }
@@ -79,8 +94,8 @@ it('does not double a strike when the same status is written twice', function ()
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
     markMissed($appointment, $therapist);
 
-    app(App\Domains\Booking\Actions\SyncStrikeForAppointmentAction::class)->execute($appointment->id);
-    app(App\Domains\Booking\Actions\SyncStrikeForAppointmentAction::class)->execute($appointment->id);
+    app(SyncStrikeForAppointmentAction::class)->execute($appointment->id);
+    app(SyncStrikeForAppointmentAction::class)->execute($appointment->id);
 
     expect(BookingStrike::query()->count())->toBe(1)->and(AuditLog::query()->where('action', 'booking_strike.added')->count())->toBe(1);
 });
@@ -201,7 +216,7 @@ it('rolls the strike audit back with a delete that rolls back', function (): voi
     markMissed($appointment, $therapist);
 
     try {
-        Illuminate\Support\Facades\DB::transaction(function () use ($appointment, $therapist): void {
+        DB::transaction(function () use ($appointment, $therapist): void {
             app(AppointmentService::class)->delete($appointment->id, $therapist->id);
 
             throw new RuntimeException('rolled back');
@@ -220,9 +235,9 @@ it('never stops the delete when the strike audit fails', function (): void {
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
     markMissed($appointment, $therapist);
     // A real SQL error inside the listener: on Postgres it would poison the delete's transaction without the savepoint.
-    $failing = Mockery::mock(App\Domains\Booking\Interface\IStrikeRepository::class);
-    $failing->shouldReceive('findForAppointmentForUpdate')->once()->andReturnUsing(fn () => Illuminate\Support\Facades\DB::select('select * from booking_strikes_missing_table'));
-    app()->instance(App\Domains\Booking\Interface\IStrikeRepository::class, $failing);
+    $failing = Mockery::mock(IStrikeRepository::class);
+    $failing->shouldReceive('findForAppointmentForUpdate')->once()->andReturnUsing(fn () => DB::select('select * from booking_strikes_missing_table'));
+    app()->instance(IStrikeRepository::class, $failing);
 
     app(AppointmentService::class)->delete($appointment->id, $therapist->id);
 
@@ -236,13 +251,13 @@ it('dispatches the deleting event inside the delete, carrying the actor, before 
     [$therapist, [$location]] = acceptSetUp();
     $appointment = availabilityAppointment($therapist, $location, '2026-11-04', '10:00', 45);
     $seen = null;
-    Event::listen(App\Domains\Appointments\Events\AppointmentDeleting::class, function ($e) use (&$seen): void {
-        $seen = [$e->appointmentId, $e->therapistId, $e->source, $e->actorId, AppointmentSchedule::query()->whereKey($e->appointmentId)->exists(), Illuminate\Support\Facades\DB::transactionLevel() > 0];
+    Event::listen(AppointmentDeleting::class, function ($e) use (&$seen): void {
+        $seen = [$e->appointmentId, $e->therapistId, $e->source, $e->actorId, AppointmentSchedule::query()->whereKey($e->appointmentId)->exists(), DB::transactionLevel() > 0];
     });
 
     app(AppointmentService::class)->delete($appointment->id, $therapist->id);
 
-    expect($seen)->toBe([$appointment->id, $therapist->id, App\Domains\Appointments\Enums\AppointmentStatusSource::Therapist, $therapist->id, true, true]);
+    expect($seen)->toBe([$appointment->id, $therapist->id, AppointmentStatusSource::Therapist, $therapist->id, true, true]);
 });
 
 it('records a system change of status as the system, not the therapist', function (): void {
@@ -251,8 +266,8 @@ it('records a system change of status as the system, not the therapist', functio
     $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 4)->setTime(12, 0));
     markMissed($appointment, $therapist);
 
-    app(App\Domains\Appointments\Repositories\AppointmentRepository::class)
-        ->updateStatus($appointment->id, AppointmentStatus::Completed, App\Domains\Appointments\Enums\AppointmentStatusSource::System);
+    app(AppointmentRepository::class)
+        ->updateStatus($appointment->id, AppointmentStatus::Completed, AppointmentStatusSource::System);
 
     $log = AuditLog::query()->where('action', 'booking_strike.removed')->sole();
     expect($log->actor_type)->toBe(AuditActorType::System)->and($log->user_id)->toBeNull();
@@ -300,14 +315,14 @@ it('never blocks for missed appointments, however many, pending or direct', func
 
     foreach (['2026-11-03', '2026-11-04'] as $date) {
         [$appointment] = strikeAppointment($therapist, $location, '71 123 456', $date);
-        $this->travelTo(Carbon\CarbonImmutable::parse($date.' 12:00', 'Asia/Beirut'));
+        $this->travelTo(CarbonImmutable::parse($date.' 12:00', 'Asia/Beirut'));
         markMissed($appointment, $therapist);
         $this->travelTo(now()->setTimezone('Asia/Beirut')->setDate(2026, 11, 2)->setTime(10, 0));
     }
 
     expect(BookingStrike::query()->count())->toBe(2);
 
-    $patient = App\Domains\Patients\Models\Patient::query()->where('therapist_id', $therapist->id)->first();
+    $patient = Patient::query()->where('therapist_id', $therapist->id)->first();
     createRequestPhone($therapist, '71 123 456');
     $direct = createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'date' => '2026-11-06']);
     createRequestPhone($therapist, '71 123 456');
@@ -325,7 +340,7 @@ it('treats a phone at the old strike limit like any other after its code', funct
 
     $code = otpSendAndCapture($therapist->id, '71 123 456', '203.0.113.5');
 
-    expect(app(App\Domains\Booking\Actions\VerifyBookingOtpAction::class)->execute($therapist->id, '71 123 456', $code)->refusal)
+    expect(app(VerifyBookingOtpAction::class)->execute($therapist->id, '71 123 456', $code)->refusal)
         ->toBeNull();
 });
 
@@ -336,10 +351,10 @@ it('never affects manual booking by the therapist (spec 14.6)', function (): voi
     $appointment = availabilityAppointment($therapist, $location, '2026-10-01', '10:00');
     BookingStrike::query()->create(['therapist_id' => $therapist->id, 'phone_hash' => $hash, 'appointment_schedule_id' => $appointment->id, 'created_at' => now()]);
 
-    $created = app(AppointmentService::class)->create(new App\Domains\Appointments\DTO\CreateAppointmentData(
+    $created = app(AppointmentService::class)->create(new CreateAppointmentData(
         therapistId: $therapist->id, patientId: $patient->id, guestPatientName: null, date: '2026-11-10', time: '10:00', duration: 45,
-        type: App\Domains\Appointments\Enums\AppointmentType::FollowUp, injuryId: null, notes: null,
-        locationType: App\Domains\Appointments\Enums\AppointmentLocationType::Clinic, therapistLocationId: $location->id,
+        type: AppointmentType::FollowUp, injuryId: null, notes: null,
+        locationType: AppointmentLocationType::Clinic, therapistLocationId: $location->id,
     ));
 
     expect($created->status)->toBe(AppointmentStatus::Scheduled);
@@ -378,7 +393,7 @@ it('resets only the signed in therapist strikes', function (): void {
     $appointment = availabilityAppointment($other, $otherLocation, '2026-10-01', '10:00');
     BookingStrike::query()->create(['therapist_id' => $other->id, 'phone_hash' => $hash, 'appointment_schedule_id' => $appointment->id, 'created_at' => now()]);
     $mine = createRequestPatient($therapist, '71 123 456');
-    $theirs = App\Domains\Patients\Models\Patient::factory()->create(['user_id' => $mine->user_id, 'therapist_id' => $other->id]);
+    $theirs = Patient::factory()->create(['user_id' => $mine->user_id, 'therapist_id' => $other->id]);
 
     // Their patient with the same number, or my own patient: neither touches the other therapist's strike.
     expect(app(ResetStrikesAction::class)->execute(patientId: $theirs->id))->toBe(0)
@@ -391,5 +406,5 @@ it('needs a signed in physiotherapist to reset strikes', function (): void {
     acceptSetUp();
     auth()->logout();
 
-    expect(fn () => app(ResetStrikesAction::class)->execute(patientId: 1))->toThrow(Illuminate\Auth\Access\AuthorizationException::class);
+    expect(fn () => app(ResetStrikesAction::class)->execute(patientId: 1))->toThrow(AuthorizationException::class);
 });

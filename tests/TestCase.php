@@ -2,9 +2,15 @@
 
 namespace Tests;
 
+use App\Core\Security\DTO\TurnstileVerificationResult;
+use App\Core\Security\Interface\Services\ITurnstileService;
+use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
@@ -31,7 +37,7 @@ abstract class TestCase extends BaseTestCase
         // RateLimiter buckets never leak across RefreshDatabase cycles. With
         // CACHE_STORE=array (see .env.testing) this is process-local; flush remains
         // cheap insurance if a test overrides the store to redis.
-        \Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
 
         // CI/local Pest have no Redis — keep dedicated redis queue connections sync.
         if ($this->app->environment('testing')) {
@@ -46,7 +52,7 @@ abstract class TestCase extends BaseTestCase
         // Every s3-driver disk is replaced by a local fake; tests may fake again themselves.
         foreach (config('filesystems.disks', []) as $name => $diskConfig) {
             if (($diskConfig['driver'] ?? null) === 's3') {
-                \Illuminate\Support\Facades\Storage::fake($name);
+                Storage::fake($name);
             }
         }
 
@@ -59,21 +65,21 @@ abstract class TestCase extends BaseTestCase
         // Tests that assert message behaviour bind their own channel or mock NotificationDispatcher,
         // which overrides this binding. All other tests get a no-op channel.
         $this->app->bind(
-            \App\Domains\Automation\Interface\Channels\IMessageChannel::class,
-            fn () => new class implements \App\Domains\Automation\Interface\Channels\IMessageChannel
+            IMessageChannel::class,
+            fn () => new class implements IMessageChannel
             {
-                public function send(\App\Domains\Automation\DTO\MessageData $data): void {}
+                public function send(MessageData $data): void {}
             }
         );
 
         if ($this->app->environment('testing')) {
             $this->app->bind(
-                \App\Core\Security\Interface\Services\ITurnstileService::class,
-                fn () => new class implements \App\Core\Security\Interface\Services\ITurnstileService
+                ITurnstileService::class,
+                fn () => new class implements ITurnstileService
                 {
-                    public function verify(string $token, ?string $remoteIp = null): \App\Core\Security\DTO\TurnstileVerificationResult
+                    public function verify(string $token, ?string $remoteIp = null): TurnstileVerificationResult
                     {
-                        return new \App\Core\Security\DTO\TurnstileVerificationResult(
+                        return new TurnstileVerificationResult(
                             success: trim($token) !== '',
                         );
                     }

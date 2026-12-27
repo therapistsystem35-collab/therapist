@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Models\BookingStrike;
 use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
@@ -188,7 +191,7 @@ it('rejects an unknown booking request status', function (): void {
 })->throws(QueryException::class);
 
 it('accepts every documented status', function (): void {
-    foreach (\App\Domains\Booking\Enums\BookingRequestStatus::values() as $status) {
+    foreach (BookingRequestStatus::values() as $status) {
         $request = BookingRequest::factory()->create();
 
         DB::table('booking_requests')->where('id', $request->id)->update(['status' => $status]);
@@ -236,15 +239,15 @@ it('refuses two requests sharing one idempotency key', function (): void {
 })->throws(QueryException::class);
 
 it('refuses two requests claiming the same appointment', function (): void {
-    $appointment = \App\Domains\Appointments\Models\AppointmentSchedule::factory()->onlineBooking()->create();
+    $appointment = AppointmentSchedule::factory()->onlineBooking()->create();
 
     BookingRequest::factory()->accepted($appointment->id)->create();
     BookingRequest::factory()->accepted($appointment->id)->create();
 })->throws(QueryException::class);
 
 it('refuses two strikes for the same appointment', function (): void {
-    $appointment = \App\Domains\Appointments\Models\AppointmentSchedule::factory()->onlineBooking()->create();
+    $appointment = AppointmentSchedule::factory()->onlineBooking()->create();
 
-    \App\Domains\Booking\Models\BookingStrike::factory()->create(['appointment_schedule_id' => $appointment->id]);
-    \App\Domains\Booking\Models\BookingStrike::factory()->create(['appointment_schedule_id' => $appointment->id]);
+    BookingStrike::factory()->create(['appointment_schedule_id' => $appointment->id]);
+    BookingStrike::factory()->create(['appointment_schedule_id' => $appointment->id]);
 })->throws(QueryException::class);

@@ -2,10 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Domains\Exercises\Actions\PinExerciseAction;
+use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
+use App\Domains\Exercises\DTO\PinExerciseData;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
+use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
+use App\Domains\Exercises\Support\ExercisePinOrder;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Cache;
 
 it('lists default active exercises and therapist-owned exercises for a physio', function () {
     $therapist = makeTherapistProfile();
@@ -178,8 +186,8 @@ it('orders physio library with therapist pins first then name', function (): voi
         'is_default' => false,
     ]);
 
-    app(\App\Domains\Exercises\Actions\PinExerciseAction::class)->execute(
-        new \App\Domains\Exercises\DTO\PinExerciseData(
+    app(PinExerciseAction::class)->execute(
+        new PinExerciseData(
             exerciseId: (int) $pinned->getKey(),
             therapistUserId: $therapistUserId,
         ),
@@ -194,7 +202,7 @@ it('orders physio library with therapist pins first then name', function (): voi
     ])
         ->and((bool) $results->first()->is_pinned)->toBeTrue();
 
-    expect(\App\Domains\Exercises\Support\ExercisePinOrder::countForTherapist($therapistUserId))->toBe(1);
+    expect(ExercisePinOrder::countForTherapist($therapistUserId))->toBe(1);
 });
 
 it('filters physio library by target muscle and narrows target muscles by body area', function (): void {
@@ -229,7 +237,7 @@ it('filters physio library by target muscle and narrows target muscles by body a
     $repo = app(ExerciseRepository::class);
     $page = $repo->paginateForPhysioTherapist(
         $therapistUserId,
-        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(page: 1, perPage: 50, targetMuscle: 'Rhomboids'),
+        new ExerciseLibraryQueryData(page: 1, perPage: 50, targetMuscle: 'Rhomboids'),
     );
 
     expect($page->pluck('name')->all())->toBe(['Shoulder Row'])
@@ -280,8 +288,8 @@ it('sorts physio library by difficulty while keeping pinned exercises first', fu
         'is_default' => true,
     ]);
 
-    app(\App\Domains\Exercises\Actions\PinExerciseAction::class)->execute(
-        new \App\Domains\Exercises\DTO\PinExerciseData(
+    app(PinExerciseAction::class)->execute(
+        new PinExerciseData(
             exerciseId: (int) $advancedPinned->getKey(),
             therapistUserId: $therapistUserId,
         ),
@@ -289,7 +297,7 @@ it('sorts physio library by difficulty while keeping pinned exercises first', fu
 
     $page = app(ExerciseRepository::class)->paginateForPhysioTherapist(
         $therapistUserId,
-        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(page: 1, perPage: 50, sort: 'difficulty'),
+        new ExerciseLibraryQueryData(page: 1, perPage: 50, sort: 'difficulty'),
     );
 
     expect($page->pluck('name')->all())->toBe([
@@ -393,7 +401,7 @@ it('paginates the physio exercise library and filters by body area', function ()
 
     $page = app(ExerciseRepository::class)->paginateForPhysioTherapist(
         (int) $therapist->user_id,
-        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(
+        new ExerciseLibraryQueryData(
             page: 1,
             perPage: 2,
             bodyArea: 'knee',
@@ -431,7 +439,7 @@ it('paginates the admin exercise card list and filters by active status', functi
     ]);
 
     $page = app(ExerciseRepository::class)->paginateForAdminCardList(
-        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(
+        new ExerciseLibraryQueryData(
             page: 1,
             perPage: 10,
             activeStatus: 'active',
@@ -443,7 +451,7 @@ it('paginates the admin exercise card list and filters by active status', functi
 });
 
 it('aggregates admin library stats in a single cached query', function (): void {
-    \Illuminate\Support\Facades\Cache::flush();
+    Cache::flush();
 
     Exercise::query()->create([
         'name' => 'Active Default',
@@ -468,7 +476,7 @@ it('aggregates admin library stats in a single cached query', function (): void 
         'is_default' => false,
     ]);
 
-    $admin = \App\Domains\Users\Models\User::factory()->admin()->create();
+    $admin = User::factory()->admin()->create();
     $withCover = Exercise::query()->create([
         'name' => 'With Cover',
         'desc' => null,
@@ -480,7 +488,7 @@ it('aggregates admin library stats in a single cached query', function (): void 
         'is_active' => true,
         'is_default' => true,
     ]);
-    \App\Domains\Exercises\Models\ExerciseDocument::query()->create([
+    ExerciseDocument::query()->create([
         'exercise_id' => $withCover->id,
         'uploaded_by' => $admin->id,
         'file_path' => 'exercises/library/x/cover.webp',
@@ -501,7 +509,7 @@ it('aggregates admin library stats in a single cached query', function (): void 
         ->and($stats['default_library'])->toBe(2)
         ->and($stats['with_images'])->toBe(1)
         ->and($stats['without_images'])->toBe(2)
-        ->and(\Illuminate\Support\Facades\Cache::has(\App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache::KEY))->toBeTrue();
+        ->and(Cache::has(AdminExerciseLibraryStatsCache::KEY))->toBeTrue();
 
     Exercise::query()->create([
         'name' => 'After Cache',
@@ -517,7 +525,7 @@ it('aggregates admin library stats in a single cached query', function (): void 
 
     expect($repo->adminLibraryStats()['total'])->toBe(3);
 
-    \App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache::forget();
+    AdminExerciseLibraryStatsCache::forget();
 
     expect($repo->adminLibraryStats()['total'])->toBe(4);
 });
@@ -552,26 +560,26 @@ it('searches name and equipment only when query is at least two characters', fun
 
     $oneChar = $repo->paginateForPhysioTherapist(
         (int) $therapist->user_id,
-        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(page: 1, perPage: 50, search: 'A'),
+        new ExerciseLibraryQueryData(page: 1, perPage: 50, search: 'A'),
     );
     expect($oneChar->total())->toBe(2);
 
     $byDesc = $repo->paginateForPhysioTherapist(
         (int) $therapist->user_id,
-        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(page: 1, perPage: 50, search: 'unique-desc'),
+        new ExerciseLibraryQueryData(page: 1, perPage: 50, search: 'unique-desc'),
     );
     expect($byDesc->total())->toBe(0);
 
     $byName = $repo->paginateForPhysioTherapist(
         (int) $therapist->user_id,
-        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(page: 1, perPage: 50, search: 'Alpha'),
+        new ExerciseLibraryQueryData(page: 1, perPage: 50, search: 'Alpha'),
     );
     expect($byName->total())->toBe(1)
         ->and($byName->first()?->name)->toBe('Alpha Stretch');
 
     $byEquipment = $repo->paginateForPhysioTherapist(
         (int) $therapist->user_id,
-        new \App\Domains\Exercises\DTO\ExerciseLibraryQueryData(page: 1, perPage: 50, search: 'dumbbell'),
+        new ExerciseLibraryQueryData(page: 1, perPage: 50, search: 'dumbbell'),
     );
     expect($byEquipment->total())->toBe(1)
         ->and($byEquipment->first()?->name)->toBe('Beta Curl');

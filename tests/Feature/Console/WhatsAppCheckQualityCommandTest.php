@@ -6,6 +6,7 @@ use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Users\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -70,7 +71,7 @@ it('does not alert when quality holds or recovers', function (string $from, stri
 ]);
 
 it('is scheduled hourly', function (): void {
-    $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+    $event = collect(app(Schedule::class)->events())
         ->first(fn ($event): bool => str_contains((string) $event->command, 'whatsapp:check-quality'));
 
     expect($event)->not->toBeNull()

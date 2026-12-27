@@ -6,6 +6,7 @@ use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
+use App\Domains\Templates\Repositories\TemplateRepository;
 use App\Domains\Templates\Services\TemplateService;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -48,7 +49,7 @@ it('marks hidden system templates as inactive', function (): void {
         'is_active' => true,
     ]);
 
-    app(\App\Domains\Templates\Repositories\TemplateRepository::class)
+    app(TemplateRepository::class)
         ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
 
     $flags = app(TemplateService::class)->templateRowFlags(

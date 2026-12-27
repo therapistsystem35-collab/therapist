@@ -9,6 +9,7 @@ use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -16,7 +17,7 @@ use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Queue;
 
 /**
- * @return array{0: User, 1: App\Domains\Patients\Models\Patient, 2: Injury}
+ * @return array{0: User, 1: Patient, 2: Injury}
  */
 function parityCase(): array
 {
@@ -41,7 +42,7 @@ function parityEncoded(int $id): string
     return rawurlencode(EncryptedId::encode($id));
 }
 
-function parityBrief(User $owner, App\Domains\Patients\Models\Patient $patient, Injury $case, CaseAgentBriefStatus $status, array $attributes = []): CaseAgentBrief
+function parityBrief(User $owner, Patient $patient, Injury $case, CaseAgentBriefStatus $status, array $attributes = []): CaseAgentBrief
 {
     return CaseAgentBrief::query()->create([
         'injury_id' => $case->id,

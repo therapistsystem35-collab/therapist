@@ -157,7 +157,7 @@ final class AdminTherapistAnalyticsRepository
             ->all();
     }
 
-    private function createdProfiles(AnalyticsPeriod $period): \Illuminate\Database\Query\Builder
+    private function createdProfiles(AnalyticsPeriod $period): Builder
     {
         $query = DB::table('therapist_profiles')
             ->join('users', 'users.id', '=', 'therapist_profiles.user_id')

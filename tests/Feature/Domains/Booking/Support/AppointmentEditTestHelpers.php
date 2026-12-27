@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Users\Models\User;
@@ -27,7 +28,7 @@ if (! function_exists('bookingEditAppointment')) {
             type: $appointment->type,
             injuryId: null,
             notes: $appointment->notes,
-            locationType: App\Domains\Appointments\Enums\AppointmentLocationType::from($changes['locationType'] ?? $appointment->location_type->value),
+            locationType: AppointmentLocationType::from($changes['locationType'] ?? $appointment->location_type->value),
             therapistLocationId: array_key_exists('therapistLocationId', $changes) ? $changes['therapistLocationId'] : ($appointment->therapist_location_id !== null ? (int) $appointment->therapist_location_id : null),
             updatePatient: true,
             patientId: $patientId,

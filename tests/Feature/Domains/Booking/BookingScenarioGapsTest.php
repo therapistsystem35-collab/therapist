@@ -10,9 +10,11 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
+use App\Domains\Booking\Actions\CancelBookingRequestByPatientAction;
 use App\Domains\Booking\Actions\ChangeAppointmentByPatientAction;
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\SlotQueryData;
@@ -39,6 +41,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
@@ -179,7 +182,7 @@ it('C14 C22 the test code works only with the flag on, and a code works only onc
 
 it('C23 production refuses to boot with the test code flag on', function (): void {
     config()->set('booking.test_otp', true);
-    $app = Mockery::mock(Illuminate\Contracts\Foundation\Application::class);
+    $app = Mockery::mock(Application::class);
     $app->shouldReceive('environment')->with('production')->andReturnTrue();
     $app->shouldReceive('runningInConsole')->andReturnFalse();
 
@@ -212,7 +215,7 @@ it('D03 D04 D09 names: hyphen and apostrophe pass; one letter, digits, emoji, ma
 it('D18 a new request is allowed again after the patient cancels the first', function (): void {
     [$therapist, [$location]] = gapSetUp();
     $first = gapSubmit($therapist, $location);
-    app(App\Domains\Booking\Actions\CancelBookingRequestByPatientAction::class)->execute($first->plainToken);
+    app(CancelBookingRequestByPatientAction::class)->execute($first->plainToken);
 
     $second = gapSubmit($therapist, $location);
 
@@ -450,13 +453,13 @@ it('K04 a location daily limit closes only that location', function (): void {
 // ─── M, N. Messages and security ───────────────────────────────────────────
 
 it('M17 booking very close to the appointment arms at most one reminder', function (): void {
-    Queue::fake([App\Domains\Appointments\Jobs\SendAppointmentReminderJob::class]);
+    Queue::fake([SendAppointmentReminderJob::class]);
     [$therapist, [$location]] = gapSetUp(['min_notice_hours' => 0]);
     $patient = createRequestPatient($therapist, '71 123 456');
     $booked = gapReturning($therapist, $location, $patient, '71 123 456', '11:00', '2026-11-02');
 
     expect($booked->status)->toBe('confirmed');
-    expect(Queue::pushed(App\Domains\Appointments\Jobs\SendAppointmentReminderJob::class)->count())->toBeLessThanOrEqual(1);
+    expect(Queue::pushed(SendAppointmentReminderJob::class)->count())->toBeLessThanOrEqual(1);
 });
 
 it('N03 a file of another therapist cannot be chosen at accept', function (): void {

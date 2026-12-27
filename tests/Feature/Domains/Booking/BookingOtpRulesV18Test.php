@@ -18,6 +18,7 @@ use App\Domains\Booking\Services\SessionPhoneResolver;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -48,7 +49,7 @@ function v18WrongCode(string $code): string
     return $code === '111111' ? '222222' : '111111';
 }
 
-function v18Review(string $slug): Illuminate\Testing\TestResponse
+function v18Review(string $slug): TestResponse
 {
     return test()->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '']);
 }

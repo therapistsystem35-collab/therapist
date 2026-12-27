@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Domains\Therapists\Enums\TherapistType;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Policies\UserPolicy;
 
@@ -52,20 +55,20 @@ it('allows users to update their own password and profile', function (): void {
     $policy = new UserPolicy;
 
     $admin = new User;
-    $admin->forceFill(['id' => 1, 'role' => \App\Domains\Users\Enums\UserRole::Admin]);
+    $admin->forceFill(['id' => 1, 'role' => UserRole::Admin]);
 
     $therapist = new User;
-    $therapist->forceFill(['id' => 2, 'role' => \App\Domains\Users\Enums\UserRole::Therapist]);
-    $therapist->setRelation('therapistProfile', new \App\Domains\Therapists\Models\TherapistProfile([
+    $therapist->forceFill(['id' => 2, 'role' => UserRole::Therapist]);
+    $therapist->setRelation('therapistProfile', new TherapistProfile([
         'user_id' => 2,
-        'type' => \App\Domains\Therapists\Enums\TherapistType::PhysicalTherapist,
+        'type' => TherapistType::PhysicalTherapist,
     ]));
 
     $patient = new User;
-    $patient->forceFill(['id' => 3, 'role' => \App\Domains\Users\Enums\UserRole::Patient]);
+    $patient->forceFill(['id' => 3, 'role' => UserRole::Patient]);
 
     $otherPatient = new User;
-    $otherPatient->forceFill(['id' => 4, 'role' => \App\Domains\Users\Enums\UserRole::Patient]);
+    $otherPatient->forceFill(['id' => 4, 'role' => UserRole::Patient]);
 
     expect($policy->updatePassword($admin, $admin))->toBeTrue()
         ->and($policy->updateProfile($admin, $admin))->toBeTrue()

@@ -24,6 +24,7 @@ use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderTimingAction;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;
+use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -614,15 +615,15 @@ it('releases at 60 and 300 seconds then logs audits and fails on attempt three',
     $job = (new SendAppointmentReminderJob($appointment->id, $jobId))->withFakeQueueInteractions();
 
     $job->job->attempts = 1;
-    $job->handle(app(\App\Domains\Appointments\Services\AppointmentReminderService::class));
+    $job->handle(app(AppointmentReminderService::class));
     expect($job->job->releaseDelay)->toBe(60);
 
     $job->job->attempts = 2;
-    $job->handle(app(\App\Domains\Appointments\Services\AppointmentReminderService::class));
+    $job->handle(app(AppointmentReminderService::class));
     expect($job->job->releaseDelay)->toBe(300);
 
     $job->job->attempts = 3;
-    expect(fn () => $job->handle(app(\App\Domains\Appointments\Services\AppointmentReminderService::class)))->not->toThrow(Throwable::class);
+    expect(fn () => $job->handle(app(AppointmentReminderService::class)))->not->toThrow(Throwable::class);
 
     $job->assertFailedWith(MessageDeliveryException::class);
     expect($job->tries)->toBe(3)
@@ -653,11 +654,11 @@ it('can succeed after a transient released attempt without a final failure audit
     $job = (new SendAppointmentReminderJob($appointment->id, $jobId))->withFakeQueueInteractions();
 
     $job->job->attempts = 1;
-    $job->handle(app(\App\Domains\Appointments\Services\AppointmentReminderService::class));
+    $job->handle(app(AppointmentReminderService::class));
     expect($job->job->releaseDelay)->toBe(60);
 
     $job->job->attempts = 2;
-    $job->handle(app(\App\Domains\Appointments\Services\AppointmentReminderService::class));
+    $job->handle(app(AppointmentReminderService::class));
 
     expect($this->channel->attempts)->toBe(2)
         ->and($this->channel->messages)->toHaveCount(1)
@@ -935,7 +936,7 @@ it('puts Dr. before the name in reminder variable four, and a custom name still 
     expect($this->channel->messages[0]->template->bodyParameters[3])->toBe('Dr. Maya Haddad');
 
     $profile->forceFill(['reminder_display_name' => 'Maya Physio Clinic'])->save();
-    expect(App\Domains\Therapists\Presenters\TherapistProfilePresenter::reminderDisplayName($profile->fresh(), $therapist))->toBe('Maya Physio Clinic');
+    expect(TherapistProfilePresenter::reminderDisplayName($profile->fresh(), $therapist))->toBe('Maya Physio Clinic');
 });
 
 it('keeps the appointment when its reminder cannot be sent, and fails the job (booking spec case 29)', function (): void {

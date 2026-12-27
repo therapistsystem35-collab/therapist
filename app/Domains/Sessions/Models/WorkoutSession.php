@@ -8,6 +8,7 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Users\Models\User;
+use Database\Factories\WorkoutSessionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,12 +17,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WorkoutSession extends Model
 {
-    /** @use HasFactory<\Database\Factories\WorkoutSessionFactory> */
+    /** @use HasFactory<WorkoutSessionFactory> */
     use HasFactory;
 
-    protected static function newFactory(): \Database\Factories\WorkoutSessionFactory
+    protected static function newFactory(): WorkoutSessionFactory
     {
-        return \Database\Factories\WorkoutSessionFactory::new();
+        return WorkoutSessionFactory::new();
     }
 
     protected $fillable = [

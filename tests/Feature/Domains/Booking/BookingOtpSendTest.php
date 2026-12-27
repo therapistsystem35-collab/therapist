@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use App\Domains\Automation\Enums\WhatsAppTemplate;
+use App\Domains\Booking\Actions\VerifyBookingOtpAction;
+use App\Domains\Booking\DTO\BookingDetailsResult;
 use App\Domains\Booking\DTO\SendBookingOtpResult;
+use App\Domains\Booking\DTO\VerifyBookingOtpResult;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use App\Domains\Booking\Models\BookingOtp;
 use App\Domains\Booking\Models\BookingSettings;
@@ -78,7 +81,7 @@ it('sends nothing and looks nothing up when the honeypot is filled', function ()
 
     $result = otpSend($therapist->id, '71 123 456', honeypot: 'https://spam.example');
 
-    expect($result->status)->toBe(App\Domains\Booking\DTO\BookingDetailsResult::HONEYPOT);
+    expect($result->status)->toBe(BookingDetailsResult::HONEYPOT);
     Queue::assertNothingPushed();
     expect(BookingOtp::query()->count())->toBe(0);
 });
@@ -113,9 +116,9 @@ it('sends a code to a phone with many missed appointments like any other and ref
     $code = otpSendAndCapture($therapist->id, '71 123 456');
     Queue::assertPushed(SendBookingOtpJob::class, 1);
 
-    $right = app(App\Domains\Booking\Actions\VerifyBookingOtpAction::class)->execute($therapist->id, '71 123 456', $code);
+    $right = app(VerifyBookingOtpAction::class)->execute($therapist->id, '71 123 456', $code);
 
-    expect($right->status)->toBe(App\Domains\Booking\DTO\VerifyBookingOtpResult::VERIFIED)
+    expect($right->status)->toBe(VerifyBookingOtpResult::VERIFIED)
         ->and($right->refusal)->toBeNull();
 });
 

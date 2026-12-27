@@ -6,6 +6,7 @@ use App\Core\Audit\Models\AuditLog;
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\Models\Exercise;
+use Illuminate\Support\Facades\DB;
 
 it('creates an exercise with target_munscle and difficulety_klevel columns', function () {
     $data = new CreateExerciseData(
@@ -31,7 +32,7 @@ it('persists the exercise in the database', function () {
 
     $exercise = app(CreateExerciseAction::class)->execute($data);
 
-    expect(\Illuminate\Support\Facades\DB::table('exercise')->where('id', $exercise->id)->exists())->toBeTrue();
+    expect(DB::table('exercise')->where('id', $exercise->id)->exists())->toBeTrue();
 });
 
 it('writes exercise.created audit after creation', function () {

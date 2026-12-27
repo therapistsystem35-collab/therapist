@@ -11,6 +11,7 @@ use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -24,7 +25,7 @@ function contextTherapist(): User
 }
 
 /**
- * @return array{0: User, 1: AppointmentSchedule, 2: string, 3: \App\Domains\Patients\Models\Patient}
+ * @return array{0: User, 1: AppointmentSchedule, 2: string, 3: Patient}
  */
 function contextFixture(string $date = '2026-11-10'): array
 {

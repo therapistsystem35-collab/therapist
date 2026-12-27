@@ -10,13 +10,21 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\AcceptBookingRequestResult as R;
+use App\Domains\Booking\DTO\BookingAcceptOptions;
 use App\Domains\Booking\Enums\BookingAcceptResolution as Choice;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Services\BookingPatientResolver;
+use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\PatientService;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -102,7 +110,7 @@ it('keeps the accepted appointment in the calendar and fills the time: a new req
     createRequestPhone($therapist, '71 444 555');
     expect(createRequestSubmit($therapist, $location)->status)->toBe('slot_unavailable')
         ->and(AppointmentSchedule::query()->count())->toBe(1)
-        ->and(app(App\Domains\Booking\Services\BookingRequestSheetService::class)->conflictFor($second->request->refresh()))->toBe('slot');
+        ->and(app(BookingRequestSheetService::class)->conflictFor($second->request->refresh()))->toBe('slot');
 });
 
 // ─── Phone owner (step 4.2) ────────────────────────────────────────────────
@@ -142,9 +150,9 @@ it('links an existing user to this therapist without touching the user row', fun
 // ─── Removed file (edge 35): never restored silently ───────────────────────
 
 /** A returning request that went pending for $patient, the shape production writes. */
-function acceptReturningPending(User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, Patient $patient, string $phone = '71 123 456'): BookingRequest
+function acceptReturningPending(User $therapist, TherapistLocation $location, Patient $patient, string $phone = '71 123 456'): BookingRequest
 {
-    $parsed = app(App\Domains\Booking\Services\BookingPhoneService::class)->parse($phone);
+    $parsed = app(BookingPhoneService::class)->parse($phone);
 
     return BookingRequest::factory()->returning($patient->id)->create([
         'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id,
@@ -161,9 +169,9 @@ it('never restores the owner removed file through Link to existing: only Restore
     $deletedAt = Patient::withTrashed()->findOrFail($old->id)->deleted_at;
     $request = acceptPending($therapist, $location, '71 123 456', 'Someone New');
 
-    $options = app(App\Domains\Booking\Services\BookingPatientResolver::class)->options($request);
+    $options = app(BookingPatientResolver::class)->options($request);
 
-    expect($options->situation)->toBe(App\Domains\Booking\DTO\BookingAcceptOptions::REMOVED_FILE)
+    expect($options->situation)->toBe(BookingAcceptOptions::REMOVED_FILE)
         ->and($options->choices)->toBe([Choice::RestoreFile, Choice::CreateNew]);
 
     foreach ([Choice::Auto, Choice::LinkExisting, Choice::CreateDependent] as $refused) {
@@ -231,7 +239,7 @@ it('still allows only one live file per person and therapist', function (): void
 
     expect(fn () => DB::table('patients')->insert([
         'user_id' => $live->user_id, 'therapist_id' => $therapist->id, 'file_no' => 'P-DUP-1', 'created_at' => now(), 'updated_at' => now(),
-    ]))->toThrow(Illuminate\Database\UniqueConstraintViolationException::class);
+    ]))->toThrow(UniqueConstraintViolationException::class);
 });
 
 it('refuses Restore old file and Create new file at the plan patient limit and changes nothing (edge 36)', function (): void {
@@ -348,7 +356,7 @@ it('books the child file or a new dependent when the owner is only a guardian he
     $stranger = createRequestPatient($therapist, '71 999 000', 'Other', 'Patient');
     $request = acceptPending($therapist, $location, '71 123 456', 'Lina Fares');
 
-    $options = app(App\Domains\Booking\Services\BookingPatientResolver::class)->options($request);
+    $options = app(BookingPatientResolver::class)->options($request);
 
     expect($options->choices)->toBe([Choice::BookFile, Choice::CreateDependent, Choice::LinkExisting, Choice::CreateNew])
         ->and(array_column($options->files, 'id'))->toBe([$child->id])
@@ -371,7 +379,7 @@ it('never links a therapist or admin account and offers only a new file without 
     $before = DB::table('users')->where('id', $staff->id)->first();
     $request = acceptPending($therapist, $location, '71 123 456', 'Karim Fares');
 
-    expect(app(App\Domains\Booking\Services\BookingPatientResolver::class)->options($request)->choices)->toBe([Choice::CreateNew]);
+    expect(app(BookingPatientResolver::class)->options($request)->choices)->toBe([Choice::CreateNew]);
 
     foreach ([Choice::Auto, Choice::LinkExisting, Choice::CreateDependent] as $refused) {
         expect(accept($request, $refused, 'mother')->status)->toBe(R::CHOICE_REQUIRED);
@@ -404,7 +412,7 @@ it('accepts a returning fallback request on the existing file without creating a
 
     $pending = BookingRequest::factory()->returning($patient->id)->create([
         'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id,
-        'phone_e164' => '+96171123456', 'phone_hash' => app(App\Domains\Booking\Services\BookingPhoneService::class)->parse('71 123 456')->hash,
+        'phone_e164' => '+96171123456', 'phone_hash' => app(BookingPhoneService::class)->parse('71 123 456')->hash,
         'date' => '2026-11-06', 'start_time' => '10:00:00', 'full_name' => null, 'duration_min' => 45,
         'status' => 'pending', 'expires_at' => now()->addHours(10),
     ]);
@@ -457,7 +465,7 @@ it('refuses to restore a removed file while the same person has a live file with
         ->and(AuditLog::query()->where('action', 'patient.restored')->count())->toBe(0)
         ->and($pending->refresh()->status)->toBe(BookingRequestStatus::Pending)
         ->and(AppointmentSchedule::query()->count())->toBe(0)
-        ->and(app(App\Domains\Patients\Services\PatientService::class)->restoreForTherapist($patient->id, $therapist->id))->toBeNull()
+        ->and(app(PatientService::class)->restoreForTherapist($patient->id, $therapist->id))->toBeNull()
         ->and(Patient::withTrashed()->findOrFail($patient->id)->trashed())->toBeTrue();
 });
 
@@ -486,9 +494,9 @@ it('offers restore or a new file for a removed child file, books the child and n
     $returning = acceptReturningPending($therapist, $location, $child);
     $child->delete();
 
-    $options = app(App\Domains\Booking\Services\BookingPatientResolver::class)->options($returning);
+    $options = app(BookingPatientResolver::class)->options($returning);
 
-    expect($options->situation)->toBe(App\Domains\Booking\DTO\BookingAcceptOptions::REMOVED_FILE)
+    expect($options->situation)->toBe(BookingAcceptOptions::REMOVED_FILE)
         ->and($options->removedFile['id'])->toBe($child->id)
         ->and(accept($returning, Choice::LinkExisting)->status)->toBe(R::CHOICE_REQUIRED);
 
@@ -619,7 +627,7 @@ it('requires a signed in physiotherapist', function (): void {
     $request = acceptPending($therapist, $location);
     auth()->logout();
 
-    expect(fn () => accept($request))->toThrow(Illuminate\Auth\Access\AuthorizationException::class);
+    expect(fn () => accept($request))->toThrow(AuthorizationException::class);
 });
 
 it('serialises accept with a submit on the same lock (the lock is held through the confirm)', function (): void {

@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
+use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Booking\Models\BookingWorkingHours;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 
@@ -92,9 +95,9 @@ it('dumps every booking page for the mobile screenshots', function (string $lang
 
     // The flood pause: landing with the new patient choice drawn as paused.
     config()->set('booking.link_pause_at', 3);
-    \App\Domains\Booking\Models\BookingRequest::factory()->count(3)->create([
+    BookingRequest::factory()->count(3)->create([
         'therapist_id' => $therapist->id, 'therapist_location_id' => $locations[0]->id,
-        'status' => \App\Domains\Booking\Enums\BookingRequestStatus::Pending->value, 'expires_at' => now()->addHours(5), 'date' => '2026-11-20',
+        'status' => BookingRequestStatus::Pending->value, 'expires_at' => now()->addHours(5), 'date' => '2026-11-20',
     ]);
     $dump('landing-paused', $this->get("/book/{$slug}{$q}"));
     config()->set('booking.link_pause_at', 0);
@@ -116,7 +119,7 @@ it('dumps every booking page for the mobile screenshots', function (string $lang
     $dump('off-nophone', $this->get("/book/{$slug}{$q}"));
     $therapist->forceFill(['phone' => '+96171123456'])->save();
     BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => true]);
-    \App\Domains\Booking\Models\BookingWorkingHours::query()->delete();
+    BookingWorkingHours::query()->delete();
     $dump('off-nohours', $this->get("/book/{$slug}{$q}"));
     BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
     $dump('inactive', $this->get("/book/does-not-exist{$q}"));

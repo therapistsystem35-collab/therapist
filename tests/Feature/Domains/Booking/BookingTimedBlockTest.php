@@ -6,11 +6,15 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Actions\CreateBookingBlockAction;
 use App\Domains\Booking\DTO\CreateBookingBlockData;
+use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingBlockImpactService;
 use App\Domains\Patients\Models\Patient;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 require_once __DIR__.'/Support/AvailabilityTestHelpers.php';
 require_once __DIR__.'/Support/BookingSetupTestHelpers.php';
@@ -54,7 +58,7 @@ it('blocks Monday afternoon, all of Tuesday and Wednesday morning for a block fr
         ->and(availabilityTimes($user, $loc, '2026-11-10'))->toBe([])
         ->and(availabilityTimes($user, $loc, '2026-11-11'))->toBe(['10:00', '10:30', '11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00'])
         ->and(availabilityTimes($user, $loc, '2026-11-12'))->toHaveCount(15)
-        ->and(app(App\Domains\Booking\Interface\Services\IAvailabilityService::class)->availableDates($user->id, $loc->id, App\Domains\Booking\Enums\BookingPatientType::New, '2026-11-09', '2026-11-12'))
+        ->and(app(IAvailabilityService::class)->availableDates($user->id, $loc->id, BookingPatientType::New, '2026-11-09', '2026-11-12'))
         ->toBe(['2026-11-09', '2026-11-11', '2026-11-12']);
 });
 
@@ -78,8 +82,8 @@ it('stores an end time before the start time only when the block ends on a later
 
     $across = BookingBlock::query()->create($row + ['start_date' => '2026-11-09', 'end_date' => '2026-11-11']);
 
-    expect(fn () => Illuminate\Support\Facades\DB::transaction(fn () => BookingBlock::query()->create($row + ['start_date' => '2026-11-09', 'end_date' => '2026-11-09'])))
-        ->toThrow(Illuminate\Database\QueryException::class);
+    expect(fn () => DB::transaction(fn () => BookingBlock::query()->create($row + ['start_date' => '2026-11-09', 'end_date' => '2026-11-09'])))
+        ->toThrow(QueryException::class);
 
     $migration = require database_path('migrations/2026_10_31_200001_allow_timed_booking_blocks_across_dates.php');
     $migration->down();

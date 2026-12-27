@@ -7,6 +7,7 @@ use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 
 it('deletes the r2 object and expires rows past their expires_at', function (): void {
@@ -106,9 +107,9 @@ it('continues cleaning other rows when one row\'s r2 deletion fails', function (
 
     // Fake disk that throws on exists() for the broken row's path only,
     // proxying everything else to the real fake disk.
-    Storage::set('r2', new class(Storage::disk('r2'), $brokenPath) extends \Illuminate\Filesystem\FilesystemAdapter
+    Storage::set('r2', new class(Storage::disk('r2'), $brokenPath) extends FilesystemAdapter
     {
-        public function __construct(private \Illuminate\Filesystem\FilesystemAdapter $inner, private string $failingPath)
+        public function __construct(private FilesystemAdapter $inner, private string $failingPath)
         {
             parent::__construct($inner->getDriver(), $inner->getAdapter(), $inner->getConfig());
         }
@@ -116,7 +117,7 @@ it('continues cleaning other rows when one row\'s r2 deletion fails', function (
         public function exists($path): bool
         {
             if ($path === $this->failingPath) {
-                throw new \RuntimeException('Simulated R2 outage.');
+                throw new RuntimeException('Simulated R2 outage.');
             }
 
             return $this->inner->exists($path);

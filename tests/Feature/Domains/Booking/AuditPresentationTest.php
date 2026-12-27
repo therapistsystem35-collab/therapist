@@ -10,6 +10,7 @@ use App\Core\Audit\Presentation\ActivityPresenterRegistry;
 use App\Core\Audit\Presentation\ActivityResolutionContext;
 use App\Core\Audit\Services\SystemActivityAdminService;
 use App\Core\Audit\Support\ActivityLabels;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
 
 /** Spec section 21: every booking audit event. */
@@ -114,7 +115,7 @@ it('shows how the therapist added the patient on an accept, in plain words', fun
 
 it('names the patient whose no-shows were reset from the profile, and only a phone number from the sheet', function (): void {
     $therapist = User::factory()->therapist()->create(['first_name' => 'Rana', 'middle_name' => null, 'last_name' => 'Haddad']);
-    $patient = App\Domains\Patients\Models\Patient::factory()->create([
+    $patient = Patient::factory()->create([
         'therapist_id' => $therapist->id,
         'user_id' => User::factory()->patient()->create(['first_name' => 'Ahmad', 'middle_name' => null, 'last_name' => 'Nasser'])->id,
     ]);

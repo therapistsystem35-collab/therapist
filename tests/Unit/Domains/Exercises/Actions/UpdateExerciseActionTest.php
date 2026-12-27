@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
+use App\Domains\Exercises\Exceptions\InvalidExerciseDataException;
 use App\Domains\Exercises\Models\Exercise;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -174,7 +175,7 @@ it('still rejects an invalid video url that is provided', function (): void {
     $exercise = storedExerciseForPartialUpdate();
 
     expect(fn () => partialUpdate($exercise, ['video_url'], ['videoUrl' => 'not a url']))
-        ->toThrow(\App\Domains\Exercises\Exceptions\InvalidExerciseDataException::class);
+        ->toThrow(InvalidExerciseDataException::class);
 
     expect($exercise->fresh()->video_url)->toBe('https://example.com/stored');
 });
@@ -197,5 +198,5 @@ it('accepts an unchanged off-catalog target muscle and difficulty but rejects a 
         ->and($updated->difficulety_klevel)->toBe('novice');
 
     expect(fn () => partialUpdate($exercise, ['target_munscle'], ['targetMuscle' => 'delts-ish']))
-        ->toThrow(\App\Domains\Exercises\Exceptions\InvalidExerciseDataException::class);
+        ->toThrow(InvalidExerciseDataException::class);
 });

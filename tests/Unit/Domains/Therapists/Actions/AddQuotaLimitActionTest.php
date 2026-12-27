@@ -85,7 +85,7 @@ it('rejects removing patient quota when current patients would exceed reduced li
         therapistProfileId: (int) $profile->id,
         therapistUserId: (int) $profile->user_id,
         quotaLimitId: (int) $record->id,
-    )))->toThrow(\DomainException::class, 'Cannot remove this +50 patient increase');
+    )))->toThrow(DomainException::class, 'Cannot remove this +50 patient increase');
 
     expect($profile->fresh()->max_patients)->toBe(150)
         ->and(QuotaLimit::query()->whereKey($record->id)->exists())->toBeTrue();
@@ -105,7 +105,7 @@ it('rejects removing quota that belongs to another therapist', function (): void
         therapistProfileId: (int) $profile->id,
         therapistUserId: (int) $profile->user_id,
         quotaLimitId: (int) $record->id,
-    )))->toThrow(\DomainException::class, 'Quota increase not found for this therapist.');
+    )))->toThrow(DomainException::class, 'Quota increase not found for this therapist.');
 });
 
 it('rejects removing storage quota when used storage would exceed reduced limit', function (): void {
@@ -133,7 +133,7 @@ it('rejects removing storage quota when used storage would exceed reduced limit'
         therapistProfileId: (int) $profile->id,
         therapistUserId: (int) $profile->user_id,
         quotaLimitId: (int) $record->id,
-    )))->toThrow(\DomainException::class, 'Cannot remove this +1024 MB storage increase');
+    )))->toThrow(DomainException::class, 'Cannot remove this +1024 MB storage increase');
 
     expect($profile->fresh()->max_storage)->toBe(2048)
         ->and(QuotaLimit::query()->whereKey($record->id)->exists())->toBeTrue();

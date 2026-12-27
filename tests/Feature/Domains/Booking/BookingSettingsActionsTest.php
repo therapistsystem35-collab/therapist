@@ -12,6 +12,7 @@ use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Services\BookingSetupService;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 
@@ -77,7 +78,7 @@ it('offers every location on first access and leaves later locations not offered
 
     expect(BookingLocationSettings::query()->where('offered', true)->count())->toBe(2);
 
-    $late = App\Domains\Therapists\Models\TherapistLocation::factory()->create(['therapist_profile_id' => $profile->id]);
+    $late = TherapistLocation::factory()->create(['therapist_profile_id' => $profile->id]);
     app(BookingSetupService::class)->bootstrap($user);
 
     expect(BookingLocationSettings::query()->where('therapist_location_id', $late->id)->value('offered'))->toBeFalse();
@@ -239,7 +240,7 @@ it('rejects capacity outside 1 to 10', function (mixed $capacity): void {
 it('rejects another therapist\'s location and a soft deleted location when saving locations', function (): void {
     [, , $theirs] = bookingSetupTherapist();
     [, $profile] = bookingSetupTherapist();
-    $deleted = App\Domains\Therapists\Models\TherapistLocation::factory()->softDeleted()->create([
+    $deleted = TherapistLocation::factory()->softDeleted()->create([
         'therapist_profile_id' => $profile->id,
     ]);
 

@@ -5,12 +5,13 @@ declare(strict_types=1);
 use App\Console\Commands\ReconcileStorageUsage;
 use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Storage\Support\UploadGuard;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 it('corrects storage_used_bytes when it drifts from the file_usage ledger', function (): void {
     $therapist = makeTherapistProfile();
-    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
+    $patientUser = User::factory()->patient()->create();
 
     FileUsage::query()->create([
         'user_id' => $patientUser->id,
@@ -42,7 +43,7 @@ it('corrects storage_used_bytes when it drifts from the file_usage ledger', func
 
 it('does not clear admin storage stats cache when counters already match', function (): void {
     $therapist = makeTherapistProfile();
-    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
+    $patientUser = User::factory()->patient()->create();
 
     FileUsage::query()->create([
         'user_id' => $patientUser->id,
@@ -75,8 +76,8 @@ it('does not clear admin storage stats cache when counters already match', funct
 it('skips therapists with a pending reservation marker and still reconciles others', function (): void {
     $pending = makeTherapistProfile();
     $reconcileable = makeTherapistProfile();
-    $patientUserA = \App\Domains\Users\Models\User::factory()->patient()->create();
-    $patientUserB = \App\Domains\Users\Models\User::factory()->patient()->create();
+    $patientUserA = User::factory()->patient()->create();
+    $patientUserB = User::factory()->patient()->create();
 
     FileUsage::query()->create([
         'user_id' => $patientUserA->id,
@@ -125,7 +126,7 @@ it('skips therapists with a pending reservation marker and still reconciles othe
 
 it('reconciles a previously skipped therapist once the pending marker is cleared', function (): void {
     $therapist = makeTherapistProfile();
-    $patientUser = \App\Domains\Users\Models\User::factory()->patient()->create();
+    $patientUser = User::factory()->patient()->create();
 
     FileUsage::query()->create([
         'user_id' => $patientUser->id,

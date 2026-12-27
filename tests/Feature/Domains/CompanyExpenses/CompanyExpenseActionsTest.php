@@ -13,6 +13,7 @@ use App\Domains\CompanyExpenses\Models\ExpenseCategory;
 use App\Domains\Users\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -20,7 +21,7 @@ function makeExpenseCategory(string $name = 'Hosting/Server'): ExpenseCategory
 {
     return ExpenseCategory::query()->create([
         'name' => $name,
-        'slug' => \Illuminate\Support\Str::slug($name),
+        'slug' => Str::slug($name),
         'is_active' => true,
     ]);
 }

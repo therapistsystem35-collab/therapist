@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Database\Seeders\FullDemo;
 
+use Database\Seeders\FullDemoDatasetSeeder;
+
 /**
- * Scale knobs for {@see \Database\Seeders\FullDemoDatasetSeeder}.
+ * Scale knobs for {@see FullDemoDatasetSeeder}.
  *
  * Env:
  * - FULL_DEMO_SCALE=smoke|full (default: full)

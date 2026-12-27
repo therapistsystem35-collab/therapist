@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use League\Flysystem\UnableToReadFile;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 require_once dirname(__DIR__, 2).'/Exports/Support/PdfContractCases.php';
@@ -439,7 +440,7 @@ describe('ExerciseProgramMediaService', function (): void {
         Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $message === 'Exercise program PDF: picture file is missing from storage.'
             && $context['document_id'] === $document->id
             && $context['file_path'] === 'exercises/library/1/gone.webp'
-            && $context['reason'] === League\Flysystem\UnableToReadFile::class);
+            && $context['reason'] === UnableToReadFile::class);
     });
 });
 

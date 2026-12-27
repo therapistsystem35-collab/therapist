@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -21,7 +22,7 @@ return new class extends Migration
             $table->index(['activity_date', 'hour'], 'user_activity_hours_date_hour_index');
         });
 
-        \Illuminate\Support\Facades\DB::statement('ALTER TABLE user_activity_hours ADD CONSTRAINT user_activity_hours_hour_range CHECK (hour BETWEEN 0 AND 23)');
+        DB::statement('ALTER TABLE user_activity_hours ADD CONSTRAINT user_activity_hours_hour_range CHECK (hour BETWEEN 0 AND 23)');
     }
 
     public function down(): void

@@ -11,6 +11,7 @@ use App\Domains\Booking\Presentation\BookingScreenParts;
 use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Booking\Services\BookingPublicPageService;
 use App\Domains\Booking\Support\BookingNextAvailable;
+use App\Domains\Therapists\Models\TherapistLocation;
 use Carbon\CarbonImmutable;
 
 /**
@@ -57,7 +58,7 @@ final class LandingScreen
      * "Next available: Today, 1:30 PM", in the practice's own zone. With more than one location it
      * also names where.
      *
-     * @param  array{date: string, time: string, location: \App\Domains\Therapists\Models\TherapistLocation}  $next
+     * @param  array{date: string, time: string, location: TherapistLocation}  $next
      */
     private function nextAvailableText(array $next, string $today, bool $nameLocation): string
     {

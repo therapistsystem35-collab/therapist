@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\AgenticAi\Services\CaseAgentBriefDocumentRouter;
+use App\Core\AgenticAi\Services\CaseAgentBriefTypeSafeQuestions;
 use Illuminate\Support\Facades\Http;
 
 it('always includes always-on docs and optional tools above threshold', function (): void {
@@ -75,7 +76,7 @@ it('caps optional docs so total stays at six', function (): void {
 
     $answers = caseAgentBriefRouteAnswers(false);
 
-    foreach (array_keys(App\Core\AgenticAi\Services\CaseAgentBriefTypeSafeQuestions::optionalToolCriteria()) as $name) {
+    foreach (array_keys(CaseAgentBriefTypeSafeQuestions::optionalToolCriteria()) as $name) {
         $answers['need_'.$name] = ['type' => 'noul', 'noul' => 0.95];
     }
 

@@ -12,6 +12,7 @@ use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
 use App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadContactLinks;
 use App\Domains\Users\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 
@@ -53,7 +54,7 @@ function trNames(array $input): array
 }
 
 it('binds the repository interface', function (): void {
-    expect(app(TherapistLeadRepository::class))->toBeInstanceOf(App\Domains\PublicIntake\TherapistLeads\Repositories\TherapistLeadRepository::class);
+    expect(app(TherapistLeadRepository::class))->toBeInstanceOf(TherapistLeadRepository::class);
 });
 
 it('searches name, phone digits, Instagram handle, email and city', function (): void {
@@ -182,13 +183,13 @@ it('lists distinct regions and import batches for the filters', function (): voi
 it('enforces phone, Instagram or email at the database level', function (): void {
     // Each refused insert runs in a savepoint so the test transaction stays usable.
     expect(fn () => DB::transaction(fn () => TherapistLead::query()->create(['name' => 'Nothing', 'status' => 'not_contacted'])))
-        ->toThrow(Illuminate\Database\QueryException::class, 'therapist_leads_has_contact');
+        ->toThrow(QueryException::class, 'therapist_leads_has_contact');
 
     $emailOnly = TherapistLead::query()->create(['name' => 'Email Only', 'email' => 'only@mail.example', 'status' => 'not_contacted']);
 
     expect($emailOnly->exists)->toBeTrue()
         ->and(fn () => DB::transaction(fn () => TherapistLead::query()->create(['name' => 'Same Email', 'email' => 'only@mail.example', 'status' => 'not_contacted'])))
-        ->toThrow(Illuminate\Database\QueryException::class, 'therapist_leads_email_unique');
+        ->toThrow(QueryException::class, 'therapist_leads_email_unique');
 });
 
 it('finds leads by email in bulk and therapist accounts by email ignoring case', function (): void {

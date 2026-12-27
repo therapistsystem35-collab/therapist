@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\Exceptions\InvalidExerciseDataException;
+use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Actions\CreateCaseAction;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
@@ -200,7 +201,7 @@ describe('Batch 2 — Session validation', function (): void {
 describe('Batch 2 — Session exercise validation', function (): void {
     it('allows session exercises with no sets, reps, or duration', function (): void {
         $session = WorkoutSession::factory()->create();
-        $exercise = \App\Domains\Exercises\Models\Exercise::query()->create([
+        $exercise = Exercise::query()->create([
             'name' => 'Squat',
             'desc' => null,
             'instructions' => null,
@@ -231,7 +232,7 @@ describe('Batch 2 — Session exercise validation', function (): void {
 
     it('rejects duplicate exercises on the same session via service guard', function (): void {
         $session = WorkoutSession::factory()->create();
-        $exercise = \App\Domains\Exercises\Models\Exercise::query()->create([
+        $exercise = Exercise::query()->create([
             'name' => 'Lunge',
             'desc' => null,
             'instructions' => null,

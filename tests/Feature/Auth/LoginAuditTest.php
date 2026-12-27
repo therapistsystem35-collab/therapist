@@ -11,13 +11,14 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 
 beforeEach(function (): void {
     RateLimiter::clear('login-ip:127.0.0.1');
     Cache::store('database')->flush();
 });
 
-function postLoginAttempt(array $payload): \Illuminate\Testing\TestResponse
+function postLoginAttempt(array $payload): TestResponse
 {
     return test()->post(route('login.store'), withTurnstile($payload));
 }

@@ -8,13 +8,14 @@ use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 function makePhysioExportRequest(
     User $therapist,
     string $status,
     ?string $r2Path = null,
-    ?\Carbon\Carbon $expiresAt = null,
+    ?Carbon $expiresAt = null,
 ): PhysioExportRequest {
     return PhysioExportRequest::create([
         'therapist_id' => $therapist->id,

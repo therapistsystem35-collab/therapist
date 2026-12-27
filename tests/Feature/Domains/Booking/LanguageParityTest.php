@@ -2,7 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Core\Render\Interface\IRenderer;
+use App\Core\Render\Testing\FakeRenderer;
+use App\Domains\Booking\Jobs\SendBookingOtpJob;
+use App\Domains\Booking\Mail\BookingCancelledByPatientMail;
+use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Booking\Services\BookingTokenService;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Queue;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 
@@ -11,7 +19,7 @@ require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
  */
 function flatLang(string $file, string $locale): array
 {
-    return Illuminate\Support\Arr::dot(require base_path("lang/{$locale}/{$file}.php"));
+    return Arr::dot(require base_path("lang/{$locale}/{$file}.php"));
 }
 
 /**
@@ -142,7 +150,7 @@ it('serves every public booking page in Arabic, right to left, with the Arabic p
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
     $this->post("/book/{$slug}/time", ['date' => '2026-11-04', 'time' => '12:00']);
     $grab('details-new', $this->get("/book/{$slug}/details?lang=ar"));
-    Illuminate\Support\Facades\Queue::fake([App\Domains\Booking\Jobs\SendBookingOtpJob::class]);
+    Queue::fake([SendBookingOtpJob::class]);
     publicFlowNewDetails($slug, 'Rami Khoury', '71 999 999');
     $grab('code', $this->get("/book/{$slug}/code?lang=ar"));
 
@@ -158,7 +166,7 @@ it('serves every public booking page in Arabic, right to left, with the Arabic p
     $this->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '']);
     $grab('done', $this->get("/book/{$slug}/done?lang=ar"));
     $grab('inactive', $this->get('/book/never-existed?lang=ar'));
-    $token = app(App\Domains\Booking\Services\BookingTokenService::class)->forRequest(App\Domains\Booking\Models\BookingRequest::query()->firstOrFail()->uuid);
+    $token = app(BookingTokenService::class)->forRequest(BookingRequest::query()->firstOrFail()->uuid);
     $grab('manage', $this->get("/booking/{$token}?lang=ar"));
     $grab('manage-confirm', $this->get("/booking/{$token}/cancel/appointment?lang=ar"));
     BookingSettings::query()->update(['enabled' => false]);
@@ -195,14 +203,14 @@ it('switches language by link and remembers it in the cookie across pages', func
 });
 
 it('sends the therapist emails in Arabic when the locale is Arabic and keeps phone numbers left to right', function (): void {
-    $mail = new App\Domains\Booking\Mail\BookingCancelledByPatientMail('د. حداد', 'أحمد', 'Wed, Nov 4', '10:00 AM', 45, 'عيادة', true, 'https://x.example', 'ar');
+    $mail = new BookingCancelledByPatientMail('د. حداد', 'أحمد', 'Wed, Nov 4', '10:00 AM', 45, 'عيادة', true, 'https://x.example', 'ar');
 
     $mail->render();
-    $call = collect(app(App\Core\Render\Interface\IRenderer::class)->rendered())->last();
+    $call = collect(app(IRenderer::class)->rendered())->last();
 
     // The Arabic HTML itself: tests/Feature/Mail/MailRendererContractTest.php (booking-cancelled-by-patient.ar).
     expect($call['template'])->toBe('booking-therapist')
         ->and($call['locale'])->toBe('ar')
-        ->and(App\Core\Render\Testing\FakeRenderer::payload($call['template'], $call['props'], $call['locale']))->toContain('"dir":"rtl"')
+        ->and(FakeRenderer::payload($call['template'], $call['props'], $call['locale']))->toContain('"dir":"rtl"')
         ->and($mail->envelope()->subject)->toContain('ألغى أحمد الموعد');
 });

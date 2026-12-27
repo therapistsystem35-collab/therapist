@@ -13,6 +13,7 @@ use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Auth\Support\AuthSpaResponse;
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
 use App\Domains\Users\Models\User;
+use App\Http\Controllers\Spa\SpaController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,7 @@ final class PasswordRecoveryController extends Controller
             return redirect($path ?? '/login');
         }
 
-        return app(\App\Http\Controllers\Spa\SpaController::class)->guestAuth($request);
+        return app(SpaController::class)->guestAuth($request);
     }
 
     public function sendRecovery(Request $request, InitiatePasswordRecoveryAction $action): RedirectResponse|JsonResponse
@@ -80,7 +81,7 @@ final class PasswordRecoveryController extends Controller
 
     public function showOtpForm(Request $request): Response|RedirectResponse
     {
-        return app(\App\Http\Controllers\Spa\SpaController::class)->guestAuth($request);
+        return app(SpaController::class)->guestAuth($request);
     }
 
     public function resendOtp(Request $request, InitiatePasswordRecoveryAction $action): RedirectResponse|JsonResponse

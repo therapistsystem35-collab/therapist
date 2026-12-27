@@ -5,14 +5,18 @@ declare(strict_types=1);
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Jobs\NotifyTherapistOfBookingRequestJob;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
+use App\Domains\Booking\Models\BookingBlockedPhone;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSlugHistory;
 use App\Domains\Booking\Models\BookingStrike;
+use App\Domains\Booking\Services\BookingNotificationService;
+use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Notifications\Models\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 
@@ -31,7 +35,7 @@ if (! function_exists('neutralToReview')) {
 }
 
 if (! function_exists('neutralSubmit')) {
-    function neutralSubmit(string $slug, array $extra = []): Illuminate\Testing\TestResponse
+    function neutralSubmit(string $slug, array $extra = []): TestResponse
     {
         return test()->post("/book/{$slug}/review", array_merge(['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''], $extra));
     }
@@ -69,7 +73,7 @@ if (! function_exists('neutralNormalise')) {
 }
 
 if (! function_exists('neutralManageToken')) {
-    function neutralManageToken(Illuminate\Testing\TestResponse $done): ?string
+    function neutralManageToken(TestResponse $done): ?string
     {
         return preg_match('#/booking/([A-Za-z0-9_-]{48})#', (string) (bookingProps($done)['manageUrl'] ?? ''), $m) === 1 ? $m[1] : null;
     }
@@ -168,7 +172,7 @@ it('answers a proven phone at the created per phone limit plainly, and an unprov
     $proven = createRequestSubmit($therapist, $location);
 
     config()->set('booking.otp_enabled', false);
-    session()->forget(App\Domains\Booking\Services\BookingOtpService::SESSION_PREFIX.$therapist->id);
+    session()->forget(BookingOtpService::SESSION_PREFIX.$therapist->id);
     $unproven = createRequestSubmit($therapist, $location);
 
     expect($proven->status)->toBe(R::RATE_LIMITED)
@@ -214,7 +218,7 @@ it('puts the therapist notice of a new request on the queue, so a decoy and a re
     // The worker writes the notice in the therapist's language, not the page language of the submit.
     $therapist->forceFill(['locale' => 'ar'])->save();
     app()->setLocale('en');
-    Queue::pushed(NotifyTherapistOfBookingRequestJob::class)->first()->handle(app(App\Domains\Booking\Services\BookingNotificationService::class));
+    Queue::pushed(NotifyTherapistOfBookingRequestJob::class)->first()->handle(app(BookingNotificationService::class));
 
     expect(Notification::query()->where('type', 'booking_request')->sole()->message)->toContain('تشرين الثاني')
         ->and(app()->getLocale())->toBe('en');
@@ -241,7 +245,7 @@ it('tells a struck new patient the link is paused, like everyone else, during a 
 
 it('with codes on, answers a blocked phone like any other but sends it no code', function (): void {
     [$therapist, , $slug] = publicFlowSetUp(otp: true);
-    App\Domains\Booking\Models\BookingBlockedPhone::query()->create([
+    BookingBlockedPhone::query()->create([
         'therapist_id' => $therapist->id, 'phone_hash' => app(BookingPhoneService::class)->parse('71 123 456')->hash,
         'phone_hint' => '456', 'created_at' => now(),
     ]);

@@ -9,13 +9,14 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 
 beforeEach(function (): void {
     RateLimiter::clear('login-ip:127.0.0.1');
     Cache::store('database')->flush();
 });
 
-function postFailedLogin(string $email, string $password = 'wrong-password'): \Illuminate\Testing\TestResponse
+function postFailedLogin(string $email, string $password = 'wrong-password'): TestResponse
 {
     return test()->post(route('login.store'), withTurnstile([
         'email' => $email,

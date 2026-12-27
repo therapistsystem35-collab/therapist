@@ -1,6 +1,7 @@
 <?php
 
 use App\Core\Auth\Http\Controllers\ResetPasswordController;
+use App\Core\Auth\Middleware\BlockDuringMaintenance;
 use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Auth\Middleware\RejectExpiredTherapistSubscription;
 use App\Core\Auth\Middleware\RejectSoftDeletedAuthenticatedUser;
@@ -121,7 +122,7 @@ Route::get('/avatars/{therapist}/{size}.webp', [TherapistPhotoController::class,
 Route::fallback(NotFoundFallbackController::class)
     ->withoutMiddleware([
         RejectSoftDeletedAuthenticatedUser::class,
-        \App\Core\Auth\Middleware\BlockDuringMaintenance::class,
+        BlockDuringMaintenance::class,
         RejectExpiredTherapistSubscription::class,
         RecordUserLastSeen::class,
     ]);

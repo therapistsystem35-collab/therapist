@@ -21,7 +21,7 @@ it('puts a new object, reserves quota, and clears the pending marker on success'
 
     RateLimiter::clear('upload:therapist:'.$therapist->id);
 
-    $mockDisk = \Mockery::mock(Filesystem::class);
+    $mockDisk = Mockery::mock(Filesystem::class);
     $mockDisk->shouldReceive('put')->once()->andReturnTrue();
     $mockDisk->shouldReceive('delete')->never();
 
@@ -65,7 +65,7 @@ it('reuses an existing path without putting or reserving quota', function (): vo
 
     RateLimiter::clear('upload:therapist:'.$therapist->id);
 
-    $mockDisk = \Mockery::mock(Filesystem::class);
+    $mockDisk = Mockery::mock(Filesystem::class);
     $mockDisk->shouldReceive('put')->never();
     $mockDisk->shouldReceive('delete')->never();
 
@@ -112,7 +112,7 @@ it('releases the reservation and deletes the new R2 object when persist fails', 
 
     $storagePath = "therapists/{$therapist->id}/docs/orphan.pdf";
 
-    $mockDisk = \Mockery::mock(Filesystem::class);
+    $mockDisk = Mockery::mock(Filesystem::class);
     $mockDisk->shouldReceive('put')->once()->with($storagePath, 'pdf-bytes', 'private')->andReturnTrue();
     $mockDisk->shouldReceive('delete')->once()->with($storagePath)->andReturnTrue();
 

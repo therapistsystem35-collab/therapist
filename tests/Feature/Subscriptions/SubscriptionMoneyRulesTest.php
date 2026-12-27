@@ -2,14 +2,21 @@
 
 declare(strict_types=1);
 
+use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\History\EndDateChange;
 use App\Domains\Subscriptions\History\EndDateChangeReason;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Repositories\PaymentRepository;
 use App\Domains\Subscriptions\Services\SubscriptionMoneyCheck;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
 use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
+use App\Domains\Subscriptions\Whish\Services\WhishSubscriptionFulfillmentService;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -33,7 +40,7 @@ function moneyViolations(): array
     return array_filter(app(SubscriptionMoneyCheck::class)->violations());
 }
 
-/** @return array{0: User, 1: App\Domains\Therapists\Models\TherapistProfile, 2: App\Domains\Subscriptions\Models\SubscriptionPlan} */
+/** @return array{0: User, 1: TherapistProfile, 2: SubscriptionPlan} */
 function adminMadeTherapist(): array
 {
     return EndDateChangeReason::because(EndDateChangeReason::ADMIN_NEW_THERAPIST, fn (): array => payingTherapist());
@@ -77,7 +84,7 @@ it('rejects a second end-date history row for the same payment (money rule 3)', 
     unset($duplicate['id']);
 
     expect(fn () => DB::table('subscription_end_date_changes')->insert($duplicate))
-        ->toThrow(\Illuminate\Database\QueryException::class);
+        ->toThrow(QueryException::class);
 });
 
 it('raises a refund task for every admin when paid money cannot be applied', function (): void {
@@ -198,8 +205,8 @@ it('flags a non-admin end date moving backwards', function (): void {
 it('records an admin plan assignment as free and keeps it out of revenue', function (): void {
     [$user, $profile, $plan] = adminMadeTherapist();
 
-    app(App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService::class)->assignPlan(
-        new App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData(
+    app(TherapistSubscriptionAssignmentService::class)->assignPlan(
+        new AssignPlanSubscriptionData(
             therapistProfileId: (int) $profile->id,
             therapistUserId: (int) $user->id,
             planId: (int) $plan->id,
@@ -207,7 +214,7 @@ it('records an admin plan assignment as free and keeps it out of revenue', funct
         ),
     );
 
-    $month = app(App\Domains\Subscriptions\Repositories\PaymentRepository::class)->sumPaidRevenueForCalendarMonth(2026, 7);
+    $month = app(PaymentRepository::class)->sumPaidRevenueForCalendarMonth(2026, 7);
 
     expect((float) Payment::query()->latest('id')->value('amount'))->toBe(0.0)
         ->and($month)->toBe(0.0)
@@ -232,7 +239,7 @@ it('applies one payment once even when a second process holds a stale copy of it
     $intent = pendingIntent($user, $plan, 'tl_stale');
     $intent->forceFill(['context' => [...$intent->context, 'amount_verified' => true, 'paid_confirmed_at' => now()->toIso8601String()]])->save();
     $stale = $intent->fresh();
-    $fulfil = app(App\Domains\Subscriptions\Whish\Services\WhishSubscriptionFulfillmentService::class);
+    $fulfil = app(WhishSubscriptionFulfillmentService::class);
 
     $fulfil->fulfillSubscriptionIntent($intent);
     $fulfil->fulfillSubscriptionIntent($stale);

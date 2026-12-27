@@ -6,6 +6,7 @@ use App\Core\AgenticAi\Enums\CaseAgentBriefRequestStatus;
 use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
 use App\Core\AgenticAi\Models\CaseAgentBrief;
 use App\Core\AgenticAi\Models\CaseAgentBriefRequest;
+use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsSectionCache;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\Automation\Models\OutboundMessage;
@@ -13,7 +14,9 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\UserService;
 use Carbon\Carbon;
 use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Cache;
@@ -33,7 +36,7 @@ function acCache(): AdminAnalyticsSectionCache
     return app(AdminAnalyticsSectionCache::class);
 }
 
-function acPeriod(string $preset = '30_days', string $from = '', string $to = ''): \App\Core\Analytics\DTO\AnalyticsPeriod
+function acPeriod(string $preset = '30_days', string $from = '', string $to = ''): AnalyticsPeriod
 {
     return app(AdminAnalyticsService::class)->buildFilter($preset, $from, $to);
 }
@@ -177,7 +180,7 @@ it('bumps the version on therapist create, delete and restore only', function ()
 
     // The production path: an account without a role in memory, then UserService::assignRole().
     $signup = User::factory()->create();
-    app(\App\Domains\Users\Services\UserService::class)->assignRole($signup, \App\Domains\Users\Enums\UserRole::Therapist);
+    app(UserService::class)->assignRole($signup, UserRole::Therapist);
     $afterAssign = acCache()->version();
 
     expect($afterCreate)->toBe($start + 1)

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Users\Models;
 
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Auth\Models\DeviceFingerprint;
 use App\Core\Auth\Models\Session;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
@@ -31,7 +32,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
 
     protected static function newFactory(): UserFactory
@@ -299,9 +300,9 @@ class User extends Authenticatable
         return $this->hasMany(Session::class);
     }
 
-    /** @return HasMany<\App\Core\Auth\Models\DeviceFingerprint, $this> */
+    /** @return HasMany<DeviceFingerprint, $this> */
     public function deviceFingerprints(): HasMany
     {
-        return $this->hasMany(\App\Core\Auth\Models\DeviceFingerprint::class);
+        return $this->hasMany(DeviceFingerprint::class);
     }
 }

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Security\Services\TurnstileService;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 describe('TurnstileService', function (): void {
@@ -61,7 +62,7 @@ describe('TurnstileService', function (): void {
     it('returns failure with connection-error when a network exception occurs', function (): void {
         Http::fake([
             'https://challenges.cloudflare.com/turnstile/v0/siteverify' => function (): never {
-                throw new \Illuminate\Http\Client\ConnectionException('Connection timed out');
+                throw new ConnectionException('Connection timed out');
             },
         ]);
 

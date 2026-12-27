@@ -27,6 +27,7 @@ use App\Domains\Booking\Services\BookingTokenService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
@@ -88,7 +89,7 @@ function raceRepeat(Closure $scenario): void
     }
 
     foreach (range(1, RACE_RUNS) as $run) {
-        Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
         DB::beginTransaction();
 
         try {

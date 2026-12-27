@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
 use App\Domains\Automation\Models\OutboundMessage;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Testing\TestResponse;
 
 /**
  * Audit test (docs/najdi/audits/whatsapp-delivered-status-lost.md): does a "delivered" status land
@@ -56,7 +57,7 @@ function bsuidStatusBody(string $wamid, string $status, int $timestamp): string
     ]);
 }
 
-function bsuidPost(string $body): Illuminate\Testing\TestResponse
+function bsuidPost(string $body): TestResponse
 {
     return test()->call('POST', '/webhooks/meta/whatsapp', [], [], [], [
         'CONTENT_TYPE' => 'application/json',

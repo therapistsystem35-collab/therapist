@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Core\Render\Interface\IRenderer;
+use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentReminderService;
+use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
 use App\Domains\Booking\Actions\ExpireBookingRequestsAction;
@@ -13,13 +17,21 @@ use App\Domains\Booking\DTO\RejectBookingRequestData;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Events\BookingRequestCreated;
+use App\Domains\Booking\Jobs\ExpireBookingRequestsJob;
 use App\Domains\Booking\Mail\BookingCancelledByPatientMail;
 use App\Domains\Booking\Mail\BookingConfirmedMail;
 use App\Domains\Booking\Mail\BookingRequestMail;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Booking\Services\BookingRequestExpiry;
 use App\Domains\Booking\Services\BookingTokenService;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Users\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -43,7 +55,7 @@ require_once __DIR__.'/Support/AppointmentEditTestHelpers.php';
  * A therapist with reminders (automation plan), the real send path (whatsapp channel, SIDs set),
  * a recording channel, and mail faked. The reminder jobs are faked so they can be asserted.
  *
- * @return array{0: App\Domains\Users\Models\User, 1: list<App\Domains\Therapists\Models\TherapistLocation>, 2: OtpRecordingChannel}
+ * @return array{0: User, 1: list<TherapistLocation>, 2: OtpRecordingChannel}
  */
 function notifySetUp(array $settings = [], array $capacities = [1]): array
 {
@@ -53,7 +65,7 @@ function notifySetUp(array $settings = [], array $capacities = [1]): array
     $channel = new OtpRecordingChannel;
     app()->instance(IMessageChannel::class, $channel);
     Mail::fake();
-    Queue::fake([SendAppointmentReminderJob::class, App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob::class]);
+    Queue::fake([SendAppointmentReminderJob::class, CloseAppointmentAtEndTimeJob::class]);
 
     return [$therapist, $locations, $channel];
 }
@@ -61,7 +73,7 @@ function notifySetUp(array $settings = [], array $capacities = [1]): array
 /**
  * Direct confirm of a returning patient by phone and file number. Returns the request.
  */
-function notifyDirect(App\Domains\Users\Models\User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, string $phone = '71 123 456', array $overrides = []): BookingRequest
+function notifyDirect(User $therapist, TherapistLocation $location, string $phone = '71 123 456', array $overrides = []): BookingRequest
 {
     $patient = createRequestPatient($therapist, $phone);
     createRequestPhone($therapist, $phone);
@@ -159,7 +171,7 @@ it('arms the same reminder as a manual appointment at the same time (edges 27 an
     expect($channel->sent)->toBe([])->and($appointment->reminder_job_id)->not->toBeNull();
 
     // Arming the same appointment the way a manual one is armed gives the same send time.
-    app(App\Domains\Appointments\Services\AppointmentReminderService::class)->arm($appointment->refresh(), 'test');
+    app(AppointmentReminderService::class)->arm($appointment->refresh(), 'test');
     $manualJob = Queue::pushed(SendAppointmentReminderJob::class)->last();
 
     expect($onlineJob->appointmentId)->toBe($appointment->id)
@@ -181,7 +193,7 @@ it('sends a new patient only booking_confirmed on a therapist accept, sends no t
 
     $appointment = AppointmentSchedule::query()->sole();
     expect($channel->sent)->toHaveCount(1)
-        ->and($channel->sent[0]->template?->template)->toBe(App\Domains\Automation\Enums\WhatsAppTemplate::BookingConfirmed)
+        ->and($channel->sent[0]->template?->template)->toBe(WhatsAppTemplate::BookingConfirmed)
         ->and($appointment->reminder_job_id)->not->toBeNull();
     Queue::assertPushed(SendAppointmentReminderJob::class, fn (SendAppointmentReminderJob $job): bool => $job->appointmentId === $appointment->id);
     Mail::assertNothingQueued();
@@ -253,7 +265,7 @@ it('names the appointment as it is now in the cancel notice and email after a re
 it('names the patient now on the appointment in the cancel notice (A6, A7)', function (): void {
     [$therapist, [$location]] = notifySetUp();
     $confirmed = notifyDirect($therapist, $location, '71 111 111');
-    $parent = App\Domains\Patients\Models\Patient::query()->findOrFail($confirmed->patient_id);
+    $parent = Patient::query()->findOrFail($confirmed->patient_id);
     $child = createRequestDependent($therapist, $parent, 'Lina', 'Saab');
     bookingEditAppointment($therapist, AppointmentSchedule::query()->findOrFail($confirmed->appointment_schedule_id), ['patientId' => $child->id]);
 
@@ -311,7 +323,7 @@ it('renders the therapist emails without a phone, file number or identity data, 
 
     // The body is the React Email template booking-therapist: its copy, link and dir are checked against
     // the real renderer (tests/Feature/Mail/MailRendererContractTest.php, tests/Fixtures/mail/booking-*.json).
-    [$en, $ar] = app(App\Core\Render\Interface\IRenderer::class)->rendered();
+    [$en, $ar] = app(IRenderer::class)->rendered();
 
     expect($en['template'])->toBe('booking-therapist')
         ->and($en['locale'])->toBe('en')
@@ -327,7 +339,7 @@ it('renders the therapist emails without a phone, file number or identity data, 
 it('queues the therapist emails with retries so a final failure lands in failed_jobs', function (): void {
     $mail = new BookingRequestMail('Dr', 'Rami', 'Wed, Nov 4', '10:00 AM', 60, 'Clinic', false, 'https://x.example', 'en');
 
-    expect($mail)->toBeInstanceOf(Illuminate\Contracts\Queue\ShouldQueue::class)
+    expect($mail)->toBeInstanceOf(ShouldQueue::class)
         ->and($mail->tries)->toBe(3)
         ->and($mail->backoff())->toBe([30, 120]);
 });
@@ -341,8 +353,8 @@ it('has no patient booking templates left in the config', function (): void {
     expect($services)->not->toContain('BOOKING_ACCEPTED_TEMPLATE')->not->toContain('BOOKING_REQUEST_RECEIVED_TEMPLATE')->not->toContain('BOOKING_REJECTED_TEMPLATE')
         ->and($env)->not->toContain('BOOKING_ACCEPTED_TEMPLATE')
         ->and(config('booking.patient_updates'))->toBeFalse()
-        ->and(method_exists(App\Domains\Appointments\Services\AppointmentReminderService::class, 'sendNowAndMarkSent'))->toBeFalse()
-        ->and(method_exists(App\Domains\Appointments\Services\AppointmentReminderService::class, 'reminderSendTime'))->toBeFalse();
+        ->and(method_exists(AppointmentReminderService::class, 'sendNowAndMarkSent'))->toBeFalse()
+        ->and(method_exists(AppointmentReminderService::class, 'reminderSendTime'))->toBeFalse();
 });
 
 it('derives a stable token per request and a different one per request', function (): void {
@@ -399,7 +411,7 @@ it('writes the Arabic therapist email with Levantine dates and times, in the sub
     });
 
     $mail->render();
-    $call = collect(app(App\Core\Render\Interface\IRenderer::class)->rendered())->last();
+    $call = collect(app(IRenderer::class)->rendered())->last();
     expect($mail->dateLabel)->toBe('4 تشرين الثاني 2026')
         ->and($mail->timeLabel)->toBe('2:30 مساءً')
         ->and($mail->envelope()->subject)->toContain('4 تشرين الثاني 2026')->toContain('2:30 مساءً')
@@ -412,7 +424,7 @@ it('writes the Arabic therapist email with Levantine dates and times, in the sub
 
 function nudgeSweep(): void
 {
-    app()->call([new App\Domains\Booking\Jobs\ExpireBookingRequestsJob, 'handle']);
+    app()->call([new ExpireBookingRequestsJob, 'handle']);
 }
 
 it('tells the therapist once, in-app only, when a request has less than 2 hours left', function (): void {
@@ -501,9 +513,9 @@ it('sends no expired notice when that notice is off, and none for an expiry that
     $request = acceptPending($therapist, $location);
     $this->travel(3)->hours();
 
-    Illuminate\Support\Facades\DB::beginTransaction();
-    app(App\Domains\Booking\Services\BookingRequestExpiry::class)->expireIfDue(BookingRequest::query()->findOrFail($request->id), Carbon\CarbonImmutable::now());
-    Illuminate\Support\Facades\DB::rollBack();
+    DB::beginTransaction();
+    app(BookingRequestExpiry::class)->expireIfDue(BookingRequest::query()->findOrFail($request->id), CarbonImmutable::now());
+    DB::rollBack();
     expect(Notification::query()->where('type', 'booking_request_expired')->count())->toBe(0);
 
     config()->set('booking.notify_expired', false);

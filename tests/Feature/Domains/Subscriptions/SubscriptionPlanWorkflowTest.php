@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
+use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
@@ -211,9 +212,9 @@ it('filters listFiltered by billing period at the query level', function () {
 
     $repository = app(SubscriptionPlanRepository::class);
 
-    expect($repository->listFiltered(new \App\Domains\Subscriptions\DTO\ListSubscriptionPlansData(billingMonths: 1)))
+    expect($repository->listFiltered(new ListSubscriptionPlansData(billingMonths: 1)))
         ->toHaveCount(1)
-        ->and($repository->listFiltered(new \App\Domains\Subscriptions\DTO\ListSubscriptionPlansData(billingMonths: 1))->first()?->name)
+        ->and($repository->listFiltered(new ListSubscriptionPlansData(billingMonths: 1))->first()?->name)
         ->toBe('Monthly');
 });
 

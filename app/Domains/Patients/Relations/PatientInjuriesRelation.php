@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Relations;
 
+use App\Domains\Patients\Models\Patient;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Eloquent eager-load bootstraps relations via {@see Model::newInstance()}
  * under {@see Relation::noConstraints()}, so parent attributes are empty.
  * A `whereColumn(injuries.therapist_id, patients.therapist_id)` baked into
- * {@see \App\Domains\Patients\Models\Patient::injuries()} therefore blows up
+ * {@see Patient::injuries()} therefore blows up
  * on eager load (patients is not in the FROM clause). This relation:
  *
  * - applies a concrete therapist_id where on hydrated parents

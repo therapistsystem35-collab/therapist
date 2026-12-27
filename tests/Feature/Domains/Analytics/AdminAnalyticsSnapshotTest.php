@@ -9,6 +9,7 @@ use App\Domains\Analytics\Admin\Repositories\AdminAnalyticsSnapshotRepository;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
 
 require_once __DIR__.'/../../../Support/admin-analytics-fixtures.php';
 
@@ -112,7 +113,7 @@ it('backfill dry run writes nothing and a real run writes event rows only', func
 });
 
 it('is scheduled nightly at ten past midnight in Beirut', function (): void {
-    $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+    $event = collect(app(Schedule::class)->events())
         ->first(fn ($e): bool => str_contains((string) $e->command, 'theralink:capture-admin-analytics-snapshot'));
 
     expect($event)->not->toBeNull()

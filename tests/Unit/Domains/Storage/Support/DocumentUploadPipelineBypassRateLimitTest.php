@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 it('rate limits admin uploads by default', function (): void {
     RateLimiter::clear('upload:admin:9');
 
-    $mockDisk = \Mockery::mock(Filesystem::class);
+    $mockDisk = Mockery::mock(Filesystem::class);
     $mockDisk->shouldReceive('put')->andReturnTrue();
     Storage::forgetDisk(PatientDocumentStorage::DISK);
     Storage::set(PatientDocumentStorage::DISK, $mockDisk);
@@ -58,7 +58,7 @@ it('rate limits admin uploads by default', function (): void {
 it('skips admin rate limit when bypassRateLimit is true', function (): void {
     RateLimiter::clear('upload:admin:11');
 
-    $mockDisk = \Mockery::mock(Filesystem::class);
+    $mockDisk = Mockery::mock(Filesystem::class);
     $mockDisk->shouldReceive('put')->times(25)->andReturnTrue();
     Storage::forgetDisk(PatientDocumentStorage::DISK);
     Storage::set(PatientDocumentStorage::DISK, $mockDisk);

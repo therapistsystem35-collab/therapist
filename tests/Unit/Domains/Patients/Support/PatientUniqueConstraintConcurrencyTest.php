@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Services\PatientContactUniquenessService;
@@ -109,7 +110,7 @@ it('maps a users_phone_unique race on identity edit to the existing field error'
 
     // Bypass the PHP pre-check (the race window): the shared write guard must
     // translate 23505 into the field error PatientDetail maps.
-    $repo = app(\App\Domains\Patients\Repositories\AdminPatientRepository::class);
+    $repo = app(AdminPatientRepository::class);
 
     expect(fn () => app(PatientContactUniquenessService::class)->guardWrite(
         fn () => $repo->updateUserIdentity((int) $editor->id, ['phone' => $takenPhone]),

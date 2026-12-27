@@ -128,7 +128,7 @@ it('rejects when plan plus patient extras still below current usage', function (
         (int) $profile->user_id,
         SubscriptionPlanUsageGuard::AUDIENCE_ADMIN,
     ))->toThrow(
-        \DomainException::class,
+        DomainException::class,
         'This plan allows up to 5 patients (+2 extra = 7), but the therapist already has 8.',
     );
 });
@@ -154,5 +154,5 @@ it('throws admin audience message when storage exceeds plan limit', function ():
         $plan,
         (int) $profile->user_id,
         SubscriptionPlanUsageGuard::AUDIENCE_ADMIN,
-    ))->toThrow(\DomainException::class, 'the therapist already uses 12 MB');
+    ))->toThrow(DomainException::class, 'the therapist already uses 12 MB');
 });

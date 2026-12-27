@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
+use App\Domains\Patients\DTO\GuardianResolutionData;
+use App\Domains\Patients\Exceptions\GuardianPhoneRefusedException;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\GuardianService;
@@ -251,7 +253,7 @@ describe('admin path — guardian find-or-create + link', function (): void {
         $therapist = makeTherapistProfile();
         $holder = new class
         {
-            public ?\App\Domains\Patients\DTO\GuardianResolutionData $resolution = null;
+            public ?GuardianResolutionData $resolution = null;
         };
 
         $inner = app(GuardianService::class);
@@ -263,7 +265,7 @@ describe('admin path — guardian find-or-create + link', function (): void {
                 string $lastName,
                 string $phone,
                 bool $confirmed = false,
-            ) use ($inner, $holder): \App\Domains\Patients\DTO\GuardianResolutionData {
+            ) use ($inner, $holder): GuardianResolutionData {
                 $holder->resolution = $inner->resolveOrCreateGuardian($firstName, $lastName, $phone, $confirmed);
 
                 return $holder->resolution;
@@ -347,5 +349,5 @@ describe('GuardianService::linkGuardianToPatient() idempotency', function (): vo
         User::factory()->patient()->create(['first_name' => 'Nadia', 'last_name' => 'Sleiman', 'phone' => '+96178888877']);
 
         app(GuardianService::class)->resolveOrCreateGuardian('Wrong', 'Name', '+96178888877');
-    })->throws(App\Domains\Patients\Exceptions\GuardianPhoneRefusedException::class);
+    })->throws(GuardianPhoneRefusedException::class);
 });

@@ -9,6 +9,7 @@ use App\Domains\Users\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redis;
+use Tests\TestCase;
 
 /*
 |--------------------------------------------------------------------------
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Redis;
 | container) and refresh the database — the per-therapist count assertion
 | creates real rows.
 */
-uses(Tests\TestCase::class, RefreshDatabase::class);
+uses(TestCase::class, RefreshDatabase::class);
 
 /*
 |--------------------------------------------------------------------------
@@ -38,7 +39,7 @@ uses(Tests\TestCase::class, RefreshDatabase::class);
 beforeEach(function (): void {
     try {
         Redis::connection()->ping();
-    } catch (\Throwable $e) {
+    } catch (Throwable $e) {
         test()->markTestSkipped('Redis is not available: '.$e->getMessage());
     }
 });

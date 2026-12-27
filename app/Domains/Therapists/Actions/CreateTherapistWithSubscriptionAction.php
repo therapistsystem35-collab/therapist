@@ -8,6 +8,7 @@ use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Jobs\SendLoginReadyWhatsAppJob;
 use App\Core\ExceptionHandling\UncaughtExceptionReporter;
+use App\Domains\Analytics\Admin\Services\AdminDashboardService;
 use App\Domains\Notifications\Events\System\TherapistCreationPostCommitFailed;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
@@ -203,7 +204,7 @@ final class CreateTherapistWithSubscriptionAction
             $postCommitStep = 'statistics cache invalidation';
             cache()->forget('admin:therapists:stats');
             cache()->forget('admin:dashboard:subscription_stats');
-            \App\Domains\Analytics\Admin\Services\AdminDashboardService::forgetCaches();
+            AdminDashboardService::forgetCaches();
 
             $adminPassword = trim((string) ($dto->password ?? ''));
 

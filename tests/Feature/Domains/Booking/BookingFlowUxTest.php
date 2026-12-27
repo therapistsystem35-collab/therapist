@@ -2,8 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Domains\Booking\Actions\AcceptBookingRequestAction;
+use App\Domains\Booking\DTO\AcceptBookingRequestData;
+use App\Domains\Booking\Jobs\SendBookingOtpJob;
+use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingWorkingHours;
+use App\Domains\Booking\Support\BookingFlowState;
+use App\Domains\Booking\Support\BookingNextAvailable;
 use App\Domains\Booking\Support\BookingZoneLabel;
+use Illuminate\Support\Facades\Queue;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 
@@ -96,7 +103,7 @@ it('shows the error under the field, links to it from the top and marks the fiel
 it('says the code was sent once, and offers a new code as a link, not a second button', function (): void {
     [, , $slug] = publicFlowSetUp(otp: true);
     publicFlowPickSlot($slug);
-    Illuminate\Support\Facades\Queue::fake([App\Domains\Booking\Jobs\SendBookingOtpJob::class]);
+    Queue::fake([SendBookingOtpJob::class]);
     publicFlowNewDetails($slug);
 
     // The new code as a link (with its countdown): resources/js/spa/lib/booking/code.test.ts.
@@ -164,7 +171,7 @@ it('takes a phone from any country by default, read with that country\'s own rul
     publicFlowDetails($slug, ['country' => 'FR', 'phone' => '06 12 34 56 78', 'full_name' => 'Claire Martin'])
         ->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
-    expect(App\Domains\Booking\Support\BookingFlowState::for($therapist->id)->phone()?->e164)->toBe('+33612345678');
+    expect(BookingFlowState::for($therapist->id)->phone()?->e164)->toBe('+33612345678');
 });
 
 it('lists every country with its flag, Lebanon first', function (): void {
@@ -190,9 +197,9 @@ it('tells a new patient at the pending limit right after the code, not after the
     $this->flushSession();
     $this->travel(2)->minutes();
     publicFlowPickSlot($slug, date: '2026-11-05');
-    Illuminate\Support\Facades\Queue::fake([App\Domains\Booking\Jobs\SendBookingOtpJob::class]);
+    Queue::fake([SendBookingOtpJob::class]);
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.code', ['slug' => $slug]));
-    $code = Illuminate\Support\Facades\Queue::pushed(App\Domains\Booking\Jobs\SendBookingOtpJob::class)->last()->code;
+    $code = Queue::pushed(SendBookingOtpJob::class)->last()->code;
 
     assertBookingNotice($this->post("/book/{$slug}/code", ['code' => $code])->assertOk(), 'pending_limit');
 });
@@ -202,7 +209,7 @@ it('says nothing about the upcoming limit on the details step, and gives the blo
     [$therapist, [$location], $slug] = publicFlowSetUp(['max_upcoming_per_phone' => 1], capacities: [3]);
     $request = acceptPending($therapist, $location, '71 123 456');
     $this->actingAs($therapist);
-    app(App\Domains\Booking\Actions\AcceptBookingRequestAction::class)->execute(new App\Domains\Booking\DTO\AcceptBookingRequestData($request->id));
+    app(AcceptBookingRequestAction::class)->execute(new AcceptBookingRequestData($request->id));
     auth()->logout();
 
     publicFlowPickSlot($slug, date: '2026-11-05');
@@ -330,7 +337,7 @@ it('uses one next available format on the landing page and the cards, with the t
     // New 120 min, returning 30 min. Open 08:00 to 20:00, now Mon 2 Nov 10:00 with no notice: a block
     // from 10:00 to 18:30 leaves 18:30 for a returning patient only, so a new patient's first time is tomorrow.
     [$therapist, , $slug] = publicFlowSetUp(['new_duration_min' => 120, 'returning_duration_min' => 30, 'min_notice_hours' => 0], capacities: [1, 1]);
-    App\Domains\Booking\Models\BookingBlock::query()->create([
+    BookingBlock::query()->create([
         'therapist_id' => $therapist->id, 'therapist_location_id' => null,
         'start_date' => '2026-11-02', 'end_date' => '2026-11-02', 'start_time' => '00:00', 'end_time' => '18:30',
     ]);
@@ -346,7 +353,7 @@ it('uses one next available format on the landing page and the cards, with the t
     $this->post("/book/{$slug}/type", ['patient_type' => 'returning']);
     expect($nextTexts())->toContain('Today, 6:30 PM');
 
-    expect(App\Domains\Booking\Support\BookingNextAvailable::when('2026-11-04', '10:30', '2026-11-02'))->toBe('Wed 4 Nov, 10:30 AM');
+    expect(BookingNextAvailable::when('2026-11-04', '10:30', '2026-11-02'))->toBe('Wed 4 Nov, 10:30 AM');
 });
 
 it('describes each location button with its address and next time, and names each directions link', function (): void {

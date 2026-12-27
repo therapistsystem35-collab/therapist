@@ -3,13 +3,20 @@
 declare(strict_types=1);
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Booking\Actions\AcceptBookingRequestAction;
+use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Events\BookingRequestCreated;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Support\BookingRateLimits;
+use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 
@@ -24,7 +31,7 @@ function limitsPhone(int $n): string
 }
 
 /** A returning patient's submit with the given booking code. */
-function limitsReturning(App\Domains\Users\Models\User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, string $bookingCode, array $overrides = []): R
+function limitsReturning(User $therapist, TherapistLocation $location, string $bookingCode, array $overrides = []): R
 {
     return createRequestSubmit($therapist, $location, array_merge([
         'patientType' => BookingPatientType::Returning,
@@ -243,7 +250,7 @@ it('creates nothing for a new patient second submit while one is pending, and al
     }
 });
 
-function limitsSubmitNew(string $slug): Illuminate\Testing\TestResponse
+function limitsSubmitNew(string $slug): TestResponse
 {
     test()->get("/book/{$slug}");
     test()->post("/book/{$slug}/type", ['patient_type' => 'new']);
@@ -262,7 +269,7 @@ it('shows a new patient with a request waiting the normal request sent screen, a
     // Codes off: nothing proves the typed number, so the details step answers as for any phone and the
     // submit shows "Request sent" without creating a second request (spec 15.4 item 1).
     $this->flushSession();
-    Illuminate\Support\Facades\Event::fake([App\Domains\Booking\Events\BookingRequestCreated::class]);
+    Event::fake([BookingRequestCreated::class]);
 
     limitsSubmitNew($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     $this->post("/book/{$slug}/review", $review)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
@@ -272,7 +279,7 @@ it('shows a new patient with a request waiting the normal request sent screen, a
 
     expect(BookingRequest::query()->count())->toBe(1);
     // No therapist email or in-app notice: both hang off this event.
-    Illuminate\Support\Facades\Event::assertNotDispatched(App\Domains\Booking\Events\BookingRequestCreated::class);
+    Event::assertNotDispatched(BookingRequestCreated::class);
 });
 
 it('stops a returning patient at the setting value and allows another after one is cancelled', function (int $setting): void {
@@ -347,7 +354,7 @@ it('answers the new patient details step the same for an unknown phone, a phone 
     acceptPending($therapist, $location, '71 200 001');
     $accepted = acceptPending($therapist, $location, '71 200 002', 'At Limit');
     $this->actingAs($therapist);
-    app(App\Domains\Booking\Actions\AcceptBookingRequestAction::class)->execute(new App\Domains\Booking\DTO\AcceptBookingRequestData($accepted->id));
+    app(AcceptBookingRequestAction::class)->execute(new AcceptBookingRequestData($accepted->id));
     auth()->logout();
 
     $answer = function (string $phone) use ($slug): array {

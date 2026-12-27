@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Models;
 
 use App\Domains\Users\Models\User;
+use Database\Factories\MedicalHistoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MedicalHistory extends Model
 {
-    /** @use HasFactory<\Database\Factories\MedicalHistoryFactory> */
+    /** @use HasFactory<MedicalHistoryFactory> */
     use HasFactory;
 
-    protected static function newFactory(): \Database\Factories\MedicalHistoryFactory
+    protected static function newFactory(): MedicalHistoryFactory
     {
-        return \Database\Factories\MedicalHistoryFactory::new();
+        return MedicalHistoryFactory::new();
     }
 
     protected $table = 'medical_history';

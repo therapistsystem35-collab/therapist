@@ -5,11 +5,13 @@ declare(strict_types=1);
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
+use App\Domains\Booking\Actions\CreateBookingRequestAction;
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\AcceptBookingRequestResult as R;
 use App\Domains\Booking\DTO\CreateBookingRequestResult;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Services\BookingRequestSheetService;
@@ -104,7 +106,7 @@ it('accepts a request for a day past a horizon that was shrunk after the submit'
     recheckSettings($therapist, ['horizon_days' => 7]);
 
     // Patients can no longer ask for that day, but the request made before stays acceptable.
-    expect(app(App\Domains\Booking\Interface\Services\IAvailabilityService::class)
+    expect(app(IAvailabilityService::class)
         ->slotsForDate(availabilityQuery($therapist, $location, '2026-11-20')))->toBe([])
         ->and(recheckConflict($request))->toBeNull()
         ->and(recheckAccept($request)->status)->toBe(R::ACCEPTED);
@@ -169,7 +171,7 @@ it('books a portal booking as a follow-up', function (): void {
     $patient = createRequestPatient($therapist, '71 123 456');
     $viewer = User::query()->findOrFail($patient->user_id);
 
-    $result = app(App\Domains\Booking\Actions\CreateBookingRequestAction::class)->executeForPortal(
+    $result = app(CreateBookingRequestAction::class)->executeForPortal(
         createRequestData($therapist, $location, ['patientType' => BookingPatientType::Returning, 'patientId' => $patient->id, 'fullName' => null]),
         $viewer,
     );

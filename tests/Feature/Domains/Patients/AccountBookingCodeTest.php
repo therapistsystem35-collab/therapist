@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Domains\Booking\Services\ReturningPatientMatcher;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\AccountBookingCodeService;
 use App\Domains\Patients\Support\PatientBookingCode;
 use App\Domains\Users\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 // One booking code per patient ACCOUNT (users row), made at activation. Stored as a keyed hash plus an encrypted copy.
 
@@ -131,7 +134,7 @@ it('matches by phone first, then checks the code of that account only', function
     $user = User::factory()->patient()->create(['phone' => '+96171123456', 'phone_normalized' => '71123456', 'booking_code_hash' => null, 'booking_code_encrypted' => null]);
     $file = Patient::factory()->create(['user_id' => $user->id, 'therapist_id' => $therapist->id]);
     $plain = (string) app(AccountBookingCodeService::class)->assignIfMissing($user);
-    $matcher = app(App\Domains\Booking\Services\ReturningPatientMatcher::class);
+    $matcher = app(ReturningPatientMatcher::class);
 
     $match = $matcher->matchAccount((int) $therapist->id, (string) $user->phone_normalized, $plain);
 
@@ -151,11 +154,11 @@ it('has one definition of activated: a used link or a claimed account, never a p
     $make = fn (array $a = []) => User::factory()->patient()->create(array_merge(['account_claimed_at' => null, 'portal_enabled_at' => null], $a));
 
     $consumed = $make();
-    App\Domains\PatientPortal\Models\AccountActivationToken::query()->forceCreate([
+    AccountActivationToken::query()->forceCreate([
         'user_id' => $consumed->id, 'token_hash' => hash('sha256', 'a'), 'expires_at' => now()->addDay(), 'consumed_at' => now(),
     ]);
     $unused = $make();
-    App\Domains\PatientPortal\Models\AccountActivationToken::query()->forceCreate([
+    AccountActivationToken::query()->forceCreate([
         'user_id' => $unused->id, 'token_hash' => hash('sha256', 'b'), 'expires_at' => now()->addDay(),
     ]);
 
@@ -191,7 +194,7 @@ it('draws again when the unique index rejects a clash at write time', function (
         if ($refusals > 0 && $saving->is($user) && $saving->isDirty('booking_code_hash')) {
             $refusals--;
 
-            throw new Illuminate\Database\UniqueConstraintViolationException('pgsql', 'insert', [], new Exception('duplicate key'));
+            throw new UniqueConstraintViolationException('pgsql', 'insert', [], new Exception('duplicate key'));
         }
     });
 

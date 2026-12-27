@@ -9,6 +9,8 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingPortalService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -43,7 +45,7 @@ function guardianBooks($therapist, $location, Patient $child, string $phone, str
 {
     createRequestPhone($therapist, $phone);
     // Each guardian has their own account and code: the one whose phone is typed.
-    $owner = App\Domains\Users\Models\User::query()->where('phone_normalized', app(App\Domains\Booking\Services\BookingPhoneService::class)->parse($phone)->comparable)->orderBy('id')->firstOrFail();
+    $owner = User::query()->where('phone_normalized', app(BookingPhoneService::class)->parse($phone)->comparable)->orderBy('id')->firstOrFail();
 
     return createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($owner), 'patientId' => $child->id, 'fullName' => null, 'startTime' => $time])->status;
 }
@@ -137,7 +139,7 @@ it('spec 34 the portal does not list a therapist who turned online booking off',
 
     expect($portal->bookableTherapists($patient->user))->toHaveCount(1);
 
-    App\Domains\Booking\Models\BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
+    BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
 
     expect(app(BookingPortalService::class)->bookableTherapists($patient->user))->toBe([]);
 });

@@ -6,6 +6,10 @@ use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Presentation\ActivityEntityResolverRegistry;
 use App\Core\Audit\Presentation\ActivityPresenterRegistry;
 use App\Core\Audit\Presentation\ActivityResolutionContext;
+use App\Core\Pdf\PdfRenderer;
+use App\Core\Render\DTO\RenderedMail;
+use App\Core\Render\DTO\RenderedPage;
+use App\Core\Render\DTO\RendererHealth;
 use App\Core\Render\Interface\IRenderer;
 use App\Core\Support\EncryptedId;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
@@ -20,11 +24,16 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Actions\ExportCaseReportAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\AccountBookingCodeService;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -55,7 +64,7 @@ it('keeps the code out of logs, audit rows, WhatsApp, mail, redirects and the se
     Event::listen(MessageLogged::class, function (MessageLogged $log) use (&$logs): void {
         $logs[] = $log->message.' '.json_encode($log->context, JSON_PARTIAL_OUTPUT_ON_ERROR);
     });
-    Illuminate\Support\Facades\Log::info('leak probe: the listener is attached');
+    Log::info('leak probe: the listener is attached');
     $channel = new OtpRecordingChannel;
     app()->instance(IMessageChannel::class, $channel);
     Mail::fake();
@@ -65,7 +74,7 @@ it('keeps the code out of logs, audit rows, WhatsApp, mail, redirects and the se
     $user = $patient->user;
     $headers = [];
     $sessions = [];
-    $track = function (Illuminate\Testing\TestResponse $response) use (&$headers, &$sessions) {
+    $track = function (TestResponse $response) use (&$headers, &$sessions) {
         $headers[] = json_encode($response->headers->all());
         $sessions[] = json_encode(session()->all(), JSON_PARTIAL_OUTPUT_ON_ERROR);
 
@@ -135,14 +144,14 @@ it('keeps the code out of the patient record PDF, the case report PDF and the th
     Storage::fake('r2');
     [$therapist, $patient] = (function (): array {
         $therapist = User::factory()->therapist()->create();
-        App\Domains\Therapists\Models\TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
-        $patient = App\Domains\Patients\Models\Patient::factory()->create(['therapist_id' => $therapist->id]);
+        TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+        $patient = Patient::factory()->create(['therapist_id' => $therapist->id]);
         Injury::factory()->forPatient($patient)->create(['title' => 'Left knee', 'status' => 'active']);
 
         return [$therapist, $patient];
     })();
     $first = bookingCodeFor($patient);
-    $second = app(App\Domains\Patients\Services\AccountBookingCodeService::class)->regenerate($patient->user->fresh());
+    $second = app(AccountBookingCodeService::class)->regenerate($patient->user->fresh());
     $codes = [$first, $second];
 
     // The PDFs: the props handed to the renderer.
@@ -151,12 +160,12 @@ it('keeps the code out of the patient record PDF, the case report PDF and the th
         /** @var array<string, array<string, mixed>> */
         public array $props = [];
 
-        public function page(string $template, array $props, string $locale): App\Core\Render\DTO\RenderedPage
+        public function page(string $template, array $props, string $locale): RenderedPage
         {
             throw new LogicException('not used');
         }
 
-        public function mail(string $template, array $props, string $locale): App\Core\Render\DTO\RenderedMail
+        public function mail(string $template, array $props, string $locale): RenderedMail
         {
             throw new LogicException('not used');
         }
@@ -173,13 +182,13 @@ it('keeps the code out of the patient record PDF, the case report PDF and the th
             return [];
         }
 
-        public function health(): App\Core\Render\DTO\RendererHealth
+        public function health(): RendererHealth
         {
             throw new LogicException('not used');
         }
     };
     app()->instance(IRenderer::class, $renderer);
-    app()->forgetInstance(App\Core\Pdf\PdfRenderer::class);
+    app()->forgetInstance(PdfRenderer::class);
 
     app(ExportPatientRecordAction::class)->execute($patient, ['personal_info', 'referral', 'medications', 'medical_history', 'surgical_history', 'rehabilitation', 'cases', 'notes'], 'Dr. Test');
     $case = Injury::query()->where('user_id', $patient->user_id)->firstOrFail();

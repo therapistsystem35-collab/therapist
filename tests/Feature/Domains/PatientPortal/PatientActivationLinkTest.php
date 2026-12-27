@@ -15,6 +15,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Testing\TestResponse;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -28,14 +29,14 @@ function activationLinkTherapist(): array
     return ['user' => $user, 'profile' => $profile];
 }
 
-function captureActivationMessage(): \stdClass
+function captureActivationMessage(): stdClass
 {
-    $state = new \stdClass;
+    $state = new stdClass;
     $state->url = null;
 
     $mockChannel = new class($state) implements IMessageChannel
     {
-        public function __construct(private \stdClass $state) {}
+        public function __construct(private stdClass $state) {}
 
         public function send(MessageData $data): void
         {
@@ -57,7 +58,7 @@ function extractActivationToken(string $url): string
     return (string) str($url)->afterLast('/activate/');
 }
 
-function submitActivationPassword(string $token, string $password = 'SecurePass1!'): \Illuminate\Testing\TestResponse
+function submitActivationPassword(string $token, string $password = 'SecurePass1!'): TestResponse
 {
     return test()->post('/activate/'.$token, withTurnstile([
         'password' => $password,
@@ -65,7 +66,7 @@ function submitActivationPassword(string $token, string $password = 'SecurePass1
     ]));
 }
 
-function activationSpaState(\Illuminate\Testing\TestResponse $response): ?string
+function activationSpaState(TestResponse $response): ?string
 {
     $response->assertOk()->assertSee('data-portal="auth"', false);
 

@@ -8,6 +8,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
 use App\Domains\Booking\Actions\AnswerTimeProposalAction;
+use App\Domains\Booking\Actions\CatchUpOverdueTimeProposalsAction;
 use App\Domains\Booking\Actions\ExpireBookingRequestsAction;
 use App\Domains\Booking\Actions\ProposeBookingTimeAction;
 use App\Domains\Booking\Actions\RejectBookingRequestAction;
@@ -16,18 +17,24 @@ use App\Domains\Booking\Actions\SendTimeProposalNowAction;
 use App\Domains\Booking\Actions\WithdrawTimeProposalAction;
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\AcceptBookingRequestResult;
+use App\Domains\Booking\DTO\CreateBookingBlockData;
 use App\Domains\Booking\DTO\RejectBookingRequestData;
 use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\DTO\TimeProposalResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus as Status;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
+use App\Domains\Booking\Jobs\NotifyTherapistOfBookingRequestJob;
+use App\Domains\Booking\Jobs\SendBookingConfirmedWhatsAppJob;
 use App\Domains\Booking\Jobs\SendBookingPatientMessageJob;
+use App\Domains\Booking\Jobs\SendBookingTimeProposalJob;
 use App\Domains\Booking\Mail\BookingConfirmedMail;
+use App\Domains\Booking\Mail\BookingProposalNotSentMail;
 use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Presentation\AppointmentCalendarFeed;
 use App\Domains\Booking\Services\BookingBlockImpactService;
+use App\Domains\Booking\Services\BookingPatientMessageBuilder;
 use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Booking\Services\BookingTokenService;
 use App\Domains\Notifications\Models\Notification;
@@ -37,6 +44,7 @@ use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 require_once __DIR__.'/Support/OtpTestHelpers.php';
@@ -287,7 +295,7 @@ it('sends one booking_time_proposed with name, new date and time, therapist and 
 
     // The same job run again (a retry after the send worked) sends nothing.
     (new SendBookingPatientMessageJob($request->id, 'time_proposed', null, 'Rami', PROPOSE_DATE, PROPOSE_TIME, $request->therapist_location_id))
-        ->handle($channel, app(\App\Domains\Booking\Services\BookingPatientMessageBuilder::class), app(AdminSettingService::class));
+        ->handle($channel, app(BookingPatientMessageBuilder::class), app(AdminSettingService::class));
 
     expect(proposalSent($channel))->toHaveCount(1);
 });
@@ -341,7 +349,7 @@ it('shows the request as waiting on the sheet and held on the calendar', functio
 it('lists a held time, and not the released one, when the therapist blocks that day', function (): void {
     [$therapist, , $request] = proposalSetUp();
     propose($request);
-    $impact = fn (string $date): array => app(BookingBlockImpactService::class)->preview($therapist, new \App\Domains\Booking\DTO\CreateBookingBlockData(\App\Domains\Booking\DTO\CreateBookingBlockData::KIND_FULL_DAY, $date, $date, null, null, null, null))['requests'];
+    $impact = fn (string $date): array => app(BookingBlockImpactService::class)->preview($therapist, new CreateBookingBlockData(CreateBookingBlockData::KIND_FULL_DAY, $date, $date, null, null, null, null))['requests'];
 
     expect($impact(PROPOSE_DATE))->toHaveCount(1)
         ->and($impact(PROPOSE_DATE)[0]['time'])->toBe(PROPOSE_TIME)
@@ -399,14 +407,14 @@ it('refuses another therapist on every proposal endpoint', function (): void {
 });
 
 /** The manage page as the patient sees it: signed out. */
-function proposalPage(BookingRequest $request, array $headers = []): \Illuminate\Testing\TestResponse
+function proposalPage(BookingRequest $request, array $headers = []): TestResponse
 {
     auth()->logout();
 
     return test()->withHeaders($headers)->getJson('/booking/'.app(BookingTokenService::class)->forRequest((string) $request->uuid));
 }
 
-function proposalPost(BookingRequest $request, string $answer, ?int $version = null): \Illuminate\Testing\TestResponse
+function proposalPost(BookingRequest $request, string $answer, ?int $version = null): TestResponse
 {
     auth()->logout();
 
@@ -477,9 +485,9 @@ it('S28 sends no WhatsApp to the patient when the patient confirms a proposed ti
     expect(answer($request, true)->status)->toBe(R::CONFIRMED);
 
     Queue::assertNotPushed(SendBookingPatientMessageJob::class);
-    Queue::assertNotPushed(\App\Domains\Booking\Jobs\SendBookingConfirmedWhatsAppJob::class);
+    Queue::assertNotPushed(SendBookingConfirmedWhatsAppJob::class);
     // The therapist is told (in-app and email, queued); the patient is not.
-    Queue::assertPushed(\App\Domains\Booking\Jobs\NotifyTherapistOfBookingRequestJob::class, fn ($job) => $job->notice === 'proposalAccepted');
+    Queue::assertPushed(NotifyTherapistOfBookingRequestJob::class, fn ($job) => $job->notice === 'proposalAccepted');
 })->with([[false], [true]]);
 
 // ─── Debounce, drafts and the message limit (S17 to S27) ───────────────────────────────────
@@ -523,7 +531,7 @@ it('S17 queues the send on the whatsapp queue, delayed to the draft time, carryi
 
     proposeDraft($request);
 
-    Queue::assertPushed(\App\Domains\Booking\Jobs\SendBookingTimeProposalJob::class, fn ($job) => $job->version === 1
+    Queue::assertPushed(SendBookingTimeProposalJob::class, fn ($job) => $job->version === 1
         && $job->bookingRequestId === $request->id
         && $job->queue === 'whatsapp'
         && $job->delay?->equalTo($request->refresh()->proposal_dispatch_at));
@@ -633,7 +641,7 @@ it('S22 does not send a time that went before the message, drops the draft and t
         ->and($request->proposals_sent)->toBe(0)
         ->and(Notification::query()->where('to_user_id', $therapist->id)->where('title', 'like', '%no longer free%')->count())->toBe(1);
 
-    Mail::assertQueued(\App\Domains\Booking\Mail\BookingProposalNotSentMail::class, 1);
+    Mail::assertQueued(BookingProposalNotSentMail::class, 1);
 })->with(['time off', 'block over the time']);
 
 it('S23 refuses a third proposal message', function (): void {
@@ -781,7 +789,7 @@ it('S33 frees the slot and tells the therapist when the patient declines', funct
     expect(answer($request, false)->status)->toBe(R::DECLINED)
         ->and(slotFree($therapist, $location, PROPOSE_DATE, PROPOSE_TIME))->toBeTrue();
 
-    Queue::assertPushed(\App\Domains\Booking\Jobs\NotifyTherapistOfBookingRequestJob::class, fn ($job) => $job->notice === 'proposalDeclined');
+    Queue::assertPushed(NotifyTherapistOfBookingRequestJob::class, fn ($job) => $job->notice === 'proposalDeclined');
 });
 
 it('S34 lets the unanswered proposal expire, frees the slot and tells the therapist', function (): void {
@@ -973,7 +981,7 @@ it('S22 a manual appointment that takes the proposed time before the send blocks
         ->and($request->proposal_dispatch_at)->toBeNull()
         ->and($request->proposals_sent)->toBe(0)
         ->and(Notification::query()->where('to_user_id', $therapist->id)->where('title', 'like', '%no longer free%')->count())->toBe(1);
-    Mail::assertQueued(\App\Domains\Booking\Mail\BookingProposalNotSentMail::class, 1);
+    Mail::assertQueued(BookingProposalNotSentMail::class, 1);
 });
 
 it('S55 a lost send job is sent once by the catch-up sweep, and a second sweep sends nothing more', function (): void {
@@ -984,7 +992,7 @@ it('S55 a lost send job is sent once by the catch-up sweep, and a second sweep s
     // The delayed job ran too early on the sync queue and did nothing: as if it never ran at its time.
     proposeDraft($request);
 
-    $sweep = app(\App\Domains\Booking\Actions\CatchUpOverdueTimeProposalsAction::class);
+    $sweep = app(CatchUpOverdueTimeProposalsAction::class);
 
     test()->travel(4)->minutes();
     expect($sweep->execute())->toBe(0);
@@ -1004,7 +1012,7 @@ it('the catch-up sweep leaves a draft that is not overdue yet alone', function (
     Queue::fake();
     test()->travel((int) config('booking.proposal_send_delay_minutes') + 1)->minutes();
 
-    expect(app(\App\Domains\Booking\Actions\CatchUpOverdueTimeProposalsAction::class)->execute())->toBe(0);
+    expect(app(CatchUpOverdueTimeProposalsAction::class)->execute())->toBe(0);
     Queue::assertNothingPushed();
 });
 

@@ -7,7 +7,9 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\Services\PatientPortalService;
@@ -15,10 +17,12 @@ use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -238,7 +242,7 @@ describe('§3 cross-guardian isolation', function (): void {
         extract(crossGuardianScenario());
 
         expect(fn () => app(PatientPortalService::class)->dismissCareTeamNotice((int) $patientB->id, (int) $guardianA->id))
-            ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+            ->toThrow(HttpException::class);
 
         expect($patientB->fresh()->care_team_notice_dismissed_at)->toBeNull();
     });
@@ -249,7 +253,7 @@ describe('§3 cross-guardian isolation', function (): void {
         $this->actingAs($guardianA);
 
         expect(fn () => app(PatientPortalService::class)->approveReportsAccess((int) $patientB->id, (int) $guardianA->id))
-            ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+            ->toThrow(HttpException::class);
 
         $patientB->refresh();
         expect($patientB->reports_access_status)->toBe(PatientReportsAccessStatus::Pending);
@@ -261,7 +265,7 @@ describe('§3 cross-guardian isolation', function (): void {
         $this->actingAs($guardianA);
 
         expect(fn () => app(PatientPortalService::class)->declineReportsAccess((int) $patientB->id, (int) $guardianA->id))
-            ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+            ->toThrow(HttpException::class);
 
         $patientB->refresh();
         expect($patientB->reports_access_status)->toBe(PatientReportsAccessStatus::Pending);
@@ -414,7 +418,7 @@ describe('§5 send activation rate limit cannot be bypassed by varying patient i
         ]);
 
         $admin = User::factory()->admin()->create();
-        app(\App\Domains\Settings\Services\AdminSettingService::class)
+        app(AdminSettingService::class)
             ->getOrCreate()
             ->forceFill([
                 'activation_sends_per_therapist_per_hour' => 30,
@@ -423,18 +427,18 @@ describe('§5 send activation rate limit cannot be bypassed by varying patient i
             ->save();
         Cache::flush();
 
-        $this->mock(\App\Domains\Automation\Services\NotificationDispatcher::class)
+        $this->mock(NotificationDispatcher::class)
             ->shouldReceive('sendActivationMessage')
             ->once()
             ->andReturnTrue();
 
-        $action = app(\App\Domains\PatientPortal\Services\AccountActivationService::class);
+        $action = app(AccountActivationService::class);
         $phone = (string) $patientUser->phone;
 
-        $action->sendPatientActivationData(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient1->id, $phone, (int) $admin->id));
+        $action->sendPatientActivationData(new SendPatientActivationData((int) $patient1->id, $phone, (int) $admin->id));
         Cache::put('portal-activation:'.$patientUser->id.':'.(intdiv(now()->timestamp, 3600) * 3600), 1, 3600);
 
-        expect(fn () => $action->sendPatientActivationData(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient2->id, $phone, (int) $admin->id)))
-            ->toThrow(\App\Domains\Automation\Exceptions\ActivationRateLimitException::class);
+        expect(fn () => $action->sendPatientActivationData(new SendPatientActivationData((int) $patient2->id, $phone, (int) $admin->id)))
+            ->toThrow(ActivationRateLimitException::class);
     });
 });

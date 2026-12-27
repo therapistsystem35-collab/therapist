@@ -16,6 +16,7 @@ use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /*
@@ -174,10 +175,10 @@ it('still cascades the settings children when a location is hard deleted', funct
     $location = TherapistLocation::factory()->create();
 
     $locationSettings = BookingLocationSettings::factory()
-        ->forPair((int) \App\Domains\Users\Models\User::factory()->therapist()->create()->id, (int) $location->id)
+        ->forPair((int) User::factory()->therapist()->create()->id, (int) $location->id)
         ->create();
     $workingHours = BookingWorkingHours::factory()
-        ->forPair((int) \App\Domains\Users\Models\User::factory()->therapist()->create()->id, (int) $location->id)
+        ->forPair((int) User::factory()->therapist()->create()->id, (int) $location->id)
         ->create();
     $block = BookingBlock::factory()->forLocation((int) $location->id)->create();
 
@@ -219,7 +220,7 @@ it('steps every 30 minutes when unset, every 15 for sessions under 30, and keeps
 it('reports a location as bookable only when offered and not soft deleted', function (): void {
     $location = TherapistLocation::factory()->create();
     $offered = BookingLocationSettings::factory()
-        ->forPair((int) \App\Domains\Users\Models\User::factory()->therapist()->create()->id, (int) $location->id)
+        ->forPair((int) User::factory()->therapist()->create()->id, (int) $location->id)
         ->create();
 
     expect($offered->fresh()->isBookable())->toBeTrue();

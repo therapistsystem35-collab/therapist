@@ -7,6 +7,7 @@ use App\Domains\Booking\DTO\VerifyBookingOtpResult;
 use App\Domains\Booking\Models\BookingOtp;
 use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPhoneService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 require_once __DIR__.'/Support/OtpTestHelpers.php';
@@ -145,7 +146,7 @@ it('stores codes hashed, never in plain text', function (): void {
     $therapist = otpTherapist();
     $code = otpSendAndCapture($therapist->id, '71 123 456');
 
-    $raw = (string) \Illuminate\Support\Facades\DB::table('booking_otps')->value('code_hash');
+    $raw = (string) DB::table('booking_otps')->value('code_hash');
 
     expect($raw)->not->toBe($code)
         ->and($raw)->not->toContain($code)

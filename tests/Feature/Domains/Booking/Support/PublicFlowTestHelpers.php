@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 require_once __DIR__.'/BookingScreenTestHelpers.php';
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/CreateRequestTestHelpers.php';
 require_once __DIR__.'/OtpTestHelpers.php';
@@ -50,21 +53,21 @@ if (! function_exists('publicFlowDetails')) {
      *
      * @param  array<string, mixed>  $fields
      */
-    function publicFlowDetails(string $slug, array $fields): Illuminate\Testing\TestResponse
+    function publicFlowDetails(string $slug, array $fields): TestResponse
     {
         return test()->post("/book/{$slug}/details", array_merge(['country' => 'LB', 'cf-turnstile-response' => 'tok', 'website' => ''], $fields));
     }
 }
 
 if (! function_exists('publicFlowNewDetails')) {
-    function publicFlowNewDetails(string $slug, string $name = 'Rami Khoury', string $phone = '71 123 456'): Illuminate\Testing\TestResponse
+    function publicFlowNewDetails(string $slug, string $name = 'Rami Khoury', string $phone = '71 123 456'): TestResponse
     {
         return publicFlowDetails($slug, ['full_name' => $name, 'phone' => $phone]);
     }
 }
 
 if (! function_exists('publicFlowReturningDetails')) {
-    function publicFlowReturningDetails(string $slug, string $bookingCode, string $phone = '71 123 456'): Illuminate\Testing\TestResponse
+    function publicFlowReturningDetails(string $slug, string $bookingCode, string $phone = '71 123 456'): TestResponse
     {
         return publicFlowDetails($slug, ['booking_code' => $bookingCode, 'phone' => $phone]);
     }
@@ -76,12 +79,12 @@ if (! function_exists('publicFlowReturningVerified')) {
      * When the phone reaches more than one file at this therapist the "Who is this booking for?" screen comes
      * first: pass the file to book for in $for and it is chosen there (HUS-90).
      */
-    function publicFlowReturningVerified(string $slug, string $bookingCode, string $phone = '71 123 456', ?App\Domains\Patients\Models\Patient $for = null): void
+    function publicFlowReturningVerified(string $slug, string $bookingCode, string $phone = '71 123 456', ?Patient $for = null): void
     {
         $response = publicFlowReturningDetails($slug, $bookingCode, $phone);
 
         if ($for !== null && str_ends_with((string) $response->headers->get('Location'), '/patient')) {
-            test()->post("/book/{$slug}/patient", ['patient' => App\Core\Support\EncryptedId::encode((int) $for->id)])
+            test()->post("/book/{$slug}/patient", ['patient' => EncryptedId::encode((int) $for->id)])
                 ->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
             return;

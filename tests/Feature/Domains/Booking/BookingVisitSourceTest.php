@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Presentation\BookingPageStatusData;
 use App\Domains\Booking\Repositories\BookingLinkVisitorRepository;
@@ -9,6 +10,7 @@ use App\Domains\Booking\Services\BookingLinkStatsService;
 use App\Domains\Booking\Support\BookingLinkBuilder;
 use App\Domains\Booking\Support\BookingQrCode;
 use App\Domains\Booking\Support\BookingSource;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -194,7 +196,7 @@ it('stores the source on a direct confirm too', function (): void {
     $patient = createRequestPatient($therapist, '71 123 456');
     createRequestPhone($therapist, '71 123 456', otpVerified: true);
 
-    createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'src' => 'whatsapp']);
+    createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'src' => 'whatsapp']);
 
     expect(BookingRequest::query()->sole()->src)->toBe('whatsapp');
 });
@@ -212,7 +214,7 @@ it('reads the source safely: a fixed list, case insensitive, anything else is di
 function visitorSeed(int $therapistId, array $sources): void
 {
     $visitors = app(BookingLinkVisitorRepository::class);
-    $now = Carbon\CarbonImmutable::now('Asia/Beirut');
+    $now = CarbonImmutable::now('Asia/Beirut');
 
     foreach ($sources as $i => $src) {
         $visitors->insertIfNew($therapistId, $now->startOfMonth()->toDateString(), hash('sha256', "v{$i}"), null, $src, $now);

@@ -6,7 +6,9 @@ use App\Domains\Booking\Services\ReturningPatientMatcher;
 use App\Domains\Booking\Support\BookingNameMasker;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\AccountBookingCodeService;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\DB;
 
 require_once __DIR__.'/Support/CreateRequestTestHelpers.php';
 
@@ -28,12 +30,12 @@ it('matches by phone first, then the account code: own file and active dependent
     expect($match['accountId'])->toBe((int) $parent->user_id)
         ->and($match['files'])->toBe([['id' => $parent->id, 'firstName' => 'Ahmad'], ['id' => $child->id, 'firstName' => 'Lina']])
         ->and(json_encode($match))->not->toContain('Nasser')->not->toContain($code)
-        ->and($match['fingerprint'])->toBe(app(App\Domains\Patients\Services\AccountBookingCodeService::class)->fingerprint($parent->user->booking_code_hash));
+        ->and($match['fingerprint'])->toBe(app(AccountBookingCodeService::class)->fingerprint($parent->user->booking_code_hash));
 });
 
 it('trims, ignores letter case, spaces and dashes, and reads Arabic digits', function (string $typed): void {
     $patient = createRequestPatient($this->therapist, '71 123 456');
-    $service = app(App\Domains\Patients\Services\AccountBookingCodeService::class);
+    $service = app(AccountBookingCodeService::class);
     $patient->user->forceFill(['booking_code_hash' => $service->hash('A7K4M9QD'), 'booking_code_encrypted' => 'A7K4M9QD'])->save();
 
     expect($this->matcher->matchAccount($this->therapist->id, '71123456', $typed)['accountId'] ?? null)->toBe((int) $patient->user_id);
@@ -42,7 +44,7 @@ it('trims, ignores letter case, spaces and dashes, and reads Arabic digits', fun
 it('never matches the file number, a part of the code or a longer string', function (): void {
     $patient = createRequestPatient($this->therapist, '71 123 456');
     $patient->forceFill(['file_no' => 'P-0042'])->save();
-    $service = app(App\Domains\Patients\Services\AccountBookingCodeService::class);
+    $service = app(AccountBookingCodeService::class);
     $patient->user->forceFill(['booking_code_hash' => $service->hash('A7K4M9QD'), 'booking_code_encrypted' => 'A7K4M9QD'])->save();
 
     expect($this->matcher->matchAccount($this->therapist->id, '71123456', 'P-0042'))->toBeNull()
@@ -106,11 +108,11 @@ it('does the same work whether the code matches or not', function (): void {
     $patient = createRequestPatient($this->therapist, '71 123 456');
     $code = bookingCodeFor($patient);
     $count = function (Closure $match): int {
-        Illuminate\Support\Facades\DB::flushQueryLog();
-        Illuminate\Support\Facades\DB::enableQueryLog();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
         $match();
 
-        return count(Illuminate\Support\Facades\DB::getQueryLog());
+        return count(DB::getQueryLog());
     };
 
     $hit = $count(fn () => $this->matcher->matchAccount($this->therapist->id, '71123456', $code));
@@ -130,7 +132,7 @@ it('verifies at submit: own or dependent id, never a foreign id, a revoked link 
     $child = createRequestDependent($this->therapist, $parent);
     $foreign = createRequestPatient($other, '71 222 222');
     $stranger = createRequestPatient($this->therapist, '71 777 777', 'Nour', 'Aziz');
-    $service = app(App\Domains\Patients\Services\AccountBookingCodeService::class);
+    $service = app(AccountBookingCodeService::class);
     bookingCodeFor($parent);
     $fp = $service->fingerprint($parent->user->fresh()->booking_code_hash);
     $verify = fn (?int $id) => $this->matcher->verifyAtSubmit($this->therapist->id, '71123456', $fp, $id);
@@ -146,7 +148,7 @@ it('verifies at submit: own or dependent id, never a foreign id, a revoked link 
     expect($verify($child->id))->toBeNull()
         ->and($verify(null))->toBe($parent->id); // one reachable file left
 
-    app(App\Domains\Patients\Services\AccountBookingCodeService::class)->regenerate($parent->user->fresh());
+    app(AccountBookingCodeService::class)->regenerate($parent->user->fresh());
 
     expect($verify($parent->id))->toBeNull()
         ->and($this->matcher->verifyAtSubmit($this->therapist->id, '71999999', $fp, $parent->id))->toBeNull();

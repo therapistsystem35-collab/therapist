@@ -8,6 +8,8 @@ use App\Domains\Users\Models\User;
 use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 // Scenarios G01, G02, G05 and B08: after the grace the account is read only.
 function readOnlyTherapist(array $overrides = []): User
@@ -41,7 +43,7 @@ function stillAllowedWhenReadOnly(string $uri): bool
 function tableCounts(): array
 {
     return collect(['users', 'patient_profiles', 'appointments', 'exercises', 'therapist_patients', 'patient_cases', 'treatment_sessions', 'therapist_locations'])
-        ->filter(fn (string $table): bool => Illuminate\Support\Facades\Schema::hasTable($table))
+        ->filter(fn (string $table): bool => Schema::hasTable($table))
         ->mapWithKeys(fn (string $table): array => [$table => DB::table($table)->count()])
         ->all();
 }
@@ -106,6 +108,6 @@ it('does not let a read only therapist delete notifications, but still lets them
     $user = readOnlyTherapist();
     $this->actingAs($user)->withHeader('Referer', config('app.url'));
 
-    $this->deleteJson('/api/me/notifications', ['ids' => [(string) Illuminate\Support\Str::uuid()]])->assertForbidden();
+    $this->deleteJson('/api/me/notifications', ['ids' => [(string) Str::uuid()]])->assertForbidden();
     $this->postJson('/api/me/notifications/read-all')->assertSuccessful();
 });

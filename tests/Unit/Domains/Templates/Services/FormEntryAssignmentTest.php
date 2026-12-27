@@ -13,6 +13,7 @@ use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Repositories\FormEntryRepository;
+use App\Domains\Templates\Repositories\TemplateRepository;
 use App\Domains\Templates\Services\FormEntryService;
 
 function makeCaseTemplate(int $therapistUserId, bool $isActive = true): Template
@@ -414,7 +415,7 @@ it('rejects case assignment when the therapist has hidden a shared system templa
         'is_active' => true,
     ]);
 
-    app(\App\Domains\Templates\Repositories\TemplateRepository::class)
+    app(TemplateRepository::class)
         ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
 
     expect(fn () => app(FormEntryService::class)->assignToCase(new AssignTemplateToCaseData(
@@ -446,7 +447,7 @@ it('rejects session assignment when the therapist has hidden a shared system tem
         'is_active' => true,
     ]);
 
-    app(\App\Domains\Templates\Repositories\TemplateRepository::class)
+    app(TemplateRepository::class)
         ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
 
     expect(fn () => app(FormEntryService::class)->assignToSession(new AssignTemplateToSessionData(

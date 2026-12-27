@@ -62,4 +62,4 @@ it('rejects non-therapist users', function (): void {
     $admin = User::factory()->admin()->create();
 
     app(GetDailyBriefingAction::class)->execute($admin);
-})->throws(\InvalidArgumentException::class);
+})->throws(InvalidArgumentException::class);

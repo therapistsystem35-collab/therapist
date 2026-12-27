@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -27,7 +28,7 @@ class PatientFactory extends Factory
                 'blood_type' => fake()->randomElement(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', null, null]),
                 'address' => fake()->boolean(50) ? fake()->address() : null,
             ]),
-            'therapist_id' => static fn (): int => \App\Domains\Therapists\Models\TherapistProfile::factory()->create()->user_id,
+            'therapist_id' => static fn (): int => TherapistProfile::factory()->create()->user_id,
             'file_no' => 'P-'.fake()->unique()->numerify('########'),
             'mother_name' => null,
             'father_name' => null,

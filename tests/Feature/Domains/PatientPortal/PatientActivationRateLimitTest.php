@@ -8,6 +8,7 @@ use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
@@ -30,7 +31,7 @@ function rateLimitPatientSetup(?string $phone = null): array
 
 function rateLimitSettings(int $senderLimit = 30, int $patientLimit = 3): void
 {
-    $settings = app(\App\Domains\Settings\Services\AdminSettingService::class)->getOrCreate();
+    $settings = app(AdminSettingService::class)->getOrCreate();
     $settings->forceFill([
         'activation_sends_per_therapist_per_hour' => $senderLimit,
         'activation_sends_per_patient_per_15min' => $patientLimit,

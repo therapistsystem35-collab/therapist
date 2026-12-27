@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
 use App\Domains\Booking\Actions\ExpireBookingRequestsAction;
 use App\Domains\Booking\Actions\PurgeBookingRequestDataAction;
@@ -15,6 +16,9 @@ use App\Domains\Booking\Jobs\ExpireBookingRequestsJob;
 use App\Domains\Booking\Jobs\PurgeBookingRequestDataJob;
 use App\Domains\Booking\Models\BookingOtp;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Users\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -69,7 +73,7 @@ it('is idempotent: one expiry and one audit event per request, and nothing sent 
     [$therapist, [$location]] = acceptSetUp();
     $request = acceptPending($therapist, $location);
     $channel = new OtpRecordingChannel;
-    app()->instance(App\Domains\Automation\Interface\Channels\IMessageChannel::class, $channel);
+    app()->instance(IMessageChannel::class, $channel);
     $this->travel(25)->hours();
 
     expect(sweepExpire()['expired'])->toBe(1)
@@ -95,7 +99,7 @@ it('audits the expiry as a system event with no actor', function (): void {
 it('sets decided_at to the moment the request ran out, so the manage link days count from it (A5, A9)', function (): void {
     [$therapist, [$location]] = acceptSetUp(['response_window_hours' => 24]);
     $request = acceptPending($therapist, $location);
-    $ranOut = Carbon\CarbonImmutable::instance($request->expires_at);
+    $ranOut = CarbonImmutable::instance($request->expires_at);
 
     // The sweep runs late: the decision time is still when it ran out, not when it was noticed.
     $this->travel(30)->hours();
@@ -104,7 +108,7 @@ it('sets decided_at to the moment the request ran out, so the manage link days c
     $request->refresh();
     expect($request->status)->toBe(BookingRequestStatus::Expired)
         ->and($request->decided_by)->toBeNull()
-        ->and(Carbon\CarbonImmutable::instance($request->decided_at)->equalTo($ranOut))->toBeTrue();
+        ->and(CarbonImmutable::instance($request->decided_at)->equalTo($ranOut))->toBeTrue();
 });
 
 it('sets decided_at when it voids a request', function (): void {
@@ -228,7 +232,7 @@ it('schedules the expiry job every 5 minutes and the purge daily at 03:15 on one
 
 // ─── Purge ─────────────────────────────────────────────────────────────────
 
-function purgeable(App\Domains\Users\Models\User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, string $state, string $closedAt): BookingRequest
+function purgeable(User $therapist, TherapistLocation $location, string $state, string $closedAt): BookingRequest
 {
     $request = BookingRequest::factory()->$state()->create([
         'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id, 'full_name' => 'Rami Khoury',

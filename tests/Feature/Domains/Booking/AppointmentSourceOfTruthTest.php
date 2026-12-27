@@ -20,6 +20,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -296,7 +297,7 @@ it('closes the requester link even when the holder sync never ran, from the appo
     $other = createRequestPatient($therapist, '71 999 888', 'Other', 'Person');
 
     // A change written before this code existed, or whose listener failed: nothing on the request.
-    Illuminate\Support\Facades\DB::table('appointment_schedules')->where('id', $appointment->id)->update(['patient_id' => $other->id]);
+    DB::table('appointment_schedules')->where('id', $appointment->id)->update(['patient_id' => $other->id]);
 
     $this->get("/booking/{$token}")->assertManageSee('Please contact the clinic')->assertManageDontSee('Cancel appointment');
 });

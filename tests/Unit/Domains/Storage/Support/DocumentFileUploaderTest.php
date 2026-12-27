@@ -26,7 +26,7 @@ it('hashes, reserves quota, persists, records usage, and audits', function (): v
 
     RateLimiter::clear('upload:therapist:'.$therapist->id);
 
-    $mockDisk = \Mockery::mock(Filesystem::class);
+    $mockDisk = Mockery::mock(Filesystem::class);
     $mockDisk->shouldReceive('put')->once()->andReturnTrue();
     $mockDisk->shouldReceive('delete')->never();
 
@@ -85,7 +85,7 @@ it('reuses a duplicate path from the resolver without putting a new object', fun
 
     RateLimiter::clear('upload:therapist:'.$therapist->id);
 
-    $mockDisk = \Mockery::mock(Filesystem::class);
+    $mockDisk = Mockery::mock(Filesystem::class);
     $mockDisk->shouldReceive('put')->never();
     $mockDisk->shouldReceive('delete')->never();
 

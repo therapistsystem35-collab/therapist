@@ -12,6 +12,7 @@ use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Models\OutboundMessage;
+use App\Domains\Automation\Services\WhatsAppSendBudget;
 use App\Domains\Automation\Support\WhatsAppRecipientHash;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -126,7 +127,7 @@ it('passes a permanent Meta refusal through as a permanent delivery failure with
 it('lets an urgent send through a full standard budget and a cooldown', function (): void {
     Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.OTP']]])]);
     waSafetyFillStandardSecond();
-    app(\App\Domains\Automation\Services\WhatsAppSendBudget::class)->coolDown(60);
+    app(WhatsAppSendBudget::class)->coolDown(60);
 
     app(IMessageChannel::class)->send(new MessageData(to: '+96170111111', body: '', template: WhatsAppTemplateMessage::verificationCode('123456')));
     app(IMessageChannel::class)->send(new MessageData(to: '+96170111111', body: '', template: new WhatsAppTemplateMessage(WhatsAppTemplate::AccountLocked)));

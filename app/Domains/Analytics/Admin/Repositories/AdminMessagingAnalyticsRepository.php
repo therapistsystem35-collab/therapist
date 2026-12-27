@@ -12,6 +12,7 @@ use App\Domains\Automation\Models\OutboundMessage;
 use App\Domains\Patients\Models\Patient;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class AdminMessagingAnalyticsRepository
@@ -159,8 +160,8 @@ final class AdminMessagingAnalyticsRepository
         return $end->greaterThan($from) ? $end : null;
     }
 
-    /** @return \Illuminate\Support\Collection<int, object> */
-    private function legacyReminders(AnalyticsPeriod $period, CarbonImmutable $end, ?CarbonImmutable $from = null): \Illuminate\Support\Collection
+    /** @return Collection<int, object> */
+    private function legacyReminders(AnalyticsPeriod $period, CarbonImmutable $end, ?CarbonImmutable $from = null): Collection
     {
         $from ??= $period->storageFrom();
 
@@ -183,8 +184,8 @@ final class AdminMessagingAnalyticsRepository
             ->get();
     }
 
-    /** @return \Illuminate\Support\Collection<int, object> */
-    private function legacyActivations(AnalyticsPeriod $period, CarbonImmutable $end, ?CarbonImmutable $from = null): \Illuminate\Support\Collection
+    /** @return Collection<int, object> */
+    private function legacyActivations(AnalyticsPeriod $period, CarbonImmutable $end, ?CarbonImmutable $from = null): Collection
     {
         $from ??= $period->storageFrom();
 

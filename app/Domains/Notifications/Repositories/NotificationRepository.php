@@ -9,6 +9,7 @@ use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -421,7 +422,7 @@ final class NotificationRepository
      * Deletes in small id batches, so no single statement holds a long lock on the table people read
      * their inbox from.
      *
-     * @param  \Closure(): \Illuminate\Database\Eloquent\Builder<Notification>  $query
+     * @param  \Closure(): Builder<Notification>  $query
      */
     private function deleteInBatches(\Closure $query): int
     {

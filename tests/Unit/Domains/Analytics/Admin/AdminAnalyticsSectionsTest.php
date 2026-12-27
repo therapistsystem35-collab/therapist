@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -340,7 +341,7 @@ it('falls back to the audit log for messages sent before outbound tracking', fun
     [$t] = aaTherapist();
     $appointment = aaAppointment($t, '2026-10-09');
     DB::table('audit_logs')->insert([
-        'action' => 'reminder.sent', 'entity_type' => \App\Domains\Appointments\Models\AppointmentSchedule::class, 'entity_id' => $appointment->id,
+        'action' => 'reminder.sent', 'entity_type' => AppointmentSchedule::class, 'entity_id' => $appointment->id,
         'new_values' => json_encode(['location_type' => 'private']), 'created_at' => now()->subDays(3),
     ]);
 

@@ -10,6 +10,8 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @return array{TherapistProfile, User}
@@ -347,9 +349,9 @@ describe('analytics cache', function () {
 
         // Freeze the current versioned entry, then write without going through
         // Eloquent observers to prove Cache::remember is used.
-        \Illuminate\Support\Facades\Cache::put($staleKey, $afterWrite, 120);
+        Cache::put($staleKey, $afterWrite, 120);
 
-        \Illuminate\Support\Facades\DB::table('appointment_schedules')->insert([
+        DB::table('appointment_schedules')->insert([
             'therapist_id' => $therapist->user_id,
             'patient_id' => $patient->id,
             'date' => '2026-06-14',
@@ -380,11 +382,11 @@ describe('analytics cache', function () {
         $key = AnalyticsRepository::unbookedPatientsCacheKey($therapist->user_id);
         $this->repo->getUnbookedOpenCasePatients($therapist->user_id);
 
-        expect(\Illuminate\Support\Facades\Cache::has($key))->toBeTrue();
+        expect(Cache::has($key))->toBeTrue();
 
         AnalyticsRepository::bustAnalyticsCache($therapist->user_id);
 
-        expect(\Illuminate\Support\Facades\Cache::has($key))->toBeTrue();
+        expect(Cache::has($key))->toBeTrue();
     });
 
     it('soft-caps the mid-treatment unbooked export path', function () {

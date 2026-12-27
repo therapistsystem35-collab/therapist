@@ -4,6 +4,7 @@ use App\Core\Audit\Models\AuditLog;
 use App\Core\Auth\Models\Session;
 use App\Core\Auth\Support\PasswordResetSubmitGuard;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Notifications\Auth\ResetPasswordNotification;
@@ -171,7 +172,7 @@ test('whatsapp delivery failure response matches unknown phone response shape', 
         'account_claimed_at' => now(),
     ]);
 
-    $this->mock(\App\Domains\Automation\Interface\Channels\IMessageChannel::class)
+    $this->mock(IMessageChannel::class)
         ->shouldReceive('send')
         ->once()
         ->andThrow(new MessageDeliveryException('WhatsApp delivery failed: rate limit'));
@@ -228,7 +229,7 @@ test('email recovery with no deliverable email on file does not send whatsapp fa
         'account_claimed_at' => now(),
     ]);
 
-    $this->mock(\App\Domains\Automation\Interface\Channels\IMessageChannel::class)
+    $this->mock(IMessageChannel::class)
         ->shouldNotReceive('send');
 
     $this->from(route('password'.'.'.'request'))
@@ -258,7 +259,7 @@ test('unactivated therapist receives generic response without revealing activati
 
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
 
-    $this->mock(\App\Domains\Automation\Interface\Channels\IMessageChannel::class)
+    $this->mock(IMessageChannel::class)
         ->shouldNotReceive('send');
 
     Notification::fake();
@@ -283,7 +284,7 @@ test('activated therapist can request password recovery by phone', function () {
 
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
 
-    $this->mock(\App\Domains\Automation\Interface\Channels\IMessageChannel::class)
+    $this->mock(IMessageChannel::class)
         ->shouldReceive('send')
         ->once();
 
@@ -311,7 +312,7 @@ test('unactivated patient receives generic response without revealing activation
         'account_claimed_at' => null,
     ]);
 
-    $this->mock(\App\Domains\Automation\Interface\Channels\IMessageChannel::class)
+    $this->mock(IMessageChannel::class)
         ->shouldNotReceive('send');
 
     $response = $this->from(route('password'.'.'.'request'))

@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Finance\Repositories\TransactionRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 
-uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 function paginationIncomeCat(): TransactionCategory
 {
@@ -31,7 +33,7 @@ function createPaginatedTransaction(int $therapistId, string $date, TransactionC
 }
 
 beforeEach(function (): void {
-    (new \App\Domains\Finance\Database\Seeders\TransactionCategorySeeder)->run();
+    (new TransactionCategorySeeder)->run();
 });
 
 it('listForTherapist returns a CursorPaginator', function (): void {

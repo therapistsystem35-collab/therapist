@@ -82,5 +82,5 @@ it('lists physio exercise library rows scoped to therapist and requires therapis
         panel: ExerciseApiPanel::Physio,
         query: new ExerciseLibraryQueryData,
         therapistUserId: null,
-    )))->toThrow(\InvalidArgumentException::class);
+    )))->toThrow(InvalidArgumentException::class);
 });

@@ -1,7 +1,9 @@
 <?php
 
+use App\Domains\Booking\Jobs\CatchUpTimeProposalsJob;
 use App\Domains\Booking\Jobs\ExpireBookingRequestsJob;
 use App\Domains\Booking\Jobs\PurgeBookingRequestDataJob;
+use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
 use Illuminate\Support\Facades\Schedule;
 
 // Clear device_fingerprints.session_id when the session store no longer holds that session (idle expiry cleanup).
@@ -128,7 +130,7 @@ Schedule::command('theralink:send-monthly-neglected-cases-report')
     ->onOneServer();
 
 // Auto-decline patient portal report-access requests left pending too long.
-Schedule::job(new \App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob)
+Schedule::job(new AutoDeclineStalePendingReportsAccessJob)
     ->everyThirtyMinutes()
     ->name('auto-decline-stale-pending-reports')
     ->withoutOverlapping();
@@ -156,7 +158,7 @@ Schedule::job(new ExpireBookingRequestsJob)
     ->onOneServer();
 
 // Sends the time proposals whose delayed job was lost (booking.proposal_send_catchup_minutes overdue).
-Schedule::job(new \App\Domains\Booking\Jobs\CatchUpTimeProposalsJob)
+Schedule::job(new CatchUpTimeProposalsJob)
     ->everyMinute()
     ->name('booking-catch-up-time-proposals')
     ->withoutOverlapping()

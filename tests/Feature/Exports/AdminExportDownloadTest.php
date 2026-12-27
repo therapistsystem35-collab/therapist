@@ -7,13 +7,14 @@ use App\Domains\Exports\Enums\AdminExportType;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\AdminExportRequest;
 use App\Domains\Users\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 function makeAdminExportRequest(
     User $admin,
     string $status,
     ?string $r2Path = null,
-    ?\Carbon\Carbon $expiresAt = null,
+    ?Carbon $expiresAt = null,
 ): AdminExportRequest {
     return AdminExportRequest::create([
         'admin_id' => $admin->id,

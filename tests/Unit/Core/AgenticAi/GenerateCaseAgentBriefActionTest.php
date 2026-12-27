@@ -6,7 +6,9 @@ use App\Core\AgenticAi\Actions\QueueCaseAgentBriefAction;
 use App\Core\AgenticAi\DTO\LoadCaseAgentContextData;
 use App\Core\AgenticAi\Enums\CaseAgentBriefRequestStatus;
 use App\Core\AgenticAi\Enums\CaseAgentBriefStatus;
+use App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException;
 use App\Core\AgenticAi\Exceptions\CaseAgentBriefLimitReachedException;
+use App\Core\AgenticAi\Exceptions\CaseAgentBriefNotEnabledException;
 use App\Core\AgenticAi\Jobs\GenerateCaseAgentBriefJob;
 use App\Core\AgenticAi\Models\CaseAgentBrief;
 use App\Core\AgenticAi\Models\CaseAgentBriefRequest;
@@ -14,6 +16,7 @@ use App\Core\AgenticAi\Models\CaseAgentBriefUsage;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefRepository;
 use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
 use App\Domains\Injuries\Models\Injury;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
@@ -110,7 +113,7 @@ it('writes a live checklist step before each remote request', function (): void 
 
     $seen = [];
 
-    Http::fake(function (\Illuminate\Http\Client\Request $request) use (&$seen) {
+    Http::fake(function (Request $request) use (&$seen) {
         $url = $request->url();
 
         if (str_ends_with($url, '/systemone')) {
@@ -156,13 +159,13 @@ it('retries the clinic-card turn when request 2 returns empty text', function ()
     config()->set('services.typesafe.base_url', 'https://api.typesafe.ai/v1');
     config()->set('services.typesafe.model', 'jev-latest');
 
-    Illuminate\Support\Facades\Http::fake([
-        'https://api.typesafe.ai/v1/systemone' => Illuminate\Support\Facades\Http::sequence()
+    Http::fake([
+        'https://api.typesafe.ai/v1/systemone' => Http::sequence()
             ->push(caseAgentTypeSafeBody(caseAgentBriefRouteAnswers()))
-            ->whenEmpty(Illuminate\Support\Facades\Http::response(
+            ->whenEmpty(Http::response(
                 caseAgentTypeSafeBody(caseAgentBriefRouteAnswers()),
             )),
-        'https://api.openai.com/v1/responses' => Illuminate\Support\Facades\Http::sequence()
+        'https://api.openai.com/v1/responses' => Http::sequence()
             ->push(caseAgentResponsesBody([], ['output_tokens' => 4], 'resp_request_2_empty'))
             ->push(caseAgentResponsesBody(
                 [caseAgentResponsesMessage(caseAgentBriefDefaultMarkdown())],
@@ -258,7 +261,7 @@ it('does not queue a brief when the therapist has no active access', function ()
         (int) $patient->id,
         (int) $case->id,
         (int) $therapist->user_id,
-    )))->toThrow(App\Core\AgenticAi\Exceptions\CaseAgentBriefNotEnabledException::class);
+    )))->toThrow(CaseAgentBriefNotEnabledException::class);
 
     expect(CaseAgentBrief::query()->count())->toBe(0)
         ->and(app(CaseAgentBriefUsageRepository::class)->snapshot((int) $therapist->user_id)->enabled)->toBeFalse();
@@ -274,7 +277,7 @@ it('does not generate for another therapist case', function (): void {
         (int) $patient->id,
         (int) $case->id,
         (int) $other->user_id,
-    )))->toThrow(App\Core\AgenticAi\Exceptions\CaseAgentBriefCannotGenerateException::class);
+    )))->toThrow(CaseAgentBriefCannotGenerateException::class);
 
     expect(CaseAgentBrief::query()->count())->toBe(0);
 });

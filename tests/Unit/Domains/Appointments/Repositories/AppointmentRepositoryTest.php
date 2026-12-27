@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -9,7 +10,9 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Local test setup helpers — no global state
@@ -344,7 +347,7 @@ describe('create', function () {
             'type' => 'initial',
         ]);
 
-        expect($appt->fresh()->location_type)->toBe(\App\Domains\Appointments\Enums\AppointmentLocationType::Clinic);
+        expect($appt->fresh()->location_type)->toBe(AppointmentLocationType::Clinic);
     });
 
     it('persists an explicitly supplied location_type', function () {
@@ -361,7 +364,7 @@ describe('create', function () {
             'location_type' => 'private',
         ]);
 
-        expect($appt->fresh()->location_type)->toBe(\App\Domains\Appointments\Enums\AppointmentLocationType::Private);
+        expect($appt->fresh()->location_type)->toBe(AppointmentLocationType::Private);
     });
 });
 
@@ -463,7 +466,7 @@ describe('update', function () {
 
         $this->repo->update($appt->id, ['location_type' => 'private']);
 
-        expect($appt->fresh()->location_type)->toBe(\App\Domains\Appointments\Enums\AppointmentLocationType::Private);
+        expect($appt->fresh()->location_type)->toBe(AppointmentLocationType::Private);
     });
 });
 
@@ -500,7 +503,7 @@ describe('updateStatus', function () {
 
         $this->repo->updateStatus($appt->id, AppointmentStatus::Missed, AppointmentStatusSource::Therapist);
 
-        $raw = \Illuminate\Support\Facades\DB::table('appointment_schedules')
+        $raw = DB::table('appointment_schedules')
             ->where('id', $appt->id)
             ->value('status');
 
@@ -597,7 +600,7 @@ describe('countHeldInRange', function () {
     });
 
     it('does not count future bookings as held', function () {
-        \Carbon\Carbon::setTestNow('2026-06-16 12:00:00');
+        Carbon::setTestNow('2026-06-16 12:00:00');
 
         [$t] = repoMakeTherapist();
         $p = repoMakePatient($t);
@@ -614,7 +617,7 @@ describe('countHeldInRange', function () {
 
         expect($this->repo->countHeldInRange($t->user_id, '2026-06-01', '2026-06-30'))->toBe(1);
 
-        \Carbon\Carbon::setTestNow();
+        Carbon::setTestNow();
     });
 
     it('scopes to the therapist and range', function () {
@@ -841,7 +844,7 @@ describe('getForRange with filters', function () {
         $result = $this->repo->getForRange($t->user_id, '2026-06-01', '2026-06-07', locationType: 'private');
 
         expect($result)->toHaveCount(1);
-        expect($result->first()->location_type)->toBe(\App\Domains\Appointments\Enums\AppointmentLocationType::Private);
+        expect($result->first()->location_type)->toBe(AppointmentLocationType::Private);
     });
 
     it('applies status and locationType filters together', function () {
@@ -877,7 +880,7 @@ describe('getForRange with filters', function () {
 
         expect($result)->toHaveCount(1);
         expect($result->first()->status)->toBe(AppointmentStatus::Scheduled);
-        expect($result->first()->location_type)->toBe(\App\Domains\Appointments\Enums\AppointmentLocationType::Clinic);
+        expect($result->first()->location_type)->toBe(AppointmentLocationType::Clinic);
     });
 });
 

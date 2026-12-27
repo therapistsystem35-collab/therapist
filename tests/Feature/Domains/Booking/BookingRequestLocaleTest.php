@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Domains\Booking\Actions\CreateBookingRequestAction;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Support\BookingMessageText;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -18,7 +20,7 @@ function localeFlowToReview(string $slug): void
     publicFlowNewDetails($slug)->assertRedirect();
 }
 
-function localeFlowSubmit(string $slug): Illuminate\Testing\TestResponse
+function localeFlowSubmit(string $slug): TestResponse
 {
     return test()->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '']);
 }
@@ -61,7 +63,7 @@ it('stores the locale of a direct confirm too', function (): void {
     $patient = createRequestPatient($therapist, '71 123 456');
 
     $result = createRequestSubmit($therapist, $location, [
-        'patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'locale' => 'ar',
+        'patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'locale' => 'ar',
     ]);
 
     expect($result->status)->toBe('confirmed')->and(BookingRequest::query()->sole()->locale)->toBe('ar');
@@ -112,6 +114,6 @@ it('makes phone_e164 nullable and reverses by filling the purged rows', function
 });
 
 it('never guesses the language from the name', function (): void {
-    expect(method_exists(App\Domains\Booking\Support\BookingMessageText::class, 'localeForName'))->toBeFalse()
+    expect(method_exists(BookingMessageText::class, 'localeForName'))->toBeFalse()
         ->and((string) file_get_contents(base_path('app/Domains/Booking/Services/BookingRequestSheetService.php')))->not->toContain('p{Arabic}');
 });

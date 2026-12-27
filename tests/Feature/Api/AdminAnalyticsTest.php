@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Http\Resources\Admin\Analytics\AnalyticsSectionResource;
 
 it('answers the analytics filter meta in its shape', function (): void {
     $admin = User::factory()->admin()->create();
@@ -59,7 +60,7 @@ it('refuses analytics therapist suggestions to a therapist', function (): void {
 });
 
 it('formats the tracking-start days of a section as display dates', function (): void {
-    $payload = (new \App\Http\Resources\Admin\Analytics\AnalyticsSectionResource([
+    $payload = (new AnalyticsSectionResource([
         'weekly' => ['tracking_started_on' => '2026-09-27'],
         'whatsapp' => ['delivery_started_on' => '2026-10-06', 'delivery_tracked' => true],
         'usage' => ['tracking_started_on' => 'Oct 6, 2026'],

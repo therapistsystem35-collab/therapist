@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Resources\Site\SiteChromeResource;
+use Illuminate\Http\Request;
 
 /*
 | The shared site chrome props: the SiteLayout
@@ -64,7 +65,7 @@ it('hides the Arabic blog link while the Arabic blog is off', function (): void 
 /** The request-built chrome, like production's public-nav partial (which reads the route and the query string). */
 function chromeLocalesFor(string $uri): array
 {
-    $request = Illuminate\Http\Request::create($uri);
+    $request = Request::create($uri);
     $route = app('router')->getRoutes()->match($request);
     $request->setRouteResolver(static fn () => $route);
 

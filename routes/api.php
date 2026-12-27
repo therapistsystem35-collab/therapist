@@ -96,6 +96,7 @@ use App\Http\Controllers\Api\Physio\PhysioMedicalHistoryController;
 use App\Http\Controllers\Api\Physio\PhysioPatientGuardiansController;
 use App\Http\Controllers\Api\Physio\PhysioPatientProfileController;
 use App\Http\Controllers\Api\Physio\PhysioPatientsController;
+use App\Http\Controllers\Api\Physio\PhysioPaymentReceiptController;
 use App\Http\Controllers\Api\Physio\PhysioPracticeSettingsController;
 use App\Http\Controllers\Api\Physio\PhysioProfileSettingsController;
 use App\Http\Controllers\Api\Physio\PhysioRecentPatientsController;
@@ -320,7 +321,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::post('/daily-briefing', DailyBriefingController::class)->name('daily-briefing');
             Route::get('/subscription', [PhysioSubscriptionController::class, 'show'])->name('subscription.show');
             Route::get('/subscription/history', [PhysioSubscriptionController::class, 'history'])->name('subscription.history');
-            Route::get('/subscription/payments/{payment}/receipt', \App\Http\Controllers\Api\Physio\PhysioPaymentReceiptController::class)->name('subscription.receipt');
+            Route::get('/subscription/payments/{payment}/receipt', PhysioPaymentReceiptController::class)->name('subscription.receipt');
             Route::post('/subscription', [PhysioSubscriptionController::class, 'store'])->middleware('throttle:10,1,subscription-checkout')->name('subscription.store');
             Route::post('/subscription/cancel', [PhysioSubscriptionController::class, 'cancel'])->name('subscription.cancel');
             Route::get('/settings', [PhysioSettingsController::class, 'show'])->name('settings.show');
