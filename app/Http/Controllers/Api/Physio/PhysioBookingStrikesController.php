@@ -9,8 +9,8 @@ use App\Domains\Booking\Actions\ResetStrikesAction;
 use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\PatientProfile\BookingStrikesData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\PatientProfile\BookingStrikesResource;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -31,16 +31,16 @@ final class PhysioBookingStrikesController
     public function show(string $patient): JsonResponse
     {
         if (! (bool) config('booking.enabled')) {
-            return (new BookingStrikesResource(available: false, strikes: 0))->response();
+            return new JsonResponse(['data' => BookingStrikesData::forCount(available: false, strikes: 0)]);
         }
 
         $therapistId = (int) PhysioRecords::therapist()->id;
         $hash = $this->phones->patientPhoneHash($therapistId, (int) $this->records->patient($patient)->id);
 
-        return (new BookingStrikesResource(
+        return new JsonResponse(['data' => BookingStrikesData::forCount(
             available: $hash !== null,
             strikes: $hash !== null ? $this->strikes->countFor($therapistId, $hash) : 0,
-        ))->response();
+        )]);
     }
 
     public function resetForPatient(string $patient): JsonResponse

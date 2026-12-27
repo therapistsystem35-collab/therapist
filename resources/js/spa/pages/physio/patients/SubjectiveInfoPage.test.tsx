@@ -60,7 +60,7 @@ function info(extra: Partial<SubjectiveInfo> = {}): SubjectiveInfo {
     form: { first_name: 'Rana', last_name: 'Haddad', middle_name: '', email: 'rana@example.test', phone: '+96170123456', address: '', profession: '', clinical_note: '' },
     blood_type: 'O+',
     editable: ['middle_name', 'email', 'blood_type'],
-    phone_countries: [{ iso: 'LB', name: 'Lebanon', dial: '961', flag: '' }],
+    phone_countries: [{ iso: 'LB', name: 'Lebanon', dial: '961', label: 'Lebanon +961', example: '+961 12 345 678', flag: '' }],
     nationalities: [],
     ...extra,
     lock_reason: extra.lock_reason ?? 'locked',

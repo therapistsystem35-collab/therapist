@@ -12,7 +12,7 @@ use App\Domains\Therapists\Devices\Services\DeviceSessionService;
 use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Therapists\Services\TherapistPhotoService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
-use App\Http\Resources\Physio\Settings\PhysioSettingsResource;
+use App\Http\Data\Physio\Settings\PhysioSettingsData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -35,7 +35,7 @@ final class PhysioSettingsController
         $user = PhysioRecords::therapist(requireActive: true);
         $profile = $user->therapistProfile;
 
-        return (new PhysioSettingsResource(
+        return new JsonResponse(['data' => PhysioSettingsData::forUser(
             user: $user,
             section: $request->query('section'),
             photoUrl: $profile === null ? null : $photos->urlFor((int) $user->id, 128),
@@ -46,6 +46,6 @@ final class PhysioSettingsController
             remindersEnabled: $features->hasAutomation((int) $user->id),
             bookingEnabled: (bool) config('booking.enabled') && $user->isPhysioTherapist(),
             bookingPaused: $openState->platformPaused(),
-        ))->response();
+        )]);
     }
 }

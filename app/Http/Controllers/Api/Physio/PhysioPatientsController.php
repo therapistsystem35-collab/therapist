@@ -34,10 +34,10 @@ use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Users\Models\User;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\Patients\PatientSearchResultData;
+use App\Http\Data\Physio\Patients\PhysioPatientListData;
 use App\Http\Resources\CursorPageMeta;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Patients\PatientSearchResultResource;
-use App\Http\Resources\Physio\Patients\PhysioPatientListResource;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -78,12 +78,11 @@ final class PhysioPatientsController
         $cursor = EncodedCursor::read($request->query('cursor'));
         $page = $this->lists->listForTherapist((int) $user->id, $filters, self::PER_PAGE, $cursor);
 
-        return (new PhysioPatientListResource($page, $this->lists->summaryForTherapist((int) $user->id), $filters->isDefault()))
-            ->additional([
-                'meta' => CursorPageMeta::of($page),
-                'total' => $this->lists->countForTherapist((int) $user->id, $filters),
-            ])
-            ->response();
+        return new JsonResponse([
+            'data' => PhysioPatientListData::forPage($page, $this->lists->summaryForTherapist((int) $user->id), $filters->isDefault()),
+            'meta' => CursorPageMeta::of($page),
+            'total' => $this->lists->countForTherapist((int) $user->id, $filters),
+        ]);
     }
 
     public function searchPatients(Request $request): JsonResponse
@@ -94,13 +93,14 @@ final class PhysioPatientsController
         $validated = $request->validate(SearchPhysioPatientsRules::rules(), SearchPhysioPatientsRules::messages());
         SearchPhysioPatientsRules::assertSearchable($validated);
 
-        return (new PatientSearchResultResource($this->search->search([
+        // The search reads firstName / lastName / dob (PatientSearchService::search).
+        return new JsonResponse(['data' => PatientSearchResultData::from($this->search->search([
             'phone' => (string) ($validated['phone'] ?? ''),
-            'first_name' => (string) ($validated['first_name'] ?? ''),
-            'last_name' => (string) ($validated['last_name'] ?? ''),
-            'date_of_birth' => (string) ($validated['date_of_birth'] ?? ''),
+            'firstName' => (string) ($validated['first_name'] ?? ''),
+            'lastName' => (string) ($validated['last_name'] ?? ''),
+            'dob' => (string) ($validated['date_of_birth'] ?? ''),
             'email' => (string) ($validated['email'] ?? ''),
-        ], (int) $user->id)))->response();
+        ], (int) $user->id))]);
     }
 
     public function store(Request $request): JsonResponse

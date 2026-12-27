@@ -1,54 +1,29 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
-import type { PhoneCountryOption } from '../../phone';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { Created, CursorPageMeta, Saved } from '../types';
+import type { PatientSearchHitData, PatientSearchResultData, PhysioPatientListData, PhysioPatientRowData, RecentPatientRowData } from '../generated/api';
 
 /**
  * Physio patients list and the add-patient modal (/api/physio/patients*; PhysioPatientsController).
- * Resources in app/Http/Resources/Physio/Patients. Every write refreshes the whole list.
+ * Shapes in app/Http/Data/Physio/Patients (types generated into ../generated/api.ts). Every write refreshes the whole list.
  *
  * Form field names are the 422 keys (the field name). A full caseload fails with a message only.
  */
 
-export type PatientRow = {
-  id: string;
-  name: string;
-  initials: string;
-  phone: string;
-  email: string | null;
-  portal_label: string;
-  portal_variant: string;
-  has_open_case: boolean;
-  is_pinned: boolean;
-};
+export type PatientRow = PhysioPatientRowData;
 
-/** PhysioPatientListResource. */
-export type PatientList = {
-  rows: PatientRow[];
-  stats: { caseload: number; open_cases: number; closed_cases: number; pinned_count: number; pin_limit: number };
-  /** Pinned rows sort first (no filter applied); only then can they be dragged. */
-  pin_sort: boolean;
-  phone_countries: PhoneCountryOption[];
-};
+/** `pin_sort`: pinned rows sort first (no filter applied); only then can they be dragged. */
+export type PatientList = PhysioPatientListData;
 
 export type PatientFilters = { q: string; case: string; account: string; practice: string };
 
-export type PatientSearchHit = {
-  encrypted_user_id: string;
-  full_name: string;
-  initials: string;
-  phone: string | null;
-  email: string | null;
-  already_mine: boolean;
-  profile_url: string | null;
-};
+export type PatientSearchHit = PatientSearchHitData;
 
-/** PatientSearchResultResource. */
-export type PatientSearchResult = { state: 'results' | 'toomany' | 'notfound'; results: PatientSearchHit[] };
+export type PatientSearchResult = PatientSearchResultData;
 
 /** The add-patient modal. */
 export type AddPatientFields = {
@@ -85,8 +60,8 @@ export function usePhysioPatients(filters: PatientFilters, cursor: string | null
   });
 }
 
-/** One recently opened patient (/api/physio/recent-patients, RecentPatientResource). `id` is an EncryptedId. */
-export type RecentPatient = { id: string; name: string; initials: string; file_no: string | null };
+/** One recently opened patient (/api/physio/recent-patients). `id` is an EncryptedId. */
+export type RecentPatient = RecentPatientRowData;
 
 /** The therapist's recently opened patients, newest first (session only; patient page endpoints record visits). */
 export function useRecentPatients(enabled = true) {

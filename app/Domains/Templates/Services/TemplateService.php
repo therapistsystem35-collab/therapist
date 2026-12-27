@@ -36,6 +36,9 @@ class TemplateService
         return $this->templateRepository->getAllCustomTemplates($therapistId);
     }
 
+    /**
+     * @return Collection<int, Template>
+     */
     public function listVisibleToTherapist(int $therapistId): Collection
     {
         return $this->templateRepository->listVisibleToTherapist($therapistId);

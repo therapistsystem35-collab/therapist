@@ -8,8 +8,8 @@ use App\Domains\Subscriptions\DTO\ExpiryNoticeData;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionPopupService;
 use App\Domains\Therapists\Services\DailyBriefingSeenStore;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\Shell\PhysioPopupsData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Shell\PhysioPopupsResource;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -30,11 +30,11 @@ final class GlobalPopupsController
     {
         $user = PhysioRecords::therapist();
 
-        return (new PhysioPopupsResource([
+        return new JsonResponse(['data' => PhysioPopupsData::forState([
             'referral_gift' => $this->popups->shouldShowReferralGift($user),
             'expiry_notice' => $this->popups->resolveExpiryNotice($user),
             'daily_briefing_seen_today' => $seenStore->hasSeenToday((int) $user->id),
-        ]))->response();
+        ])]);
     }
 
     /** POST /api/physio/popups/referral-gift/dismiss — PhysioReferralGiftModal::dismiss(). */

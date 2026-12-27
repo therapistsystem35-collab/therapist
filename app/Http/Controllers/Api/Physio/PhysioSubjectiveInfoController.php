@@ -23,8 +23,9 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
-use App\Http\Resources\Physio\PatientRecord\SubjectiveHandoffResource;
-use App\Http\Resources\Physio\PatientRecord\SubjectiveInfoResource;
+use App\Http\Data\Physio\PatientRecord\SubjectiveHandoffAnswerData;
+use App\Http\Data\Physio\PatientRecord\SubjectiveHandoffData;
+use App\Http\Data\Physio\PatientRecord\SubjectiveInfoData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -50,7 +51,7 @@ final class PhysioSubjectiveInfoController
         $record = $this->records->patient($patient);
         $recent->record((int) auth()->id(), (int) $record->id);
 
-        return $this->page($record)->response();
+        return $this->page($record);
     }
 
     public function updateOverview(Request $request, string $patient): JsonResponse
@@ -82,7 +83,7 @@ final class PhysioSubjectiveInfoController
         if ($user === null) {
             $this->profileDetails->executeAttributes($record, $attributes);
 
-            return $this->page($record->fresh('user') ?? $record, ['saved' => true])->response();
+            return $this->page($record->fresh('user') ?? $record, ['saved' => true]);
         }
 
         $result = $this->overviewSave->execute(new SavePatientPortalIdentityWithHandoffData(
@@ -101,14 +102,14 @@ final class PhysioSubjectiveInfoController
         ));
 
         if ($result->requiresHandoffConfirmation) {
-            return (new SubjectiveHandoffResource($record, $this->patients->firstActiveGuardianLinkForPatient((int) $record->id)))->response();
+            return new JsonResponse(['data' => new SubjectiveHandoffAnswerData(SubjectiveHandoffData::forLink($record, $this->patients->firstActiveGuardianLinkForPatient((int) $record->id)))]);
         }
 
         return $this->page($record->fresh('user') ?? $record, [
             'saved' => true,
             'requires_handoff_confirmation' => false,
             'warning' => $result->activationRateLimitMessage,
-        ])->response();
+        ]);
     }
 
     public function updateClinical(Request $request, string $patient): JsonResponse
@@ -140,27 +141,27 @@ final class PhysioSubjectiveInfoController
             'clinical_note' => $form['clinical_note'] ?? null,
         ]));
 
-        return $this->page($record->fresh('user') ?? $record, ['saved' => true])->response();
+        return $this->page($record->fresh('user') ?? $record, ['saved' => true]);
     }
 
     /**
      * @param  array{saved?: bool, requires_handoff_confirmation?: bool, warning?: string|null}  $result
      */
-    private function page(Patient $patient, array $result = []): SubjectiveInfoResource
+    private function page(Patient $patient, array $result = []): JsonResponse
     {
         $user = $patient->user;
         $access = $user === null
             ? null
             : $this->identity->editableFieldsFor($user, $this->actor());
 
-        return new SubjectiveInfoResource(
+        return new JsonResponse(['data' => SubjectiveInfoData::forPatient(
             $patient,
             cases: $user === null ? collect() : $this->injuries->listForPatient((int) $user->id, (int) auth()->id()),
             next: $this->appointments->nextForPatient((int) $patient->id),
             editable: $access === null ? [] : array_keys($access->basisByField),
             lockReason: ($access?->lockReason ?? PatientIdentityLockReason::None)->value,
             result: $result,
-        );
+        )]);
     }
 
     /**

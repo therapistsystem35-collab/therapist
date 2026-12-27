@@ -12,6 +12,17 @@ day_sessions: AppointmentDaySessionData[],
 day_paid: boolean,
 day_paid_total_label: string | null,
 };
+export type BlockedAppointmentData = {
+date: string,
+time: string,
+patient: string,
+};
+export type BlockedRequestData = {
+id: string,
+date: string,
+time: string,
+patient: string,
+};
 export type BookingAcceptChoiceData = {
 value: string,
 label: string,
@@ -27,6 +38,28 @@ choices: BookingAcceptChoiceData[],
 name: string,
 guardianName: string,
 relationships: ValueLabelData[],
+};
+export type BookingBlockData = {
+id: string,
+label: string,
+start_date: string | null,
+end_date: string | null,
+start_time: string | null,
+end_time: string | null,
+location_id: string | null,
+};
+export type BookingBlockImpactData = {
+appointments: BlockedAppointmentData[],
+requests: BlockedRequestData[],
+};
+export type BookingBlockedNumberData = {
+id: string,
+hint: string,
+blocked_on: string,
+everyone: boolean,
+};
+export type BookingBlocksData = {
+blocks: BookingBlockData[],
 };
 export type BookingChangeTargetData = {
 therapistId: string,
@@ -61,6 +94,10 @@ requires_clinic_location: boolean,
 durations: Record<string, string>,
 types: Record<string, string>,
 };
+export type BookingLinkData = {
+url: string,
+display: string,
+};
 export type BookingLocationChoiceData = {
 id: string,
 name: string,
@@ -69,6 +106,18 @@ export type BookingLocationOptionData = {
 key: string,
 id: string,
 name: string,
+};
+export type BookingMonthSourceData = {
+key: string,
+visits: number,
+};
+export type BookingMonthStatsData = {
+visits: number,
+bookings: number,
+waiting: number,
+declined: number,
+conversion: number | null,
+sources: BookingMonthSourceData[],
 };
 export type BookingOptionsData = {
 therapists: BookingTherapistOptionData[],
@@ -82,6 +131,16 @@ clearConsent: boolean,
 saved: BookingSavedData | null,
 };
 export type BookingOutcomeStatus = 'ok' | 'warn' | 'error';
+export type BookingPageStatusViewData = {
+state: string,
+tone: string,
+text: string,
+link_label: string | null,
+month_line: string,
+month: BookingMonthStatsData,
+paused: boolean,
+next_available: string | null,
+};
 export type BookingPatientChoiceData = {
 personKey: string,
 key: string,
@@ -221,6 +280,38 @@ location: string,
 url: string,
 whatsAppUrl: string,
 };
+export type BookingSettingsData = {
+form: BookingSettingsFormData,
+link: BookingLinkData,
+locations: BookingSettingsLocationData[],
+hours: Record<string, object>,
+blocks: BookingBlockData[],
+blocked_numbers: BookingBlockedNumberData[],
+page_status: BookingPageStatusViewData,
+};
+export type BookingSettingsFormData = {
+enabled: boolean,
+new_duration_min: number,
+returning_duration_min: number,
+buffer_min: number,
+min_notice_hours: number,
+horizon_days: number,
+cancel_cutoff_hours: number,
+max_upcoming_per_phone: number,
+notify_email: boolean,
+max_patient_changes: number,
+};
+export type BookingSettingsLocationData = {
+id: string,
+name: string,
+address: string,
+offered: boolean,
+capacity: number,
+new_duration_min: number | null,
+returning_duration_min: number | null,
+min_notice_hours: number | null,
+daily_cap: number | null,
+};
 export type BookingSlotData = {
 start: string,
 label: string,
@@ -234,6 +325,10 @@ export type BookingSlotsQueryData = {
 therapistId: string,
 locationId: string,
 date: string,
+};
+export type BookingStrikesData = {
+available: boolean,
+strikes: number,
 };
 export type BookingTherapistOptionData = {
 cutoffHours: number,
@@ -249,6 +344,31 @@ status: BookingToastStatus,
 retry: boolean,
 };
 export type BookingToastStatus = 'success' | 'warning';
+export type BriefUsageData = {
+enabled: boolean,
+used: number,
+limit: number,
+percent: number,
+};
+export type BriefingAppointmentData = {
+time_label: string,
+patient_name: string,
+type_label: string,
+status: string,
+};
+export type BriefingFollowUpData = {
+patient_name: string,
+case_title: string,
+days_since_last_session: number | null,
+case_url: string | null,
+};
+export type BriefingUrlsData = {
+appointments: string,
+patients: string,
+notifications: string,
+analysis: string,
+income_statement: string,
+};
 export type CalendarAppointmentDetailData = {
 id: string,
 patientName: string,
@@ -354,6 +474,12 @@ locationId: string,
 date: string,
 time: string,
 };
+export type CursorPageMetaData = {
+per_page: number,
+next_cursor: string | null,
+prev_cursor: string | null,
+has_more: boolean,
+};
 export type CursorPaginatedDataCollection<TKey, TValue> = CursorPaginator<TKey, TValue>;
 export type CursorPaginator<TKey, TValue> = {
 data: TKey extends string ? Record<TKey, TValue> : TValue[],
@@ -372,6 +498,100 @@ prev_page_url: string | null,
 },
 };
 export type CursorPaginatorInterface<TKey, TValue> = CursorPaginator<TKey, TValue>;
+export type DailyBriefingViewData = {
+greeting: string,
+date_label: string,
+today_appointment_count: number,
+today_appointments: BriefingAppointmentData[],
+follow_ups: BriefingFollowUpData[],
+follow_up_total: number,
+open_case_count: number,
+unread_notification_count: number,
+upcoming_week_count: number,
+missed_week_count: number,
+insight_message: string,
+month_revenue_formatted: string,
+month_expenses_formatted: string,
+month_net_formatted: string,
+urls: BriefingUrlsData,
+};
+export type DashboardFollowUpData = {
+patient_id: string,
+case_id: string,
+patient_name: string,
+initials: string,
+case_title: string | null,
+last_session_date: string | null,
+days_since_last_session: number | null,
+};
+export type DashboardNextVisitData = {
+time: string,
+name: string,
+};
+export type DashboardRecentPatientData = {
+id: string,
+name: string,
+initials: string,
+};
+export type DashboardRecentPatientsData = {
+has_more: boolean,
+rows: DashboardRecentPatientData[],
+};
+export type DashboardScheduleData = {
+has_more: boolean,
+next: DashboardNextVisitData | null,
+done_for_today: boolean,
+rows: DashboardScheduleRowData[],
+};
+export type DashboardScheduleRowData = {
+id: string,
+time: string,
+name: string,
+type_label: string,
+status: string,
+status_label: string,
+};
+export type DashboardStatsData = {
+today: number,
+remaining_week: number,
+open_cases: number,
+};
+export type ExpenseShareData = {
+category: string,
+total: number,
+};
+export type ExpiryNoticeViewData = {
+show_plan_grace: boolean,
+plan_grace_days_remaining: number,
+subscription_path: string,
+};
+export type IncomeSeriesPointData = {
+label: string,
+income: number,
+expense: number,
+};
+export type IncomeStatementViewData = {
+period: string,
+date_from: string,
+date_to: string,
+period_label: string,
+currency: string,
+symbol: string,
+lbp_rate: number,
+statement: StatementTotalsData,
+transactions: StatementTransactionsData,
+};
+export type IncomeTransactionData = {
+id: string,
+type: string,
+description: string,
+category: string | null,
+category_id: string,
+date: string,
+transaction_date: string,
+amount: string,
+amount_input: string,
+};
 export type LengthAwarePaginator<TKey, TValue> = {
 data: TKey extends string ? Record<TKey, TValue> : TValue[],
 links: {
@@ -394,6 +614,61 @@ to: number | null,
 },
 };
 export type LengthAwarePaginatorInterface<TKey, TValue> = LengthAwarePaginator<TKey, TValue>;
+export type LocationCoordinatesData = {
+latitude: string,
+longitude: string,
+};
+export type LocationPinData = {
+pin: LocationCoordinatesData | null,
+};
+export type MedicalConditionData = {
+id: string,
+name: string,
+since: string | null,
+since_label: string | null,
+notes: string | null,
+};
+export type MedicalDocumentData = {
+id: string,
+file_name: string,
+stem: string,
+category: string | null,
+file_type: string | null,
+size: string,
+date: string | null,
+};
+export type MedicalHistoryData = {
+name: string,
+sleep_pattern: string | null,
+categories: string[],
+chronic: MedicalConditionData[],
+allergies: MedicalConditionData[],
+rehab: RehabHistoryData[],
+surgical: SurgeryHistoryData[],
+medications: MedicationHistoryData[],
+documents: MedicalDocumentData[],
+};
+export type MedicationHistoryData = {
+id: string,
+name: string,
+dosage: string | null,
+frequency: string | null,
+start_date: string | null,
+end_date: string | null,
+start_label: string | null,
+end_label: string | null,
+};
+export type NationalityData = {
+iso: string,
+name: string,
+label: string,
+flag: string,
+pinned: boolean,
+};
+export type NextAppointmentData = {
+date: string | null,
+time: string | null,
+};
 export type OnlinePatientType = 'new' | 'returning';
 export type PaginatedDataCollection<TKey, TValue> = LengthAwarePaginator<TKey, TValue>;
 export type PatientAppointmentData = {
@@ -452,6 +727,177 @@ requires_clinic_location: boolean,
 durations: Record<string, string>,
 types: Record<string, string>,
 };
+export type PatientGuardianData = {
+id: string,
+name: string,
+first_name: string,
+last_name: string,
+phone: string,
+phone_display: string,
+relationship: string,
+};
+export type PatientListStatsData = {
+caseload: number,
+open_cases: number,
+closed_cases: number,
+pinned_count: number,
+pin_limit: number,
+};
+export type PatientProfileData = {
+patient_id: string,
+name: string,
+initials: string,
+age: string | null,
+gender: string | null,
+active_cases: number,
+total_cases: number,
+next_appointment: NextAppointmentData | null,
+age_years: number | null,
+gender_key: string | null,
+date_of_birth: string | null,
+health_profile_count: number,
+file_no: string | null,
+is_clinic_patient: boolean,
+is_private_patient: boolean,
+reminders_enabled: boolean,
+reminders_locked_by: string | null,
+can_remove: boolean,
+activation: ProfileActivationData,
+phone: string | null,
+phone_display: string | null,
+email: string | null,
+links: ProfileLinksData,
+cases: ProfileCaseData[],
+body_areas: string[],
+};
+export type PatientSearchHitData = {
+encrypted_user_id: string,
+full_name: string,
+initials: string,
+phone: string | null,
+phone_display: string | null,
+email: string | null,
+dob: string | null,
+already_mine: boolean,
+profile_url: string | null,
+};
+export type PatientSearchResultData = {
+state: PatientSearchState,
+results: PatientSearchHitData[],
+too_many: boolean,
+};
+export type PatientSearchState = 'results' | 'toomany' | 'notfound';
+export type PhoneCountryData = {
+iso: string,
+name: string,
+dial: string,
+label: string,
+example: string,
+flag: string,
+};
+export type PhysioDashboardData = {
+greeting: string,
+stats: DashboardStatsData,
+schedule: DashboardScheduleData,
+follow_ups: DashboardFollowUpData[],
+recent_patients: DashboardRecentPatientsData,
+};
+export type PhysioPatientListData = {
+rows: PhysioPatientRowData[],
+stats: PatientListStatsData,
+pin_sort: boolean,
+phone_countries: PhoneCountryData[],
+};
+export type PhysioPatientRowData = {
+id: string,
+name: string,
+initials: string,
+phone: string,
+email: string | null,
+portal_label: string,
+portal_variant: string,
+has_open_case: boolean,
+is_pinned: boolean,
+};
+export type PhysioPopupsData = {
+referral_gift: boolean,
+expiry_notice: ExpiryNoticeViewData | null,
+daily_briefing_seen_today: boolean,
+};
+export type PhysioSettingsData = {
+section: string,
+tabs: SettingsTabData[],
+profile: SettingsProfileData,
+photo_url: string | null,
+initials: string,
+currency: string,
+lbp_rate: string,
+timezone: string,
+timezones: Record<string, string>,
+storage: SettingsStorageData | null,
+locations: SettingsLocationData[],
+devices: SettingsDeviceData[],
+library_enabled: boolean,
+reminders_enabled: boolean,
+reminders: SettingsRemindersData | null,
+booking_enabled: boolean,
+booking_paused: boolean,
+phone_countries: PhoneCountryData[],
+};
+export type PhysioTemplateCardData = {
+id: string,
+name: string,
+description: string,
+is_system: boolean,
+is_active: boolean,
+publication: string | null,
+publication_label: string | null,
+icon: string,
+action: string,
+can_edit: boolean,
+};
+export type ProfileActivationData = {
+can_send: boolean,
+can_resend: boolean,
+phone: string,
+};
+export type ProfileCaseAssessment = 'done' | 'pending';
+export type ProfileCaseData = {
+id: string,
+title: string,
+cause: string | null,
+body_area: string | null,
+severity: string | null,
+status: string,
+injury_date: string | null,
+end_date: string | null,
+diagnose: string | null,
+injury_type: string | null,
+notes: string | null,
+discharge_summary: string | null,
+assessment: ProfileCaseAssessment,
+closed: boolean,
+href: string,
+};
+export type ProfileFileData = {
+id: string,
+kind: string,
+name: string,
+category: string | null,
+size: string,
+date: string,
+can_delete: boolean,
+};
+export type ProfileFileGroupData = {
+key: string,
+title: string,
+open: boolean,
+files: ProfileFileData[],
+};
+export type ProfileLinksData = {
+appointments: string,
+patients: string,
+};
 export type RecentBookingData = {
 name: string,
 returning: boolean,
@@ -459,6 +905,160 @@ typeLabel: string,
 dateLabel: string,
 timeLabel: string,
 locationName: string,
+};
+export type RecentPatientRowData = {
+id: string,
+name: string,
+initials: string,
+file_no: string | null,
+};
+export type RehabHistoryData = {
+id: string,
+condition: string,
+treatment_type: string | null,
+duration: string | null,
+clinic: string | null,
+notes: string | null,
+};
+export type ReminderFilterData = {
+value: string,
+count: number | null,
+active: boolean,
+tone: string | null,
+};
+export type ReminderPageMetaData = {
+current_page: number,
+last_page: number,
+per_page: number,
+total: number,
+from: number | null,
+to: number | null,
+};
+export type ReminderPreviewData = {
+sample_date: string,
+sample_time: string,
+sample_date_ar: string,
+sample_time_ar: string,
+therapist_name: string,
+locations: ReminderPreviewLocationData[],
+};
+export type ReminderPreviewLocationData = {
+id: string,
+name: string,
+location_line: string,
+phone_line: string,
+};
+export type ReminderRangeOptionData = {
+value: string,
+active: boolean,
+};
+export type ReminderRowData = {
+key: string,
+patient_name: string,
+patient_id: string | null,
+appointment: string,
+appointment_time: string,
+location: string,
+label: string,
+hint: string | null,
+steps: ReminderStepData[],
+progress: number,
+latest_event: string | null,
+day_key: string | null,
+day_label: string | null,
+sends_at: string | null,
+};
+export type ReminderStepData = {
+key: string,
+label: string,
+reached: boolean,
+time: string | null,
+problem: boolean,
+waiting: boolean,
+};
+export type RemindersLockedData = {
+locked: boolean,
+upgrade_plan: string | null,
+};
+export type RemindersPageData = {
+locked: boolean,
+paused: boolean,
+tab: string,
+status: string,
+range: string | null,
+rows: ReminderRowData[],
+meta: ReminderPageMetaData,
+filters: ReminderFilterData[],
+ranges: ReminderRangeOptionData[],
+range_limited: boolean,
+empty_state: string,
+};
+export type SettingsDeviceData = {
+id: string,
+label: string,
+is_current: boolean,
+is_revocable: boolean,
+};
+export type SettingsDevicesData = {
+devices: SettingsDeviceData[],
+};
+export type SettingsLocationData = {
+id: string,
+name: string,
+address: string,
+phone: string,
+maps_url: string,
+latitude: string,
+longitude: string,
+is_default: boolean,
+map_url: string | null,
+};
+export type SettingsLocationsData = {
+locations: SettingsLocationData[],
+};
+export type SettingsProfileData = {
+first_name: string,
+middle_name: string,
+last_name: string,
+email: string,
+phone: string,
+gender: string,
+};
+export type SettingsRemindersData = {
+mode: string,
+time: string,
+display_name: string,
+timezone_label: string,
+preview: ReminderPreviewData,
+};
+export type SettingsStorageData = {
+used_label: string,
+used_percent: number,
+status: string,
+used_compact: string,
+file_count: number,
+remaining_label: string,
+};
+export type SettingsTabData = {
+key: string,
+label: string,
+hint: string,
+};
+export type StatementTotalsData = {
+totalRevenue: number,
+totalExpenses: number,
+netProfit: number,
+marginPercent: number,
+expenseBreakdown: ExpenseShareData[],
+series: IncomeSeriesPointData[],
+revenue: string,
+expenses: string,
+profit: string,
+};
+export type StatementTransactionsData = {
+total: number,
+meta: CursorPageMetaData,
+rows: IncomeTransactionData[],
 };
 export type StoreBookingData = {
 therapistId: string,
@@ -468,6 +1068,92 @@ date: string,
 time: string,
 consent: boolean,
 idempotencyKey: string,
+};
+export type SubjectiveFormData = {
+first_name: string,
+middle_name: string,
+last_name: string,
+date_of_birth: string,
+gender: string,
+phone: string,
+email: string,
+nationality: string,
+address: string,
+emergency_contact_name: string,
+emergency_contact_relation: string,
+family_tel: string,
+insurance_provider: string,
+insurance_holder_name: string,
+insurance_phone: string,
+profession: string,
+educational_level: string,
+marital_status: string,
+nb_children: number | null,
+mother_name: string,
+father_name: string,
+first_visit_date: string,
+workplace: string,
+work_phone: string,
+clinical_note: string,
+};
+export type SubjectiveHandoffAnswerData = {
+handoff: SubjectiveHandoffData,
+saved: boolean,
+requires_handoff_confirmation: boolean,
+};
+export type SubjectiveHandoffData = {
+guardian_name: string | null,
+relationship: string,
+patient_name: string | null,
+};
+export type SubjectiveInfoData = {
+patient_id: string,
+reports_access: SubjectiveReportsAccessData,
+name: string,
+initials: string,
+age: string | null,
+gender: string | null,
+active_cases: number,
+total_cases: number,
+next_appointment: NextAppointmentData | null,
+nationality: string | null,
+links: SubjectiveLinksData,
+form: SubjectiveFormData,
+blood_type: string,
+phone_countries: PhoneCountryData[],
+nationalities: NationalityData[],
+editable: string[],
+lock_reason: string,
+saved?: boolean,
+requires_handoff_confirmation?: boolean,
+warning?: string | null,
+};
+export type SubjectiveLinksData = {
+profile: string,
+appointments: string,
+};
+export type SubjectiveReportsAccessData = {
+label: string,
+can_resend: boolean,
+};
+export type SurgeryHistoryData = {
+id: string,
+name: string,
+date: string | null,
+date_label: string | null,
+hospital: string | null,
+surgeon: string | null,
+notes: string | null,
+};
+export type TransactionCategoriesData = {
+type: string,
+rows: TransactionCategoryRowData[],
+};
+export type TransactionCategoryRowData = {
+id: string,
+name: string,
+isSystem: boolean,
+transactionCount: number,
 };
 export type UntoldPatientData = {
 id: string,

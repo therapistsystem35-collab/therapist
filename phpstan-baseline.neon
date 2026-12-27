@@ -1603,24 +1603,6 @@ parameters:
 			path: app/Domains/Exercises/Support/ExerciseJsonCatalog.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$file_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Domains/Exports/Actions/GenerateTherapistExportAction.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$file_path\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Domains/Exports/Actions/GenerateTherapistExportAction.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Domains/Exports/Actions/GenerateTherapistExportAction.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: string$#'
 			identifier: match.unhandled
 			count: 1
@@ -1681,12 +1663,6 @@ parameters:
 			path: app/Domains/Finance/Support/IncomeStatementPeriodResolver.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array\{id\: int, kind\: string, name\: string, type\: string, type_label\: string, category\: string\|null, size\: string, date\: string, short_date\: string, can_delete\: bool\}, Closure\(App\\Domains\\Patients\\Models\\PatientDocument\)\: array\{id\: int, kind\: string, name\: string, type\: string, type_label\: string, category\: string\|null, size\: string, date\: string, short_date\: string, can_delete\: bool\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Domains/Injuries/Presenters/PatientGlobalDocumentTreePresenter.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array\{key\: lowercase\-string&non\-falsy\-string, kind\: ''case'', case_id\: int\<0, max\>, title\: non\-empty\-string, open\: bool, files\: array\<int, array\{id\: int, kind\: string, name\: string, type\: string, type_label\: string, category\: string\|null, size\: string, date\: string, short_date\: string, can_delete\: bool\}\>\}, Closure\(App\\Domains\\Injuries\\Models\\Injury\)\: array\{key\: lowercase\-string&non\-falsy\-string, kind\: ''case'', case_id\: int\<0, max\>, title\: non\-empty\-string, open\: bool, files\: array\<int, array\{id\: int, kind\: string, name\: string, type\: string, type_label\: string, category\: string\|null, size\: string, date\: string, short_date\: string, can_delete\: bool\}\>\} given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1708,12 +1684,6 @@ parameters:
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.expr
 			count: 2
-			path: app/Domains/Injuries/Services/InjuryService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:sortBy\(\) expects array\<array\{string, string\}\|\(callable\(Illuminate\\Database\\Eloquent\\Model, Illuminate\\Database\\Eloquent\\Model\)\: mixed\)\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: mixed\)\|string\>\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: mixed\)\|string, Closure\(App\\Domains\\Injuries\\Models\\Injury\)\: int given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Domains/Injuries/Services/InjuryService.php
 
 		-
@@ -2695,12 +2665,6 @@ parameters:
 			path: app/Domains/Templates/Services/TemplateService.php
 
 		-
-			message: '#^Method App\\Domains\\Templates\\Services\\TemplateService\:\:listAssignableToTherapist\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Domains\\Templates\\Models\\Template\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Domains/Templates/Services/TemplateService.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: int\<0, max\>, Closure\(App\\Domains\\Templates\\Models\\Template\)\: int\<0, max\> given\.$#'
 			identifier: argument.type
 			count: 1
@@ -2709,7 +2673,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: bool\)\|null, Closure\(App\\Domains\\Templates\\Models\\Template\)\: bool given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: app/Domains/Templates/Services/TemplateService.php
 
 		-
@@ -2941,12 +2905,6 @@ parameters:
 			path: app/Domains/Therapists/Services/TherapistAdminDetailService.php
 
 		-
-			message: '#^Method App\\Domains\\Therapists\\Services\\TherapistLocationService\:\:defaultLocationForTherapistUser\(\) should return App\\Domains\\Therapists\\Models\\TherapistLocation\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Domains/Therapists/Services/TherapistLocationService.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>locations" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -3157,20 +3115,8 @@ parameters:
 			path: app/Http/Controllers/Api/Physio/PhysioIncomeStatementController.php
 
 		-
-			message: '#^Parameter \#1 \$locations of class App\\Http\\Resources\\Physio\\Settings\\SettingsLocationsResource constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Therapists\\Models\\TherapistLocation\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Physio/PhysioLocationSettingsController.php
-
-		-
 			message: '#^Call to function abort_if\(\) with false and 404 will always evaluate to false\.$#'
 			identifier: function.impossibleType
-			count: 1
-			path: app/Http/Controllers/Api/Physio/PhysioMedicalHistoryController.php
-
-		-
-			message: '#^Parameter \$documents of class App\\Http\\Resources\\Physio\\PatientRecord\\MedicalHistoryResource constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Patients\\Models\\PatientDocument\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/Physio/PhysioMedicalHistoryController.php
 
@@ -3193,22 +3139,10 @@ parameters:
 			path: app/Http/Controllers/Api/Physio/PhysioPatientProfileController.php
 
 		-
-			message: '#^Parameter \$cases of class App\\Http\\Resources\\Physio\\PatientProfile\\PatientProfileResource constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Injuries\\Models\\Injury\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Physio/PhysioPatientProfileController.php
-
-		-
 			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 1
 			path: app/Http/Controllers/Api/Physio/PhysioPatientProfileController.php
-
-		-
-			message: '#^Parameter \$locations of class App\\Http\\Resources\\Physio\\Settings\\PhysioSettingsResource constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Therapists\\Models\\TherapistLocation\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Physio/PhysioSettingsController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>lockReason" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -3221,12 +3155,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/Physio/PhysioSubscriptionController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: App\\Http\\Resources\\Physio\\Templates\\PhysioTemplateCardResource, Closure\(App\\Domains\\Templates\\Models\\Template\)\: App\\Http\\Resources\\Physio\\Templates\\PhysioTemplateCardResource given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Physio/PhysioTemplateController.php
 
 		-
 			message: '#^Parameter \$daySessions of class App\\Domains\\Appointments\\DTO\\AppointmentDetailContextData constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Sessions\\Models\\WorkoutSession\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
@@ -3577,160 +3505,10 @@ parameters:
 			path: app/Http/Resources/Physio/Cases/CaseTemplateEntryRows.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,object\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Resources/Physio/Dashboard/PhysioDashboardResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/Dashboard/PhysioDashboardResource.php
-
-		-
-			message: '#^Instanceof between App\\Domains\\Finance\\Enums\\TransactionType and App\\Domains\\Finance\\Enums\\TransactionType will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Http/Resources/Physio/Income/IncomeStatementResource.php
-
-		-
-			message: '#^Instanceof between Carbon\\Carbon and Carbon\\Carbon will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Http/Resources/Physio/Income/IncomeStatementResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/Income/IncomeStatementResource.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Http/Resources/Physio/PatientProfile/PatientDocumentGroupResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>age" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/PatientProfile/PatientProfileResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>relationship" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/PatientRecord/SubjectiveHandoffResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>address" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/PatientRecord/SubjectiveInfoResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>blood_type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/PatientRecord/SubjectiveInfoResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/PatientRecord/SubjectiveInfoResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/PatientRecord/SubjectiveInfoResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/PatientRecord/SubjectiveInfoResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>middle_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/PatientRecord/SubjectiveInfoResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>nationality" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/PatientRecord/SubjectiveInfoResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/PatientRecord/SubjectiveInfoResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/PatientRecord/SubjectiveInfoResource.php
-
-		-
-			message: '#^Instanceof between App\\Domains\\Patients\\Models\\Patient and App\\Domains\\Patients\\Models\\Patient will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Http/Resources/Physio/Patients/PhysioPatientListResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/Patients/PhysioPatientRowResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/Patients/PhysioPatientRowResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/Patients/PhysioPatientRowResource.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Http/Resources/Physio/Settings/BookingBlocksResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>currency" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/Settings/PhysioSettingsResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/Settings/PhysioSettingsResource.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Resources/Physio/Subscription/SubscriptionCheckoutResource.php
-
-		-
-			message: '#^Instanceof between App\\Domains\\Templates\\Enums\\TemplatePublicationStatus and App\\Domains\\Templates\\Enums\\TemplatePublicationStatus will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Http/Resources/Physio/Templates/PhysioTemplateCardResource.php
 
 		-
 			message: '#^Method App\\Http\\Resources\\Shared\\Patients\\PatientHeaderResource\:\:toArray\(\) should return array\<string, mixed\> but returns array\<int\|string, mixed\>\.$#'

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Physio;
 
 use App\Core\AgenticAi\Repositories\CaseAgentBriefUsageRepository;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
-use App\Http\Resources\Physio\Shell\BriefUsageResource;
+use App\Http\Data\Physio\Shell\BriefUsageData;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -18,6 +18,6 @@ final class BriefUsageController
     {
         $user = PhysioRecords::therapist();
 
-        return (new BriefUsageResource($usage->snapshot((int) $user->id)))->response();
+        return new JsonResponse(['data' => BriefUsageData::forSnapshot($usage->snapshot((int) $user->id))]);
     }
 }

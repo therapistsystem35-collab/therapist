@@ -12,11 +12,11 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\PhysioPatientGuardianRules;
 use App\Domains\Patients\Services\GuardianService;
-use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\PatientRecord\PatientGuardianData;
+use App\Http\Data\Shared\PhoneCountryData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\PatientGuardiansResource;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,9 +36,10 @@ final class PhysioPatientGuardiansController
 
     public function index(string $patient): JsonResponse
     {
-        return (new PatientGuardiansResource($this->rows($this->records->patient($patient))))
-            ->additional(['phone_countries' => PhoneCountryHelper::options()])
-            ->response();
+        return new JsonResponse([
+            'data' => $this->rows($this->records->patient($patient))->map(PatientGuardianData::forLink(...))->values()->all(),
+            'phone_countries' => PhoneCountryData::options(),
+        ]);
     }
 
     public function store(Request $request, string $patient): JsonResponse

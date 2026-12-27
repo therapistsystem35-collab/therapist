@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { t, tChoice } from '../../i18n/t';
-import type { PhoneCountryOption } from '../../phone';
 import type { ShellData } from '../../shell/types';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
@@ -11,99 +10,63 @@ import { toFormData } from '../formData';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { PasswordFields, Saved } from '../types';
+import type {
+  BookingBlockData,
+  BookingBlockedNumberData,
+  BookingBlockImpactData,
+  BookingLinkData,
+  BookingMonthStatsData,
+  BookingPageStatusViewData,
+  BookingSettingsData,
+  BookingSettingsFormData,
+  BookingSettingsLocationData,
+  LocationCoordinatesData,
+  PhysioSettingsData,
+  ReminderPreviewData,
+  SettingsDeviceData,
+  SettingsLocationData,
+  SettingsProfileData,
+  SettingsRemindersData,
+  SettingsStorageData,
+  SettingsTabData,
+  TransactionCategoryRowData,
+} from '../generated/api';
 
 /**
  * Physio settings: /api/physio/settings/* (PhysioSettingsController and one Physio*SettingsController
- * per tab; Resources in app/Http/Resources/Physio/Settings). Every write refreshes the whole area.
+ * per tab; shapes in app/Http/Data/Physio/Settings, types generated). Every write refreshes the whole area.
  *
  * Location and category writes answer the refreshed list; a location or category that can't be
  * deleted answers 422 on `location` / `category`, a device that can't be signed out 422 on `device`.
  */
 
-export type SettingsTab = { key: string; label: string; hint: string };
+export type SettingsTab = SettingsTabData;
 
-export type SettingsProfile = { first_name: string; middle_name: string; last_name: string; email: string; phone: string; gender: string };
+export type SettingsProfile = SettingsProfileData;
 
-export type SettingsLocation = {
-  id: string;
-  name: string;
-  address: string;
-  phone: string;
-  maps_url: string;
-  latitude: string;
-  longitude: string;
-  is_default: boolean;
-  map_url: string | null;
-};
+/** `map_url` is the map link patients see. */
+export type SettingsLocation = SettingsLocationData;
 
-export type SettingsDevice = { id: string; label: string; is_current: boolean; is_revocable: boolean };
+export type SettingsDevice = SettingsDeviceData;
 
-export type SettingsCategory = { id: string; name: string; isSystem: boolean; transactionCount: number };
+export type SettingsCategory = TransactionCategoryRowData;
 
 export type SettingsCategoryType = 'income' | 'expense';
 
-export type SettingsStorage = { used_label: string; used_percent: number; status: string; used_compact: string; file_count: number; remaining_label: string };
+export type SettingsStorage = SettingsStorageData;
 
 /** The phone preview: the sample appointment, the saved therapist name and, per location, the address and phone lines the message prints. */
-export type SettingsReminderPreview = {
-  sample_date: string;
-  sample_time: string;
-  sample_date_ar: string;
-  sample_time_ar: string;
-  therapist_name: string;
-  locations: { id: string; name: string; location_line: string; phone_line: string }[];
-};
+export type SettingsReminderPreview = ReminderPreviewData;
 
-export type SettingsReminders = { mode: string; time: string; display_name: string; timezone_label: string; preview: SettingsReminderPreview };
+export type SettingsReminders = SettingsRemindersData;
 
-/** PhysioSettingsResource. */
-export type SettingsPayload = {
-  section: string;
-  tabs: SettingsTab[];
-  profile: SettingsProfile;
-  photo_url: string | null;
-  initials: string;
-  currency: string;
-  lbp_rate: string;
-  timezone: string;
-  timezones: Record<string, string>;
-  storage: SettingsStorage | null;
-  locations: SettingsLocation[];
-  devices: SettingsDevice[];
-  library_enabled: boolean;
-  reminders_enabled: boolean;
-  reminders: SettingsReminders | null;
-  booking_enabled: boolean;
-  /** Online booking paused for every clinic from the admin settings: the Booking tab shows a notice instead. */
-  booking_paused?: boolean;
-  phone_countries: PhoneCountryOption[];
-};
+/** `booking_paused`: online booking paused for every clinic from the admin settings; the Booking tab shows a notice instead. */
+export type SettingsPayload = PhysioSettingsData;
 
-export type BookingSettingsForm = {
-  enabled: boolean;
-  new_duration_min: number;
-  returning_duration_min: number;
-  buffer_min: number;
-  min_notice_hours: number;
-  horizon_days: number;
-  cancel_cutoff_hours: number;
-  max_upcoming_per_phone: number;
-  notify_email: boolean;
-  max_patient_changes: number;
-};
+export type BookingSettingsForm = BookingSettingsFormData;
 
-export type BookingLocation = {
-  id: string;
-  name: string;
-  address: string;
-  offered: boolean;
-  capacity: number;
-  /** The location's own values; null or absent means the clinic-wide setting. */
-  new_duration_min?: number | null;
-  returning_duration_min?: number | null;
-  min_notice_hours?: number | null;
-  daily_cap?: number | null;
-};
+/** A location's own values; null means the clinic-wide setting. */
+export type BookingLocation = BookingSettingsLocationData;
 
 export type BookingHourRange = { start: string; end: string };
 
@@ -111,43 +74,30 @@ export type BookingHourRange = { start: string; end: string };
 export type BookingHours = Record<string, Record<string, BookingHourRange[]>>;
 
 /** `location_id` is null for a block on all locations. */
-export type BookingBlock = { id: string; label: string; start_date: string | null; end_date: string | null; start_time: string | null; end_time: string | null; location_id?: string | null };
+export type BookingBlock = BookingBlockData;
 
-export type BookingLink = { url: string; display: string };
+export type BookingLink = BookingLinkData;
 
-/** BookingSettingsResource. */
-export type BookingSettingsPayload = {
-  form: BookingSettingsForm;
-  link: BookingLink;
-  locations: BookingLocation[];
-  hours: BookingHours;
-  blocks: BookingBlock[];
-  blocked_numbers: BookingBlockedNumber[];
-  page_status: BookingPageStatus;
-};
+export type BookingSettingsPayload = Omit<BookingSettingsData, 'hours' | 'page_status'> & { hours: BookingHours; page_status: BookingPageStatus };
 
 /** The month's link numbers: `visits` are unique people, `waiting` pending requests, `declined` rejected or expired; `conversion` is a whole percent, null below 20 visitors. `sources` keys: instagram, facebook, direct (direct includes WhatsApp and QR). */
-export type BookingMonthStats = { visits: number; bookings: number; waiting: number; declined: number; conversion: number | null; sources: { key: 'instagram' | 'facebook' | 'direct'; visits: number }[] };
+export type BookingMonthStats = Omit<BookingMonthStatsData, 'sources'> & { sources: { key: 'instagram' | 'facebook' | 'direct'; visits: number }[] };
 
-/** BookingPageStatusData. `paused`: the link takes no new requests while many are waiting. */
-export type BookingPageStatus = { next_available?: string | null; state: string; tone: 'success' | 'warning' | 'danger'; text: string; link_label: string | null; month_line: string; month: BookingMonthStats; paused: boolean };
+/** `paused`: the link takes no new requests while many are waiting. */
+export type BookingPageStatus = Omit<BookingPageStatusViewData, 'tone' | 'month'> & { tone: 'success' | 'warning' | 'danger'; month: BookingMonthStats };
 
 /** A number the administrator blocked from online booking: the last three digits and the day. `everyone`: blocked for every clinic. Never the number. */
-export type BookingBlockedNumber = { id: string; hint: string; blocked_on: string; everyone?: boolean };
+export type BookingBlockedNumber = BookingBlockedNumberData;
 
 /** A time-off block; also the body of its preview and of "Reject all". */
 export type BookingBlockFields = { kind: string; start_date: string; end_date: string; start_time: string; end_time: string; location_id: string; label: string };
 
-/** BookingBlockImpactResource. */
-export type BookingBlockPreview = {
-  appointments: { date: string; time: string; patient: string }[];
-  requests: { id: string; date: string; time: string; patient: string }[];
-};
+export type BookingBlockPreview = BookingBlockImpactData;
 
 /** The location modal; the field names are the 422 keys. */
 export type LocationFields = { name: string; address: string; phone: string; maps_url: string; latitude: string; longitude: string; is_default: boolean };
 
-export type LocationPin = { latitude: string; longitude: string };
+export type LocationPin = LocationCoordinatesData;
 
 /** The reminders form; the field names are the 422 keys. */
 export type ReminderFields = { reminder_mode: string; reminder_time: string | null; reminder_display_name: string };

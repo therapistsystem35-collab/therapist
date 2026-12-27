@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Physio;
 
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\RecentPatientsService;
-use App\Http\Resources\Physio\Patients\RecentPatientResource;
+use App\Http\Data\Physio\Patients\RecentPatientRowData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -25,8 +25,8 @@ final class PhysioRecentPatientsController
     {
         Gate::authorize('viewAny', Patient::class);
 
-        return RecentPatientResource::collection($recent->list((int) $request->user()?->id))
-            ->response()
-            ->header('Cache-Control', 'no-store, private');
+        return (new JsonResponse([
+            'data' => array_map(RecentPatientRowData::forPatient(...), $recent->list((int) $request->user()?->id)),
+        ]))->header('Cache-Control', 'no-store, private');
     }
 }

@@ -76,6 +76,8 @@ class InjuryService
 
     /**
      * Every column of this therapist's cases for the patient profile, active first, then on hold, then closed.
+     *
+     * @return Collection<int, Injury>
      */
     public function listForPatientProfile(int $patientUserId, int $therapistUserId): Collection
     {

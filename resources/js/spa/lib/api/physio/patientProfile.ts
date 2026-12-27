@@ -8,76 +8,34 @@ import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl, physioPatientUrl } from '../url';
 import type { Created, Deleted, Updated } from '../types';
+import type { BookingStrikesData, PatientProfileData, ProfileCaseData, ProfileFileData, ProfileFileGroupData } from '../generated/api';
 
 /**
  * Physio patient profile: header, cases, reminders, activation, unlink and the global documents
  * modal's files (/api/physio/patients/{patient}/*; PhysioPatientProfileController), and the missed
- * online-booking badge (PhysioBookingStrikesController). Resources in app/Http/Resources/Physio/PatientProfile. Every write
+ * online-booking badge (PhysioBookingStrikesController). Shapes in app/Http/Data/Physio/PatientProfile (generated types). Every write
  * refreshes everything about the patient (`queryKeys.physio.patientRoot`), patientRecord.ts included.
  */
 
-export type ProfileCase = {
-  id: string;
-  title: string;
-  cause: string | null;
-  body_area: string | null;
-  severity: string | null;
-  status: string;
-  injury_date: string | null;
-  end_date: string | null;
-  diagnose: string | null;
-  injury_type: string | null;
-  notes: string | null;
-  discharge_summary: string | null;
-  /** A key: translate it, never print it. */
-  assessment: 'done' | 'pending';
-  closed: boolean;
-  href: string;
-};
+/** `assessment` is a key: translate it, never print it. */
+export type ProfileCase = ProfileCaseData;
 
-export type PatientProfile = {
-  patient_id: string;
-  name: string;
-  initials: string;
-  file_no: string | null;
-  is_clinic_patient: boolean;
-  is_private_patient: boolean;
-  reminders_enabled: boolean;
-  reminders_locked_by: string | null;
-  can_remove: boolean;
-  activation: { can_send: boolean; can_resend: boolean; phone: string };
-  /** "36 yrs"; null without a birth date or under one year. */
-  age: string | null;
-  /** Whole years for the localised "N yrs"; same null rule as `age`. */
-  age_years: number | null;
+/**
+ * `age` is "36 yrs", null without a birth date or under one year; `age_years` the whole years for the localised
+ * label (same null rule); `date_of_birth` ISO, to format in the user's locale; `phone` raw for `tel:` links.
+ */
+export type PatientProfile = Omit<PatientProfileData, 'gender_key'> & {
   /** Locale-neutral gender for the localised label. */
   gender_key: 'male' | 'female' | null;
-  /** ISO `Y-m-d`; format it in the user's locale. */
-  date_of_birth: string | null;
-  /** Medical, surgical and rehab history rows plus the patient's documents. */
-  health_profile_count: number;
-  gender: string | null;
-  /** Raw, for `tel:` links. */
-  phone: string | null;
-  /** The phone spaced for reading (PhoneDisplayFormatter). */
-  phone_display: string | null;
-  email: string | null;
-  active_cases: number;
-  total_cases: number;
-  /** The first visit dated today or later that is not cancelled, whatever its time or status. */
-  next_appointment: { date: string; time: string | null } | null;
-  links: { appointments: string; patients: string };
-  cases: ProfileCase[];
-  body_areas: string[];
 };
 
 /** One file of the global documents modal (general or case files; not the medical history documents). */
-export type ProfileFile = { id: string; kind: string; name: string; category: string | null; size: string; date: string; can_delete: boolean };
+export type ProfileFile = ProfileFileData;
 
 /** `key` is `general` or the encrypted case id; a closed case's group is not `open`. */
-export type ProfileFileGroup = { key: string; title: string; open: boolean; files: ProfileFile[] };
+export type ProfileFileGroup = ProfileFileGroupData;
 
-export type BookingStrikes = { available: boolean; strikes: number };
+export type BookingStrikes = BookingStrikesData;
 
 /** The new and edit case modals; each 422 key is the field name. */
 export type CaseFields = {

@@ -52,6 +52,9 @@ class TemplateRepository
             ->get();
     }
 
+    /**
+     * @return Collection<int, Template>
+     */
     public function listVisibleToTherapist(int $therapistId): Collection
     {
         return Template::query()

@@ -11,7 +11,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Domains\Users\Models\User;
-use App\Http\Resources\Physio\Dashboard\PhysioDashboardResource;
+use App\Http\Data\Physio\Dashboard\PhysioDashboardData;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -37,7 +37,7 @@ final class PhysioDashboardController
         $therapistId = (int) ($user?->id ?? 0);
         $signedIn = $therapistId !== 0;
 
-        return (new PhysioDashboardResource(
+        return new JsonResponse(['data' => PhysioDashboardData::forTherapist(
             therapist: $user instanceof User ? $user : null,
             stats: [
                 'today' => $signedIn ? $this->stats->todayCount($therapistId) : 0,
@@ -47,6 +47,6 @@ final class PhysioDashboardController
             schedule: $signedIn ? $this->appointments->getForDate($therapistId, Carbon::now()->format('Y-m-d')) : collect(),
             followUps: $signedIn ? $this->analytics->getPendingFollowUps($therapistId, 6) : collect(),
             recent: $signedIn ? $this->patientList->recentForTherapist($therapistId, 5) : collect(),
-        ))->response();
+        )]);
     }
 }
