@@ -6,140 +6,72 @@ import { toFormData } from '../formData';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl, physioPatientUrl } from '../url';
-import type { Created, Deleted, NamedOption, Updated } from '../types';
+import type { Created, Deleted, Updated } from '../types';
+import type {
+  BriefDiffData,
+  BriefHistoryEntryData,
+  BriefHistoryItemData,
+  CaseBriefData,
+  CaseBriefUsageData,
+  CaseDetailData,
+  CaseDocumentData,
+  CaseDocumentsData,
+  CasePhysicalExamData,
+  CaseSessionCardData,
+  CaseSessionData,
+  CaseSuggestionsData,
+  CaseTemplateEntryData,
+  PainPointData,
+  PainProgressionData,
+  PainProgressionPointData,
+} from '../generated/api';
 
 /**
  * Physio case pages: case detail, the session panel, the brief sheet with its history and diff,
  * case documents and the case form type-ahead (/api/physio/patients/{patient}/cases/{case}/*,
  * /api/physio/case-suggestions; PhysioCaseDetailController, PhysioCaseSessionController,
  * PhysioCaseBriefHistoryController, PhysioCaseDocumentsController, PhysioCaseSuggestionsController).
- * Resources in app/Http/Resources/Physio/Cases. A write refreshes only the case detail (and what it touches), never the whole area.
+ * Shapes in app/Http/Data/Physio/Cases (types generated). A write refreshes only the case detail (and what it touches), never the whole area.
  *
  * Request field names are the 422 keys (`caseEdit_*`, `sessionForm_*`, `amount`, …).
  * A write on a closed case fails on `case`.
  */
 
 export type CaseEntry = { id: string; name: string; filled: boolean };
-export type PainPoint = { x: number; y: number; severity: string };
-export type CaseSessionCard = { id: string; date: string | null; date_label: string; duration: number | null; pain_before: number | null; pain_after: number | null; case_ordinal: number | null };
-/** An assigned template on the case page (Referral & Assessment block); the labels are server-formatted days. */
-export type CaseAssessment = CaseEntry & { assigned_at_label: string | null; filled_at_label: string | null };
-/** PainProgressionService::buildChartPayload: one point per session with pain data, in date order. */
-export type PainProgressionPoint = { label: string; ordinal: number; before: number | null; after: number | null; progression: string | null };
-export type PainProgression = { hasChart: boolean; points: PainProgressionPoint[]; totalSessions: number; sessionsWithPainData: number };
-export type CaseBriefUsage = { used: number; limit: number; remaining: number; percent: number; enabled: boolean };
-/** PhysicalExamSystemTemplates::summarize — the API still sends it; no case tab reads it since the Exam tab was removed. */
-export type CasePhysicalExam = {
-  inspection: string | null;
-  palpation: string | null;
-  rom_strength_recorded: boolean;
-  has_any_data: boolean;
-};
+export type PainPoint = PainPointData;
+export type CaseSessionCard = CaseSessionCardData;
 
-/** CaseDetailResource. */
-export type CaseDetail = {
-  patient_id: string;
-  case_id: string;
-  patient_name: string;
-  title: string;
-  closed: boolean;
-  status: string;
-  status_label: string;
-  injury_type: string | null;
-  cause: string | null;
-  diagnose: string | null;
-  severity: string | null;
-  severity_label: string | null;
-  body_area: string | null;
-  injury_date: string | null;
-  injury_date_label: string | null;
-  end_date: string | null;
-  end_date_label: string | null;
-  notes: string | null;
-  physical_exam: CasePhysicalExam;
-  discharge_summary: string | null;
-  assessment_completed: boolean;
-  body_areas: string[];
-  referral: { label: string; value: string }[];
-  referral_form: { reffered_by: string | null; referred_date: string | null; note: string | null; pmh: string | null; family_history: string | null; general_health_status: string | null; referral_medication: string | null; diagnosis: string | null };
-  activities: { label: string; value: string | null }[];
-  activities_form: { personal: string | null; work: string | null; leisure: string | null; devices: string | null };
-  pain_points: PainPoint[];
-  pain_progression: PainProgression;
-  sessions: CaseSessionCard[];
-  assessments: CaseAssessment[];
-  assignable_templates: NamedOption[];
-  links: { profile: string; documents: string; patients: string };
-  brief_enabled: boolean;
-  usage: CaseBriefUsage;
-};
+export type CaseAssessment = CaseTemplateEntryData;
 
-/** CaseSessionResource (the session panel extends it in caseSession.ts). */
-export type CaseSession = {
-  id: string;
-  case_ordinal: number | null;
-  date: string;
-  date_label: string;
-  duration: number | null;
-  pain_before: number | null;
-  pain_after: number | null;
-  progression: string | null;
-  notes: string | null;
-  feedback: string | null;
-  treatment: string | null;
-  closed: boolean;
-  exercises: { id: string; name: string; sets: number | null; reps: number | null; notes: string | null }[];
-  exercises_without_dose: number;
-  templates: CaseEntry[];
-  payment: { total: string; count: number };
-};
+export type PainProgressionPoint = PainProgressionPointData;
+export type PainProgression = PainProgressionData;
+export type CaseBriefUsage = CaseBriefUsageData;
+
+export type CasePhysicalExam = CasePhysicalExamData;
+
+export type CaseDetail = CaseDetailData;
+
+/** The session panel's answer (caseSession.ts reads the full rows). */
+export type CaseSession = CaseSessionData;
 
 export type BriefSection = { heading?: string; body?: string; lines?: string[] };
-export type BriefHistoryItem = { id: string; when: string; preview: string; canDelete: boolean };
+export type BriefHistoryItem = BriefHistoryItemData;
 
-/** CaseBriefResource. */
-export type CaseBrief = {
-  status: string;
-  failed_message: string;
-  can_generate: boolean;
-  generate_label: string;
-  generate_busy_label: string;
-  has_english: boolean;
-  has_arabic: boolean;
-  sections_en: BriefSection[];
-  sections_ar: BriefSection[];
-  step_index: number;
-  at_limit: boolean;
-  usage: CaseBriefUsage;
-  history: BriefHistoryItem[];
-};
+/** `sections_en` / `sections_ar` are BriefSection lists. */
+export type CaseBrief = Omit<CaseBriefData, 'sections_en' | 'sections_ar'> & { sections_en: BriefSection[]; sections_ar: BriefSection[] };
 
-/** CaseBriefHistoryEntryResource. */
-export type BriefHistoryEntry = { id: string; when: string; can_delete: boolean; sections: BriefSection[] };
+export type BriefHistoryEntry = Omit<BriefHistoryEntryData, 'sections'> & { sections: BriefSection[] };
 
 export type BriefDiffRow = { path: string; kind: string; before: string | null; after: string | null };
-/** CaseBriefDiffResource. */
-export type BriefDiff = { has_snapshot: boolean; groups: Record<string, BriefDiffRow[]> };
+/** `groups` is [] when nothing changed. */
+export type BriefDiff = Omit<BriefDiffData, 'groups'> & { groups: Record<string, BriefDiffRow[]> };
 
-export type CaseSuggestions = { titles: string[]; causes: string[]; injury_types: string[] };
+export type CaseSuggestions = CaseSuggestionsData;
 
-export type CaseDocument = {
-  id: string;
-  file_name: string;
-  file_name_preview: string;
-  file_name_truncated: boolean;
-  category: string | null;
-  category_preview: string | null;
-  category_truncated: boolean;
-  file_type: string;
-  size: string;
-  date: string;
-};
+export type CaseDocument = CaseDocumentData;
 
-/** CaseDocumentsResource. */
-export type CaseDocuments = { patient_id: string; patient_name: string; case_id: string; title: string; closed: boolean; documents: CaseDocument[] };
+export type CaseDocuments = CaseDocumentsData;
 
-/** The case info modal. */
 export type CaseInfoFields = {
   title: string;
   /** YYYY-MM-DD; '' only for an old case saved without one (then not sent). */

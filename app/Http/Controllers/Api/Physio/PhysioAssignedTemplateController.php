@@ -13,8 +13,8 @@ use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Requests\AssignTemplateRules;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\Cases\AssignedTemplateData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Cases\AssignedTemplateResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -100,7 +100,7 @@ final class PhysioAssignedTemplateController
 
     private function view(FormEntry $entry, Injury $case): JsonResponse
     {
-        return (new AssignedTemplateResource($entry, $this->guard->isCaseClosed($case)))->response();
+        return new JsonResponse(['data' => AssignedTemplateData::forEntry($entry, $this->guard->isCaseClosed($case))]);
     }
 
     private function save(Request $request, FormEntry $entry): JsonResponse

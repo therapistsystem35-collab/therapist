@@ -22,6 +22,9 @@ class SessionService
         private readonly R2ObjectCleanupService $objectCleanupService,
     ) {}
 
+    /**
+     * @return Collection<int, WorkoutSession>
+     */
     public function listForCase(int $injuryId): Collection
     {
         return $this->sessionRepository->listForCase($injuryId);

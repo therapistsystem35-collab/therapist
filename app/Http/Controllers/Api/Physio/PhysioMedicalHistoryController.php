@@ -41,8 +41,8 @@ use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Storage\Models\FileUsage;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
 use App\Http\Data\Physio\PatientRecord\MedicalHistoryData;
+use App\Http\Data\Shared\DocumentUrlData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Cases\DocumentUrlResource;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -438,7 +438,7 @@ final class PhysioMedicalHistoryController
         $record = $this->patient($patient);
         $row = $this->ownedDocument($record, $document);
 
-        return (new DocumentUrlResource($this->documents->temporaryDownloadUrl($row, inline: $request->boolean('inline'))))->response();
+        return new JsonResponse(['data' => new DocumentUrlData($this->documents->temporaryDownloadUrl($row, inline: $request->boolean('inline')))]);
     }
 
     private function patient(string $encrypted, bool $update = false): Patient

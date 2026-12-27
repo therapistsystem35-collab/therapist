@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Physio;
 
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
-use App\Http\Resources\Physio\Cases\CaseSuggestionsResource;
+use App\Http\Data\Physio\Cases\CaseSuggestionsData;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -17,6 +17,6 @@ final class PhysioCaseSuggestionsController
     {
         PhysioRecords::therapist();
 
-        return (new CaseSuggestionsResource)->response();
+        return new JsonResponse(['data' => CaseSuggestionsData::lists()]);
     }
 }

@@ -12,6 +12,18 @@ day_sessions: AppointmentDaySessionData[],
 day_paid: boolean,
 day_paid_total_label: string | null,
 };
+export type AssignedTemplateData = {
+id: string,
+name: string,
+filled: boolean,
+filled_at: string | null,
+filled_at_label: string | null,
+assigned_at: string | null,
+assigned_at_label: string | null,
+read_only: boolean,
+schema: Record<string, any>,
+answers: object,
+};
 export type BlockedAppointmentData = {
 date: string,
 time: string,
@@ -344,6 +356,26 @@ status: BookingToastStatus,
 retry: boolean,
 };
 export type BookingToastStatus = 'success' | 'warning';
+export type BriefDiffData = {
+has_snapshot: boolean,
+groups: Record<string, Record<string, any>[]>,
+};
+export type BriefHistoryEntryData = {
+id: string,
+when: string,
+can_delete: boolean,
+sections: {
+heading: string,
+body: string,
+lines: string[],
+}[],
+};
+export type BriefHistoryItemData = {
+id: string,
+when: string,
+preview: string,
+canDelete: boolean,
+};
 export type BriefUsageData = {
 enabled: boolean,
 used: number,
@@ -469,6 +501,159 @@ today: number,
 remaining_week: number,
 missed_week: number,
 };
+export type CaseActivitiesFormData = {
+personal: string | null,
+work: string | null,
+leisure: string | null,
+devices: string | null,
+};
+export type CaseBriefData = {
+status: string,
+failed_message: string,
+can_generate: boolean,
+generate_label: string,
+generate_busy_label: string,
+has_english: boolean,
+has_arabic: boolean,
+sections_en: Record<string, any>[],
+sections_ar: Record<string, any>[],
+step_index: number,
+at_limit: boolean,
+usage: CaseBriefUsageData,
+history: BriefHistoryItemData[],
+};
+export type CaseBriefUsageData = {
+used: number,
+limit: number,
+remaining: number,
+percent: number,
+enabled: boolean,
+};
+export type CaseDetailData = {
+patient_id: string,
+case_id: string,
+patient_name: string,
+title: string,
+closed: boolean,
+status: string,
+status_label: string,
+injury_type: string | null,
+cause: string | null,
+diagnose: string | null,
+severity: string | null,
+severity_label: string | null,
+body_area: string | null,
+injury_date: string | null,
+injury_date_label: string | null,
+end_date: string | null,
+end_date_label: string | null,
+notes: string | null,
+discharge_summary: string | null,
+assessment_completed: boolean,
+body_areas: string[],
+referral: CaseReferralFieldData[],
+referral_form: CaseReferralFormData,
+activities: CaseLabelledValueData[],
+activities_form: CaseActivitiesFormData,
+pain_points: PainPointData[],
+sessions: CaseSessionCardData[],
+pain_progression: PainProgressionData,
+physical_exam: CasePhysicalExamData,
+assessments: CaseTemplateEntryData[],
+assignable_templates: NamedOptionData[],
+links: CaseLinksData,
+brief_enabled: boolean,
+usage: CaseBriefUsageData,
+};
+export type CaseDocumentData = {
+id: string,
+file_name: string,
+file_name_preview: string,
+file_name_truncated: boolean,
+category: string | null,
+category_preview: string | null,
+category_truncated: boolean,
+file_type: string,
+size: string,
+date: string,
+};
+export type CaseDocumentsData = {
+patient_id: string,
+patient_name: string,
+case_id: string,
+title: string,
+closed: boolean,
+documents: CaseDocumentData[],
+};
+export type CaseLabelledValueData = {
+label: string,
+value: string | null,
+};
+export type CaseLinksData = {
+profile: string,
+documents: string,
+patients: string,
+};
+export type CasePhysicalExamData = {
+inspection: string | null,
+palpation: string | null,
+rom_strength_recorded: boolean,
+has_any_data: boolean,
+};
+export type CaseReferralFieldData = {
+label: string,
+value: string,
+};
+export type CaseReferralFormData = {
+reffered_by: string | null,
+referred_date: string | null,
+note: string | null,
+pmh: string | null,
+family_history: string | null,
+general_health_status: string | null,
+referral_medication: string | null,
+diagnosis: string | null,
+};
+export type CaseSessionCardData = {
+id: string,
+date: string | null,
+date_label: string,
+duration: number | null,
+pain_before: number | null,
+pain_after: number | null,
+case_ordinal: number | null,
+};
+export type CaseSessionData = {
+id: string,
+case_ordinal: number | null,
+date: string,
+date_label: string,
+duration: number | null,
+pain_before: number | null,
+pain_after: number | null,
+progression: string | null,
+notes: string | null,
+feedback: string | null,
+treatment: string | null,
+closed: boolean,
+exercises_without_dose: number,
+exercises: SessionExerciseRowData[],
+templates: CaseTemplateEntryData[],
+assignable_templates: NamedOptionData[],
+payment: SessionPaymentData,
+};
+export type CaseSuggestionsData = {
+titles: string[],
+causes: string[],
+injury_types: string[],
+};
+export type CaseTemplateEntryData = {
+id: string,
+name: string,
+filled: boolean,
+assigned_at_label: string | null,
+filled_at_label: string | null,
+};
 export type ChangeBookingData = {
 locationId: string,
 date: string,
@@ -555,6 +740,9 @@ export type DashboardStatsData = {
 today: number,
 remaining_week: number,
 open_cases: number,
+};
+export type DocumentUrlData = {
+url: string,
 };
 export type ExpenseShareData = {
 category: string,
@@ -658,6 +846,10 @@ end_date: string | null,
 start_label: string | null,
 end_label: string | null,
 };
+export type NamedOptionData = {
+id: string,
+name: string,
+};
 export type NationalityData = {
 iso: string,
 name: string,
@@ -671,6 +863,24 @@ time: string | null,
 };
 export type OnlinePatientType = 'new' | 'returning';
 export type PaginatedDataCollection<TKey, TValue> = LengthAwarePaginator<TKey, TValue>;
+export type PainPointData = {
+x: number,
+y: number,
+severity: string,
+};
+export type PainProgressionData = {
+hasChart: boolean,
+points: PainProgressionPointData[],
+totalSessions: number,
+sessionsWithPainData: number,
+};
+export type PainProgressionPointData = {
+label: string,
+ordinal: number,
+before: number | null,
+after: number | null,
+progression: string | null,
+};
 export type PatientAppointmentData = {
 id: string,
 date: string,
@@ -992,6 +1202,27 @@ filters: ReminderFilterData[],
 ranges: ReminderRangeOptionData[],
 range_limited: boolean,
 empty_state: string,
+};
+export type SessionExerciseRowData = {
+id: string,
+exercise_id: string | null,
+name: string,
+body_area: string | null,
+sets: number | null,
+reps: number | null,
+weight: number | null,
+duration_seconds: number | null,
+times_per_day: number | null,
+days_per_week: number | null,
+side: string | null,
+equipment: string | null,
+notes: string | null,
+is_homework: boolean,
+has_dose: boolean,
+};
+export type SessionPaymentData = {
+total: string,
+count: number,
 };
 export type SettingsDeviceData = {
 id: string,

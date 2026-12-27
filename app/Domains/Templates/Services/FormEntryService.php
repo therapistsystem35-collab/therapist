@@ -36,11 +36,17 @@ class FormEntryService
         private readonly AuditLogService $auditLogService,
     ) {}
 
+    /**
+     * @return Collection<int, FormEntry>
+     */
     public function listForCase(int $injuryId): Collection
     {
         return $this->formEntryRepository->listForCase($injuryId);
     }
 
+    /**
+     * @return Collection<int, FormEntry>
+     */
     public function listForSession(int $sessionId): Collection
     {
         return $this->formEntryRepository->listForSession($sessionId);

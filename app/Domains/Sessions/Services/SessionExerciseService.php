@@ -21,6 +21,9 @@ class SessionExerciseService
         private readonly SessionExerciseRepository $sessionExerciseRepository,
     ) {}
 
+    /**
+     * @return Collection<int, SessionExercise>
+     */
     public function listForSession(int $sessionId): Collection
     {
         return $this->sessionExerciseRepository->listForSession($sessionId);

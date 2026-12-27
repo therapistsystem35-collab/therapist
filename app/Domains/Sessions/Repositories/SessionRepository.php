@@ -35,6 +35,9 @@ class SessionRepository
         'updated_at',
     ];
 
+    /**
+     * @return Collection<int, WorkoutSession>
+     */
     public function listForCase(int $injuryId): Collection
     {
         $sessions = WorkoutSession::query()

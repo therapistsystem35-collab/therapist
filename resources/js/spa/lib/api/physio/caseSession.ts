@@ -5,12 +5,13 @@ import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl, physioPatientUrl } from '../url';
-import type { Created, Deleted, NamedOption, Updated } from '../types';
+import type { Created, Deleted, Updated } from '../types';
+import type { AssignedTemplateData, CaseTemplateEntryData, SessionExerciseRowData } from '../generated/api';
 import { savedTemplateMessage, submitTemplate, clearCaseSessions, rememberSessionOrdinal, sessionCacheKey, type CaseDetail, type CaseSession } from './cases';
 
 /**
  * The session panel of the physio case page (PhysioCaseSessionController, PhysioAssignedTemplateController;
- * resources in app/Http/Resources/Physio/Cases). A session is cached once loaded (by case ordinal, see cases.ts), so
+ * shapes in app/Http/Data/Physio/Cases). A session is cached once loaded (by case ordinal, see cases.ts), so
  * reopening it costs no request; a write here refetches that session and the case detail, nothing else.
  * Request field names are the 422 keys (the field name, or `answers.field_{id}` for template answers).
  * A write on a closed case fails on `case`.
@@ -32,54 +33,19 @@ export const PROGRESSION_VALUES = [
   'Not assessed',
 ] as const;
 
-export type SessionExerciseRow = {
-  id: string;
-  /** The library exercise (the id the library routes use), null when it no longer exists. */
-  exercise_id: string | null;
-  name: string;
-  body_area: string | null;
-  sets: number | null;
-  reps: number | null;
-  weight: number | null;
-  duration_seconds: number | null;
-  times_per_day: number | null;
-  days_per_week: number | null;
-  side: ExerciseSide | null;
-  equipment: string | null;
-  notes: string | null;
-  /** Homework shows in the patient portal; false is done in clinic only. */
-  is_homework: boolean;
-  /** Any of sets, reps, weight, duration, how often or side (ExportExerciseProgramAction::hasDose). */
-  has_dose: boolean;
-};
+/** `side` is an ExerciseSide; `has_dose`: any of sets, reps, weight, duration, how often or side. */
+export type SessionExerciseRow = Omit<SessionExerciseRowData, 'side'> & { side: ExerciseSide | null };
 
 /** Which exercises the program PDF prints (ExerciseProgramScope). */
 export type ExerciseProgramScope = 'homework' | 'clinic' | 'all';
 
-export type SessionTemplateRow = { id: string; name: string; filled: boolean; assigned_at_label: string | null; filled_at_label: string | null };
+export type SessionTemplateRow = CaseTemplateEntryData;
 
-/** CaseSessionResource, with the dose fields, the exercise and template rows and the case ordinal. */
-export type SessionPanelData = Omit<CaseSession, 'exercises' | 'templates'> & {
-  case_ordinal: number | null;
-  exercises: SessionExerciseRow[];
-  templates: SessionTemplateRow[];
-  /** The active templates a session can take (the assign picker's options). */
-  assignable_templates: NamedOption[];
-};
+/** The session panel: the session with its exercise and template rows and the templates it can take. */
+export type SessionPanelData = Omit<CaseSession, 'exercises'> & { exercises: SessionExerciseRow[] };
 
-/** AssignedTemplateResource: one assigned template with its SurveyJS schema and saved answers. */
-export type AssignedTemplateDetail = {
-  id: string;
-  name: string;
-  filled: boolean;
-  filled_at: string | null;
-  filled_at_label: string | null;
-  assigned_at: string | null;
-  assigned_at_label: string | null;
-  read_only: boolean;
-  schema: Record<string, unknown>;
-  answers: Record<string, unknown>;
-};
+/** One assigned template with its SurveyJS schema and saved answers. */
+export type AssignedTemplateDetail = Omit<AssignedTemplateData, 'answers'> & { answers: Record<string, unknown> };
 
 /** The edit session modal. */
 export type SessionEditFields = {

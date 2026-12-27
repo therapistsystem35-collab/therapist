@@ -12,9 +12,9 @@ use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Services\PainProgressionService;
 use App\Http\Controllers\Api\Patient\Support\PatientRecords;
+use App\Http\Data\Shared\DocumentUrlData;
 use App\Http\Resources\Patient\Cases\PatientCaseDetailResource;
 use App\Http\Resources\Patient\Cases\PatientSessionExercisesResource;
-use App\Http\Resources\Physio\Cases\DocumentUrlResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -85,6 +85,6 @@ final class PatientCaseController
             abort(str_contains($exception->getMessage(), 'not authorized') ? 403 : 404);
         }
 
-        return (new DocumentUrlResource($url))->response();
+        return new JsonResponse(['data' => new DocumentUrlData($url)]);
     }
 }

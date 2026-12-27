@@ -3031,30 +3031,6 @@ parameters:
 			path: app/Http/Controllers/Api/Physio/PhysioCaseDetailController.php
 
 		-
-			message: '#^Parameter \#1 \$sessions of method App\\Domains\\Sessions\\Services\\PainProgressionService\:\:buildChartPayload\(\) expects Illuminate\\Support\\Collection\<int, App\\Domains\\Sessions\\Models\\WorkoutSession\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Api/Physio/PhysioCaseDetailController.php
-
-		-
-			message: '#^Parameter \#2 \$sessions of method App\\Domains\\Templates\\Services\\CaseProgressService\:\:build\(\) expects Illuminate\\Support\\Collection\<int, App\\Domains\\Sessions\\Models\\WorkoutSession\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Physio/PhysioCaseDetailController.php
-
-		-
-			message: '#^Parameter \$entries of class App\\Http\\Resources\\Physio\\Cases\\CaseDetailResource constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Templates\\Models\\FormEntry\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Physio/PhysioCaseDetailController.php
-
-		-
-			message: '#^Parameter \$sessions of class App\\Http\\Resources\\Physio\\Cases\\CaseDetailResource constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Sessions\\Models\\WorkoutSession\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Physio/PhysioCaseDetailController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -3069,18 +3045,6 @@ parameters:
 		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.expr
-			count: 1
-			path: app/Http/Controllers/Api/Physio/PhysioCaseSessionController.php
-
-		-
-			message: '#^Parameter \$exercises of class App\\Http\\Resources\\Physio\\Cases\\CaseSessionResource constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Sessions\\Models\\SessionExercise\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Physio/PhysioCaseSessionController.php
-
-		-
-			message: '#^Parameter \$templates of class App\\Http\\Resources\\Physio\\Cases\\CaseSessionResource constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Templates\\Models\\FormEntry\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/Physio/PhysioCaseSessionController.php
 
@@ -3473,36 +3437,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Resources/Patient/Profile/PatientProfileResource.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Http/Resources/Physio/Cases/AssignedTemplateResource.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 1
-			path: app/Http/Resources/Physio/Cases/CaseDetailResource.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Http/Resources/Physio/Cases/CaseDetailResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/Cases/CaseSessionResource.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Physio/Cases/CaseTemplateEntryRows.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
