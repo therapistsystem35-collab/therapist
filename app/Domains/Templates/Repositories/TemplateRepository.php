@@ -79,6 +79,9 @@ class TemplateRepository
             ->get();
     }
 
+    /**
+     * @return Collection<int, Template>
+     */
     public function listAllForAdmin(): Collection
     {
         return Template::query()

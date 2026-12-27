@@ -57,6 +57,9 @@ class TemplateService
             ->values();
     }
 
+    /**
+     * @return Collection<int, Template>
+     */
     public function listAllForAdmin(): Collection
     {
         return $this->templateRepository->listAllForAdmin();

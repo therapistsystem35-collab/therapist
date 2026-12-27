@@ -4,6 +4,7 @@ import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import { useQueuePanelExport } from '../queuePanelExport';
 import type { NamedOption } from '../types';
+import type { AnalyticsMetaData } from '../generated/api';
 
 /**
  * Admin analytics: /api/admin/analytics, /analytics/sections/{key} and /analytics/therapists
@@ -15,13 +16,7 @@ import type { NamedOption } from '../types';
 /** `dateFrom` / `dateTo` only count with the `custom` period; `plan` and `therapist` are encrypted ids. */
 export type AnalyticsFilters = { period: string; dateFrom: string; dateTo: string; compare: boolean; plan: string; therapist: string };
 
-export type AnalyticsMeta = {
-  summary: string;
-  cache: { seconds: number; label: string };
-  plans: NamedOption[];
-  selected_therapist: string;
-  sections: string[];
-};
+export type AnalyticsMeta = AnalyticsMetaData;
 
 type Direction = 'up' | 'down' | 'flat';
 

@@ -10,7 +10,7 @@ use App\Core\Audit\Models\SystemError;
 use App\Core\Audit\Repositories\SystemErrorRepository;
 use App\Core\Audit\Requests\SystemErrorListRules;
 use App\Core\Support\EncryptedId;
-use App\Http\Resources\Admin\System\SystemErrorRowResource;
+use App\Http\Data\Admin\System\SystemErrorRowData;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
@@ -42,9 +42,10 @@ final class AdminSystemErrorController
             $result = $errors->paginate(page: 1, perPage: self::PER_PAGE, search: $search);
         }
 
-        return SystemErrorRowResource::collection(collect($result->items()))
-            ->additional(['meta' => NumberedPageMeta::withRange($result)])
-            ->response();
+        return new JsonResponse([
+            'data' => array_map(SystemErrorRowData::forError(...), array_values($result->items())),
+            'meta' => NumberedPageMeta::withRange($result),
+        ]);
     }
 
     public function destroy(string $error, SystemErrorRepository $errors, DeleteSystemErrorAction $action): JsonResponse

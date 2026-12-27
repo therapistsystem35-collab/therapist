@@ -5,6 +5,7 @@ import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { CursorPageMeta, Deleted, Option, PageMeta, RangePageMeta } from '../types';
+import type { ActivityChangeData, ActivityDetailData, ActivityRowData, CatalogSeederData, StorageOverviewData, StorageRowData, SystemErrorRowData } from '../generated/api';
 
 /**
  * Admin system pages: /api/admin/system-errors, /system-activity, /seeds and /storage (AdminSystemErrorController,
@@ -12,43 +13,17 @@ import type { CursorPageMeta, Deleted, Option, PageMeta, RangePageMeta } from '.
  * app/Http/Resources/Admin/System). Every write refreshes the whole area.
  */
 
-export type SystemErrorRow = {
-  id: string;
-  datetime_full: string;
-  url: string;
-  url_preview: string;
-  user: string;
-  message_stack_trace: string;
-  preview: string;
-};
+export type SystemErrorRow = SystemErrorRowData;
 
 export type SystemErrorList = { data: SystemErrorRow[]; meta: RangePageMeta };
 
 export type SystemErrorFilters = { search: string; page: number };
 
-export type ActivityDetail = { label: string; value: string };
-export type ActivityChange = { label: string; before: string; after: string };
+export type ActivityDetail = ActivityDetailData;
+export type ActivityChange = ActivityChangeData;
 
-/** SystemActivityRowResource; `time_*` are null when the event time was not recorded. */
-export type ActivityRow = {
-  id: string;
-  timestamp: string;
-  time_ago: string | null;
-  time_exact: string | null;
-  time_iso: string | null;
-  actor: string;
-  actor_role: string;
-  action: string;
-  action_label: string;
-  description: string;
-  about: string;
-  category: string;
-  entity_type: string;
-  entity_id: string;
-  entity_url: string | null;
-  details: ActivityDetail[];
-  changes: ActivityChange[];
-};
+/** `time_*` are null when the event time was not recorded. */
+export type ActivityRow = ActivityRowData;
 
 /** `fell_back` is set when the server dropped a stale cursor and answered the first page. */
 export type ActivityList = {
@@ -73,38 +48,11 @@ export type ActivityFilters = {
   cursor: string;
 };
 
-export type CatalogSeeder = {
-  key: string;
-  label: string;
-  description: string;
-  confirm_title: string;
-  confirm_body: string;
-  button_label: string;
-};
+export type CatalogSeeder = CatalogSeederData;
 
-export type StorageRow = {
-  id: string;
-  name: string;
-  initial: string;
-  email: string | null;
-  file_count: number;
-  used_label: string;
-  quota_label: string;
-  used_percent: number;
-  used_percent_label: string;
-  status: 'normal' | 'warning' | 'full';
-};
+export type StorageRow = Omit<StorageRowData, 'status'> & { status: 'normal' | 'warning' | 'full' };
 
-export type StorageOverview = {
-  data: {
-    total_used_label: string;
-    total_therapists: number;
-    near_limit_count: number;
-    at_limit_count: number;
-    therapists: StorageRow[];
-  };
-  meta: PageMeta;
-};
+export type StorageOverview = { data: Omit<StorageOverviewData, 'therapists'> & { therapists: StorageRow[] }; meta: PageMeta };
 
 const refreshArea = [queryKeys.admin.systemRoot] as const;
 

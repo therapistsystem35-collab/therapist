@@ -3121,24 +3121,6 @@ parameters:
 			path: app/Http/Resources/Admin/Blog/BlogPostRowResource.php
 
 		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: app/Http/Resources/Admin/CompanyExpenses/CompanyExpenseResource.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Http/Resources/Admin/CompanyExpenses/CompanyExpenseResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Admin/CompanyExpenses/CompanyExpenseResource.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 5
@@ -3221,36 +3203,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Resources/Admin/SubscriptionPlans/PlanSubscriptionRowResource.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon\|null and false will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Http/Resources/Admin/System/SystemActivityRowResource.php
-
-		-
-			message: '#^Cannot cast App\\Domains\\Templates\\Enums\\TemplateType to string\.$#'
-			identifier: cast.string
-			count: 3
-			path: app/Http/Resources/Admin/Templates/AdminTemplateCardResource.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 3
-			path: app/Http/Resources/Admin/Templates/AdminTemplateCardResource.php
-
-		-
-			message: '#^Instanceof between App\\Domains\\Templates\\Enums\\TemplateType and App\\Domains\\Templates\\Enums\\TemplateType will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Http/Resources/Admin/Templates/AdminTemplateCardResource.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Templates\\Enums\\TemplateType\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Admin/Templates/AdminTemplateCardResource.php
 
 		-
 			message: '#^Instanceof between App\\Domains\\Therapists\\Enums\\TherapistType and BackedEnum will always evaluate to true\.$#'

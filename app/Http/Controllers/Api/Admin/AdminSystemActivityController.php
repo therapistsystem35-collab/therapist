@@ -8,7 +8,8 @@ use App\Core\Audit\Requests\SystemActivityListRules;
 use App\Core\Audit\Services\SystemActivityAdminService;
 use App\Core\Support\EncodedCursor;
 use App\Core\Support\EncryptedId;
-use App\Http\Resources\Admin\System\SystemActivityRowResource;
+use App\Http\Data\Admin\System\ActivityOptionsData;
+use App\Http\Data\Admin\System\ActivityRowData;
 use App\Http\Resources\CursorPageMeta;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Http\JsonResponse;
@@ -74,14 +75,13 @@ final class AdminSystemActivityController
             $page = $load(null);
         }
 
-        return SystemActivityRowResource::collection(collect($page->items()))
-            ->additional([
-                'meta' => CursorPageMeta::of($page),
-                'fell_back' => $fellBack,
-                'timezone' => (string) config('app.timezone'),
-                'options' => SystemActivityRowResource::options($panels, $actions, $actors, $entities),
-            ])
-            ->response();
+        return new JsonResponse([
+            'data' => array_map(ActivityRowData::forRow(...), array_values($page->items())),
+            'meta' => CursorPageMeta::of($page),
+            'fell_back' => $fellBack,
+            'timezone' => (string) config('app.timezone'),
+            'options' => ActivityOptionsData::forOptions($panels, $actions, $actors, $entities),
+        ]);
     }
 
     /**

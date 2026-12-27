@@ -6,7 +6,7 @@ import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { FormMutation } from '../../hooks/useFormModal';
 import type { TemplateFieldRow } from '../physio/templates';
-import type { LabeledOption, Option } from '../types';
+import type { AdminTemplateCardData, AdminTemplateOptionsData, TemplateFieldBuilderData } from '../generated/api';
 
 /**
  * Admin form templates: /api/admin/templates. Every write refreshes the list and its options.
@@ -25,34 +25,12 @@ export type TemplateFields = {
   fields?: TemplateFieldRow[];
 };
 
-export type TemplateCard = {
-  id: string;
-  name: string;
-  desc: string;
-  is_default: boolean;
-  type_label: string;
-  applies_to: string;
-  fields_count: number;
-  owner_label: string;
-  edit: TemplateFields;
-};
+export type TemplateCard = Omit<AdminTemplateCardData, 'edit'> & { edit: TemplateFields };
 
 /** The setup of the field builder, as the physio template editor gets it. */
-export type TemplateFieldBuilder = {
-  empty_field: TemplateFieldRow;
-  type_options: Option[];
-  option_types: string[];
-  scale_type: string;
-  section_type: string;
-  scale_min: number;
-  scale_max: number;
-};
+export type TemplateFieldBuilder = Omit<TemplateFieldBuilderData, 'empty_field'> & { empty_field: TemplateFieldRow };
 
-export type TemplateOptions = {
-  types: Option[];
-  therapists: LabeledOption[];
-  field_builder: TemplateFieldBuilder;
-};
+export type TemplateOptions = Omit<AdminTemplateOptionsData, 'field_builder'> & { field_builder: TemplateFieldBuilder };
 
 const BASE = '/admin/templates';
 const refreshArea = [queryKeys.admin.templates] as const;

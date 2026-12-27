@@ -2,6 +2,40 @@ export type ActivationLimitsData = {
 activation_sends_per_therapist_per_hour: number,
 activation_sends_per_patient_per_15min: number,
 };
+export type ActivityChangeData = {
+label: string,
+before: string,
+after: string,
+};
+export type ActivityDetailData = {
+label: string,
+value: string,
+};
+export type ActivityOptionsData = {
+panels: OptionData[],
+actions: OptionData[],
+actors: OptionData[],
+entities: OptionData[],
+};
+export type ActivityRowData = {
+id: string,
+timestamp: string,
+actor: string,
+actor_role: string,
+action: string,
+action_label: string,
+description: string,
+about: string,
+category: string,
+entity_type: string,
+entity_id: string,
+entity_url: string | null,
+details: ActivityDetailData[],
+changes: ActivityChangeData[],
+time_ago: string | null,
+time_exact: string | null,
+time_iso: string | null,
+};
 export type AdminDashboardAttentionStatsData = {
 expired_subscriptions: number,
 payment_alerts: number,
@@ -78,6 +112,32 @@ notifications: NotificationSettingsData,
 activation_limits: ActivationLimitsData,
 profile: AdminProfileData,
 phone_countries: PhoneCountryData[],
+};
+export type AdminTemplateCardData = {
+id: string,
+name: string,
+desc: string,
+is_default: boolean,
+type: string,
+type_label: string,
+applies_to: string,
+fields_count: number,
+owner_label: string,
+edit: AdminTemplateEditData,
+};
+export type AdminTemplateEditData = {
+owner_type: string,
+therapist_id: string,
+name: string,
+desc: string,
+type: string,
+applies_to_case: boolean,
+applies_to_session: boolean,
+};
+export type AdminTemplateOptionsData = {
+types: OptionData[],
+therapists: EligibleTherapistData[],
+field_builder: TemplateFieldBuilderData,
 };
 export type AdminUserData = {
 id: string,
@@ -161,6 +221,17 @@ request_trend: string,
 request_trend_up: boolean,
 token_trend: string,
 token_trend_up: boolean,
+};
+export type AnalyticsCacheData = {
+seconds: number,
+label: string,
+};
+export type AnalyticsMetaData = {
+summary: string,
+cache: AnalyticsCacheData,
+plans: NamedOptionData[],
+selected_therapist: string,
+sections: string[],
 };
 export type AppointmentDaySessionData = {
 id: string,
@@ -866,10 +937,42 @@ filled: boolean,
 assigned_at_label: string | null,
 filled_at_label: string | null,
 };
+export type CatalogSeederData = {
+key: string,
+label: string,
+description: string,
+confirm_title: string,
+confirm_body: string,
+button_label: string,
+};
 export type ChangeBookingData = {
 locationId: string,
 date: string,
 time: string,
+};
+export type CompanyExpenseData = {
+id: string,
+category_id: string,
+category_name: string,
+payee: string,
+description: string | null,
+description_short: string | null,
+amount: string,
+amount_label: string,
+paid_at: string,
+paid_at_label: string,
+};
+export type CompanyExpenseFiltersData = {
+category: string,
+preset: string,
+date_from: string,
+date_to: string,
+has_active_filters: boolean,
+};
+export type CompanyExpenseListData = {
+expenses: CompanyExpenseData[],
+categories: ExpenseCategoryData[],
+filters: CompanyExpenseFiltersData,
 };
 export type ContactSubmissionDetailData = {
 id: string,
@@ -984,6 +1087,11 @@ export type ExerciseDocumentLinkData = {
 id: string,
 name: string | null,
 isImage: boolean,
+};
+export type ExpenseCategoryData = {
+id: string,
+name: string,
+is_active: boolean,
 };
 export type ExpenseShareData = {
 category: string,
@@ -1823,6 +1931,25 @@ total: number,
 meta: CursorPageMetaData,
 rows: IncomeTransactionData[],
 };
+export type StorageOverviewData = {
+total_used_label: string,
+total_therapists: number,
+near_limit_count: number,
+at_limit_count: number,
+therapists: StorageRowData[],
+};
+export type StorageRowData = {
+id: string,
+name: string,
+initial: string,
+email: string | null,
+file_count: number,
+used_label: string,
+quota_label: string,
+used_percent: number,
+used_percent_label: string,
+status: string,
+};
 export type StorageUsageData = {
 used_bytes: number,
 max_mb: number | null,
@@ -2015,6 +2142,15 @@ hospital: string | null,
 surgeon: string | null,
 notes: string | null,
 };
+export type SystemErrorRowData = {
+id: string,
+datetime_full: string,
+url: string,
+url_preview: string,
+user: string,
+message_stack_trace: string,
+preview: string,
+};
 export type TemplateEditorData = {
 id: string | null,
 read_only: boolean,
@@ -2040,6 +2176,15 @@ links: TemplateEditorLinksData,
 };
 export type TemplateEditorLinksData = {
 library: string,
+};
+export type TemplateFieldBuilderData = {
+empty_field: Record<string, any>,
+type_options: OptionData[],
+option_types: string[],
+scale_type: string,
+section_type: string,
+scale_min: number,
+scale_max: number,
 };
 export type TemplateQuestionSummaryViewData = {
 number: number,

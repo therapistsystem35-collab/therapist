@@ -20,7 +20,7 @@ use App\Domains\CompanyExpenses\Repositories\CompanyExpenseRepository;
 use App\Domains\CompanyExpenses\Repositories\ExpenseCategoryRepository;
 use App\Domains\CompanyExpenses\Requests\CompanyExpenseRules;
 use App\Domains\CompanyExpenses\Support\CompanyExpenseDateWindow;
-use App\Http\Resources\Admin\CompanyExpenses\CompanyExpenseListResource;
+use App\Http\Data\Admin\CompanyExpenses\CompanyExpenseListData;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
@@ -61,16 +61,17 @@ final class AdminCompanyExpenseController extends Controller
             max(1, (int) $request->query('page', 1)),
         );
 
-        return (new CompanyExpenseListResource(
-            collect($paginator->items()),
-            $this->categories->listAllOrdered(),
-            $categoryId,
-            $preset,
-            $from,
-            $to,
-        ))
-            ->additional(['meta' => NumberedPageMeta::of($paginator)])
-            ->response();
+        return new JsonResponse([
+            'data' => CompanyExpenseListData::forPage(
+                array_values($paginator->items()),
+                $this->categories->listAllOrdered(),
+                $categoryId,
+                $preset,
+                $from,
+                $to,
+            ),
+            'meta' => NumberedPageMeta::of($paginator),
+        ]);
     }
 
     public function store(Request $request): JsonResponse
