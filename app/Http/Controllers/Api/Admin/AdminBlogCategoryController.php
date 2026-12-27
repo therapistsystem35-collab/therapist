@@ -10,9 +10,11 @@ use App\Domains\Blog\Actions\DeleteBlogCategoryAction;
 use App\Domains\Blog\Actions\ReorderBlogCategoriesAction;
 use App\Domains\Blog\Actions\UpdateBlogCategoryAction;
 use App\Domains\Blog\Models\BlogCategory;
+use App\Domains\Blog\Presenters\BlogCategoryPresenter;
 use App\Domains\Blog\Repositories\BlogCategoryRepository;
 use App\Domains\Blog\Requests\AdminBlogCategoryRules;
-use App\Http\Resources\Admin\Blog\BlogCategoryResource;
+use App\Http\Data\Admin\Blog\BlogCategoryData;
+use App\Http\Data\Admin\Blog\BlogMetaData;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,9 +35,10 @@ final class AdminBlogCategoryController
 
         $validated = $request->validate(AdminBlogCategoryRules::list());
 
-        return BlogCategoryResource::collection($this->categories->search(trim((string) ($validated['search'] ?? ''))))
-            ->additional(['meta' => BlogCategoryResource::listMeta()])
-            ->response();
+        return new JsonResponse([
+            'data' => $this->categories->search(trim((string) ($validated['search'] ?? '')))->map(static fn (BlogCategory $category): BlogCategoryData => BlogCategoryData::forCategory($category))->values()->all(),
+            'meta' => new BlogMetaData(arabicEnabled: (bool) config('blog.arabic_enabled')),
+        ]);
     }
 
     public function show(string $category): JsonResponse
@@ -43,9 +46,14 @@ final class AdminBlogCategoryController
         $record = $this->find($category);
         Gate::authorize('view', $record);
 
-        return (new BlogCategoryResource($record))
-            ->additional(['meta' => BlogCategoryResource::showMeta($record)])
-            ->response();
+        return new JsonResponse([
+            'data' => BlogCategoryData::forCategory($record),
+            'meta' => new BlogMetaData(
+                arabicEnabled: (bool) config('blog.arabic_enabled'),
+                deleteBlocked: BlogCategoryPresenter::postsCount($record) > 0,
+                deleteMessage: BlogCategoryPresenter::deleteMessage($record),
+            ),
+        ]);
     }
 
     public function store(Request $request, CreateBlogCategoryAction $action): JsonResponse

@@ -20,10 +20,9 @@ use App\Domains\Blog\Requests\AdminBlogPostRules;
 use App\Domains\Blog\Services\BlogPostImageSyncService;
 use App\Domains\Blog\Support\BlogArticleImporter;
 use App\Domains\Blog\Support\BlogPostFormInput;
-use App\Http\Resources\Admin\Blog\BlogArticleImportResource;
-use App\Http\Resources\Admin\Blog\BlogPostFormOptionsResource;
-use App\Http\Resources\Admin\Blog\BlogPostFormResource;
-use App\Http\Resources\Admin\Blog\BlogPostRowResource;
+use App\Http\Data\Admin\Blog\BlogPostFormData;
+use App\Http\Data\Admin\Blog\BlogPostFormOptionsData;
+use App\Http\Data\Admin\Blog\BlogPostRowData;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
@@ -62,13 +61,12 @@ final class AdminBlogPostController
             page: (int) ($validated['page'] ?? 1),
         );
 
-        return BlogPostRowResource::collection(collect($page->items()))
-            ->additional([
-                'meta' => NumberedPageMeta::withRange($page),
-                'blog_url' => route('blog.index', ['locale' => 'en']),
-                'options' => $this->options($request),
-            ])
-            ->response();
+        return new JsonResponse([
+            'data' => array_map(BlogPostRowData::forPost(...), array_values($page->items())),
+            'meta' => NumberedPageMeta::withRange($page),
+            'blog_url' => route('blog.index', ['locale' => 'en']),
+            'options' => $this->options(),
+        ]);
     }
 
     public function show(Request $request, string $post): JsonResponse
@@ -76,18 +74,19 @@ final class AdminBlogPostController
         $record = $this->find($post);
         Gate::authorize('view', $record);
 
-        $options = $this->options($request, $record);
+        $options = $this->options($record);
 
         // EncryptedId is not deterministic: hand the form the id strings the options lists carry.
-        $categoryKey = self::optionKey($options['categories'], $record->blog_category_id);
-        $authorKey = self::optionKey($options['authors'], $record->blog_author_id);
+        $categoryKey = BlogPostFormOptionsData::optionKey($options->categories, $record->blog_category_id);
+        $authorKey = BlogPostFormOptionsData::optionKey($options->authors, $record->blog_author_id);
         $relatedKeys = $record->relatedPosts
-            ->map(fn (BlogPost $related): ?string => self::optionKey($options['related_posts'], $related->id))
+            ->map(static fn (BlogPost $related): ?string => BlogPostFormOptionsData::optionKey($options->relatedPosts, $related->id))
             ->filter()->values()->all();
 
-        return (new BlogPostFormResource($record, $categoryKey, $authorKey, $relatedKeys))
-            ->additional(['options' => $options])
-            ->response();
+        return new JsonResponse([
+            'data' => BlogPostFormData::forPost($record, $categoryKey, $authorKey, $relatedKeys),
+            'options' => $options,
+        ]);
     }
 
     public function store(
@@ -188,7 +187,12 @@ final class AdminBlogPostController
             throw ValidationException::withMessages(['markdown' => $exception->getMessage()]);
         }
 
-        return (new BlogArticleImportResource($result))->response();
+        if (isset($result['values']['blog_category_id'])) {
+            $result['values']['blog_category_id'] = EncryptedId::encode((int) $result['values']['blog_category_id']);
+        }
+
+        // The import's values and notes, as the AI import builds them.
+        return new JsonResponse(['data' => $result]);
     }
 
     /**
@@ -265,37 +269,15 @@ final class AdminBlogPostController
         return $this->posts->findForEditor(EncryptedId::decode($post));
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function options(Request $request, ?BlogPost $record = null): array
+    private function options(?BlogPost $record = null): BlogPostFormOptionsData
     {
         $categoryId = $record?->blog_category_id;
         $authorId = $record?->blog_author_id;
 
-        return (new BlogPostFormOptionsResource(
+        return BlogPostFormOptionsData::forPickers(
             $this->categories->pickable($categoryId !== null ? (int) $categoryId : null),
             $this->authors->pickable($authorId !== null ? (int) $authorId : null),
             $this->posts->relatable((string) ($record->locale ?? 'en'), $record?->id !== null ? (int) $record->id : null),
-        ))->resolve($request);
-    }
-
-    /**
-     * The id string an options list carries for `$id` (EncryptedId is not deterministic, so the form must reuse it).
-     *
-     * @param  list<array{id: string}>  $options
-     */
-    private static function optionKey(array $options, int|string|null $id): ?string
-    {
-        if ($id === null) {
-            return null;
-        }
-        foreach ($options as $option) {
-            if (EncryptedId::tryDecode($option['id']) === (int) $id) {
-                return $option['id'];
-            }
-        }
-
-        return null;
+        );
     }
 }
