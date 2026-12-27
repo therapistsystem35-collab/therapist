@@ -80,36 +80,40 @@ final class StorageRepository
     }
 
     /**
-     * @param  array<int, int>  $bytesByProfileId  therapist_profile.id => storage_used_bytes
+     * Compare-and-set: a profile is only written while its counter still holds the value the
+     * reconcile read. An upload or delete that moved the counter in between wins, and that
+     * profile is left for the next run instead of being overwritten with a stale total.
+     *
+     * @param  array<int, array{expected: int, actual: int}>  $changesByProfileId  therapist_profile.id => counts
+     * @return list<int> the profile ids actually written
      */
-    public function batchUpdateUsedBytes(array $bytesByProfileId): void
+    public function compareAndSetUsedBytes(array $changesByProfileId): array
     {
-        if ($bytesByProfileId === []) {
-            return;
+        if ($changesByProfileId === []) {
+            return [];
         }
 
-        $ids = [];
-        $cases = [];
+        $rows = [];
         $bindings = [];
 
-        foreach ($bytesByProfileId as $profileId => $bytes) {
-            $id = (int) $profileId;
-            $ids[] = $id;
-            $cases[] = 'WHEN ? THEN ?::bigint';
-            $bindings[] = $id;
-            $bindings[] = (int) $bytes;
+        foreach ($changesByProfileId as $profileId => $change) {
+            $rows[] = '(?::bigint, ?::bigint, ?::bigint)';
+            $bindings[] = (int) $profileId;
+            $bindings[] = (int) $change['expected'];
+            $bindings[] = (int) $change['actual'];
         }
 
-        $idPlaceholders = implode(',', array_fill(0, count($ids), '?'));
-        $bindings = array_merge($bindings, $ids);
-
-        DB::update(
-            'UPDATE therapist_profiles
-             SET storage_used_bytes = CASE id '.implode(' ', $cases).' ELSE storage_used_bytes END,
-                 updated_at = NOW()
-             WHERE id IN ('.$idPlaceholders.')',
+        $updated = DB::select(
+            'UPDATE therapist_profiles AS tp
+             SET storage_used_bytes = v.actual, updated_at = NOW()
+             FROM (VALUES '.implode(', ', $rows).') AS v(id, expected, actual)
+             WHERE tp.id = v.id
+               AND COALESCE(tp.storage_used_bytes, 0) = v.expected
+             RETURNING tp.id',
             $bindings,
         );
+
+        return array_values(array_map(static fn (object $row): int => (int) $row->id, $updated));
     }
 
     public function updateQuotaMb(int $therapistProfileId, int $quotaMb): void

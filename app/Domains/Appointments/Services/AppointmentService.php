@@ -154,7 +154,15 @@ final class AppointmentService
 
         $this->assertLocationBelongsToTherapist($data->therapistLocationId, $therapistId);
 
-        $appointment = $this->repository->findForTherapist($data->appointmentId, $therapistId);
+        // One transaction, on the locked row: the edit, its audit rows, the status it resolves to, the
+        // auto close and the reminder reset all land together, or none do (a failure half way must not
+        // leave the new time with reminders still armed for the old one).
+        return DB::transaction(fn (): AppointmentSchedule => $this->applyUpdate($data, $therapistId, $byPatient));
+    }
+
+    private function applyUpdate(UpdateAppointmentData $data, int $therapistId, bool $byPatient): AppointmentSchedule
+    {
+        $appointment = $this->repository->lockForTherapist($data->appointmentId, $therapistId);
 
         abort_if($appointment === null, 403);
 
@@ -390,7 +398,7 @@ final class AppointmentService
 
         $this->guardTransition($appointment->status, AppointmentStatus::Scheduled);
 
-        $this->repository->updateStatus($id, AppointmentStatus::Scheduled, AppointmentStatusSource::Therapist, $therapistId);
+        $this->repository->transitionStatus($id, AppointmentStatus::Scheduled, AppointmentStatusSource::Therapist, $therapistId);
 
         $this->reminderService->reconcileAfterRestore($id, $therapistId);
         CalendarRealtime::bump($therapistId);
@@ -403,7 +411,7 @@ final class AppointmentService
         $this->guardStarted($appointment, 'completed');
         $this->guardTransition($appointment->status, AppointmentStatus::Completed);
 
-        $this->repository->updateStatus($id, AppointmentStatus::Completed, AppointmentStatusSource::Therapist, $therapistId);
+        $this->repository->transitionStatus($id, AppointmentStatus::Completed, AppointmentStatusSource::Therapist, $therapistId);
 
         $this->reminderService->invalidate($id);
         CalendarRealtime::bump($therapistId);
@@ -413,13 +421,9 @@ final class AppointmentService
     {
         $appointment = $this->guardOwnership($id, $therapistId);
 
-        if ($appointment->close_job_id !== null) {
-            $this->repository->updateCloseJobId($id, null);
-        }
-
         $this->guardTransition($appointment->status, AppointmentStatus::Cancelled);
 
-        $this->repository->updateStatus($id, AppointmentStatus::Cancelled, AppointmentStatusSource::Therapist, $therapistId);
+        $this->repository->transitionStatus($id, AppointmentStatus::Cancelled, AppointmentStatusSource::Therapist, $therapistId, clearCloseJob: true);
 
         // A cancel racing an in-flight reminder send must not wipe that send's claim (spec 13.8, edge 38).
         $this->reminderService->invalidateKeepingClaim($id);
@@ -435,13 +439,9 @@ final class AppointmentService
     {
         $appointment = $this->guardOwnership($id, $therapistId);
 
-        if ($appointment->close_job_id !== null) {
-            $this->repository->updateCloseJobId($id, null);
-        }
-
         $this->guardTransition($appointment->status, AppointmentStatus::Cancelled);
 
-        $this->repository->updateStatus($id, AppointmentStatus::Cancelled, AppointmentStatusSource::Patient, null);
+        $this->repository->transitionStatus($id, AppointmentStatus::Cancelled, AppointmentStatusSource::Patient, null, clearCloseJob: true);
 
         $this->reminderService->invalidateKeepingClaim($id);
         CalendarRealtime::bump($therapistId);
@@ -454,13 +454,9 @@ final class AppointmentService
         // Checked before the close job is cleared, so a refused call leaves the row untouched.
         $this->guardStarted($appointment, 'missed');
 
-        if ($appointment->close_job_id !== null) {
-            $this->repository->updateCloseJobId($id, null);
-        }
-
         $this->guardTransition($appointment->status, AppointmentStatus::Missed);
 
-        $this->repository->updateStatus($id, AppointmentStatus::Missed, AppointmentStatusSource::Therapist, $therapistId);
+        $this->repository->transitionStatus($id, AppointmentStatus::Missed, AppointmentStatusSource::Therapist, $therapistId, clearCloseJob: true);
 
         $this->reminderService->invalidate($id);
         CalendarRealtime::bump($therapistId);
@@ -487,9 +483,9 @@ final class AppointmentService
 
         $this->guardTransition($appointment->status, AppointmentStatus::Scheduled);
 
-        $this->repository->updateStatus($id, AppointmentStatus::Scheduled, AppointmentStatusSource::Therapist, $therapistId);
+        $this->repository->transitionStatus($id, AppointmentStatus::Scheduled, AppointmentStatusSource::Therapist, $therapistId);
 
-        // updateStatus() returns void, so re-fetch to pick up the new status
+        // transitionStatus() returns void, so re-fetch to pick up the new status
         // before handing the row to the auto-close scheduler.
         $refreshed = $this->repository->findForTherapist($id, $therapistId);
         if ($refreshed !== null) {

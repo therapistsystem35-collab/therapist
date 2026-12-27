@@ -9,7 +9,9 @@ use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Finance\Repositories\TransactionCategoryRepository;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class TransactionCategoryService
@@ -80,11 +82,19 @@ class TransactionCategoryService
             ]);
         }
 
-        return $this->categoryRepository->create([
-            'therapist_id' => $therapistId,
-            'type' => $type->value,
-            'name' => $name,
-        ]);
+        try {
+            // Inside its own (nested) transaction, so a violation only rolls back this insert.
+            return DB::transaction(fn (): TransactionCategory => $this->categoryRepository->create([
+                'therapist_id' => $therapistId,
+                'type' => $type->value,
+                'name' => $name,
+            ]));
+        } catch (UniqueConstraintViolationException) {
+            // A concurrent request created the same name after the check above (unique index).
+            throw ValidationException::withMessages([
+                'newCategoryName' => 'Category already exists.',
+            ]);
+        }
     }
 
     public function updateCustomCategory(int $categoryId, string $name, int $therapistId): TransactionCategory
@@ -109,7 +119,13 @@ class TransactionCategoryService
             ]);
         }
 
-        return $this->categoryRepository->update($category, ['name' => $name]);
+        try {
+            return DB::transaction(fn (): TransactionCategory => $this->categoryRepository->update($category, ['name' => $name]));
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([
+                'categoryName' => 'Category already exists.',
+            ]);
+        }
     }
 
     public function deleteCustomCategory(int $categoryId, int $therapistId): void

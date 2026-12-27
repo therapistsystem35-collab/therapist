@@ -17,7 +17,17 @@ final class DeleteCaseAction
         private readonly FinalizeDocumentDeletionAction $finalizeDocumentDeletionAction,
     ) {}
 
+    /**
+     * One transaction for the whole case: documents, usage ledger, counters, sessions and the
+     * case row are deleted together or not at all. R2 objects are deleted only after it commits
+     * (R2ObjectCleanupService defers them), so a failure never leaves rows pointing at lost files.
+     */
     public function execute(int $caseId): void
+    {
+        DB::transaction(fn () => $this->deleteCase($caseId));
+    }
+
+    private function deleteCase(int $caseId): void
     {
         $injury = Injury::query()
             ->with('patient')

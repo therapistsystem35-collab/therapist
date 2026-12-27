@@ -29,7 +29,11 @@ Schedule::command('theralink:capture-admin-analytics-snapshot')
     ->onOneServer();
 
 // Recalculate storage_used_bytes for all therapists from the file_usage ledger.
-Schedule::command('theralink:reconcile-storage')->dailyAt('02:00');
+Schedule::command('theralink:reconcile-storage')
+    ->dailyAt('02:00')
+    ->name('reconcile-storage')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Delete R2 objects and expire therapist export requests past their expires_at.
 Schedule::command('theralink:clean-therapist-exports')
@@ -68,10 +72,18 @@ Schedule::command('theralink:reconcile-stuck-admin-exports')
     ->withoutOverlapping();
 
 // Send in-app notifications for subscription expiry at 7d, 1d, and past-due.
-Schedule::command('theralink:check-subscription-expiry')->dailyAt('08:00');
+Schedule::command('theralink:check-subscription-expiry')
+    ->dailyAt('08:00')
+    ->name('check-subscription-expiry')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Process AI and other therapist add-on renewals, expiry, and 1-day reminders.
-Schedule::command('theralink:process-addon-expiry')->dailyAt('07:00');
+Schedule::command('theralink:process-addon-expiry')
+    ->dailyAt('07:00')
+    ->name('process-addon-expiry')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Re-check unconfirmed Whish subscription payments, so a lost callback cannot leave a paid plan inactive.
 Schedule::command('theralink:reconcile-whish-payments')
@@ -110,7 +122,11 @@ Schedule::command('theralink:sweep-overdue-appointments')
     ->withoutOverlapping()
     ->onOneServer();
 
-Schedule::command('theralink:prune-appointment-link-codes')->dailyAt('03:30');
+Schedule::command('theralink:prune-appointment-link-codes')
+    ->dailyAt('03:30')
+    ->name('prune-appointment-link-codes')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // WhatsApp message log: clear raw Meta payloads after 30 days and link clicks after 180; rows are kept (config/whatsapp_reminder_log.php).
 Schedule::command('theralink:prune-whatsapp-reminder-log')
@@ -120,7 +136,11 @@ Schedule::command('theralink:prune-whatsapp-reminder-log')
     ->onOneServer();
 
 // Resolve appointment reminders stuck after delivery succeeded but mark-sent failed.
-Schedule::command('theralink:reconcile-stuck-reminder-claims')->daily();
+Schedule::command('theralink:reconcile-stuck-reminder-claims')
+    ->daily()
+    ->name('reconcile-stuck-reminder-claims')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Email therapists their monthly workbook of overdue open cases.
 Schedule::command('theralink:send-monthly-neglected-cases-report')

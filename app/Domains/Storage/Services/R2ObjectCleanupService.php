@@ -34,9 +34,34 @@ final class R2ObjectCleanupService
      * Deletes an object only when no metadata row outside the pending-delete set
      * still references its path.
      *
+     * Runs after the caller's transaction commits (at once when there is none): a delete that
+     * rolls back keeps its object, so no row is ever left pointing at a file that is gone. The
+     * reference check runs then too, so it sees the committed state. Call it inside the same
+     * transaction as the row deletes.
+     *
      * @param  array<string, list<int>>  $pendingDeleteIds
      */
     public function deleteIfUnreferenced(
+        string $storedPath,
+        array $pendingDeleteIds,
+        string $sourceType,
+        ?int $sourceId,
+        ?int $actorId,
+    ): void {
+        DB::afterCommit(function () use ($storedPath, $pendingDeleteIds, $sourceType, $sourceId, $actorId): void {
+            try {
+                $this->deleteNow($storedPath, $pendingDeleteIds, $sourceType, $sourceId, $actorId);
+            } catch (Throwable $exception) {
+                // The rows are already gone and committed; a failed cleanup must not turn that into an error.
+                report($exception);
+            }
+        });
+    }
+
+    /**
+     * @param  array<string, list<int>>  $pendingDeleteIds
+     */
+    private function deleteNow(
         string $storedPath,
         array $pendingDeleteIds,
         string $sourceType,

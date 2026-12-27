@@ -14,6 +14,7 @@ use App\Domains\Sessions\Repositories\SessionRepository;
 use App\Domains\Sessions\Support\SessionFieldGuard;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class SessionService
 {
@@ -124,17 +125,21 @@ class SessionService
             'session_documents' => $documents->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
         ];
 
-        foreach ($documents->unique('file_url') as $document) {
-            $this->objectCleanupService->deleteIfUnreferenced(
-                storedPath: (string) $document->file_url,
-                pendingDeleteIds: $pendingDeleteIds,
-                sourceType: $session->getMorphClass(),
-                sourceId: (int) $session->id,
-                actorId: auth()->id() !== null ? (int) auth()->id() : null,
-            );
-        }
+        // The objects are deleted only after the session row's delete commits (R2ObjectCleanupService
+        // defers them), so a failed delete never leaves documents pointing at lost files.
+        DB::transaction(function () use ($session, $documents, $pendingDeleteIds): void {
+            $this->sessionRepository->deleteSession($session);
 
-        $this->sessionRepository->deleteSession($session);
+            foreach ($documents->unique('file_url') as $document) {
+                $this->objectCleanupService->deleteIfUnreferenced(
+                    storedPath: (string) $document->file_url,
+                    pendingDeleteIds: $pendingDeleteIds,
+                    sourceType: $session->getMorphClass(),
+                    sourceId: (int) $session->id,
+                    actorId: auth()->id() !== null ? (int) auth()->id() : null,
+                );
+            }
+        });
     }
 
     private function resolveCase(int $injuryId): Injury

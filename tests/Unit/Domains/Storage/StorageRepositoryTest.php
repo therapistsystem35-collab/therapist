@@ -186,3 +186,20 @@ it('lists therapists ordered by file_usage used_percent descending', function ()
         ->and((int) $rows[(int) $high->id]->storage_used_bytes)->toBe(4 * 1024 * 1024 * 1024)
         ->and((int) $rows[(int) $low->id]->file_count)->toBe(1);
 });
+
+it('writes a reconciled total only while the counter still holds the value that was read', function (): void {
+    $kept = makeTherapistProfile();
+    $moved = makeTherapistProfile();
+    DB::table('therapist_profiles')->where('id', $kept->id)->update(['storage_used_bytes' => 999]);
+    // An upload reserved 100 more bytes after the reconcile read 999.
+    DB::table('therapist_profiles')->where('id', $moved->id)->update(['storage_used_bytes' => 1099]);
+
+    $written = app(StorageRepository::class)->compareAndSetUsedBytes([
+        (int) $kept->id => ['expected' => 999, 'actual' => 2500],
+        (int) $moved->id => ['expected' => 999, 'actual' => 2500],
+    ]);
+
+    expect($written)->toBe([(int) $kept->id])
+        ->and((int) DB::table('therapist_profiles')->where('id', $kept->id)->value('storage_used_bytes'))->toBe(2500)
+        ->and((int) DB::table('therapist_profiles')->where('id', $moved->id)->value('storage_used_bytes'))->toBe(1099);
+});

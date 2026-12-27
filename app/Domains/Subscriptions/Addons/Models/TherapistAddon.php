@@ -9,7 +9,23 @@ use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $therapist_id
+ * @property int $addon_catalog_id
+ * @property AddonStatus $status
+ * @property bool $auto_renew
+ * @property Carbon $started_at
+ * @property Carbon $current_period_ends_at
+ * @property Carbon|null $cancelled_at
+ * @property int|null $activated_by
+ * @property Carbon|null $expiry_popup_acknowledged_at
+ * @property int|null $last_renewal_payment_id the paid renewal payment that paid for the current period
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class TherapistAddon extends Model
 {
     protected $fillable = [
@@ -22,6 +38,7 @@ class TherapistAddon extends Model
         'cancelled_at',
         'activated_by',
         'expiry_popup_acknowledged_at',
+        'last_renewal_payment_id',
     ];
 
     protected function casts(): array

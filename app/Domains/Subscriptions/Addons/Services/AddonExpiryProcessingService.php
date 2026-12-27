@@ -16,9 +16,14 @@ use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 final class AddonExpiryProcessingService
 {
+    private const string RENEWAL_PENDING_NOTE = 'Renewal period — awaiting manual payment confirmation';
+
+    private const string RENEWAL_PAID_NOTE = 'Renewal period — marked paid';
+
     public function __construct(
         private readonly TherapistAddonRepository $therapistAddonRepository,
         private readonly AddonPaymentRepository $paymentRepository,
@@ -45,31 +50,65 @@ final class AddonExpiryProcessingService
         }
 
         foreach ($this->therapistAddonRepository->iterateActiveDueForProcessing() as $addon) {
-            if ($this->attemptAutoRenewal($addon)) {
-                $counts['renewed']++;
+            $outcome = $this->renewOrExpire((int) $addon->id);
 
-                continue;
+            if ($outcome !== null) {
+                $counts[$outcome]++;
             }
-
-            $this->therapistAddonRepository->update($addon, [
-                'status' => AddonStatus::Expired,
-            ]);
-            $counts['expired']++;
         }
 
         return $counts;
     }
 
+    /**
+     * Decided under the add-on's row lock, and only while it is still Active and due: a second run
+     * (an overlapping scheduler, a manual re-run) sees the period already moved on or the row expired
+     * and leaves it alone, so a period is never extended twice and no second pending payment is made.
+     *
+     * @return 'renewed'|'expired'|null
+     */
+    private function renewOrExpire(int $addonId): ?string
+    {
+        return DB::transaction(function () use ($addonId): ?string {
+            $addon = $this->therapistAddonRepository->lockById($addonId);
+
+            if ($addon === null
+                || $addon->status !== AddonStatus::Active
+                || $addon->current_period_ends_at->gt(now())) {
+                return null;
+            }
+
+            if ($this->attemptAutoRenewal($addon)) {
+                return 'renewed';
+            }
+
+            $this->therapistAddonRepository->update($addon, [
+                'status' => AddonStatus::Expired,
+            ]);
+
+            return 'expired';
+        });
+    }
+
+    /**
+     * Must run inside renewOrExpire()'s transaction, on the locked row.
+     */
     private function attemptAutoRenewal(TherapistAddon $addon): bool
     {
         if (! $addon->auto_renew || $addon->cancelled_at !== null) {
             return false;
         }
 
+        // Each paid renewal pays for one period: take the oldest one newer than the payment that paid for
+        // the current period, and record it. Without that, one paid renewal renewed the add-on forever.
         $renewalPayment = $addon->payments()
             ->where('status', PaymentStatus::Paid)
-            ->where('notes', 'Renewal period — marked paid')
-            ->orderByDesc('id')
+            ->where('notes', self::RENEWAL_PAID_NOTE)
+            ->when(
+                $addon->last_renewal_payment_id !== null,
+                static fn ($query) => $query->where('id', '>', (int) $addon->last_renewal_payment_id),
+            )
+            ->orderBy('id')
             ->first();
 
         if ($renewalPayment === null) {
@@ -83,6 +122,7 @@ final class AddonExpiryProcessingService
             'started_at' => $nextStart,
             'current_period_ends_at' => $nextEnd,
             'expiry_popup_acknowledged_at' => null,
+            'last_renewal_payment_id' => (int) $renewalPayment->id,
         ]);
 
         $this->paymentRepository->create([
@@ -96,7 +136,7 @@ final class AddonExpiryProcessingService
             'failed_at' => null,
             'invoice_number' => null,
             'provider_response' => null,
-            'notes' => 'Renewal period — awaiting manual payment confirmation',
+            'notes' => self::RENEWAL_PENDING_NOTE,
         ]);
 
         return true;
@@ -104,28 +144,37 @@ final class AddonExpiryProcessingService
 
     private function ensureRenewalPendingPayment(TherapistAddon $addon): void
     {
-        $exists = $addon->payments()
-            ->where('status', PaymentStatus::Pending)
-            ->where('notes', 'Renewal period — awaiting manual payment confirmation')
-            ->exists();
+        DB::transaction(function () use ($addon): void {
+            // The row lock makes check-then-create safe against a second run creating its own copy.
+            $locked = $this->therapistAddonRepository->lockById((int) $addon->id);
 
-        if ($exists) {
-            return;
-        }
+            if ($locked === null) {
+                return;
+            }
 
-        $this->paymentRepository->create([
-            'therapist_addon_id' => (int) $addon->id,
-            'amount' => (float) ($addon->catalog?->price ?? 0),
-            'currency' => 'USD',
-            'payment_provider' => 'manual',
-            'transaction_id' => null,
-            'status' => PaymentStatus::Pending,
-            'paid_at' => null,
-            'failed_at' => null,
-            'invoice_number' => null,
-            'provider_response' => null,
-            'notes' => 'Renewal period — awaiting manual payment confirmation',
-        ]);
+            $exists = $locked->payments()
+                ->where('status', PaymentStatus::Pending)
+                ->where('notes', self::RENEWAL_PENDING_NOTE)
+                ->exists();
+
+            if ($exists) {
+                return;
+            }
+
+            $this->paymentRepository->create([
+                'therapist_addon_id' => (int) $locked->id,
+                'amount' => (float) ($addon->catalog?->price ?? 0),
+                'currency' => 'USD',
+                'payment_provider' => 'manual',
+                'transaction_id' => null,
+                'status' => PaymentStatus::Pending,
+                'paid_at' => null,
+                'failed_at' => null,
+                'invoice_number' => null,
+                'provider_response' => null,
+                'notes' => self::RENEWAL_PENDING_NOTE,
+            ]);
+        });
     }
 
     private function notifyIfNotDuplicate(TherapistAddon $addon, int $adminUserId): bool

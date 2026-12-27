@@ -114,7 +114,7 @@ it('skips therapists with a pending reservation marker and still reconciles othe
 
     $this->artisan(ReconcileStorageUsage::class)
         ->expectsOutputToContain("Therapist {$pending->id}: skipped (pending reservation)")
-        ->expectsOutputToContain('Skipped 1 therapist(s) with pending reservation.')
+        ->expectsOutputToContain('Skipped 1 therapist(s) whose usage was changing.')
         ->expectsOutputToContain('Reconciled 1 therapist(s).')
         ->assertSuccessful();
 
@@ -148,7 +148,7 @@ it('reconciles a previously skipped therapist once the pending marker is cleared
     );
 
     $this->artisan(ReconcileStorageUsage::class)
-        ->expectsOutputToContain('Skipped 1 therapist(s) with pending reservation.')
+        ->expectsOutputToContain('Skipped 1 therapist(s) whose usage was changing.')
         ->expectsOutputToContain('Reconciled 0 therapist(s).')
         ->assertSuccessful();
 

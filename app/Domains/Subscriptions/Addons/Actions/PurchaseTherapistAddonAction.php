@@ -52,6 +52,14 @@ final class PurchaseTherapistAddonAction
         $periodEndsAt = $startedAt->copy()->addMonth();
 
         return DB::transaction(function () use ($data, $catalog, $startedAt, $periodEndsAt): TherapistAddon {
+            // Serialise purchases per therapist and check again under the lock: the check above runs
+            // before it, and the dedup guard only covers a 15 second window.
+            $this->therapistAddonRepository->lockPurchasesForTherapist($data->therapistUserId);
+
+            if ($this->therapistAddonRepository->findActiveForTherapistAndKey($data->therapistUserId, $data->addonKey) !== null) {
+                throw new DomainException('You already have an active subscription for this add-on.');
+            }
+
             $addon = $this->therapistAddonRepository->create([
                 'therapist_id' => $data->therapistUserId,
                 'addon_catalog_id' => (int) $catalog->id,
