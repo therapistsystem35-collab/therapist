@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { FlagSearchableSelect } from './FlagSearchableSelect';
-import type { PhoneCountryOption } from '@/lib/phone';
+import type { FlagOption } from '@/lib/phone';
 import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
@@ -11,7 +11,7 @@ import { useT } from '@/lib/i18n/I18nProvider';
  */
 export interface NationalitySelectProps {
   id: string;
-  options: PhoneCountryOption[];
+  options: FlagOption[];
   value: string | null | undefined;
   onChange: (nationalityName: string) => void;
   disabled?: boolean;

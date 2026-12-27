@@ -3127,42 +3127,6 @@ parameters:
 			path: app/Http/Resources/Admin/Leads/TherapistLeadRowResource.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 4
-			path: app/Http/Resources/Admin/Patients/AdminPatientDetailResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 4
-			path: app/Http/Resources/Admin/Patients/AdminPatientDetailResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
-			path: app/Http/Resources/Admin/Patients/AdminPatientDetailResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>recipientLabel" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Admin/Patients/AdminPatientDetailResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Admin/Patients/AdminPatientDetailResource.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>file_no" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Admin/Patients/AdminPatientRowResource.php
-
-		-
 			message: '#^Instanceof between App\\Domains\\Therapists\\Enums\\TherapistType and BackedEnum will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
 			count: 1
@@ -3203,18 +3167,6 @@ parameters:
 			identifier: generics.notSubtype
 			count: 1
 			path: app/Http/Resources/Blog/BlogIndexResource.php
-
-		-
-			message: '#^Method App\\Http\\Resources\\Shared\\Patients\\PatientHeaderResource\:\:toArray\(\) should return array\<string, mixed\> but returns array\<int\|string, mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Resources/Shared/Patients/PatientHeaderResource.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Resources/Shared/Patients/PatientHeaderResource.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Contracts\\Support\\MessageBag\:\:messages\(\)\.$#'

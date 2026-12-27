@@ -14,6 +14,9 @@ export interface PhoneCountryOption {
   searchText?: string;
 }
 
+/** A flag picker row: a phone country (with `dial`) or a nationality (without). */
+export type FlagOption = Omit<PhoneCountryOption, 'dial'> & { dial?: string };
+
 export const DEFAULT_PHONE_ISO = 'LB';
 
 /** 1x1 transparent PNG — a failed flag never shows a broken-image glyph. */

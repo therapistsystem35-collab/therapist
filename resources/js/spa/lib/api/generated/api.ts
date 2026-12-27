@@ -110,6 +110,68 @@ activation: number,
 reminders: number,
 total: number,
 };
+export type AdminPatientDetailData = {
+id: string,
+name: string,
+initials: string,
+age: string | null,
+gender: string | null,
+full_name: string,
+file_no: string,
+is_active: boolean,
+has_password: boolean,
+date_of_birth: string | null,
+phone_display: string,
+email: string | null,
+nationality: string,
+blood_type: string,
+address: string,
+created_on: string | null,
+account: PatientAccountData,
+last_login_at: string,
+discipline: string | null,
+therapist: PatientOwnerData | null,
+therapists: PatientTherapistLinkData[],
+booking_code: BookingCodeData,
+portal: PatientPortalData,
+edit: PatientEditData,
+guardians: PatientGuardianLinkData[],
+guardians_need_phone: boolean,
+phone_countries: PhoneCountryData[],
+nationalities: NationalityData[],
+blood_types: string[],
+};
+export type AdminPatientRowData = {
+id: string | null,
+name: string,
+initials: string,
+file_no: string,
+email: string,
+phone_display: string,
+phone_kind: string | null,
+case_status: string,
+case_variant: string,
+is_active: boolean,
+relationship_count: number,
+therapist: AdminPatientTherapistData | null,
+};
+export type AdminPatientSearchData = {
+state: string,
+results: AdminPatientSearchHitData[],
+};
+export type AdminPatientSearchHitData = {
+id: string,
+name: string,
+initials: string,
+phone: string | null,
+email: string | null,
+dob: string | null,
+};
+export type AdminPatientTherapistData = {
+id: string | null,
+name: string,
+type: string | null,
+};
 export type AdminPlanCardData = {
 id: string,
 name: string,
@@ -345,6 +407,10 @@ therapistId: string,
 locationId: string,
 date: string,
 time: string,
+};
+export type BookingCodeData = {
+value: string | null,
+can_regenerate: boolean,
 };
 export type BookingDayData = {
 date: string,
@@ -1129,6 +1195,12 @@ whatsapp_reminders_enabled: boolean,
 login_turnstile_enabled: boolean,
 online_booking_enabled: boolean,
 };
+export type GuardianEditData = {
+first_name: string,
+last_name: string,
+phone: string,
+relationship: string,
+};
 export type HomeGuardianData = {
 firstName: string,
 };
@@ -1368,6 +1440,10 @@ before: number | null,
 after: number | null,
 progression: string | null,
 };
+export type PatientAccountData = {
+account_type: string,
+created_by: string | null,
+};
 export type PatientAppointmentData = {
 id: string,
 date: string,
@@ -1442,6 +1518,43 @@ latestSessionIso: string | null,
 sessions: PortalCaseSessionData[],
 pain: PainProgressionData,
 };
+export type PatientDeleteCountsData = {
+relationship_count: number,
+injuries: number,
+sessions: number,
+patient_documents: number,
+injury_documents: number,
+session_documents: number,
+exercise_documents: number,
+form_entries: number,
+appointment_schedules: number,
+medical_history: number,
+medication_history: number,
+surgical_history: number,
+previous_rehabilitation: number,
+guardian_of_others_count: number,
+sole_guardian_of_others_count: number,
+reminders: number,
+notifications: number,
+account_activation_tokens: number,
+};
+export type PatientDeletionData = {
+lines: string[],
+requires_guardian_ack: boolean,
+summary: PatientDeleteCountsData,
+};
+export type PatientEditData = {
+first_name: string,
+last_name: string,
+middle_name: string,
+date_of_birth: string,
+gender: string,
+email: string,
+phone: string,
+nationality: string,
+blood_type: string,
+address: string,
+};
 export type PatientGuardianData = {
 id: string,
 name: string,
@@ -1450,6 +1563,16 @@ last_name: string,
 phone: string,
 phone_display: string,
 relationship: string,
+};
+export type PatientGuardianLinkData = {
+id: string,
+name: string,
+phone_display: string | null,
+email: string | null,
+relationship: string,
+active_patient_count: number,
+has_claimed_account: boolean,
+edit: GuardianEditData,
 };
 export type PatientHomeViewData = {
 bookingEnabled: boolean,
@@ -1466,6 +1589,20 @@ open_cases: number,
 closed_cases: number,
 pinned_count: number,
 pin_limit: number,
+};
+export type PatientOwnerData = {
+id: string | null,
+name: string,
+};
+export type PatientPortalData = {
+badge: string,
+can_send: boolean,
+phone: string,
+recipient_label: string,
+uses_guardian_phone: boolean,
+has_prior_send: boolean,
+last_sent: string | null,
+guardian: PortalGuardianData | null,
 };
 export type PatientProfileData = {
 patient_id: string,
@@ -1539,6 +1676,14 @@ notes: string | null,
 feedback: string | null,
 treatment: string | null,
 exercises: PortalSessionExerciseData[],
+};
+export type PatientTherapistLinkData = {
+id: string | null,
+name: string,
+type: string | null,
+plan: string | null,
+file_no: string,
+first_visit: string | null,
 };
 export type PatientsUsageData = {
 used: number,
@@ -1790,6 +1935,11 @@ endDateIso: string | null,
 export type PortalCaseTherapistData = {
 name: string | null,
 encryptedPatientId: string,
+};
+export type PortalGuardianData = {
+name: string,
+relationship: string | null,
+phone_display: string | null,
 };
 export type PortalSessionExerciseData = {
 name: string | null,
@@ -2398,6 +2548,13 @@ therapist: PortalTherapistData,
 fileNo: string | null,
 isActive: boolean,
 cases: TherapistCaseData[],
+};
+export type TherapistOptionData = {
+id: string,
+name: string,
+type: string | null,
+email: string | null,
+phone: string | null,
 };
 export type TransactionCategoriesData = {
 type: string,
