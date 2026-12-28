@@ -175,32 +175,28 @@ final class PhysioCalendarController
             || $row->location_type !== $locationType
             || ($row->therapist_location_id !== null ? (int) $row->therapist_location_id : null) !== $locationId;
 
-        DB::transaction(function () use ($request, $row, $therapistId, $patientId, $locationType, $locationId, $date, $time, $duration, $slotChanged): void {
-            $this->bookingLock->acquireForTherapist($therapistId);
+        if ($slotChanged && ! $request->boolean('confirm_capacity') && $locationType === AppointmentLocationType::Clinic) {
+            $this->assertWithinCapacity($therapistId, $locationId, $date, $time, $duration, (int) $row->id);
+        }
 
-            if ($slotChanged && ! $request->boolean('confirm_capacity') && $locationType === AppointmentLocationType::Clinic) {
-                $this->assertWithinCapacity($therapistId, $locationId, $date, $time, $duration, (int) $row->id);
-            }
-
-            try {
-                $this->appointmentService->update(new UpdateAppointmentData(
-                    appointmentId: (int) $row->id,
-                    date: $date,
-                    time: $time,
-                    duration: $duration,
-                    type: AppointmentType::from((string) $request->input('newType')),
-                    injuryId: $row->injury_id !== null ? (int) $row->injury_id : null,
-                    notes: $request->input('newNotes'),
-                    locationType: $locationType,
-                    therapistLocationId: $locationId,
-                    updatePatient: true,
-                    patientId: $patientId,
-                    guestPatientName: $patientId === null ? trim((string) $request->input('newPatient')) : null,
-                ), $therapistId);
-            } catch (InvalidAppointmentDataException $exception) {
-                throw ValidationException::withMessages(['newDate' => $exception->getMessage()]);
-            }
-        });
+        try {
+            $this->appointmentService->update(new UpdateAppointmentData(
+                appointmentId: (int) $row->id,
+                date: $date,
+                time: $time,
+                duration: $duration,
+                type: AppointmentType::from((string) $request->input('newType')),
+                injuryId: $row->injury_id !== null ? (int) $row->injury_id : null,
+                notes: $request->input('newNotes'),
+                locationType: $locationType,
+                therapistLocationId: $locationId,
+                updatePatient: true,
+                patientId: $patientId,
+                guestPatientName: $patientId === null ? trim((string) $request->input('newPatient')) : null,
+            ), $therapistId);
+        } catch (InvalidAppointmentDataException $exception) {
+            throw ValidationException::withMessages(['newDate' => $exception->getMessage()]);
+        }
 
         GetTherapistAppointmentStatsAction::forgetCache($therapistId);
 
