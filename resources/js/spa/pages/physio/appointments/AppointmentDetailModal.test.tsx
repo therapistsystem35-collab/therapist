@@ -157,6 +157,17 @@ describe('AppointmentDetailModal', () => {
     expect(allByRole(menu, 'menuitem').map((item) => textOf(item).trim())).toEqual(['Delete']);
   });
 
+  it('offers Edit when the page can edit, and reports it', async () => {
+    const onEdit = vi.fn();
+    const { page, dialog } = await open({ onEdit });
+
+    await key(byRole(dialog, 'button', 'Appointment actions'), 'Enter');
+    const menu = await waitFor(() => byRole(page.root, 'menu', 'Appointment actions'), 'the menu');
+    expect(allByRole(menu, 'menuitem').map((item) => textOf(item).trim())).toEqual(['View patient', 'Edit', 'Delete']);
+    await press(byRole(menu, 'menuitem', 'Edit'));
+    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }));
+  });
+
   it('offers only Delete on the chain, and reports it', async () => {
     const onDelete = vi.fn();
     const { page, dialog } = await open({ variant: 'chain', onDelete });

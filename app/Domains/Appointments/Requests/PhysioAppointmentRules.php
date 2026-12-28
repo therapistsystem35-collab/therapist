@@ -63,6 +63,16 @@ final class PhysioAppointmentRules
     }
 
     /**
+     * Edit of a cancelled appointment: its notes only. Restoring it comes first for any other change.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function cancelledEdit(): array
+    {
+        return ['newNotes' => ['nullable', 'string', 'max:'.AppointmentFieldGuard::NOTES_MAX]];
+    }
+
+    /**
      * Patient chain booking modal; the patient comes from the route.
      *
      * @return array<string, list<mixed>>

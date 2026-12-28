@@ -31,8 +31,14 @@ const detail = (extra: Record<string, unknown> = {}) => ({
   durationMinutes: 45,
   timezoneFriendlyName: null,
   timezoneMismatchNote: null,
+  timeHour: '9',
+  timeMinute: '00',
+  timePeriod: 'AM',
+  type: 'followup',
   typeLabel: 'Follow-up',
   typeClass: 'followup',
+  locationType: 'clinic',
+  therapistLocationId: 'L1',
   locationLabel: 'Clinic',
   isPrivateLocation: false,
   statusLabel: 'Scheduled',
@@ -42,7 +48,8 @@ const detail = (extra: Record<string, unknown> = {}) => ({
   hasStarted: true,
   phone: null,
   phoneDisplay: null,
-  notes: null,
+  notes: '',
+  isGuest: false,
   remindersEnabled: true,
   isOnlineBooked: false,
   onlineBookedAt: null,
@@ -72,11 +79,11 @@ function feed(extra: Record<string, unknown> = {}, events: unknown[] | null = nu
   } };
 }
 
-async function open(extra: Record<string, unknown> = {}, path = URL) {
+async function open(extra: Record<string, unknown> = {}, path = URL, events: unknown[] | null = null) {
   const page = await renderPage(<AppointmentsPage />, {
     path,
     routes: {
-      [FEED]: feed(extra),
+      [FEED]: feed(extra, events),
       'POST /physio/calendar/view': { data: { saved: true } },
       'GET /physio/booking-requests': requestSheet([]),
       'GET /physio/calendar/patients': { data: { results: [] } },
@@ -379,6 +386,55 @@ describe('physio appointments: one appointment', () => {
     expect(page.api.last('POST /physio/calendar/appointments/:id/status')?.data).toEqual({ status: 'completed' });
     await waitFor(() => page.api.calls(FEED).length > before, 'a feed reload');
     await waitFor(() => byRole(page.root, 'dialog') === null, 'the dialog to close');
+  });
+
+  it('edits the appointment from its actions menu: the form opens filled and saves with PUT', async () => {
+    const { page, dialog } = await openDetail();
+    page.api.on('PUT /physio/calendar/appointments/:id', { data: { saved: true } });
+
+    await key(byRole(dialog, 'button', 'Appointment actions'), 'Enter');
+    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Edit'), 'the actions menu'));
+    const form = await waitFor(() => byRole(page.root, 'dialog', /Edit appointment/), 'the edit form');
+
+    expect((byLabel(form, 'Notes') as HTMLTextAreaElement).value).toBe('');
+    await typeInto(byLabel(form, 'Notes'), 'Bring scans');
+    await press(byRole(form, 'radio', 'PM'));
+    await press(byRole(form, 'button', 'Save appointment'));
+
+    await waitFor(() => page.api.last('PUT /physio/calendar/appointments/:id'));
+    expect(page.api.last('PUT /physio/calendar/appointments/:id')?.url).toBe('/physio/calendar/appointments/a1');
+    expect(page.api.last('PUT /physio/calendar/appointments/:id')?.data).toMatchObject({
+      newDate: '2026-06-10',
+      newTimeHour: '9',
+      newTimeMinute: '00',
+      newTimePeriod: 'PM',
+      newDuration: '45',
+      newType: 'followup',
+      newLocationType: 'clinic',
+      newTherapistLocationId: 'L1',
+      newNotes: 'Bring scans',
+      selectedPatientId: 'p1',
+      newPatient: 'Ali Haddad',
+      confirm_capacity: false,
+    });
+    expect(page.api.last('PUT /physio/calendar/appointments/:id')?.data).not.toHaveProperty('id');
+    await waitFor(() => byRole(page.root, 'dialog') === null, 'the edit form to close');
+  });
+
+  it('leaves only the notes open when editing a cancelled appointment', async () => {
+    const page = await open({}, URL, [
+      { id: 'a1', title: 'Ali Haddad', start: '2026-06-10T09:00:00', end: '2026-06-10T09:45:00', extendedProps: { appointment_id: 'a1', detail: detail({ statusValue: 'cancelled', statusLabel: 'Cancelled', displayStatusValue: 'cancelled' }) } },
+    ]);
+    await press(calendarEvent(page.root));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog'), 'the appointment dialog');
+
+    await key(byRole(dialog, 'button', 'Appointment actions'), 'Enter');
+    await press(await waitFor(() => byRole(page.root, 'menuitem', 'Edit'), 'the actions menu'));
+    const form = await waitFor(() => byRole(page.root, 'dialog', /Edit appointment/), 'the edit form');
+
+    expect(hasText(form, 'only its notes can change')).toBe(true);
+    expect((byLabel(form, /^Appointment type/) as HTMLSelectElement).disabled).toBe(true);
+    expect((byLabel(form, 'Notes') as HTMLTextAreaElement).disabled).toBe(false);
   });
 
   it('deletes only after a confirmation', async () => {

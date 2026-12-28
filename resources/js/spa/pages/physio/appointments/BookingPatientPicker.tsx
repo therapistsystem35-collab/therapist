@@ -13,8 +13,9 @@ type PatientChoice = CalendarSearchHit | WalkIn;
  * by name or phone, or keep what was typed as a new walk-in. A patient file sets `selectedPatientId`;
  * a past walk-in name or the typed text books a walk-in under `newPatient`.
  */
-export function BookingPatientPicker({ id, patientId, name, invalid = false, 'aria-describedby': describedBy, onChange }: {
+export function BookingPatientPicker({ id, patientId, name, invalid = false, disabled = false, 'aria-describedby': describedBy, onChange }: {
   id: string;
+  disabled?: boolean;
   patientId: string;
   name: string;
   /** Set by the surrounding Field from its error. */
@@ -46,6 +47,7 @@ export function BookingPatientPicker({ id, patientId, name, invalid = false, 'ar
       onQueryChange={setTerm}
       loading={search.isFetching}
       invalid={invalid}
+      disabled={disabled}
       aria-describedby={describedBy}
       renderValue={(option) => option.name}
       renderOption={(option) => (option.kind === 'walk-in'

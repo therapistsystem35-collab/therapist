@@ -1,5 +1,5 @@
 import { DropdownMenuItem, DropdownMenuLinkItem } from '@/components/common/DropdownMenu';
-import { Icon, Trash2Icon, UserIcon } from '@/components/common/icons';
+import { Icon, PencilIcon, Trash2Icon, UserIcon } from '@/components/common/icons';
 import { DetailActions, DetailNote, DetailSessionList, DetailSessionRow, DetailSheet, DetailValue, type DetailRow } from '@/components/common/modal/DetailSheet';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { InlineLink } from '@/components/common/InlineLink';
@@ -30,11 +30,13 @@ export type AppointmentDetailModalProps = {
   variant: 'calendar' | 'chain';
   onClose: () => void;
   onDelete: (detail: AppointmentDetailView) => void;
+  /** Shows Edit in the actions menu; the page opens its booking form on the appointment. */
+  onEdit?: (detail: AppointmentDetailView) => void;
   deleting?: boolean;
   onStatusChanged?: () => void;
 };
 
-export function AppointmentDetailModal({ detail, variant, onClose, onDelete, deleting = false, onStatusChanged }: AppointmentDetailModalProps) {
+export function AppointmentDetailModal({ detail, variant, onClose, onDelete, onEdit, deleting = false, onStatusChanged }: AppointmentDetailModalProps) {
   const { locale } = useLocale();
   const status = useSetAppointmentStatus();
   const context = useAppointmentDetailContext(detail?.id ?? null);
@@ -178,6 +180,11 @@ export function AppointmentDetailModal({ detail, variant, onClose, onDelete, del
                 {t('physio.appointment_detail.view_patient')}
               </PanelLink>
             </DropdownMenuLinkItem>
+          ) : null}
+          {onEdit ? (
+            <DropdownMenuItem writes icon={<Icon icon={PencilIcon} />} disabled={busy} onSelect={() => onEdit(detail)}>
+              {t('physio.appointment_detail.edit')}
+            </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem writes tone="danger" icon={<Icon icon={Trash2Icon} />} disabled={busy} onSelect={() => onDelete(detail)}>
             {t('physio.appointment_detail.delete')}

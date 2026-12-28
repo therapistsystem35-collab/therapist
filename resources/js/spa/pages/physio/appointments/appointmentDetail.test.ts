@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarAppointmentDetail, PatientAppointment } from '@/lib/api/physio/appointments';
-import { detailActions, fromCalendarDetail, fromPatientAppointment, locationText } from './appointmentDetail';
+import { detailActions, durationsWith, editBookingFields, fromCalendarDetail, fromPatientAppointment, locationText } from './appointmentDetail';
 
 const calendar: CalendarAppointmentDetail = {
   id: 'a1',
@@ -22,6 +22,7 @@ const calendar: CalendarAppointmentDetail = {
   typeLabel: 'Follow-up',
   typeClass: 'follow-up',
   locationType: 'clinic',
+  therapistLocationId: '7',
   locationLabel: 'Hamra Clinic',
   isPrivateLocation: false,
   statusLabel: 'Scheduled',
@@ -134,5 +135,41 @@ describe('detailActions', () => {
     expect(detailActions('completed', true, true)).toEqual(['missed', 'cancelled', 'scheduled']);
     expect(detailActions('missed', true, true)).toEqual(['completed', 'cancelled', 'scheduled']);
     expect(detailActions('cancelled', true, true)).toEqual(['completed', 'missed', 'scheduled']);
+  });
+});
+
+describe('editBookingFields', () => {
+  it('fills the booking form with a patient file\'s appointment', () => {
+    expect(editBookingFields({ ...calendar, timeHour: '2', timeMinute: '30', timePeriod: 'PM', durationMinutes: 75 })).toEqual({
+      newDate: '2026-06-10',
+      newTimeHour: '2',
+      newTimeMinute: '30',
+      newTimePeriod: 'PM',
+      newDuration: '75',
+      newType: 'follow_up',
+      newLocationType: 'clinic',
+      newTherapistLocationId: '7',
+      newNotes: 'Bring the MRI',
+      selectedPatientId: 'enc/p+1=',
+      newPatient: 'Ali Haddad',
+    });
+  });
+
+  it('keeps a walk-in as a name, with no patient file, at a private place', () => {
+    const fields = editBookingFields({ ...calendar, isGuest: true, patientKey: null, patientName: 'Walk In', locationType: 'private', therapistLocationId: '' });
+    expect([fields.selectedPatientId, fields.newPatient, fields.newLocationType, fields.newTherapistLocationId]).toEqual(['', 'Walk In', 'private', '']);
+  });
+});
+
+describe('durationsWith', () => {
+  const presets = { '30': '30 min', '45': '45 min', '60': '60 min', '90': '90 min' };
+
+  it('leaves the presets alone for a preset length', () => {
+    expect(durationsWith(presets, '45')).toBe(presets);
+  });
+
+  it('adds a resized length in its place among the presets', () => {
+    expect(Object.keys(durationsWith(presets, '75'))).toEqual(['30', '45', '60', '75', '90']);
+    expect(durationsWith(presets, '75')['75']).toBe('75 min');
   });
 });

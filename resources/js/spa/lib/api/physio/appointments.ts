@@ -143,6 +143,21 @@ export function useCreateCalendarAppointment() {
   });
 }
 
+/**
+ * The Edit form of the detail modal: the booking modal's fields over an existing appointment. A cancelled one
+ * saves its notes only; the server keeps everything else as it is.
+ */
+export function useUpdateCalendarAppointment() {
+  return useApiMutation({
+    mutationFn: async ({ id, ...fields }: CalendarBookingFields & { id: string; confirm_capacity: boolean }) =>
+      (await api.put<Saved>(appointmentUrl(id), fields)).data,
+    invalidates: refreshArea,
+    success: t('physio.appointments_page.toasts.appointment_saved'),
+    failure: t('physio.appointments_page.toasts.could_not_save'),
+    form: true,
+  });
+}
+
 /** Drag or resize; `duration` stays null on a drag. */
 export function useMoveCalendarAppointment() {
   return useApiMutation({

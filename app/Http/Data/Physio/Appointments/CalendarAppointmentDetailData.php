@@ -35,6 +35,8 @@ final class CalendarAppointmentDetailData extends Data
         public string $typeLabel,
         public string $typeClass,
         public string $locationType,
+        /** The clinic location's id (as in the booking form's location options); '' for a private visit. */
+        public string $therapistLocationId,
         public string $locationLabel,
         public bool $isPrivateLocation,
         public bool $isOnlineBooked,
