@@ -459,6 +459,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::get('/calendar', [PhysioCalendarController::class, 'show'])->name('calendar.show');
             Route::get('/calendar/patients', [PhysioCalendarController::class, 'searchPatients'])->name('calendar.patients');
             Route::post('/calendar/appointments', [PhysioCalendarController::class, 'store'])->name('calendar.appointments.store');
+            Route::put('/calendar/appointments/{appointment}', [PhysioCalendarController::class, 'update'])->name('calendar.appointments.update');
             Route::post('/calendar/appointments/{appointment}/move', [PhysioCalendarController::class, 'move'])->name('calendar.appointments.move');
             Route::get('/calendar/appointments/{appointment}/context', PhysioAppointmentDetailContextController::class)->name('calendar.appointments.context');
             Route::post('/calendar/appointments/{appointment}/status', PhysioAppointmentStatusController::class)->name('calendar.appointments.status');

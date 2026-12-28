@@ -81,7 +81,8 @@ final class CalendarFeedResource extends JsonResource
             $detail['patientKey'] = (($detail['patientId'] ?? 0) > 0 && ! ($detail['isGuest'] ?? false))
                 ? EncryptedId::encode((int) $detail['patientId'])
                 : null;
-            unset($detail['editId'], $detail['patientId'], $detail['injuryId'], $detail['therapistLocationId'], $detail['patientUrl']);
+            // therapistLocationId stays: the Edit form preselects the clinic with it (the same ids as the booking form's options).
+            unset($detail['editId'], $detail['patientId'], $detail['injuryId'], $detail['patientUrl']);
             $props['detail'] = $detail;
         }
         $event['extendedProps'] = $props;

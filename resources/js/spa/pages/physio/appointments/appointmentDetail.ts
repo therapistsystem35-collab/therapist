@@ -1,4 +1,4 @@
-import type { AppointmentStatusChoice, CalendarAppointmentDetail, PatientAppointment } from '@/lib/api/physio/appointments';
+import type { AppointmentStatusChoice, CalendarAppointmentDetail, CalendarBookingFields, PatientAppointment } from '@/lib/api/physio/appointments';
 import { t } from '@/lib/i18n/t';
 
 export { chainText, STATUS_KEYS, TYPE_KEYS } from '@/components/common/appointments/appointmentText';
@@ -115,4 +115,33 @@ export function detailActions(status: string, canRevert: boolean, hasStarted: bo
   if (status !== 'scheduled' && canRevert) actions.push('scheduled');
 
   return actions;
+}
+
+/** The calendar booking form filled with one appointment, for its Edit. A walk-in keeps its name and no patient file. */
+export function editBookingFields(d: CalendarAppointmentDetail): CalendarBookingFields {
+  return {
+    newDate: d.date,
+    newTimeHour: d.timeHour,
+    newTimeMinute: d.timeMinute,
+    newTimePeriod: d.timePeriod === 'PM' ? 'PM' : 'AM',
+    newDuration: String(d.durationMinutes),
+    newType: d.type,
+    newLocationType: d.locationType === 'private' ? 'private' : 'clinic',
+    newTherapistLocationId: d.therapistLocationId,
+    newNotes: d.notes ?? '',
+    selectedPatientId: d.isGuest ? '' : (d.patientKey ?? ''),
+    newPatient: d.patientName,
+  };
+}
+
+/**
+ * The session lengths offered, with the edited appointment's own added when it is not a preset (a resize on the
+ * calendar can make any length), so opening Edit never changes it by itself.
+ */
+export function durationsWith(durations: Record<string, string>, current: string): Record<string, string> {
+  if (current === '' || current in durations) {
+    return durations;
+  }
+
+  return Object.fromEntries(Object.entries({ ...durations, [current]: `${current} min` }).sort(([a], [b]) => Number(a) - Number(b)));
 }

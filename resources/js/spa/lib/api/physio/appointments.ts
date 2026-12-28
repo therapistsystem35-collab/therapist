@@ -31,14 +31,24 @@ export type BookingFormOptions = {
 export type CalendarAppointmentDetail = {
   id: string;
   patientName: string;
+  isGuest: boolean;
   date: string;
   dateLabel: string;
+  /** The booking form's time boxes: hour 1-12, minute 00-59, AM or PM. */
+  timeHour: string;
+  timeMinute: string;
+  timePeriod: string;
   timeLabel: string;
   durationMinutes: number;
   timezoneFriendlyName: string | null;
   timezoneMismatchNote: string | null;
+  /** AppointmentType value. */
+  type: string;
   typeLabel: string;
   typeClass: string;
+  locationType: string;
+  /** The clinic location's id (as in the booking form's location options); '' for a private visit. */
+  therapistLocationId: string;
   locationLabel: string;
   isPrivateLocation: boolean;
   statusLabel: string;
@@ -307,6 +317,21 @@ export function useAppointmentDetailContext(id: string | null) {
 export function useCreateCalendarAppointment() {
   return useApiMutation({
     mutationFn: async (fields: CalendarBookingFields & { confirm_capacity: boolean }) => (await api.post<Saved>(`${CALENDAR}/appointments`, fields)).data,
+    invalidates: refreshArea,
+    success: t('physio.appointments_page.toasts.appointment_saved'),
+    failure: t('physio.appointments_page.toasts.could_not_save'),
+    form: true,
+  });
+}
+
+/**
+ * The Edit form of the detail modal: the booking modal's fields over an existing appointment. A cancelled one
+ * saves its notes only; the server keeps everything else as it is.
+ */
+export function useUpdateCalendarAppointment() {
+  return useApiMutation({
+    mutationFn: async ({ id, ...fields }: CalendarBookingFields & { id: string; confirm_capacity: boolean }) =>
+      (await api.put<Saved>(appointmentUrl(id), fields)).data,
     invalidates: refreshArea,
     success: t('physio.appointments_page.toasts.appointment_saved'),
     failure: t('physio.appointments_page.toasts.could_not_save'),

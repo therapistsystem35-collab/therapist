@@ -378,3 +378,146 @@ it('serves at most two months of appointments for one calendar request', functio
     expect(collect($events)->pluck('start')->map(fn (string $start): string => substr($start, 0, 10))->sort()->values()->all())
         ->toBe(['2026-01-10', '2026-03-03']);
 });
+
+/**
+ * @param  array<string, mixed>  $overrides
+ */
+function calendarEditable(User $therapist, array $overrides = []): AppointmentSchedule
+{
+    return AppointmentSchedule::factory()->create([
+        'therapist_id' => $therapist->id,
+        'patient_id' => null,
+        'guest_patient_name' => 'Walk In',
+        'injury_id' => null,
+        'date' => '2026-11-04',
+        'time' => '10:00:00',
+        'timezone' => 'Asia/Beirut',
+        'duration' => 45,
+        'type' => 'followup',
+        'location_type' => 'private',
+        'therapist_location_id' => null,
+        'status' => 'scheduled',
+        'notes' => 'Before',
+        ...$overrides,
+    ]);
+}
+
+it('edits every field of an appointment, patient included', function (): void {
+    Event::fake([TherapistCalendarUpdated::class]);
+    $owner = calendarTherapist();
+    $patient = makePatient((int) $owner->id);
+    $appointment = calendarEditable($owner);
+    $id = rawurlencode(EncryptedId::encode((int) $appointment->id));
+
+    $this->actingAs($owner)->putJson('/api/physio/calendar/appointments/'.$id, calendarBooking(['newPatient' => '']))
+        ->assertUnprocessable()->assertJsonValidationErrors(['newPatient']);
+
+    $this->putJson('/api/physio/calendar/appointments/'.$id, calendarBooking([
+        'newDate' => '2026-11-06',
+        'newTimeHour' => '2',
+        'newTimeMinute' => '30',
+        'newTimePeriod' => 'PM',
+        'newDuration' => 60,
+        'newType' => 'reassessment',
+        'newNotes' => 'After',
+        'newPatient' => '',
+        'selectedPatientId' => EncryptedId::encode((int) $patient->id),
+    ]))->assertOk()->assertJsonPath('data.saved', true);
+
+    $fresh = $appointment->fresh();
+    expect($fresh->date->toDateString())->toBe('2026-11-06')
+        ->and(substr((string) $fresh->time, 0, 5))->toBe('14:30')
+        ->and((int) $fresh->duration)->toBe(60)
+        ->and($fresh->type->value)->toBe('reassessment')
+        ->and($fresh->notes)->toBe('After')
+        ->and((int) $fresh->patient_id)->toBe((int) $patient->id)
+        ->and($fresh->guest_patient_name)->toBeNull();
+
+    // Back to a walk-in name, and an empty note clears it.
+    $this->putJson('/api/physio/calendar/appointments/'.$id, calendarBooking(['newPatient' => 'Other Walk In', 'newNotes' => '']))->assertOk();
+    $fresh = $appointment->fresh();
+    expect($fresh->patient_id)->toBeNull()
+        ->and($fresh->guest_patient_name)->toBe('Other Walk In')
+        ->and($fresh->notes)->toBeNull();
+});
+
+it('edits a completed or missed appointment too', function (string $status): void {
+    $owner = calendarTherapist();
+    $appointment = calendarEditable($owner, ['date' => '2026-01-04', 'status' => $status]);
+    $id = rawurlencode(EncryptedId::encode((int) $appointment->id));
+
+    $this->actingAs($owner)->putJson('/api/physio/calendar/appointments/'.$id, calendarBooking([
+        'newDate' => '2026-01-04',
+        'newTimeHour' => '10',
+        'newNotes' => 'Corrected',
+    ]))->assertOk();
+
+    expect($appointment->fresh()->notes)->toBe('Corrected');
+})->with(['completed', 'missed']);
+
+it('changes only the notes of a cancelled appointment', function (): void {
+    $owner = calendarTherapist();
+    $appointment = calendarEditable($owner, ['status' => 'cancelled']);
+    $id = rawurlencode(EncryptedId::encode((int) $appointment->id));
+
+    $this->actingAs($owner)->putJson('/api/physio/calendar/appointments/'.$id, calendarBooking([
+        'newDate' => '2026-11-09',
+        'newTimeHour' => '3',
+        'newDuration' => 90,
+        'newType' => 'discharge',
+        'newPatient' => 'Someone Else',
+        'newNotes' => 'Patient travelled',
+    ]))->assertOk();
+
+    $fresh = $appointment->fresh();
+    expect($fresh->notes)->toBe('Patient travelled')
+        ->and($fresh->status->value)->toBe('cancelled')
+        ->and($fresh->date->toDateString())->toBe('2026-11-04')
+        ->and(substr((string) $fresh->time, 0, 5))->toBe('10:00')
+        ->and((int) $fresh->duration)->toBe(45)
+        ->and($fresh->type->value)->toBe('followup')
+        ->and($fresh->guest_patient_name)->toBe('Walk In');
+});
+
+it('hides another therapist\'s appointment and patient files from the edit', function (): void {
+    $owner = calendarTherapist();
+    $appointment = calendarEditable($owner);
+    $id = rawurlencode(EncryptedId::encode((int) $appointment->id));
+
+    $this->actingAs(calendarTherapist())->putJson('/api/physio/calendar/appointments/'.$id, calendarBooking(['newNotes' => 'Stolen']))
+        ->assertNotFound();
+
+    $foreign = makePatient((int) calendarTherapist()->id);
+    $this->actingAs($owner)->putJson('/api/physio/calendar/appointments/'.$id, calendarBooking([
+        'newPatient' => '',
+        'selectedPatientId' => EncryptedId::encode((int) $foreign->id),
+    ]))->assertForbidden();
+
+    expect($appointment->fresh()->notes)->toBe('Before')
+        ->and($appointment->fresh()->patient_id)->toBeNull();
+});
+
+it('asks about the clinic capacity on an edit only when the time or place changes', function (): void {
+    [$therapist, [$location]] = acceptSetUp(capacities: [1]);
+    /** @var TherapistLocation $location */
+    $clinic = ['location_type' => 'clinic', 'therapist_location_id' => $location->id];
+    calendarEditable($therapist, ['guest_patient_name' => 'First', ...$clinic]);
+    $second = calendarEditable($therapist, ['guest_patient_name' => 'Second', 'time' => '12:00:00', ...$clinic]);
+    $id = rawurlencode(EncryptedId::encode((int) $second->id));
+    $fields = calendarBooking([
+        'newPatient' => 'Second',
+        'newLocationType' => 'clinic',
+        'newTherapistLocationId' => (string) $location->id,
+    ]);
+
+    $this->putJson('/api/physio/calendar/appointments/'.$id, [...$fields, 'newTimeHour' => '10'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['confirm_capacity']);
+    expect(substr((string) $second->fresh()->time, 0, 5))->toBe('12:00');
+
+    $this->putJson('/api/physio/calendar/appointments/'.$id, [...$fields, 'newTimeHour' => '10', 'confirm_capacity' => true])->assertOk();
+    expect(substr((string) $second->fresh()->time, 0, 5))->toBe('10:00');
+
+    // Already over capacity at 10:00: a note alone saves without the question.
+    $this->putJson('/api/physio/calendar/appointments/'.$id, [...$fields, 'newTimeHour' => '10', 'newNotes' => 'Bring scans'])->assertOk();
+    expect($second->fresh()->notes)->toBe('Bring scans');
+});

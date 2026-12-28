@@ -11,6 +11,7 @@ use App\Domains\Appointments\Actions\GetTherapistAppointmentStatsAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
+use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -110,24 +111,7 @@ final class PhysioCalendarController
     {
         Gate::authorize('create', AppointmentSchedule::class);
         $therapistId = (int) auth()->id();
-        $locations = $this->booking->clinicLocations();
-        $request->merge([
-            'newTherapistLocationId' => AppointmentBookingComposer::resolveLocationIdForSave(
-                (string) $request->input('newLocationType', ''),
-                (string) $request->input('newTherapistLocationId', ''),
-                $locations,
-            ),
-            'newTime' => AppointmentBookingComposer::composeTime24(
-                (string) (int) $request->input('newTimeHour'),
-                (string) (int) $request->input('newTimeMinute'),
-                (string) $request->input('newTimePeriod'),
-            ),
-            'newNotes' => $request->input('newNotes') === '' ? null : $request->input('newNotes'),
-        ]);
-
-        $patientId = $this->ownedPatientId($request->input('selectedPatientId'));
-        $request->validate(PhysioAppointmentRules::calendarBooking($this->booking->requiresClinicLocation(), $patientId !== null));
-        $this->booking->assertOwnLocation($locations, $request->input('newTherapistLocationId'), 'newTherapistLocationId');
+        $patientId = $this->validatedBooking($request);
 
         $locationType = AppointmentLocationType::from((string) $request->input('newLocationType'));
         $locationId = filled($request->input('newTherapistLocationId')) ? (int) $request->input('newTherapistLocationId') : null;
@@ -155,6 +139,68 @@ final class PhysioCalendarController
         } catch (InvalidAppointmentDataException $exception) {
             throw ValidationException::withMessages(['newDate' => $exception->getMessage()]);
         }
+
+        GetTherapistAppointmentStatsAction::forgetCache($therapistId);
+
+        return MutationResultResource::of(['saved' => true]);
+    }
+
+    /**
+     * The Edit form of the detail modal: the booking modal's fields over an existing appointment, in any status.
+     * A cancelled appointment takes its notes only (it is restored first to change anything else). The clinic
+     * capacity is asked about only when the time, length or place changes, so a note on a visit booked over
+     * capacity saves without the question. The linked case stays while the patient does (AppointmentService).
+     */
+    public function update(Request $request, string $appointment): JsonResponse
+    {
+        $row = $this->booking->appointment($appointment, 'update');
+        $therapistId = (int) auth()->id();
+
+        if ($row->status === AppointmentStatus::Cancelled) {
+            $request->validate(PhysioAppointmentRules::cancelledEdit());
+            $this->appointmentService->update($this->keepSchedule($row, notes: filled($request->input('newNotes')) ? (string) $request->input('newNotes') : null), $therapistId);
+
+            return MutationResultResource::of(['saved' => true]);
+        }
+
+        $patientId = $this->validatedBooking($request);
+        $locationType = AppointmentLocationType::from((string) $request->input('newLocationType'));
+        $locationId = filled($request->input('newTherapistLocationId')) ? (int) $request->input('newTherapistLocationId') : null;
+        $date = (string) $request->input('newDate');
+        $time = (string) $request->input('newTime').':00';
+        $duration = (int) $request->input('newDuration');
+        $slotChanged = $row->date->format('Y-m-d') !== $date
+            || substr((string) $row->time, 0, 5) !== substr($time, 0, 5)
+            || (int) $row->duration !== $duration
+            || $row->location_type !== $locationType
+            || ($row->therapist_location_id !== null ? (int) $row->therapist_location_id : null) !== $locationId;
+
+        DB::transaction(function () use ($request, $row, $therapistId, $patientId, $locationType, $locationId, $date, $time, $duration, $slotChanged): void {
+            $this->bookingLock->acquireForTherapist($therapistId);
+
+            if ($slotChanged && ! $request->boolean('confirm_capacity') && $locationType === AppointmentLocationType::Clinic) {
+                $this->assertWithinCapacity($therapistId, $locationId, $date, $time, $duration, (int) $row->id);
+            }
+
+            try {
+                $this->appointmentService->update(new UpdateAppointmentData(
+                    appointmentId: (int) $row->id,
+                    date: $date,
+                    time: $time,
+                    duration: $duration,
+                    type: AppointmentType::from((string) $request->input('newType')),
+                    injuryId: $row->injury_id !== null ? (int) $row->injury_id : null,
+                    notes: $request->input('newNotes'),
+                    locationType: $locationType,
+                    therapistLocationId: $locationId,
+                    updatePatient: true,
+                    patientId: $patientId,
+                    guestPatientName: $patientId === null ? trim((string) $request->input('newPatient')) : null,
+                ), $therapistId);
+            } catch (InvalidAppointmentDataException $exception) {
+                throw ValidationException::withMessages(['newDate' => $exception->getMessage()]);
+            }
+        });
 
         GetTherapistAppointmentStatsAction::forgetCache($therapistId);
 
@@ -304,6 +350,50 @@ final class PhysioCalendarController
     private function bookingOptions(): BookingFormOptionsResource
     {
         return new BookingFormOptionsResource($this->booking->clinicLocations(), $this->booking->requiresClinicLocation());
+    }
+
+    /**
+     * Normalises and validates the booking modal's `new*` fields (create and edit); answers the picked patient
+     * file's id, or null for a walk-in name.
+     */
+    private function validatedBooking(Request $request): ?int
+    {
+        $locations = $this->booking->clinicLocations();
+        $request->merge([
+            'newTherapistLocationId' => AppointmentBookingComposer::resolveLocationIdForSave(
+                (string) $request->input('newLocationType', ''),
+                (string) $request->input('newTherapistLocationId', ''),
+                $locations,
+            ),
+            'newTime' => AppointmentBookingComposer::composeTime24(
+                (string) (int) $request->input('newTimeHour'),
+                (string) (int) $request->input('newTimeMinute'),
+                (string) $request->input('newTimePeriod'),
+            ),
+            'newNotes' => $request->input('newNotes') === '' ? null : $request->input('newNotes'),
+        ]);
+
+        $patientId = $this->ownedPatientId($request->input('selectedPatientId'));
+        $request->validate(PhysioAppointmentRules::calendarBooking($this->booking->requiresClinicLocation(), $patientId !== null));
+        $this->booking->assertOwnLocation($locations, $request->input('newTherapistLocationId'), 'newTherapistLocationId');
+
+        return $patientId;
+    }
+
+    /** The appointment as it is, with only its notes replaced. */
+    private function keepSchedule(AppointmentSchedule $row, ?string $notes): UpdateAppointmentData
+    {
+        return new UpdateAppointmentData(
+            appointmentId: (int) $row->id,
+            date: $row->date->format('Y-m-d'),
+            time: (string) $row->time,
+            duration: (int) $row->duration,
+            type: $row->type,
+            injuryId: $row->injury_id !== null ? (int) $row->injury_id : null,
+            notes: $notes,
+            locationType: $row->location_type,
+            therapistLocationId: $row->therapist_location_id !== null ? (int) $row->therapist_location_id : null,
+        );
     }
 
     private function assertWithinCapacity(int $therapistId, ?int $locationId, string $date, string $time, int $duration, ?int $excludeId): void

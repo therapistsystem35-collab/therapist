@@ -108,6 +108,8 @@ export interface AppointmentBookingFieldsProps {
   options: BookingFieldOptions;
   errors?: BookingFieldErrors & { time?: string };
   disabled?: boolean;
+  /** Every field but the notes is read-only (the edit of a cancelled appointment). */
+  notesOnly?: boolean;
   notesLabel?: ReactNode;
   notesPlaceholder?: string;
   notesMaxLength?: number;
@@ -118,7 +120,8 @@ export interface AppointmentBookingFieldsProps {
   leading?: ReactNode;
 }
 
-export function AppointmentBookingFields({ idPrefix, fields, onChange, options, errors = {}, disabled = false, notesLabel, notesPlaceholder, notesMaxLength, leading }: AppointmentBookingFieldsProps) {
+export function AppointmentBookingFields({ idPrefix, fields, onChange, options, errors = {}, disabled: formDisabled = false, notesOnly = false, notesLabel, notesPlaceholder, notesMaxLength, leading }: AppointmentBookingFieldsProps) {
+  const disabled = formDisabled || notesOnly;
   const showClinic = fields.locationType === 'clinic' && (options.locations.length > 1 || options.requiresClinicLocation);
 
   return (
@@ -176,7 +179,7 @@ export function AppointmentBookingFields({ idPrefix, fields, onChange, options, 
         </Field>
       ) : null}
       <Field id={`${idPrefix}-notes`} label={notesLabel ?? t('physio.booking_fields.notes')} full error={errors.notes}>
-        <Textarea id={`${idPrefix}-notes`} rows={3} disabled={disabled} maxLength={notesMaxLength} placeholder={notesPlaceholder} value={fields.notes} onChange={(event) => onChange({ notes: event.target.value })} />
+        <Textarea id={`${idPrefix}-notes`} rows={3} disabled={formDisabled} maxLength={notesMaxLength} placeholder={notesPlaceholder} value={fields.notes} onChange={(event) => onChange({ notes: event.target.value })} />
       </Field>
     </Grid>
   );

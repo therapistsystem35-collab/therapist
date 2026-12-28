@@ -40,6 +40,7 @@ import {
   useMoveCalendarAppointment,
   useRejectBookingRequests,
   useRememberCalendarView,
+  useUpdateCalendarAppointment,
   useResetRequestStrikes,
   useSendProposalNow,
   useWithdrawTimeProposal,
@@ -65,7 +66,7 @@ import { MonthAgenda } from '@/components/common/appointments/MonthAgenda';
 import { WeekAgenda, WeekLayoutSwitch, type WeekLayout } from '@/components/common/appointments/WeekAgenda';
 import { effectiveDay, monthDays, toAgendaItems, weekDays, type AgendaItem } from '@/components/common/appointments/agendaModel';
 import { periodLabel, type CalendarPeriod } from './appointments/periodLabel';
-import { fromCalendarDetail } from './appointments/appointmentDetail';
+import { durationsWith, editBookingFields, fromCalendarDetail } from './appointments/appointmentDetail';
 import { useMutation } from '@tanstack/react-query';
 import { queuePanelExport } from '@/lib/api/queuePanelExport';
 import { usePageMeta } from '../../lib/shell/pageMeta';
@@ -200,6 +201,7 @@ export function AppointmentsPage(): ReactNode {
   const requests = useBookingRequests(meta?.booking_enabled === true);
   const createAppointment = useCreateCalendarAppointment();
   const move = useMoveCalendarAppointment();
+  const updateAppointment = useUpdateCalendarAppointment();
   const remove = useDeleteCalendarAppointment();
   const resetStrikes = useResetRequestStrikes();
   const acceptRequest = useAcceptBookingRequest();
@@ -231,6 +233,19 @@ export function AppointmentsPage(): ReactNode {
     variables: (fields) => ({ ...fields, confirm_capacity: confirmCapacity.current }),
     onSaved: refetch,
   });
+  // Edit of an existing appointment, from the detail modal; the target is the appointment as the feed sent it.
+  const editBooking = useFormModal(updateAppointment, {
+    empty: () => blankBooking('', ''),
+    variables: (fields, target: CalendarAppointmentDetail | null) => ({ ...fields, id: target?.id ?? '', confirm_capacity: confirmCapacity.current }),
+    onSaved: refetch,
+  });
+  const openEdit = (appointment: CalendarAppointmentDetail): void => {
+    if (readOnly) return;
+    confirmCapacity.current = false;
+    setDetail(null);
+    editBooking.openWith(editBookingFields(appointment), appointment);
+  };
+  const editNotesOnly = editBooking.target?.statusValue === 'cancelled';
   const accepting = useFormModal(acceptRequest, {
     empty: () => ({ choice: '', full_name: '', relationship: '', relationship_note: '', guardian_name: '' }),
     variables: (fields, row: BookingRequestRow | null) => ({ id: row?.id ?? '', ...fields }),
@@ -254,14 +269,19 @@ export function AppointmentsPage(): ReactNode {
   const ticked = waiting.filter((row) => selected.includes(row.id)).map((row) => row.id);
   const tick = (id: string, on: boolean): void => setSelected(on ? [...ticked, id] : ticked.filter((other) => other !== id));
 
-  const capacityFor: 'booking' | 'move' | null = booking.open && booking.errors.confirm_capacity
+  const capacityFor: 'booking' | 'edit' | 'move' | null = booking.open && booking.errors.confirm_capacity
     ? 'booking'
-    : move.fieldErrors.confirm_capacity && move.variables ? 'move' : null;
+    : editBooking.open && editBooking.errors.confirm_capacity
+      ? 'edit'
+      : move.fieldErrors.confirm_capacity && move.variables ? 'move' : null;
 
   const confirmOverCapacity = (): void => {
     if (capacityFor === 'booking') {
       confirmCapacity.current = true;
       booking.submit();
+    } else if (capacityFor === 'edit') {
+      confirmCapacity.current = true;
+      editBooking.submit();
     } else if (capacityFor === 'move' && move.variables) {
       move.mutate({ ...move.variables, confirm_capacity: true }, { onSuccess: refetch });
     }
@@ -333,8 +353,39 @@ export function AppointmentsPage(): ReactNode {
     }
   }, [calendarHidden]);
 
-  const form = booking.fields;
-  const errors = booking.errors;
+  /**
+   * The fields of the new-appointment and the edit forms. `notesOnly` (a cancelled appointment) leaves only the
+   * notes open: the server keeps the rest as it is.
+   */
+  const bookingFormBody = (state: typeof booking | typeof editBooking, prefix: 'new' | 'edit', notesOnly: boolean): ReactNode => (
+    <Fieldset disabled={state.pending}>
+      <AppointmentBookingFields
+        idPrefix={prefix}
+        fields={toBookingFields('new', state.fields)}
+        onChange={(patch) => state.set(fromBookingPatch('new', patch) as Partial<CalendarBookingFields>)}
+        errors={toBookingErrors('new', state.errors)}
+        notesOnly={notesOnly}
+        options={{
+          durations: durationsWith(meta?.durations ?? {}, state.fields.newDuration),
+          types: meta?.types ?? {},
+          locations: meta?.locations ?? [],
+          requiresClinicLocation: meta?.requires_clinic_location ?? false,
+        }}
+        notesPlaceholder={t('physio.appointments_page.notes_placeholder')}
+        leading={(
+          <Field id={`${prefix}-patient`} label={t('physio.appointments_page.patient')} required error={state.errors.newPatient ?? state.errors.selectedPatientId}>
+            <BookingPatientPicker
+              id={`${prefix}-patient`}
+              patientId={state.fields.selectedPatientId}
+              name={state.fields.newPatient}
+              disabled={notesOnly}
+              onChange={(fields) => state.set(fields)}
+            />
+          </Field>
+        )}
+      />
+    </Fieldset>
+  );
   const moreCount = (filter.status !== 'all' ? 1 : 0) + (filter.location !== 'all' ? 1 : 0) + (filter.source !== 'all' ? 1 : 0);
   const clearAll = (): void => {
     setPicked('');
@@ -544,37 +595,27 @@ export function AppointmentsPage(): ReactNode {
         busyLabel={t('physio.appointments_page.saving')}
         {...booking.modal}
       >
-        <Fieldset disabled={booking.pending}>
-          <AppointmentBookingFields
-            idPrefix="new"
-            fields={toBookingFields('new', form)}
-            onChange={(patch) => booking.set(fromBookingPatch('new', patch) as Partial<CalendarBookingFields>)}
-            errors={toBookingErrors('new', errors)}
-            options={{
-              durations: meta?.durations ?? {},
-              types: meta?.types ?? {},
-              locations: meta?.locations ?? [],
-              requiresClinicLocation: meta?.requires_clinic_location ?? false,
-            }}
-            notesPlaceholder={t('physio.appointments_page.notes_placeholder')}
-            leading={(
-              <Field id="new-patient" label={t('physio.appointments_page.patient')} required error={errors.newPatient ?? errors.selectedPatientId}>
-                <BookingPatientPicker
-                  id="new-patient"
-                  patientId={form.selectedPatientId}
-                  name={form.newPatient}
-                  onChange={(fields) => booking.set(fields)}
-                />
-              </Field>
-            )}
-          />
-        </Fieldset>
+        {bookingFormBody(booking, 'new', false)}
+      </FormModal>
+
+      <FormModal
+        title={t('physio.appointments_page.edit_appointment')}
+        subtitle={editNotesOnly ? t('physio.appointments_page.cancelled_notes_only') : t('physio.appointments_page.change_this_visit')}
+        dialogId="appointment-edit"
+        size="md"
+        submitLabel={t('physio.appointments_page.save_appointment')}
+        cancelLabel={t('physio.appointments_page.cancel')}
+        busyLabel={t('physio.appointments_page.saving')}
+        {...editBooking.modal}
+      >
+        {bookingFormBody(editBooking, 'edit', editNotesOnly)}
       </FormModal>
 
       <AppointmentDetailModal
         variant="calendar"
         detail={detail ? fromCalendarDetail(detail) : null}
         onClose={() => setDetail(null)}
+        onEdit={readOnly ? undefined : () => detail && openEdit(detail)}
         onDelete={() => setPendingDelete(detail)}
         deleting={remove.isPending}
         onStatusChanged={refetch}
@@ -741,9 +782,9 @@ export function AppointmentsPage(): ReactNode {
         subtitle={t('physio.appointments_page.this_time_is_over_the_clinic_booking_capacity')}
         dialogId="appointment-capacity"
         open={capacityFor !== null}
-        locked={createAppointment.isPending || move.isPending}
-        busy={createAppointment.isPending || move.isPending}
-        onClose={() => (capacityFor === 'booking' ? createAppointment.reset() : move.reset())}
+        locked={createAppointment.isPending || updateAppointment.isPending || move.isPending}
+        busy={createAppointment.isPending || updateAppointment.isPending || move.isPending}
+        onClose={() => (capacityFor === 'booking' ? createAppointment.reset() : capacityFor === 'edit' ? updateAppointment.reset() : move.reset())}
         onConfirm={confirmOverCapacity}
       />
 
