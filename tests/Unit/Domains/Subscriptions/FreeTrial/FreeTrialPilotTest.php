@@ -98,11 +98,11 @@ it('lets an admin edit keep a therapist on the trial they are on', function (): 
     expect(true)->toBeTrue();
 });
 
-it('defines the pilot with 15 patients, 1 GB and both exports locked', function (): void {
+it('defines the pilot with 100 patients, 1 GB and both exports locked', function (): void {
     $definition = SubscriptionPlanSeeder::freeTrialPlanDefinition();
 
     expect($definition['price'])->toBe(0.00)
-        ->and($definition['max_patients'])->toBe(15)
+        ->and($definition['max_patients'])->toBe(100)
         ->and($definition['max_storage_mb'])->toBe(1024)
         ->and($definition['duration_days'])->toBe(14)
         ->and($definition['is_free_trial'])->toBeTrue()
@@ -118,7 +118,7 @@ it('creates the free trial plan when it is missing', function (): void {
     $plan = SubscriptionPlan::query()->where('name', SubscriptionPlanSeeder::FREE_TRIAL_PLAN_NAME)->sole();
 
     expect($plan->is_free_trial)->toBeTrue()
-        ->and($plan->max_patients)->toBe(15);
+        ->and($plan->max_patients)->toBe(100);
 });
 
 it('never overwrites an existing free trial plan from either seeder', function (string $seeder): void {

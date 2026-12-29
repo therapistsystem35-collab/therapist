@@ -18,7 +18,7 @@ class SubscriptionPlanSeeder extends Seeder
 
     public const FREE_TRIAL_DURATION_DAYS = 14;
 
-    public const FREE_TRIAL_MAX_PATIENTS = 15;
+    public const FREE_TRIAL_MAX_PATIENTS = 100;
 
     /**
      * Admin-assigned pilot plan: visible in admin assignment UI only. Small

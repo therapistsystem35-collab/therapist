@@ -47,7 +47,7 @@ enum CatalogSeederKey: string
     {
         return match ($this) {
             self::SubscriptionPlans => 'Seed Starter and Basic (updated by name) and the Free Trial plan (created only when missing).',
-            self::FreeTrialPlan => 'Create the 14-day Free Trial pilot plan: 15 patients, 1 GB, no analytics or document exports. Skipped when it already exists.',
+            self::FreeTrialPlan => 'Create the 14-day Free Trial pilot plan: 100 patients, 1 GB, no analytics or document exports. Skipped when it already exists.',
             self::PhysicalExamTemplates => 'Seed ROM Assessment, Muscle Strength Assessment, Pain Assessment, and Inspection & Palpation system templates.',
             self::AdminAccounts => 'Seed admin@example.com (and admin2/admin3). Password: password.',
         };
