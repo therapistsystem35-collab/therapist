@@ -45,6 +45,7 @@
 @source not '../components/physio';
 @source not '../lib/admin';
 @source not '../lib/api/admin';
+@source not '../lib/api/generated/api.ts';
 @source not '../lib/api/patient';
 @source not '../lib/api/physio';
 @source not '../lib/api/shared';
