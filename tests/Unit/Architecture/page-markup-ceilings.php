@@ -10,9 +10,9 @@ declare(strict_types=1);
 
 return [
     // `<p>` with no props in a page: use Text, or a kit component that renders the copy.
-    'bare_paragraphs' => 42,
+    'bare_paragraphs' => 41,
     // `<span>` with no props in a page.
-    'bare_spans' => 58,
+    'bare_spans' => 57,
     // `<div>` with no props in a page: use Stack, Cluster or Grid.
     'classless_divs' => 26,
     // `variant={cond ? 'a' : 'b'}` on a page: name the intent in the kit instead.

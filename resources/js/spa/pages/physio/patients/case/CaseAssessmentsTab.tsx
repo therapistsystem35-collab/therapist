@@ -1,158 +1,140 @@
-import { useState } from 'react';
-import { CaseFilterBar, caseAction } from '@/components/common/casepage/CaseControls';
-import { assessmentCount, painSeverityCounts } from './caseFormat';
+import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
+import { caseAction } from '@/components/common/casepage/CaseControls';
 import { EmptyState } from '@/components/common/EmptyState';
-import { PainMapImage } from '@/components/common/canvas/pain-map/PainMapImage';
-import { PainMapSeverityLegend, CaseCardTitle, CaseEditButton, CaseTabGrid } from '@/components/common/casepage/CaseRead';
-import { TemplateEntryTable } from '@/components/common/casepage/TemplateEntryTable';
-import { ClipboardListIcon, EyeIcon, Icon, PersonStandingIcon, PlusIcon } from '@/components/common/icons';
+import { ClipboardListIcon, Icon, PlusIcon } from '@/components/common/icons';
 import { t } from '@/lib/i18n/t';
+import type { CaseProgress } from '../../../../lib/api/physio/caseProgress';
 import type { CaseAssessment, CaseDetail } from '../../../../lib/api/physio/cases';
+import { AssessmentPane } from './assessments/AssessmentPane';
+import { AssessmentRail } from '@/components/common/casepage/AssessmentRail';
+import { canCompare, comparable } from '@/components/common/casepage/assessmentGrid';
+import { AssessmentCompare } from './assessments/AssessmentCompare';
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.patients_case_detail_page.${key}`, replace);
 
+/** The assessment open when none is picked (or the picked one is gone): the newest pending on an open case, else the newest. */
+export function defaultAssessment(rows: CaseAssessment[], closed: boolean, selectedId: string | null): CaseAssessment | undefined {
+  return rows.find((row) => row.id === selectedId) ?? (closed ? undefined : rows.find((row) => !row.filled)) ?? rows[0];
+}
+
 /**
- * Assessments: the assigned templates in one card (the shared TemplateEntryTable: name, assigned date, one status
- * badge, last filled date, actions; Assign template on the end side of the card's first row), and the full pain map.
- * Side by side once the tab is 68rem wide (1440px with the sidebar open, 1280px with it collapsed): the templates in
- * the wide column, the pain map in a 20rem one; narrower, stacked, so the template names keep the free width.
- * Actions as before: an unfilled template is filled (open case only) and cannot be deleted; a filled one is viewed,
- * and deleted while the case is open.
+ * Assessments: the assigned templates as a list on the start side (Assign template, the filled and pending counts,
+ * one row per template, newest assignment first) and the open one beside it (AssessmentPane: its facts, then its
+ * answers, filled in place). Side by side once the tab is 56rem wide; narrower, the list stacks above. The pain map
+ * lives on Overview. `onSelect` goes through the page's leave guard, so unsaved answers are never dropped silently.
+ * Compare (as on Sessions): pick two forms of one template on the list, and the comparison takes the open
+ * assessment's place until Back or another row is opened; starting it goes through the leave guard (`guard`) too.
  */
 export function CaseAssessmentsTab({
+  patientId,
+  caseId,
   data,
+  progress,
+  selectedId,
+  onDefault,
+  onSelect,
   onAssign,
-  onFill,
-  onView,
   onDelete,
-  onPainMap,
+  guard,
 }: {
+  patientId: string;
+  caseId: string;
   data: CaseDetail;
+  progress: CaseProgress | undefined;
+  selectedId: string | null;
+  /** Keeps the assessment opened by default open, so a later assignment (newer, so first) does not take its place. */
+  onDefault: (id: string) => void;
+  onSelect: (entry: CaseAssessment) => void;
   onAssign: () => void;
-  onFill: (entry: CaseAssessment) => void;
-  onView: (entry: CaseAssessment) => void;
   onDelete: (entry: CaseAssessment) => void;
-  onPainMap: () => void;
+  /** The page's leave guard: runs the action at once, or after "Discard unsaved changes?". */
+  guard: (action: () => void) => void;
 }) {
   const closed = data.closed;
-  const [filter, setFilter] = useState('all');
-  const type = (name: string) => {
-    if (name === t('physio.system_templates.templates.rom_assessment.name')) return 'rom';
-    if (name === t('physio.system_templates.templates.muscle_strength_assessment.name')) return 'strength';
-    return 'other';
+  const [dirty, setDirty] = useState(false);
+  const reportDirty = useCallback((value: boolean) => setDirty(value), []);
+  const selected = defaultAssessment(data.assessments, closed, selectedId);
+  const selectedRowId = selected?.id;
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [comparing, setComparing] = useState<[string, string] | null>(null);
+  // A compared form deleted meanwhile ends the comparison.
+  const compared = comparing !== null && comparing.every((id) => data.assessments.some((row) => row.id === id)) ? comparing : null;
+  const endSelecting = () => {
+    setSelecting(false);
+    setPicked([]);
   };
-  // The API orders by assignment time descending. Stable sorting keeps it within each group.
-  const rows = data.assessments
-    .filter((entry) => filter === 'all' || (filter === 'pending' ? !entry.filled : type(entry.name) === filter))
-    .sort((a, b) => Number(a.filled) - Number(b.filled));
-  const assignButton = (variant: 'primary' | 'tinted') =>
-    closed ? null : (
-      <Button writes variant={variant} size="record" faceClassName={caseAction} type="button" icon={<Icon icon={PlusIcon} />} onClick={onAssign}>
-        {text('assign_template')}
-      </Button>
-    );
+  useEffect(() => {
+    if (selectedRowId !== undefined && selectedRowId !== selectedId) onDefault(selectedRowId);
+  }, [selectedRowId, selectedId, onDefault]);
 
-  const { filled, pending } = assessmentCount(data.assessments);
-  const templates =
-    data.assessments.length === 0 ? (
-      <Card spacing="relaxed" key="templates">
+  if (data.assessments.length === 0) {
+    return (
+      <Card spacing="relaxed">
         <EmptyState
           appearance="physio"
           size="compact"
           icon={ClipboardListIcon}
           title={text('no_templates_assigned_yet')}
-          action={assignButton('primary') ?? undefined}
+          action={
+            closed ? undefined : (
+              <Button writes variant="primary" size="record" faceClassName={caseAction} type="button" icon={<Icon icon={PlusIcon} />} onClick={onAssign}>
+                {text('assign_template')}
+              </Button>
+            )
+          }
         />
       </Card>
-    ) : (
-      <Card
-        spacing="relaxed"
-        key="templates"
-        header={
-          <CaseCardTitle icon={ClipboardListIcon}>
-            <span>
-              {filled} · <span className={pending ? 'text-soft-danger-foreground' : undefined}>{text('pending_short', { count: pending })}</span>
-            </span>
-          </CaseCardTitle>
-        }
-        divided={false}
-        headerActions={assignButton('tinted') ?? undefined}
-      >
-        <div className="mb-3">
-          <CaseFilterBar
-            splitOnPhone
-            label={text('assessments')}
-            value={filter}
-            onChange={setFilter}
-            options={[
-              {
-                value: 'all',
-                label: (
-                  <>
-                    {text('assess_all')} <span className="text-xs tabular-nums">{data.assessments.length}</span>
-                  </>
-                ),
-              },
-              {
-                value: 'pending',
-                label: (
-                  <span className="inline-flex items-center gap-1.5 text-soft-danger-foreground">
-                    {text('assess_pending')}
-                    <span className="rounded-full bg-soft-danger px-1.5 text-xs font-semibold tabular-nums">{pending}</span>
-                  </span>
-                ),
-              },
-              ...['rom', 'strength', 'other'].map((value) => ({ value, label: text('assess_' + value) })),
-            ]}
-          />
-        </div>
-        {rows.length === 0 ? (
-          <p>{text('assess_empty')}</p>
-        ) : (
-          <TemplateEntryTable
-            label={text('assessments')}
-            rows={rows}
-            closed={closed}
-            viewWhenClosedUnfilled={false}
-            onFill={onFill}
-            onView={onView}
-            onDelete={onDelete}
-          />
-        )}
-      </Card>
     );
+  }
 
-  const counts = painSeverityCounts(data.pain_points);
-  const painMap = (
-    <Card
-      spacing="relaxed"
-      key="painmap"
-      header={<CaseCardTitle icon={PersonStandingIcon}>{text('pain_map')}</CaseCardTitle>}
-      divided={false}
-      headerActions={
-        closed ? (
-          <Button variant="ghost" size="record" faceClassName={caseAction} type="button" icon={<Icon icon={EyeIcon} />} onClick={onPainMap}>
-            {text('view_pain_map')}
-          </Button>
-        ) : (
-          <CaseEditButton label={text('edit_pain_map')} onClick={onPainMap}>
-            {text('edit')}
-          </CaseEditButton>
-        )
-      }
-    >
-      <div className="mx-auto max-w-sm overflow-hidden rounded-md">
-        <PainMapImage variant="full" points={data.pain_points} alt={text('pain_map_body_chart')} />
-      </div>
-      {counts.length > 0 && (
-        <div className="mt-3 [&>span]:flex-row [&>span]:flex-wrap [&>span]:justify-center [&>span]:gap-x-4">
-          <PainMapSeverityLegend items={counts} />
+  return (
+    <div className="@container">
+      <div className="grid grid-cols-1 items-start gap-4 @min-[56rem]:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="min-w-0 @min-[56rem]:sticky @min-[56rem]:top-[calc(var(--sticky-header-h,0px)+3.75rem+1px)]">
+          <AssessmentRail
+            rows={data.assessments}
+            selectedIds={compared ?? (selected ? [selected.id] : [])}
+            dirty={dirty}
+            closed={closed}
+            onSelect={(entry) => {
+              if (compared === null) {
+                onSelect(entry);
+                return;
+              }
+              setComparing(null);
+              if (entry.id !== selected?.id) onSelect(entry);
+            }}
+            onAssign={onAssign}
+            compare={{
+              selecting,
+              picked,
+              available: canCompare(data.assessments),
+              pickable: (row) => comparable(data.assessments, picked, row),
+              onStart: () => setSelecting(true),
+              onToggle: (row, checked) => setPicked((now) => (checked ? [...now, row.id].slice(0, 2) : now.filter((id) => id !== row.id))),
+              onConfirm: () => {
+                const [first, second] = picked;
+                if (first === undefined || second === undefined) return;
+                guard(() => {
+                  endSelecting();
+                  setComparing([first, second]);
+                });
+              },
+              onCancel: endSelecting,
+            }}
+          />
         </div>
-      )}
-    </Card>
+        <div className="min-w-0">
+          {compared ? (
+            <AssessmentCompare patientId={patientId} caseId={caseId} ids={compared} onBack={() => setComparing(null)} />
+          ) : selected ? (
+            <AssessmentPane key={selected.id} patientId={patientId} caseId={caseId} row={selected} closed={closed} progress={progress} onDelete={onDelete} onDirty={reportDirty} />
+          ) : null}
+        </div>
+      </div>
+    </div>
   );
-
-  return <CaseTabGrid split="rail" stickyRail main={templates} side={painMap} />;
 }

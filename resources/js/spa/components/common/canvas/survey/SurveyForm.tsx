@@ -4,6 +4,7 @@ import { Survey } from 'survey-react-ui';
 import { t } from '@/lib/i18n/t';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { disposeLater } from './disposeLater';
+import { measurementUnit } from './measurementGrid';
 import 'survey-core/survey-core.fontless.min.css';
 import './surveyjs-physio.css';
 import './survey-font.css';
@@ -27,14 +28,6 @@ const SCALE_VALUE_MAX = 1000;
 
 type SurveyElement = Record<string, unknown> & { type?: string };
 export type SurveySchema = { pages?: Array<{ name?: string; elements?: SurveyElement[] }> } & Record<string, unknown>;
-
-function measurementUnit(element?: SurveyElement) {
-  if (element?.type !== 'matrixdropdown' || !Array.isArray(element.rows)) return null;
-  const keys = element.rows.map((row) => row?.value).join(',');
-  if (keys === 'neck,shoulder,elbow,wrist,hip,knee,ankle') return '°';
-  if (keys === 'deltoid,bicep,tricep,hamstring,quadricep,gastroc,abd') return '/5';
-  return null;
-}
 
 function applyLibrarySettings(): void {
   const maxButtons = SCALE_VALUE_MAX - SCALE_VALUE_MIN + 1;

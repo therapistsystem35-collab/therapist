@@ -275,7 +275,7 @@ describe('physio case: tabs and the URL', () => {
     page.unmount();
     const again = await open({}, at);
     expect(selectedTab(again)).toBe('Assessments');
-    expect(panelHeadings(again)).toEqual(['Pain map']);
+    expect(hasText(panelOf(again), 'No templates assigned yet.')).toBe(true);
   });
 
   it('opens the tab a ?tab= link names, follows the URL when it changes, and treats an unknown tab as Overview', async () => {
@@ -1093,6 +1093,9 @@ describe('physio case: Add session', () => {
 
 describe('physio case: Assessments', () => {
   const assessmentsUrl = `${URL}&tab=assessments`;
+  const ENTRY = 'GET /physio/patients/:id/cases/:case/templates/:entry';
+  const SAVE = 'PUT /physio/patients/:id/cases/:case/templates/:entry';
+  const PROGRESS = 'GET /physio/patients/:id/cases/:case/progress';
 
   const entry = (extra: Record<string, unknown> = {}) => ({
     data: {
@@ -1110,37 +1113,79 @@ describe('physio case: Assessments', () => {
     },
   });
 
-  it('lists one row per template (the shared template table) with its assigned date, one status, the last filled date and its actions', async () => {
-    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl);
-    const table = byRole(page.root, 'table', 'Assessments') as HTMLElement;
-    const [unfilled, filled] = allByRole(table, 'row').slice(1);
+  const JOINTS = ['neck', 'shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle'];
+  const label = (key: string) => key.charAt(0).toUpperCase() + key.slice(1);
+  const ROM_SCHEMA = {
+    pages: [{
+      elements: [{
+        type: 'matrixdropdown',
+        name: 'field_9',
+        columns: [{ name: 'left', title: 'Left', min: 0, max: 360 }, { name: 'right', title: 'Right', min: 0, max: 360 }],
+        rows: JOINTS.map((value) => ({ value, text: label(value) })),
+      }],
+    }],
+  };
+  const ROM_ROWS = [
+    { id: 'r2', name: 'ROM Assessment', filled: false, assigned_at_label: 'Dec 29, 2026', filled_at_label: null },
+    { id: 'r1', name: 'ROM Assessment', filled: true, assigned_at_label: 'Dec 28, 2026', filled_at_label: 'Dec 28, 2026 8:58 PM' },
+  ];
+  const series = (unit: string, entries: unknown[]) => ({
+    available: entries.length > 0,
+    template_name: 'ROM Assessment',
+    rows: JOINTS.map((key) => ({ key, label: label(key) })),
+    columns: [{ key: 'left', label: 'Left' }, { key: 'right', label: 'Right' }],
+    min: 0,
+    max: 360,
+    unit,
+    entries,
+  });
+  const progress = {
+    data: {
+      pain: {},
+      rom: series('°', [{ filled_at: '2026-12-28T20:58:00+00:00', date: '2026-12-28', date_label: 'Dec 28', session_ordinal: null, values: { neck: { left: 70, right: 72 }, knee: { left: 95, right: 135 } } }]),
+      strength: series('/5', []),
+    },
+  };
+  const romRoutes = {
+    [PROGRESS]: progress,
+    [ENTRY]: (request: { url: string }) => request.url.endsWith('/r1')
+      ? entry({ id: 'r1', name: 'ROM Assessment', filled: true, filled_at: '2026-12-28T20:58:00+00:00', filled_at_label: 'Dec 28, 2026 8:58 PM', schema: ROM_SCHEMA, answers: { field_9: { neck: { left: '70', right: '72' }, knee: { left: '95', right: '135' } } } })
+      : entry({ id: 'r2', name: 'ROM Assessment', assigned_at_label: 'Dec 29, 2026', schema: ROM_SCHEMA, answers: [] }),
+  };
 
-    expect(panelHeadings(page)).toEqual(['1 of 2 filled · 1 pending', 'Pain map']);
-    expect([...table.querySelectorAll('th')].map((head) => textOf(head))).toEqual(['Template', 'Assigned', 'Status', 'Last filled', '']);
-    expect(textOf(unfilled)).toContain('Knee exam');
-    expect(textOf(unfilled)).toContain('May 1, 2026');
-    expect(textOf(unfilled)).toContain('Not filled yet');
-    expect(allByRole(unfilled, 'button').map(nameOf)).toEqual(['Fill Knee exam, assigned May 1, 2026', 'Delete Knee exam, assigned May 1, 2026']);
-    expect(textOf(filled)).toContain('Pain scale');
-    expect(textOf(filled)).toContain('May 3, 2026');
-    expect(textOf(filled).match(/Filled/g)).toHaveLength(1);
-    expect(allByRole(filled, 'button').map(nameOf)).toEqual(['View Pain scale, assigned May 1, 2026', 'Delete Pain scale, assigned May 1, 2026']);
-    expect(hasText(page.root, 'Not yet filled')).toBe(false);
+  const list = (page: Page) => byRole(panelOf(page), 'list', 'Assigned assessments') as HTMLElement;
+  const rows = (page: Page) => allByRole(list(page), 'button');
+  const current = (page: Page) => rows(page).find((row) => row.getAttribute('aria-current') === 'true');
+
+  it('lists the assigned templates on the side with one status each, and opens the newest pending one ready to fill', async () => {
+    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, { [ENTRY]: entry() });
+
+    expect(textOf(panelOf(page))).toContain('1 filled · 1 pending');
+    expect(rows(page).map(textOf)).toEqual(['Knee examAssigned May 1, 2026Pending', 'Pain scaleFilled May 3, 2026Filled']);
+    expect(textOf(current(page))).toContain('Knee exam');
+    expect(byRole(panelOf(page), 'heading', 'Knee exam')?.tagName).toBe('H2');
+    await waitFor(() => byRole(panelOf(page), 'button', 'Save assessment'), 'the open form');
+    expect(byRole(panelOf(page), 'button', 'Delete Knee exam, assigned May 1, 2026')).not.toBeNull();
     expect(byRole(panelOf(page), 'button', 'Assign template')).not.toBeNull();
+    expect(byRole(panelOf(page), 'table', 'Assessments')).toBeNull();
+    expect(panelOf(page).querySelector('img[alt="Pain map body chart"]')).toBeNull();
+    expect(page.api.last(ENTRY)?.url).toBe(`${BASE}/templates/a1`);
   });
 
-  it('filters pending assessments and restores all rows without changing the counts', async () => {
-    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl);
-    const panel = panelOf(page);
-    const pending = byRole(panel, 'radio', /^Pending\s*1$/);
-    const all = byRole(panel, 'radio', /^All\s*2$/);
-    await press(pending);
-    expect(pending?.getAttribute('aria-checked')).toBe('true');
-    expect(hasText(panel, 'Knee exam')).toBe(true);
-    expect(hasText(panel, 'Pain scale')).toBe(false);
-    await press(all);
-    expect(all?.getAttribute('aria-checked')).toBe('true');
-    expect(hasText(panel, 'Pain scale')).toBe(true);
+  it('shows a filled template read-only until Edit answers, and Cancel goes back to reading', async () => {
+    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, {
+      [ENTRY]: (request: { url: string }) => request.url.endsWith('/a2') ? entry({ id: 'a2', name: 'Pain scale', filled: true, filled_at_label: 'May 3, 2026', answers: { field_1: 'Swollen' } }) : entry(),
+    });
+
+    await press(rows(page)[1]);
+    await waitFor(() => page.api.last(ENTRY)?.url.endsWith('/a2') || null, 'the filled entry');
+    expect(textOf(current(page))).toContain('Pain scale');
+    const edit = await waitFor(() => byRole(panelOf(page), 'button', 'Edit answers'), 'Edit answers');
+    expect(byRole(panelOf(page), 'button', 'Save assessment')).toBeNull();
+    await press(edit);
+    await waitFor(() => byRole(panelOf(page), 'button', 'Save assessment'));
+    await press(byRole(panelOf(page), 'button', 'Cancel'));
+    await waitFor(() => byRole(panelOf(page), 'button', 'Edit answers'));
   });
 
   it('says no template is assigned yet, with Assign template', async () => {
@@ -1150,56 +1195,36 @@ describe('physio case: Assessments', () => {
     expect(allByRole(panelOf(page), 'button', 'Assign template')).toHaveLength(1);
   });
 
-  it('offers no template actions but View on a closed case, and the pain map read-only', async () => {
-    const page = await open({ ...CLOSED, assessments: ASSESSMENTS }, assessmentsUrl);
+  it('offers no writes on a closed case: no Assign, Delete or Edit, and a pending form says to reopen the case', async () => {
+    const page = await open({ ...CLOSED, assessments: ASSESSMENTS }, assessmentsUrl, { [ENTRY]: entry({ read_only: true }) });
 
+    await waitFor(() => hasText(panelOf(page), 'Not filled. Reopen the case to fill it.') || null, 'the closed note');
     expect(byRole(page.root, 'button', 'Assign template')).toBeNull();
-    expect(byRole(page.root, 'button', /^Fill /)).toBeNull();
     expect(byRole(page.root, 'button', /^Delete /)).toBeNull();
-    expect(allByRole(byRole(page.root, 'table', 'Assessments') as HTMLElement, 'button').map(nameOf)).toEqual(['View Pain scale, assigned May 1, 2026']);
-    expect(byRole(page.root, 'button', 'Edit pain map')).toBeNull();
-    expect(byRole(page.root, 'button', 'View pain map')).not.toBeNull();
+    expect(byRole(page.root, 'button', 'Save assessment')).toBeNull();
+    expect(byRole(page.root, 'button', 'Edit answers')).toBeNull();
   });
 
-  it('shows the full pain map, edited in the pain map dialog', async () => {
-    const page = await open({ pain_points: [{ x: 0.5, y: 0.5, severity: 'mild' }] }, assessmentsUrl);
-
-    expect(panelOf(page).querySelector('img[alt="Pain map body chart"]')).not.toBeNull();
-    await press(byRole(page.root, 'button', 'Edit pain map'));
-    await dialogTitled(page, 'Pain Map');
-  });
-
-  it('opens the pending form immediately after Assign and fill', async () => {
+  it('assigns with one button and opens the new form in place, ready to fill', async () => {
     const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, {
       'POST /physio/patients/:id/cases/:case/templates': ok,
-      'GET /physio/patients/:id/cases/:case/templates/:entry': entry(),
+      [ENTRY]: entry(),
     });
     await press(byRole(page.root, 'button', 'Assign template'));
     const dialog = await dialogTitled(page, 'Assign template');
+    expect(allByRole(dialog, 'button').map(nameOf).filter((name) => name.startsWith('Assign'))).toEqual(['Assign']);
     await press(byRole(dialog, 'combobox', 'Select a template'));
     await press(await waitFor(() => byRole(page.root, 'option', 'Knee exam'), 'the option'));
-    await press(byRole(dialog, 'button', 'Assign and fill'));
-    const fill = await dialogTitled(page, 'Knee exam');
-    await waitFor(() => byRole(fill, 'button', 'Save answers'));
-    expect(page.api.last('GET /physio/patients/:id/cases/:case/templates/:entry')?.url).toBe(`${BASE}/templates/a1`);
-  });
-
-  it('assigns only and stays on Assessments without a second prompt', async () => {
-    const page = await open({}, assessmentsUrl, { 'POST /physio/patients/:id/cases/:case/templates': ok });
-
-    await press(byRole(page.root, 'button', 'Assign template'));
-    const dialog = await dialogTitled(page, 'Assign template');
-    await press(byRole(dialog, 'combobox', 'Select a template'));
-    await press(await waitFor(() => byRole(page.root, 'option', 'Knee exam'), 'the option'));
-    await press(byRole(dialog, 'button', 'Assign only'));
+    await press(byRole(dialog, 'button', 'Assign'));
 
     await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/templates'));
     expect(page.api.last('POST /physio/patients/:id/cases/:case/templates')?.url).toBe(`${BASE}/templates`);
     expect(page.api.last('POST /physio/patients/:id/cases/:case/templates')?.data).toEqual({ template_id: 't1' });
     await waitForGone(() => byRole(page.root, 'dialog', 'Assign template'));
-    expect(byRole(page.root, 'alertdialog', 'Template assigned')).toBeNull();
+    await waitFor(() => byRole(panelOf(page), 'button', 'Save assessment'));
+    expect(textOf(current(page))).toContain('Knee exam');
+    expect(page.api.last(ENTRY)?.url).toBe(`${BASE}/templates/a1`);
     expect(param(page, 'tab')).toBe('assessments');
-    expect(selectedTab(page)).toBe('Assessments');
   });
 
   it('opens on the Assessments tab with the assign dialog from ?action=assign, then drops the parameter', async () => {
@@ -1211,46 +1236,141 @@ describe('physio case: Assessments', () => {
     expect(selectedTab(page)).toBe('Assessments');
   });
 
-  it('fills a template in a modal and saves the whole answers object', async () => {
-    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, {
-      'GET /physio/patients/:id/cases/:case/templates/:entry': entry(),
-      'PUT /physio/patients/:id/cases/:case/templates/:entry': ok,
-    });
+  it('fills a template in place and saves the whole answers object', async () => {
+    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, { [ENTRY]: entry(), [SAVE]: ok });
 
-    await press(byRole(page.root, 'button', /^Fill Knee exam/));
-    const dialog = await dialogTitled(page, 'Knee exam');
-    await waitFor(() => dialog.querySelector('input[type="text"], textarea'), 'the survey');
-    expect(hasText(dialog, 'Fill any questions that are still open.')).toBe(true);
-    await press(byRole(dialog, 'button', 'Save answers'));
+    await waitFor(() => panelOf(page).querySelector('input[type="text"], textarea'), 'the survey');
+    await press(byRole(panelOf(page), 'button', 'Save assessment'));
 
-    await waitFor(() => page.api.last('PUT /physio/patients/:id/cases/:case/templates/:entry'));
-    expect(page.api.last('GET /physio/patients/:id/cases/:case/templates/:entry')?.url).toBe(`${BASE}/templates/a1`);
-    expect(page.api.last('PUT /physio/patients/:id/cases/:case/templates/:entry')?.url).toBe(`${BASE}/templates/a1`);
-    expect(page.api.last('PUT /physio/patients/:id/cases/:case/templates/:entry')?.data).toEqual({ answers: {} });
-    await waitFor(() => !byRole(page.root, 'dialog', 'Knee exam'));
+    await waitFor(() => page.api.last(SAVE));
+    expect(page.api.last(SAVE)?.url).toBe(`${BASE}/templates/a1`);
+    expect(page.api.last(SAVE)?.data).toEqual({ answers: {} });
   });
 
-  it('views a filled template read-only, with no save', async () => {
-    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, {
-      'GET /physio/patients/:id/cases/:case/templates/:entry': entry({ id: 'a2', name: 'Pain scale', filled: true, answers: { field_1: 'Swollen' } }),
-    });
+  it('fills a ROM grid as a table: the previous values, the live gap and count, Clear, and numbers in the saved answer', async () => {
+    const page = await open({ assessments: ROM_ROWS }, assessmentsUrl, { ...romRoutes, [SAVE]: ok });
+    const cell = (name: string) => byRole(panelOf(page), 'textbox', name) as HTMLInputElement;
 
-    await press(byRole(page.root, 'button', /^View Pain scale/));
-    const dialog = await dialogTitled(page, 'Pain scale');
-    expect(hasText(dialog, 'Review the saved answers.')).toBe(true);
-    expect(byRole(dialog, 'button', 'Save answers')).toBeNull();
+    await waitFor(() => cell('Knee, Left'), 'the grid');
+    await waitFor(() => hasText(panelOf(page), 'was 95°') || null, 'the previous values');
+    expect(cell('Knee, Left').getAttribute('aria-describedby')).not.toBeNull();
+    expect(hasText(panelOf(page), '0 of 14')).toBe(true);
+    expect(hasText(panelOf(page), '14 left. Blanks can be saved.')).toBe(true);
+
+    await typeInto(cell('Knee, Left'), '110');
+    await typeInto(cell('Knee, Right'), '135');
+    expect(hasText(panelOf(page), '2 of 14')).toBe(true);
+    expect(textOf(panelOf(page))).toContain('Knee 25°');
+    expect(panelOf(page).querySelector('[data-notable]')?.textContent).toBe('25°');
+    expect(textOf(current(page))).toContain('Unsaved');
+
+    await press(byRole(panelOf(page), 'button', 'Clear'));
+    expect(cell('Knee, Left').value).toBe('');
+    await typeInto(cell('Hip, Left'), '118');
+    await typeInto(cell('Hip, Right'), '120');
+    await press(byRole(panelOf(page), 'button', 'Save assessment'));
+
+    await waitFor(() => page.api.last(SAVE));
+    expect(page.api.last(SAVE)?.url).toBe(`${BASE}/templates/r2`);
+    expect(page.api.last(SAVE)?.data).toEqual({ answers: { field_9: { hip: { left: 118, right: 120 } } } });
+  });
+
+  it('reads a filled ROM grid with its facts: assigned, measured and the widest gap, tinted when notable', async () => {
+    const page = await open({ assessments: ROM_ROWS }, assessmentsUrl, romRoutes);
+
+    await press(rows(page)[1]);
+    await waitFor(() => byRole(panelOf(page), 'button', 'Edit answers'), 'the filled grid');
+    const table = byRole(panelOf(page), 'table') as HTMLElement;
+    expect(allByRole(table, 'row').map((row) => textOf(row))).toContain('Knee95°135°40°');
+    expect(textOf(panelOf(page))).toContain('4 of 14');
+    expect(textOf(panelOf(page))).toContain('Knee 40°');
+    expect([...panelOf(page).querySelectorAll('[data-notable]')].map((node) => node.textContent)).toEqual(['40°']);
+    expect(byRole(panelOf(page), 'textbox')).toBeNull();
+    expect(hasText(panelOf(page), 'was 70°')).toBe(false);
+  });
+
+  it('asks before leaving unsaved answers for another assessment', async () => {
+    const page = await open({ assessments: ROM_ROWS }, assessmentsUrl, romRoutes);
+    const cell = await waitFor(() => byRole(panelOf(page), 'textbox', 'Neck, Left'), 'the grid');
+
+    await typeInto(cell, '60');
+    await press(rows(page)[1]);
+    await press(byRole(await dialogTitled(page, 'Discard unsaved changes?'), 'button', 'Keep editing'));
+    expect(textOf(current(page))).toContain('Dec 29, 2026');
+    expect((byRole(panelOf(page), 'textbox', 'Neck, Left') as HTMLInputElement).value).toBe('60');
+
+    await press(rows(page)[1]);
+    await press(byRole(await dialogTitled(page, 'Discard unsaved changes?'), 'button', 'Discard'));
+    await waitFor(() => byRole(panelOf(page), 'button', 'Edit answers'), 'the filled grid');
+    expect(textOf(current(page))).toContain('Filled Dec 28, 2026');
+  });
+
+  it('has no Compare until a template has two forms with answers', async () => {
+    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, { [ENTRY]: entry() });
+
+    await waitFor(() => byRole(panelOf(page), 'button', 'Save assessment'), 'the open form');
+    expect(byRole(panelOf(page), 'button', 'Compare')).toBeNull();
+  });
+
+  it('compares two forms of one template like sessions: other templates and pending forms locked, earlier against later', async () => {
+    const COMPARE_ROWS = [
+      { id: 'r3', name: 'ROM Assessment', filled: true, assigned_at_label: 'Dec 29, 2026', filled_at_label: 'Dec 29, 2026 9:00 AM' },
+      { id: 'r2', name: 'ROM Assessment', filled: false, assigned_at_label: 'Dec 29, 2026', filled_at_label: null },
+      { id: 's1', name: 'Muscle Strength Assessment', filled: true, assigned_at_label: 'Dec 19, 2026', filled_at_label: 'Dec 19, 2026 9:00 AM' },
+      { id: 'r1', name: 'ROM Assessment', filled: true, assigned_at_label: 'Dec 28, 2026', filled_at_label: 'Dec 28, 2026 8:58 PM' },
+    ];
+    const rom = (id: string, filledAt: string, label: string, values: Record<string, unknown>) =>
+      entry({ id, name: 'ROM Assessment', filled: true, filled_at: filledAt, filled_at_label: label, schema: ROM_SCHEMA, answers: { field_9: values } });
+    const page = await open({ assessments: COMPARE_ROWS }, assessmentsUrl, {
+      [PROGRESS]: progress,
+      [ENTRY]: (request: { url: string }) => request.url.endsWith('/r1')
+        ? rom('r1', '2026-12-28T20:58:00+00:00', 'Dec 28, 2026 8:58 PM', { neck: { left: '70', right: '72' }, knee: { left: '95', right: '135' } })
+        : request.url.endsWith('/r3')
+          ? rom('r3', '2026-12-29T09:00:00+00:00', 'Dec 29, 2026 9:00 AM', { knee: { left: '110', right: '135' } })
+          : entry({ id: request.url.split('/').pop(), name: 'ROM Assessment', schema: ROM_SCHEMA, answers: [] }),
+    });
+    const box = (name: RegExp) => byRole(list(page), 'checkbox', name) as HTMLElement;
+
+    await press(await waitFor(() => byRole(panelOf(page), 'button', 'Compare'), 'Compare'));
+    expect(hasText(panelOf(page), 'Select two forms of the same template.')).toBe(true);
+    expect(byRole(panelOf(page), 'button', 'Assign template')).toBeNull();
+    expect(box(/^Select ROM Assessment, Assigned Dec 29/)?.getAttribute('disabled')).not.toBeNull();
+    expect(box(/^Select Muscle Strength/)?.getAttribute('disabled')).toBeNull();
+
+    await press(box(/^Select ROM Assessment, Filled Dec 28/));
+    expect(hasText(panelOf(page), 'Pick another ROM Assessment form. Other templates are locked.')).toBe(true);
+    expect(box(/^Select Muscle Strength/)?.getAttribute('disabled')).not.toBeNull();
+    expect(byRole(panelOf(page), 'button', 'Compare')?.hasAttribute('disabled')).toBe(true);
+    await press(box(/^Select ROM Assessment, Filled Dec 29/));
+    await press(byRole(panelOf(page), 'button', 'Compare'));
+
+    await waitFor(() => byRole(panelOf(page), 'heading', 'Compare ROM Assessment'), 'the comparison');
+    await waitFor(() => hasText(panelOf(page), '3 of 4 values changed') || null, 'the summary');
+    const table = byRole(panelOf(page), 'table') as HTMLElement;
+    const lines = allByRole(table, 'row').slice(1).map((row) => textOf(row));
+    expect(lines).toEqual(['Neck · Left70°——', 'Neck · Right72°——', 'Knee · Left95°110°+15°']);
+    expect(textOf(allByRole(table, 'row')[0])).toContain('EarlierDec 28, 2026');
+    await press(byRole(panelOf(page), 'switch', 'Show changed rows only'));
+    expect(allByRole(table, 'row').slice(1).map((row) => textOf(row))).toContain('Knee · Right135°135°0°');
+    expect(rows(page).filter((row) => row.getAttribute('aria-current') === 'true')).toHaveLength(2);
+
+    await press(byRole(panelOf(page), 'button', 'Back to assessment'));
+    await waitForGone(() => byRole(panelOf(page), 'heading', 'Compare ROM Assessment'));
   });
 
   it('deletes an assigned template after confirming', async () => {
-    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, { 'DELETE /physio/patients/:id/cases/:case/templates/:entry': { data: { deleted: true } } });
+    const page = await open({ assessments: ASSESSMENTS }, assessmentsUrl, {
+      [ENTRY]: entry(),
+      'DELETE /physio/patients/:id/cases/:case/templates/:entry': { data: { deleted: true } },
+    });
 
-    await press(byRole(page.root, 'button', /^Delete Pain scale/));
+    await press(await waitFor(() => byRole(panelOf(page), 'button', /^Delete Knee exam/), 'the delete action'));
     const ask = await dialogTitled(page, 'Remove assigned template');
-    expect(hasText(ask, 'Pain scale')).toBe(true);
+    expect(hasText(ask, 'Knee exam')).toBe(true);
     await press(byRole(ask, 'button', 'Remove template'));
 
     await waitFor(() => page.api.last('DELETE /physio/patients/:id/cases/:case/templates/:entry'));
-    expect(page.api.last('DELETE /physio/patients/:id/cases/:case/templates/:entry')?.url).toBe(`${BASE}/templates/a2`);
+    expect(page.api.last('DELETE /physio/patients/:id/cases/:case/templates/:entry')?.url).toBe(`${BASE}/templates/a1`);
   });
 });
 
