@@ -121,7 +121,8 @@ it('updates an existing plan in place', function () {
 it('writes an audit log row when a subscription plan is updated', function () {
     $existing = SubscriptionPlan::factory()->create([
         'name' => 'Audit Before',
-        'price' => 10.0,
+        // A free pilot plan is priced 0 (SubscriptionPlanFieldGuard).
+        'price' => 0.0,
         'has_1_month' => false,
         'has_12_month' => false,
         'duration_days' => 3,
@@ -130,7 +131,7 @@ it('writes an audit log row when a subscription plan is updated', function () {
 
     app(SubscriptionPlanService::class)->updatePlan($existing->id, new UpdateSubscriptionPlanDTO(
         name: 'Audit After',
-        price: 11.0,
+        price: 0.0,
         maxPatients: 15,
         maxStorageMb: 640,
         desc: 'audit update',
