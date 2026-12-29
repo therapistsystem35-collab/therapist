@@ -17,6 +17,7 @@ final class CreateSubscriptionPlanDTO
         public readonly bool $has12Month,
         public readonly ?int $durationDays = null,
         public readonly ?array $features = null,
+        public readonly bool $isFreeTrial = false,
     ) {}
 
     public static function fromArray(array $data): self
@@ -42,6 +43,7 @@ final class CreateSubscriptionPlanDTO
             has12Month: (bool) ($data['has_12_month'] ?? false),
             durationDays: ($durationDays !== null && $durationDays > 0) ? $durationDays : null,
             features: $features,
+            isFreeTrial: (bool) ($data['is_free_trial'] ?? false),
         );
     }
 
@@ -57,6 +59,7 @@ final class CreateSubscriptionPlanDTO
             'has_1_month' => $this->has1Month,
             'has_12_month' => $this->has12Month,
             'duration_days' => $this->durationDays,
+            'is_free_trial' => $this->isFreeTrial,
         ];
 
         if ($this->features !== null) {

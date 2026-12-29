@@ -25,6 +25,8 @@ final class PlanEditData extends Data
         public bool $has12Month,
         /** A trial plan's length; null for paid plans. */
         public ?int $durationDays,
+        /** A free pilot: admin-assigned only, hidden from checkout and pricing, one per therapist. */
+        public bool $isFreeTrial,
         public PlanEditFeaturesData $features,
     ) {}
 }

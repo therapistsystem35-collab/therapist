@@ -92,6 +92,7 @@ class TherapistService
             : null;
 
         $this->fieldGuard->assertValidForUpdate((int) $profile->user_id, $dto, $normalizedPhone);
+        $this->applyTherapistSubscriptionChangesAction->assertAllowed($profile, $dto);
 
         $userUpdates = array_filter([
             'email' => $dto->email,

@@ -124,6 +124,17 @@ final class AdminSubscriptionPlanController
             throw ValidationException::withMessages(['has_12_month' => SubscriptionPlanFieldGuard::billingPeriodRequiredMessage()]);
         }
 
+        $trialError = SubscriptionPlanFieldGuard::freeTrialShapeError(
+            (bool) ($validated['is_free_trial'] ?? false),
+            (float) $validated['price'],
+            (bool) ($validated['has_1_month'] ?? false),
+            (bool) ($validated['has_12_month'] ?? false),
+            SubscriptionPlanFieldGuard::payloadDurationDays($validated),
+        );
+        if ($trialError !== null) {
+            throw ValidationException::withMessages([$trialError['field'] => $trialError['message']]);
+        }
+
         return SubscriptionPlanFormMapper::normalizeStorageFields($validated);
     }
 }

@@ -2235,6 +2235,7 @@ is_active: boolean,
 has_1_month: boolean,
 has_12_month: boolean,
 duration_days: number | null,
+is_free_trial: boolean,
 features: PlanEditFeaturesData,
 };
 export type PlanEditFeaturesData = {

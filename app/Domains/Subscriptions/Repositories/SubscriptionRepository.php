@@ -115,6 +115,22 @@ class SubscriptionRepository
             ->first();
     }
 
+    /**
+     * Whether the therapist ever had a subscription on a free-trial plan. Reads the
+     * plan row and the snapshot, so a trial survives the plan being renamed,
+     * unflagged or deleted later.
+     */
+    public function hasUsedFreeTrial(int $therapistUserId): bool
+    {
+        return Subscription::query()
+            ->where('therapist_id', $therapistUserId)
+            ->where(static function ($query): void {
+                $query->whereHas('plan', static fn ($plan) => $plan->where('is_free_trial', true))
+                    ->orWhere('plan_json->is_free_trial', true);
+            })
+            ->exists();
+    }
+
     public function findLatestPlanSubscriptionForTherapist(int $therapistUserId): ?Subscription
     {
         return Subscription::query()

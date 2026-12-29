@@ -9,15 +9,16 @@ namespace App\Domains\Subscriptions\Support;
  * seeded tiers.
  *
  * Tier intent:
- * - Free Trial demonstrates the whole product for fourteen days — every metric
- *   and automation on — but no analytics exports, which stay the paid lever.
+ * - Free Trial (the pilot) demonstrates the whole product for fourteen days —
+ *   every metric and automation on — but no analytics or document exports:
+ *   what a pilot could take away and keep using stays the paid lever.
  * - Starter is useful on its own: headline numbers plus the two panels behind
  *   the key insight (they ship together; the insight needs both).
  * - Basic grants everything.
  *
  * Document exports (patient record, case report, income statement,
- * appointment schedules) are a lever that exists but is granted to every tier
- * in this release — nothing is taken away yet.
+ * appointment schedules) are granted to every paid tier and locked on the
+ * Free Trial.
  *
  * @phpstan-type PlanFeatures array{
  *     automation_enabled: bool,
@@ -53,7 +54,7 @@ final class SubscriptionPlanFeatureCatalog
         return [
             'automation_enabled' => true,
             'analytics_exports_enabled' => false,
-            'document_exports_enabled' => true,
+            'document_exports_enabled' => false,
             'analytics_metrics' => self::analyticsMetricKeys(),
         ];
     }

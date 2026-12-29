@@ -50,7 +50,7 @@ export type PlanEdit = PlanEditData;
 
 /** A new plan: both billing periods off, the features the server says a new plan starts with. */
 export const blankPlan = (features?: PlanFeatures): PlanEdit => ({
-  name: '', price: '', max_patients: 100, max_storage_gb: 1, desc: '', is_active: true, has_1_month: false, has_12_month: false, duration_days: null,
+  name: '', price: '', max_patients: 100, max_storage_gb: 1, desc: '', is_active: true, has_1_month: false, has_12_month: false, duration_days: null, is_free_trial: false,
   features: features ?? { automation_enabled: false, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: [] },
 });
 

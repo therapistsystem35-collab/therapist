@@ -18,6 +18,8 @@ final class UpdateSubscriptionPlanDTO
         public readonly ?int $durationDays = null,
         public readonly ?array $features = null,
         public readonly bool $featuresProvided = false,
+        /** Null when the payload left the flag out: the plan keeps its current value. */
+        public readonly ?bool $isFreeTrial = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -45,6 +47,7 @@ final class UpdateSubscriptionPlanDTO
             durationDays: ($durationDays !== null && $durationDays > 0) ? $durationDays : null,
             features: $features,
             featuresProvided: $featuresProvided,
+            isFreeTrial: array_key_exists('is_free_trial', $data) ? (bool) $data['is_free_trial'] : null,
         );
     }
 
@@ -61,6 +64,10 @@ final class UpdateSubscriptionPlanDTO
             'has_12_month' => $this->has12Month,
             'duration_days' => $this->durationDays,
         ];
+
+        if ($this->isFreeTrial !== null) {
+            $payload['is_free_trial'] = $this->isFreeTrial;
+        }
 
         if ($this->featuresProvided) {
             $payload['features'] = $this->features;

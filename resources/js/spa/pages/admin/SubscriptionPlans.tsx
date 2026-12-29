@@ -140,6 +140,7 @@ export function SubscriptionPlansPage() {
                         <span className="flex flex-wrap items-center gap-2">
                           <Text as="span" tone="inherit">{card.name}</Text>
                           <StatusBadge status={card.is_active ? 'active' : 'inactive'} label={card.is_active ? t('admin.subscription_plans.active') : t('admin.subscription_plans.inactive')} />
+                          {card.edit.is_free_trial ? <StatusBadge status="free_trial" label={t('admin.subscription_plans.free_pilot_badge')} /> : null}
                         </span>
                       )}
                       price={card.price_label}

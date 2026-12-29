@@ -41,7 +41,7 @@ function details(extra: Partial<PlanDetails> = {}, meta: Partial<PlanDetails['me
       billing_periods: '1 month, 12 months',
       desc: 'For busy clinics.',
       can_delete: false,
-      edit: { name: 'Pro', price: '30', max_patients: 1500, max_storage_gb: 10, desc: 'For busy clinics.', is_active: true, has_1_month: true, has_12_month: true, duration_days: null, features: { automation_enabled: true, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: ['stat_cards'] } },
+      edit: { name: 'Pro', price: '30', max_patients: 1500, max_storage_gb: 10, desc: 'For busy clinics.', is_active: true, has_1_month: true, has_12_month: true, duration_days: null, is_free_trial: false, features: { automation_enabled: true, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: ['stat_cards'] } },
       subscriptions: [{ therapist_name: 'Dr. Maya Saab', therapist_email: 'maya@example.test', plan_name: 'Pro', total_price: '$30', discount: '—', created_at: 'Oct 1, 2026', cancelled_at: '—', notes: 'Paid by bank transfer' }],
       discounts: [discount('d1')],
       meta: { feature_catalog: catalog, discount_constraints: { value_min: 0.01, percentage_max: 100, fixed_max: 30 }, discount_total: 1, has_active_discount: false, discount_types: [{ value: 'percentage', label: 'Percentage' }, { value: 'fixed', label: 'Fixed' }], subscriptions: { total: 1, per_page: 10, current_page: 1, has_more: false }, ...meta },

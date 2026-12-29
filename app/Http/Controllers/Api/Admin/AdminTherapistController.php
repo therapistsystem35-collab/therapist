@@ -14,6 +14,7 @@ use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Exports\Services\TherapistExportStatusService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Storage\Services\StorageService;
+use App\Domains\Subscriptions\Exceptions\FreeTrialAlreadyUsedException;
 use App\Domains\Subscriptions\Exceptions\PlanTermsException;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
@@ -182,6 +183,8 @@ final class AdminTherapistController
 
         try {
             $action->execute((int) $profile->id, UpdateTherapistDTO::fromArray($data));
+        } catch (FreeTrialAlreadyUsedException $exception) {
+            throw ValidationException::withMessages(['plan_id' => $exception->getMessage()]);
         } catch (InvalidTherapistDataException $exception) {
             throw ValidationException::withMessages(['email' => $exception->getMessage()]);
         } catch (UniqueConstraintViolationException $exception) {

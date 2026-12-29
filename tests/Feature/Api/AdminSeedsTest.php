@@ -15,8 +15,9 @@ it('lists the catalog and runs the subscription plans seeder', function (): void
         ->assertOk()
         ->assertJsonStructure(['data' => [['key', 'label', 'description', 'confirm_title', 'confirm_body', 'button_label']]])
         ->assertJsonPath('data.0.key', 'subscription_plans')
-        ->assertJsonPath('data.1.key', 'physical_exam_templates')
-        ->assertJsonPath('data.2.key', 'admin_accounts');
+        ->assertJsonPath('data.1.key', 'free_trial_plan')
+        ->assertJsonPath('data.2.key', 'physical_exam_templates')
+        ->assertJsonPath('data.3.key', 'admin_accounts');
 
     $this->actingAs($admin)
         ->postJson('/api/admin/seeds', ['key' => 'subscription_plans'])
@@ -25,6 +26,24 @@ it('lists the catalog and runs the subscription plans seeder', function (): void
 
     expect(SubscriptionPlan::query()->where('name', 'Starter')->exists())->toBeTrue()
         ->and(SubscriptionPlan::query()->where('name', SubscriptionPlanSeeder::FREE_TRIAL_PLAN_NAME)->exists())->toBeTrue();
+});
+
+it('runs the free pilot seeder without overwriting an existing free trial plan', function (): void {
+    $admin = User::factory()->admin()->create();
+    $existing = SubscriptionPlan::factory()->create([
+        'name' => SubscriptionPlanSeeder::FREE_TRIAL_PLAN_NAME,
+        'price' => 0,
+        'max_patients' => 40,
+        'is_free_trial' => true,
+    ]);
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/seeds', ['key' => 'free_trial_plan'])
+        ->assertOk()
+        ->assertExactJson(['data' => ['seeded' => 'free_trial_plan']]);
+
+    expect($existing->refresh()->max_patients)->toBe(40)
+        ->and(SubscriptionPlan::query()->where('name', SubscriptionPlanSeeder::FREE_TRIAL_PLAN_NAME)->count())->toBe(1);
 });
 
 it('rejects an unknown catalog key', function (): void {

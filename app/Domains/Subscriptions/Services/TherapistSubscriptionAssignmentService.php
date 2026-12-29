@@ -11,6 +11,7 @@ use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Events\TherapistPlanChanged;
+use App\Domains\Subscriptions\Exceptions\FreeTrialAlreadyUsedException;
 use App\Domains\Subscriptions\History\EndDateChangeReason;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
@@ -53,6 +54,10 @@ class TherapistSubscriptionAssignmentService
 
         if ($plan === null || ! $plan->is_active) {
             throw new DomainException('Selected plan is invalid or inactive.');
+        }
+
+        if ((bool) $plan->is_free_trial && $this->subscriptionRepository->hasUsedFreeTrial($data->therapistUserId)) {
+            throw new FreeTrialAlreadyUsedException;
         }
 
         $usingDays = $data->durationDays !== null && $data->durationDays > 0;
