@@ -9,8 +9,8 @@ use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Services\TemplateService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\Templates\PhysioTemplateCardData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Templates\PhysioTemplateCardResource;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -37,11 +37,11 @@ final class PhysioTemplateController
         $rows = $templates->listVisibleToTherapist((int) $user->id);
         $flags = $templates->templateRowFlags((int) $user->id, $rows);
 
-        return PhysioTemplateCardResource::collection($rows->map(static fn (Template $template): PhysioTemplateCardResource => new PhysioTemplateCardResource(
+        return new JsonResponse(['data' => $rows->map(static fn (Template $template): PhysioTemplateCardData => PhysioTemplateCardData::forTemplate(
             $template,
             $flags[(int) $template->id] ?? self::NO_FLAGS,
             $templates->canEditCustomTemplateMetadata($template, (int) $user->id),
-        ))->values())->response();
+        ))->values()->all()]);
     }
 
     public function action(Request $request, string $template, TemplateService $templates): JsonResponse

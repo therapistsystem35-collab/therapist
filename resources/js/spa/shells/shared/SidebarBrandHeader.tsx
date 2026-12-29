@@ -21,12 +21,14 @@ export function SidebarBrandHeader({ shell, toggle = false }: { shell: ShellData
   const icon = light && brand.icon_light ? brand.icon_light : brand.icon;
 
   const physio = shell.panel === 'physio';
+  // Admin's rail matches Physio's: a centred logo.
+  const rail = physio || shell.panel === 'admin';
 
   return (
     <div className={`flex items-center gap-1 px-2 py-(--shell-brand-pad-y) ${collapsed ? 'flex-col' : 'h-(--shell-brand-row-h) box-content'}`}>
       <ShellLink
         href={shell.urls.dashboard}
-        className={`flex min-w-0 flex-1 items-center ${physio ? 'justify-center' : ''}`}
+        className={`flex min-w-0 flex-1 items-center ${rail ? 'justify-center' : ''}`}
         title={t('portal.shared_sidebar_brand_header.thera_link_panel_label', { panel_label: shell.panel_label })}
       >
         {collapsed ? (

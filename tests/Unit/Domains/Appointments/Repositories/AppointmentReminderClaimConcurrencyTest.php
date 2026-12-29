@@ -7,6 +7,7 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Users\Enums\UserRole;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -26,7 +27,7 @@ function registerReminderClaimProbeConnection(string $name): void
  * Mirrors AppointmentReminderRepository::claimForSend (kept in sync for multi-connection proofs).
  */
 function reminderClaimForSendOnConnection(
-    \Illuminate\Database\ConnectionInterface $connection,
+    ConnectionInterface $connection,
     int $appointmentId,
     string $jobId,
     string $claimToken,

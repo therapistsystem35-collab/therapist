@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\Models\Injury;
@@ -21,7 +22,7 @@ class SavePainMapAction
         $injury = $this->painMapService->save($data);
 
         $this->auditLogService->log(
-            'injury.pain_map_saved',
+            AuditAction::InjuryPainMapSaved,
             $injury,
             $data->therapistUserId,
             [],

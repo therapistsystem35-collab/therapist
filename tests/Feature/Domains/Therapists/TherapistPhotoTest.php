@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Spa\TheraLinkUiAvatarsProvider;
+use App\Domains\Booking\Presentation\BookingHeaderData;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\TherapistPhotoService;
 use App\Domains\Therapists\Support\TherapistPhotoProcessor;
@@ -136,6 +137,6 @@ it('uses the photo as the panel avatar and in the booking page header, and initi
 
     expect($provider->get($therapist))->toContain("/avatars/{$therapist->id}/128.webp?v=");
 
-    $header = app(App\Domains\Booking\Presentation\BookingHeaderData::class)->auto($therapist);
+    $header = app(BookingHeaderData::class)->auto($therapist);
     expect($header['photoUrl'])->toContain("/avatars/{$therapist->id}/512.webp?v=");
 });

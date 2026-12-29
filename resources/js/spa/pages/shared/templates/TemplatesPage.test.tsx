@@ -129,6 +129,7 @@ const adminCard: TemplateCard = {
   name: 'Standard intake',
   desc: 'Used for every new patient.',
   is_default: true,
+  type: 'system',
   type_label: 'Intake',
   applies_to: 'Case',
   fields_count: 12,

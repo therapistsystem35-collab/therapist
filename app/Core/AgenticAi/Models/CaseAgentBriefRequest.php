@@ -46,21 +46,25 @@ class CaseAgentBriefRequest extends Model
         ];
     }
 
+    /** @return BelongsTo<CaseAgentBrief, $this> */
     public function brief(): BelongsTo
     {
         return $this->belongsTo(CaseAgentBrief::class, 'case_agent_brief_id');
     }
 
+    /** @return BelongsTo<Injury, $this> */
     public function injury(): BelongsTo
     {
         return $this->belongsTo(Injury::class);
     }
 
+    /** @return BelongsTo<Patient, $this> */
     public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');

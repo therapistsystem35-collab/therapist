@@ -7,6 +7,7 @@ use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 it('creates a patient with correct fields', function () {
     $therapist = makeTherapistProfile();
@@ -43,7 +44,7 @@ it('rejects an invalid phone before persistence', function (): void {
     );
 
     expect(fn () => app(CreatePatientAction::class)->execute($data))
-        ->toThrow(\Illuminate\Validation\ValidationException::class);
+        ->toThrow(ValidationException::class);
 });
 
 it('persists the patient record in the database', function () {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Exceptions\InvalidPasswordRecoveryInputException;
 use App\Core\Auth\Exceptions\PasswordResetOtpException;
@@ -150,7 +151,7 @@ final class PasswordRecoveryService
         ]);
 
         $this->auditLogService->log(
-            'password_recovery.initiated_phone',
+            AuditAction::PasswordRecoveryInitiatedPhone,
             $user,
             null,
             [],
@@ -208,7 +209,7 @@ final class PasswordRecoveryService
         ]);
 
         $this->auditLogService->log(
-            'password_recovery.initiated_email',
+            AuditAction::PasswordRecoveryInitiatedEmail,
             $user,
             null,
             [],
@@ -288,7 +289,7 @@ final class PasswordRecoveryService
     private function skipRecoveryWithoutDeliverableEmail(User $user): bool
     {
         $this->auditLogService->log(
-            'password_recovery.no_email_on_file',
+            AuditAction::PasswordRecoveryNoEmailOnFile,
             $user,
             null,
             [],

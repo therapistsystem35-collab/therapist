@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Booking\BookingServiceProvider;
 use App\Domains\Booking\Support\BookingConfigGuard;
 use App\Domains\Booking\Support\BookingRateLimits;
+use App\Domains\Therapists\Models\TherapistLocation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -138,7 +139,7 @@ it('counts the location step in the same bucket as the date and time step', func
 
     assertBookingNotice($this->get("/book/{$slug}/location")->assertStatus(429), 'rate_limited_slots');
 
-    $this->post("/book/{$slug}/location", ['location_id' => App\Domains\Therapists\Models\TherapistLocation::query()->value('id')])
+    $this->post("/book/{$slug}/location", ['location_id' => TherapistLocation::query()->value('id')])
         ->assertRedirect(route('booking.public.time', ['slug' => $slug]));
     $this->get("/book/{$slug}/time")->assertStatus(429);
 });

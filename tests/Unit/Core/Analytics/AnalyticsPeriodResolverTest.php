@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Core\Analytics\DTO\AnalyticsPeriod;
 use App\Core\Analytics\Support\AnalyticsPeriodResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 
-function resolvePeriod(string $preset, string $now, string $from = '', string $to = '', ?array $allowed = null): \App\Core\Analytics\DTO\AnalyticsPeriod
+function resolvePeriod(string $preset, string $now, string $from = '', string $to = '', ?array $allowed = null): AnalyticsPeriod
 {
     return app(AnalyticsPeriodResolver::class)->resolve(
         $preset,

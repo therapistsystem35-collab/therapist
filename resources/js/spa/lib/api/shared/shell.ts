@@ -8,43 +8,21 @@ import { api } from '../client';
 import { isSessionError } from '../errorPolicy';
 import { queryKeys } from '../queryKeys';
 import type { Updated } from '../types';
+import type { BriefUsageData, DailyBriefingViewData, PhysioPopupsData } from '../generated/api';
 
 /**
  * Shell widgets: the shell payload /api/{panel}/shell (ShellController, ShellResource), the theme selectors
  * (/api/physio/panel-theme, /api/admin/settings/theme, /api/patient/theme), the contact-submission badge, and the Physio sidebar meter,
- * global popups and daily briefing (Resources in app/Http/Resources/Physio/Shell).
+ * global popups and daily briefing (shapes in app/Http/Data/Physio/Shell, types generated).
  *
  * Theme saves, popup dismissals and the briefing are not edits the user asked to confirm: they have no success
  * toast. A failed theme save toasts and the caller restores the previous theme in its own `onError`. */
 
-/** BriefUsageResource. */
-export type BriefUsage = { enabled: boolean; used: number; limit: number; percent: number };
+export type BriefUsage = BriefUsageData;
 
-/** PhysioPopupsResource. */
-export type PhysioPopups = {
-  referral_gift: boolean;
-  expiry_notice: { show_plan_grace: boolean; plan_grace_days_remaining: number; subscription_path: string } | null;
-  daily_briefing_seen_today: boolean;
-};
+export type PhysioPopups = PhysioPopupsData;
 
-/** DailyBriefingResource. */
-export type DailyBriefing = {
-  greeting: string;
-  date_label: string;
-  today_appointment_count: number;
-  today_appointments: { time_label: string; patient_name: string; type_label: string; status: string }[];
-  follow_ups: { patient_name: string; case_title: string; days_since_last_session: number | null; case_url: string | null }[];
-  follow_up_total: number;
-  open_case_count: number;
-  unread_notification_count: number;
-  upcoming_week_count: number;
-  missed_week_count: number;
-  insight_message: string;
-  month_revenue_formatted: string;
-  month_expenses_formatted: string;
-  month_net_formatted: string;
-  urls: { appointments: string; patients: string; notifications: string; analysis: string; income_statement: string };
-};
+export type DailyBriefing = DailyBriefingViewData;
 
 export type PatientThemePreference = 'system' | 'light' | 'dark' | 'colored';
 

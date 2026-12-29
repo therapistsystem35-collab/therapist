@@ -39,11 +39,13 @@ class AdminExportRequest extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function admin(): BelongsTo
     {
         return $this->belongsTo(User::class, 'admin_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function requestedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requested_by');

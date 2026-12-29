@@ -1,5 +1,11 @@
 <?php
 
+use App\Core\Audit\Models\SystemError;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
+use Tests\TestCase;
+
 /*
 |--------------------------------------------------------------------------
 | Test environment (must run before Laravel boots)
@@ -97,16 +103,16 @@ foreach ($testEnv as $key => $value) {
 |
 */
 
-pest()->extend(Tests\TestCase::class)
-    ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+pest()->extend(TestCase::class)
+    ->use(RefreshDatabase::class)
     ->in('Feature');
 
-pest()->extend(Tests\TestCase::class)
-    ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+pest()->extend(TestCase::class)
+    ->use(RefreshDatabase::class)
     ->in('Unit/Domains');
 
-pest()->extend(Tests\TestCase::class)
-    ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+pest()->extend(TestCase::class)
+    ->use(RefreshDatabase::class)
     ->in('Unit/Core');
 
 // Online booking: the public booking pages load their entry through @vite, and tests have no build
@@ -208,10 +214,6 @@ function seedLiveSessionStore(string $sessionId): void
 {
     app('session')->getHandler()->write($sessionId, 'test-live-session');
 }
-
-use App\Core\Audit\Models\SystemError;
-use Illuminate\Log\Events\MessageLogged;
-use Illuminate\Support\Facades\Event;
 
 /**
  * @return object{entries: list<MessageLogged>}

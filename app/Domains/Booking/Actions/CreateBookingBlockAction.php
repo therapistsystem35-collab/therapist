@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\DTO\CreateBookingBlockData;
 use App\Domains\Booking\Models\BookingBlock;
@@ -38,7 +39,7 @@ final class CreateBookingBlockAction
 
             $this->audit(
                 $this->audit,
-                'booking_block.created',
+                AuditAction::BookingBlockCreated,
                 $therapist,
                 'booking_block',
                 $block->id,

@@ -8,11 +8,15 @@ use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Services\NotificationDispatcher;
+use App\Domains\PatientPortal\DTO\SendPatientActivationData;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -94,7 +98,7 @@ describe('NotificationDispatcher', function (): void {
             'first_name' => 'Ali',
         ]);
 
-        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Services\AdminSettingService::class));
+        $dispatcher = new NotificationDispatcher($mockChannel, app(AdminSettingService::class));
         $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123');
 
         expect($sentTo)->toBe('+9611111111');
@@ -127,7 +131,7 @@ describe('NotificationDispatcher', function (): void {
             'patient_id' => $patient->id,
         ]);
 
-        $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Services\AdminSettingService::class));
+        $dispatcher = new NotificationDispatcher($mockChannel, app(AdminSettingService::class));
         $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123');
 
         expect($sentTo)->toBe('+9619876543');
@@ -146,8 +150,8 @@ describe('AccountActivationService — manual send', function (): void {
 
         $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
-        app(\App\Domains\PatientPortal\Services\AccountActivationService::class)->sendPatientActivationData(
-            new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
+        app(AccountActivationService::class)->sendPatientActivationData(
+            new SendPatientActivationData(
                 patientId: (int) $patient->id,
                 phone: (string) $patientUser->phone,
                 actorUserId: (int) $admin->id,
@@ -155,7 +159,7 @@ describe('AccountActivationService — manual send', function (): void {
         );
 
         $patientUser->refresh();
-        expect(\App\Domains\PatientPortal\Models\AccountActivationToken::query()->where('user_id', $patientUser->id)->exists())->toBeTrue();
+        expect(AccountActivationToken::query()->where('user_id', $patientUser->id)->exists())->toBeTrue();
 
         expect(AuditLog::query()
             ->where('action', 'patient.portal_activation_sent')
@@ -172,8 +176,8 @@ describe('AccountActivationService — manual send', function (): void {
 
         $this->mock(NotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
-        $action = app(\App\Domains\PatientPortal\Services\AccountActivationService::class);
-        $data = new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
+        $action = app(AccountActivationService::class);
+        $data = new SendPatientActivationData(
             patientId: (int) $patient->id,
             phone: (string) $patientUser->phone,
             actorUserId: (int) $admin->id,
@@ -205,7 +209,7 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
 function invokeClaimPortalAccountOnFirstLogin(User $user): void
 {
     $loginResponse = new LoginResponse;
-    $ref = new \ReflectionMethod(LoginResponse::class, 'claimPortalAccountOnFirstLogin');
+    $ref = new ReflectionMethod(LoginResponse::class, 'claimPortalAccountOnFirstLogin');
     $ref->setAccessible(true);
     $ref->invoke($loginResponse, $user);
 }
@@ -214,7 +218,7 @@ describe('Patient first login — account_claimed_at stamp', function (): void {
     it('stamps account_claimed_at on first successful login', function (): void {
         $patientUser = User::factory()->patient()->create(['account_claimed_at' => null]);
 
-        $request = \Illuminate\Http\Request::create('/login', 'POST');
+        $request = Request::create('/login', 'POST');
         $request->setLaravelSession(app('session.store'));
         $this->actingAs($patientUser);
 
@@ -227,7 +231,7 @@ describe('Patient first login — account_claimed_at stamp', function (): void {
     it('writes patient.portal_activated audit event on first login', function (): void {
         $patientUser = User::factory()->patient()->create(['account_claimed_at' => null]);
 
-        $request = \Illuminate\Http\Request::create('/login', 'POST');
+        $request = Request::create('/login', 'POST');
         $request->setLaravelSession(app('session.store'));
         $this->actingAs($patientUser);
 

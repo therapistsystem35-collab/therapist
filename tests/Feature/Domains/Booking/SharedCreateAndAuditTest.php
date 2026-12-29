@@ -14,12 +14,14 @@ use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 // ─── AuditLogService: optional no-actor parameter ──────────────────────────
 
 it('keeps resolving the signed in user for existing callers', function (): void {
-    $user = App\Domains\Users\Models\User::factory()->therapist()->create();
+    $user = User::factory()->therapist()->create();
     $this->actingAs($user);
 
     $log = app(AuditLogService::class)->log('booking_settings.updated', newValues: ['enabled' => true], entityType: 'booking_settings', entityId: 1);
@@ -28,7 +30,7 @@ it('keeps resolving the signed in user for existing callers', function (): void 
 });
 
 it('stores a null user id with withoutActor even when someone is signed in', function (): void {
-    $user = App\Domains\Users\Models\User::factory()->therapist()->create();
+    $user = User::factory()->therapist()->create();
     $this->actingAs($user);
 
     $log = app(AuditLogService::class)->log(
@@ -103,5 +105,5 @@ it('still aborts with 403 for a patient of another therapist when called by the 
     $foreign = Patient::factory()->create();
 
     expect(fn () => app(AppointmentService::class)->create(sharedCreateData($foreign->id, $profile->user_id, $location->id), bySystem: true))
-        ->toThrow(Symfony\Component\HttpKernel\Exception\HttpException::class);
+        ->toThrow(HttpException::class);
 });

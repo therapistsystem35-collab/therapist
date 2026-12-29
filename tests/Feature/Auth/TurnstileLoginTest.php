@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Security\Actions\VerifyTurnstileTokenAction;
+use App\Core\Security\DTO\TurnstileVerificationResult;
+use App\Core\Security\Interface\Services\ITurnstileService;
 use App\Domains\Users\Models\User;
 
 beforeEach(function (): void {
     $this->app->bind(
-        \App\Core\Security\Interface\Services\ITurnstileService::class,
-        fn () => new class implements \App\Core\Security\Interface\Services\ITurnstileService
+        ITurnstileService::class,
+        fn () => new class implements ITurnstileService
         {
-            public function verify(string $token, ?string $remoteIp = null): \App\Core\Security\DTO\TurnstileVerificationResult
+            public function verify(string $token, ?string $remoteIp = null): TurnstileVerificationResult
             {
-                return new \App\Core\Security\DTO\TurnstileVerificationResult(
+                return new TurnstileVerificationResult(
                     success: false,
                     errorCodes: ['invalid-input-response'],
                 );

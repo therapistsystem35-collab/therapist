@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Users\Models\User;
@@ -75,7 +76,7 @@ describe('therapist delete concurrency', function (): void {
 
         expect(User::query()->find($therapistUserId))->toBeNull()
             ->and(
-                \App\Domains\Patients\Models\Patient::query()
+                Patient::query()
                     ->where('therapist_id', $therapistUserId)
                     ->exists()
             )->toBeFalse();

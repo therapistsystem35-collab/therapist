@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Listeners;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Automation\Actions\SendPatientActivationMessageAction;
 use App\Domains\Automation\DTO\WhatsAppQueuedAudit;
@@ -36,7 +37,7 @@ final class SendActivationMessageListener
 
         // A message the send budget queued logs the sent audit when it goes out.
         $sentAudit = $patient !== null
-            ? new WhatsAppQueuedAudit('patient.portal_activation_sent', $patient->getMorphClass(), (int) $patient->id, $event->actorUserId, $auditValues)
+            ? new WhatsAppQueuedAudit(AuditAction::PatientPortalActivationSent->value, $patient->getMorphClass(), (int) $patient->id, $event->actorUserId, $auditValues)
             : null;
 
         $receipt = new WhatsAppSendReceipt;
@@ -44,7 +45,7 @@ final class SendActivationMessageListener
 
         if ($patient !== null && $sent) {
             $this->auditLogService->log(
-                $receipt->wasQueued() ? 'patient.portal_activation_queued' : 'patient.portal_activation_sent',
+                $receipt->wasQueued() ? AuditAction::PatientPortalActivationQueued : AuditAction::PatientPortalActivationSent,
                 $patient,
                 $event->actorUserId,
                 [],

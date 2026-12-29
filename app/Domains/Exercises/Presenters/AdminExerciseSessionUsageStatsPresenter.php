@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Presenters;
 
+use Illuminate\Support\Carbon;
+
 final class AdminExerciseSessionUsageStatsPresenter
 {
     /**
@@ -44,7 +46,7 @@ final class AdminExerciseSessionUsageStatsPresenter
         }
 
         try {
-            return \Illuminate\Support\Carbon::parse($isoDate)->format('M j, Y');
+            return Carbon::parse($isoDate)->format('M j, Y');
         } catch (\Throwable) {
             return null;
         }

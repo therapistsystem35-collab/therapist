@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Models\Exercise;
@@ -64,7 +65,7 @@ class UpdateExerciseAction
         $updated = $this->exerciseRepository->update($exercise, $attributes);
 
         $this->auditLogService->log(
-            'exercise.updated',
+            AuditAction::ExerciseUpdated,
             $updated,
             auth()->id() !== null ? (int) auth()->id() : null,
         );

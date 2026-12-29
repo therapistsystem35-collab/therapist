@@ -4,103 +4,43 @@ import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { NamedOption } from '../types';
+import type {
+  BookingDayData,
+  BookingOptionsData,
+  BookingOutcomeData,
+  BookingPatientChoiceData,
+  BookingPortalCopyData,
+  BookingRowData,
+  BookingSlotsData,
+  BookingTherapistOptionData,
+  BookingToastData,
+  StoreBookingData,
+} from '../generated/api';
 
 /**
- * Patient "Book appointment": /api/patient/booking/* (PatientBookingController; Resources in
- * app/Http/Resources/Patient/Booking). Copy comes from the server (booking_portal lang). Days and slots
- * follow the therapist's availability and horizon; a location the viewer can't book answers none.
+ * Patient "Book appointment": /api/patient/booking/* (PatientBookingController; Data classes in
+ * app/Http/Data/Patient/Booking, their types generated into ../generated/api.ts). Copy comes from the server
+ * (booking_portal lang). Days and slots follow the therapist's availability and horizon; a location the
+ * viewer can't book answers none.
  * Booking and cancelling refresh the whole area.
  */
 
-export type BookingCopy = {
-  title: string;
-  home: string;
-  back: string;
-  noneTitle: string;
-  noneLead: string;
-  heading: string;
-  therapist: string;
-  with: string;
-  who: string;
-  fileNumber: string;
-  location: string;
-  at: string;
-  day: string;
-  noDays: string;
-  pickDay: string;
-  lengthZone: string;
-  consent: string;
-  confirm: string;
-  bookingsTitle: string;
-  forName: string;
-  startsSoon: string;
-  cancelRequest: string;
-  cancelRequestConfirm: string;
-  cancelAppointment: string;
-  cancelAppointmentConfirm: string;
-  savedTitle: string;
-  savedLink: string;
-  savedCopy: string;
-  savedCopied: string;
-  savedWhatsApp: string;
-  savedDone: string;
-};
+/** Generated from app/Http/Data/Patient/Booking (php artisan typescript:transform): never edit by hand. */
+export type BookingCopy = BookingPortalCopyData;
+export type BookingPatientChoice = BookingPatientChoiceData;
+export type BookingTherapistOption = BookingTherapistOptionData;
+export type BookingOptions = BookingOptionsData;
+export type BookingDay = BookingDayData;
+export type BookingSlots = BookingSlotsData;
+export type BookingRow = BookingRowData;
+export type BookingFields = StoreBookingData;
 
-export type BookingPatientChoice = NamedOption & { key?: string; personKey?: string; fileNo: string; label: string };
-export type BookingTherapistOption = NamedOption & { key?: string; cutoffHours?: number; patients: BookingPatientChoice[]; locations: (NamedOption & { key?: string })[] };
-/** BookingOptionsResource. */
-export type BookingOptions = { therapists: BookingTherapistOption[]; copy: BookingCopy };
-export type BookingDay = { date: string; label: string };
-/** BookingSlotsResource. */
-export type BookingSlots = { zone: string; duration: number; slots: { start: string; label: string }[] };
-export type BookingOutcome = { status: 'ok' | 'warn' | 'error'; message: string };
-/** What the page clears after a booking attempt. */
-export type BookingResult = BookingOutcome & {
-  clearTime: boolean;
-  clearConsent: boolean;
-  /** Set for a confirmed booking: the success popup. */
-  saved?: { when: string; location: string; url: string; whatsAppUrl: string } | null;
-};
-/** A row of BookingRowsResource. */
-export type BookingRow = {
-  personKey?: string | null;
-  patientName?: string | null;
-  therapistName?: string;
-  location?: string;
-  zone?: string;
-  zoneLabel?: string;
-  duration?: number;
-  start?: number | null;
-  cutoffHours?: number;
-  requestId: string;
-  when: string | null;
-  forName: string | null;
-  meta: string;
-  state: string;
-  statusText: string;
-  insideCutoff: boolean;
-  canCancelRequest: boolean;
-  canCancelAppointment: boolean;
-  /** "Change time" is offered (manage link rules: before the cutoff, returning, within the change limit). */
-  canChange: boolean;
-  /** It would be offered, but the change limit is used up. */
-  changeLimitReached: boolean;
-  /** What the change picker looks up, set only when `canChange`. */
-  change: { therapistId: string; locationId: string; date: string; time: string } | null;
-};
-
-export type BookingChangeResult = { title: string; status: 'success' | 'warning'; retry: boolean };
-
-export type BookingFields = {
-  therapistId: string;
-  locationId: string;
-  patientId: string | null;
-  date: string;
-  time: string;
-  consent: boolean;
-  idempotencyKey: string;
-};
+/** The inline outcome of a booking attempt, which inputs it clears, and the success popup of a confirmed one. */
+export type BookingResult = BookingOutcomeData;
+/** What the page keeps showing after the attempt. */
+export type BookingOutcome = Pick<BookingOutcomeData, 'status' | 'message'>;
+/** The toast after cancelling or changing a booking; `retry` only after a change that kept the old time. */
+export type BookingChangeResult = BookingToastData;
 
 const BOOKING = '/patient/booking';
 
@@ -159,7 +99,7 @@ export function useBookAppointment() {
 export function useCancelBooking() {
   return useApiMutation({
     mutationFn: async ({ requestId, appointment }: { requestId: string; appointment: boolean }) =>
-      (await api.post<{ data: { title: string; status: 'success' | 'warning' } }>(
+      (await api.post<{ data: BookingToastData }>(
         apiUrl(`${BOOKING}/requests`, requestId, appointment ? 'cancel-appointment' : 'cancel'),
       )).data.data,
     invalidates: refreshArea,

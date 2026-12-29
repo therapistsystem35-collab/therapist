@@ -422,7 +422,7 @@ class PhysioPatientListRepository
      * Returns at most 2 ids (enough for callers to distinguish none / single /
      * ambiguous) — never hydrates the caseload.
      *
-     * SQL mirrors {@see \App\Domains\Users\Models\User::fullName()}: trim parts,
+     * SQL mirrors {@see User::fullName()}: trim parts,
      * drop empty middle, join with single spaces, case-insensitive compare.
      *
      * @return list<int>

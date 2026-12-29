@@ -5,6 +5,9 @@ declare(strict_types=1);
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentReminderService;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\MonthlyNeglectedCasesReportService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -30,7 +33,7 @@ function lockedJobGatingTherapist(): User
 it('skips appointment reminder arming for locked therapists', function (): void {
     $therapist = lockedJobGatingTherapist();
     assignTherapistBasicAutomationPlan($therapist);
-    $patient = \App\Domains\Patients\Models\Patient::factory()->create([
+    $patient = Patient::factory()->create([
         'therapist_id' => $therapist->id,
     ]);
 
@@ -42,7 +45,7 @@ it('skips appointment reminder arming for locked therapists', function (): void 
         'status' => AppointmentStatus::Scheduled->value,
     ]);
 
-    app(\App\Domains\Appointments\Services\AppointmentReminderService::class)
+    app(AppointmentReminderService::class)
         ->arm($appointment, 'test');
 
     expect($appointment->fresh()->reminder_job_id)->toBeNull();
@@ -55,7 +58,7 @@ it('skips monthly neglected cases report for locked therapists', function (): vo
     $therapist = lockedJobGatingTherapist();
     assignTherapistBasicAutomationPlan($therapist);
 
-    $result = app(\App\Domains\Patients\Services\MonthlyNeglectedCasesReportService::class)
+    $result = app(MonthlyNeglectedCasesReportService::class)
         ->send(Carbon::now()->startOfMonth()->toImmutable());
 
     expect($result->dispatched)->toBe(0);

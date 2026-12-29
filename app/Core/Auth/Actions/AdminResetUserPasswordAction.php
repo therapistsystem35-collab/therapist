@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Users\Enums\UserRole;
@@ -41,8 +42,8 @@ final class AdminResetUserPasswordAction
         );
 
         $action = match ($user->role) {
-            UserRole::Therapist => 'therapist.password_reset_by_admin',
-            UserRole::Patient => 'patient.password_reset_by_admin',
+            UserRole::Therapist => AuditAction::TherapistPasswordResetByAdmin,
+            UserRole::Patient => AuditAction::PatientPasswordResetByAdmin,
             default => throw new InvalidArgumentException('Password reset is only supported for therapist and patient accounts.'),
         };
 

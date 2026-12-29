@@ -11,7 +11,7 @@ import { DropdownMenu, DropdownMenuLinkItem } from '@/components/common/Dropdown
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { FilterSelect } from '@/components/common/FilterSelect';
-import { EllipsisVerticalIcon, EyeIcon, Icon, ListIcon, PlusIcon, SquarePenIcon } from '@/components/common/icons';
+import { CircleCheckIcon, CircleMinusIcon, DumbbellIcon, EllipsisVerticalIcon, EyeIcon, EyeOffIcon, Icon, ImageIcon, LayersIcon, ListIcon, PlusIcon, SquarePenIcon } from '@/components/common/icons';
 import { Cluster } from '@/components/common/layout/layout';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
@@ -165,12 +165,12 @@ export function ExercisesPage({ panel }: { panel: Extract<ExercisePanel, 'admin'
 
       <section aria-label={t('admin.exercises.exercises')}>
         <StatGrid columns="auto">
-          <AdminStatCard label={t('admin.exercises.total_exercises')} helper={t('admin.exercises.caption_total')} value={formatCount(stats?.total ?? 0)} loading={list.isPending} />
-          <AdminStatCard label={t('admin.exercises.active')} helper={t('admin.exercises.caption_active')} value={formatCount(stats?.active ?? 0)} loading={list.isPending} />
-          <AdminStatCard label={t('admin.exercises.inactive')} helper={t('admin.exercises.caption_inactive')} value={formatCount(stats?.inactive ?? 0)} loading={list.isPending} />
-          <AdminStatCard label={t('admin.exercises.default_library')} helper={t('admin.exercises.caption_default')} value={formatCount(stats?.default_library ?? 0)} loading={list.isPending} />
-          <AdminStatCard label={t('admin.exercises.with_images')} helper={t('admin.exercises.caption_with_images')} value={formatCount(stats?.with_images ?? 0)} loading={list.isPending} />
-          <AdminStatCard label={t('admin.exercises.without_images')} helper={t('admin.exercises.caption_without_images')} value={formatCount(stats?.without_images ?? 0)} loading={list.isPending} />
+          <AdminStatCard tone="primary" icon={<Icon icon={DumbbellIcon} />} label={t('admin.exercises.total_exercises')} helper={t('admin.exercises.caption_total')} value={formatCount(stats?.total ?? 0)} loading={list.isPending} />
+          <AdminStatCard tone="success" icon={<Icon icon={CircleCheckIcon} />} label={t('admin.exercises.active')} helper={t('admin.exercises.caption_active')} value={formatCount(stats?.active ?? 0)} loading={list.isPending} />
+          <AdminStatCard icon={<Icon icon={CircleMinusIcon} />} label={t('admin.exercises.inactive')} helper={t('admin.exercises.caption_inactive')} value={formatCount(stats?.inactive ?? 0)} loading={list.isPending} />
+          <AdminStatCard tone="primary" icon={<Icon icon={LayersIcon} />} label={t('admin.exercises.default_library')} helper={t('admin.exercises.caption_default')} value={formatCount(stats?.default_library ?? 0)} loading={list.isPending} />
+          <AdminStatCard tone="primary" icon={<Icon icon={ImageIcon} />} label={t('admin.exercises.with_images')} helper={t('admin.exercises.caption_with_images')} value={formatCount(stats?.with_images ?? 0)} loading={list.isPending} />
+          <AdminStatCard tone="warning" icon={<Icon icon={EyeOffIcon} />} label={t('admin.exercises.without_images')} helper={t('admin.exercises.caption_without_images')} value={formatCount(stats?.without_images ?? 0)} loading={list.isPending} />
         </StatGrid>
       </section>
 

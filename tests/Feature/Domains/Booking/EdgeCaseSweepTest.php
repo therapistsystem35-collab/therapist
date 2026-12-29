@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Booking\Actions\AcceptBookingRequestAction;
+use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
@@ -51,7 +53,7 @@ it('edge 32: a parent books for a child, the child gets a patient file without a
     createRequestPhone($therapist, '71 123 456');
     $request = BookingRequest::query()->findOrFail(createRequestSubmit($therapist, $location, ['fullName' => 'Lina Nasser'])->request->id);
 
-    app(App\Domains\Booking\Actions\AcceptBookingRequestAction::class)->execute(new App\Domains\Booking\DTO\AcceptBookingRequestData($request->id));
+    app(AcceptBookingRequestAction::class)->execute(new AcceptBookingRequestData($request->id));
 
     $child = User::query()->findOrFail(Patient::query()->sole()->user_id);
     expect($child->first_name)->toBe('Lina')->and($child->date_of_birth)->toBeNull()->and($child->gender)->toBeNull();

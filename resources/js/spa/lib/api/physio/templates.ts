@@ -5,29 +5,22 @@ import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { Option, Updated } from '../types';
+import type { Updated } from '../types';
+import type { PhysioTemplateCardData, TemplateEditorData, TemplateQuestionSummaryViewData, TemplateResponsesData, TemplateSubmissionData } from '../generated/api';
 
 /**
  * Physio form templates: the library and its one menu action (/api/physio/templates*;
  * PhysioTemplateController), the editor and its live preview (PhysioTemplateEditorController) and the editor's responses
- * tab (PhysioTemplateResponsesController). Resources in app/Http/Resources/Physio/Templates. Every
+ * tab (PhysioTemplateResponsesController). Shapes in app/Http/Data/Physio/Templates (types generated). Every
  * write refreshes the whole area.
  *
  * Editor field names are the 422 keys (`newTemplate_*`, `status`). A refused action or save fails
  * with the reason.
  */
 
-export type PhysioTemplateCard = {
-  id: string;
-  name: string;
-  description: string;
-  is_system: boolean;
-  is_active: boolean;
-  publication: string | null;
-  publication_label: string | null;
+export type PhysioTemplateCard = Omit<PhysioTemplateCardData, 'icon' | 'action'> & {
   icon: 'chart-bar' | 'document-text';
   action: 'Activate' | 'Deactivate' | 'Delete';
-  can_edit: boolean;
 };
 
 export type TemplateFieldRow = {
@@ -46,32 +39,11 @@ export type TemplateFieldRow = {
   archived?: boolean;
 };
 
-/** TemplateEditorResource. */
-export type TemplateEditor = {
-  id: string | null;
-  read_only: boolean;
-  can_save_draft: boolean;
-  status: string;
-  status_label: string;
-  newTemplate_name: string;
-  newTemplate_desc: string | null;
-  newTemplate_appliesToCase: boolean;
-  newTemplate_appliesToSession: boolean;
-  newTemplate_allowsRepeat: boolean;
+/** `preview` is the last saved version; the Preview tab asks for the unsaved rows (useTemplatePreview). */
+export type TemplateEditor = Omit<TemplateEditorData, 'newTemplate_fields' | 'empty_field' | 'preview'> & {
   newTemplate_fields: TemplateFieldRow[];
-  locked_field_ids: number[];
   empty_field: TemplateFieldRow;
-  type_options: Option[];
-  option_types: string[];
-  scale_type: string;
-  /** The section header type: a title and description between questions, never answered. */
-  section_type: string;
-  /** The widest range a linear scale may span. */
-  scale_min: number;
-  scale_max: number;
-  /** The last saved version; the Preview tab asks for the unsaved rows (useTemplatePreview). */
   preview: SurveySchema;
-  links: { library: string };
 };
 
 export type TemplateEditorFields = {
@@ -85,36 +57,14 @@ export type TemplateEditorFields = {
 
 export type TemplatePublication = 'draft' | 'published';
 
-export type TemplateQuestionSummary = {
-  number: number;
-  label: string;
-  type_label: string;
-  response_count: number;
-  deactivated: boolean;
-  kind: string;
+export type TemplateQuestionSummary = Omit<TemplateQuestionSummaryViewData, 'buckets' | 'samples'> & {
   buckets: { label: string; count: number; percent: number }[];
-  average: string | null;
-  minimum: string | null;
-  maximum: string | null;
   samples: { patient: string; value: string }[];
-  sample_total: number;
 };
 
-/** TemplateResponsesResource, overview. */
-export type TemplateResponsesOverview = { collecting: boolean; total: number; filled: number; first_entry_id: string | null; questions: TemplateQuestionSummary[] };
+export type TemplateResponsesOverview = Omit<TemplateResponsesData, 'questions'> & { questions: TemplateQuestionSummary[] };
 
-/** TemplateResponsesResource, one submission. */
-export type TemplateSubmission = {
-  id: string;
-  patient: string;
-  context: string;
-  filled_at: string | null;
-  index: number | null;
-  total: number | null;
-  previous_id: string | null;
-  next_id: string | null;
-  lines: { kind: string; label: string; value: string; deactivated: boolean }[];
-};
+export type TemplateSubmission = TemplateSubmissionData;
 
 const BASE = '/physio/templates';
 const responsesUrl = (templateId: string) => apiUrl(BASE, templateId, 'responses');

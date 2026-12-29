@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Audit\Support\ActivityLabels;
 use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
@@ -26,6 +27,7 @@ use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -67,9 +69,9 @@ function remindersOptOutAudits(): int
 /**
  * The not-sent log rows written for skips, oldest first.
  *
- * @return \Illuminate\Database\Eloquent\Collection<int, AppointmentReminderMessage>
+ * @return Collection<int, AppointmentReminderMessage>
  */
-function remindersNotSentRows(string $reason): \Illuminate\Database\Eloquent\Collection
+function remindersNotSentRows(string $reason): Collection
 {
     return AppointmentReminderMessage::query()->where('closed_reason', $reason)->orderBy('id')->get();
 }
@@ -357,7 +359,7 @@ describe('other messages are untouched', function (): void {
             ->and($this->channel->messages)->toHaveCount(1);
 
         (new DispatchPasswordResetOtpJob((int) $user->id, '123456', 'whatsapp', '+96170111111'))
-            ->handle($this->channel, app(App\Core\Audit\Services\AuditLogService::class));
+            ->handle($this->channel, app(AuditLogService::class));
 
         expect($this->channel->messages)->toHaveCount(2);
     });

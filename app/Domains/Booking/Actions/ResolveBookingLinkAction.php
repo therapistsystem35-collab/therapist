@@ -9,7 +9,7 @@ use App\Domains\Booking\Models\BookingSlugHistory;
 use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Repositories\BookingSlugRepository;
 use App\Domains\Booking\Services\BookingExpiryWatchdog;
-use App\Domains\Booking\Services\BookingOpenGate;
+use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Users\Models\User;
 
 /**
@@ -23,7 +23,7 @@ final class ResolveBookingLinkAction
     public function __construct(
         private readonly BookingSettingsRepository $settings,
         private readonly BookingSlugRepository $slugs,
-        private readonly BookingOpenGate $gate,
+        private readonly BookingOpenState $openState,
         private readonly BookingExpiryWatchdog $watchdog,
     ) {}
 
@@ -40,7 +40,7 @@ final class ResolveBookingLinkAction
                 return new BookingLinkResolution(BookingLinkResolution::INACTIVE);
             }
 
-            return $this->gate->openSettingsFor((int) $live->therapist_id) === null
+            return $this->openState->openSettings((int) $live->therapist_id) === null
                 ? new BookingLinkResolution(BookingLinkResolution::CLOSED, $live, $therapist, $live->slug)
                 : new BookingLinkResolution(BookingLinkResolution::ACTIVE, $live, $therapist, $live->slug);
         }

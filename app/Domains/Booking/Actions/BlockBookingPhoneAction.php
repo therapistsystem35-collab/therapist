@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
@@ -77,7 +78,7 @@ final class BlockBookingPhoneAction
 
             if ($added) {
                 $this->audit->log(
-                    action: 'booking_blocklist.added',
+                    action: AuditAction::BookingBlocklistAdded,
                     actorId: (int) $admin->id,
                     newValues: ['source' => 'admin', 'scope' => $therapistId === null ? 'all' : 'therapist', 'therapist_id' => $therapistId],
                     entityType: 'booking_blocked_phone',

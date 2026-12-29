@@ -1,6 +1,6 @@
 import { useTableView } from './useTableView';
 import { useListState } from '@/lib/admin/listState';
-import { EyeIcon, Icon, ServerIcon } from '@/components/common/icons';
+import { DatabaseIcon, EyeIcon, Icon, ServerIcon, TriangleAlertIcon, CircleAlertIcon } from '@/components/common/icons';
 import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
 import { StatusBadge } from '@/components/common/admin/StatusBadge';
 import { StatGrid } from '@/components/common/StatCard';
@@ -91,9 +91,9 @@ export function StoragePage() {
       <PageHeader actions={tableView.control} layout="admin" title={t('admin.storage.storage')} subtitle={t('admin.storage.monitor_file_storage_usage_across_all_therapists')} />
 
       <StatGrid columns="auto">
-        <AdminStatCard label={t('admin.storage.total_used')} helper={t('admin.storage.across_value_therapists', { value: data?.total_therapists ?? 0 })} value={data?.total_used_label ?? '0 B'} loading={list.isPending} />
-        <AdminStatCard label={t('admin.storage.near_limit')} helper={t('admin.storage.utilization_above_80')} value={formatCount(data?.near_limit_count ?? 0)} tone={(data?.near_limit_count ?? 0) > 0 ? 'warning' : undefined} loading={list.isPending} />
-        <AdminStatCard label={t('admin.storage.at_limit')} helper={t('admin.storage.utilization_above_95')} value={formatCount(data?.at_limit_count ?? 0)} tone={(data?.at_limit_count ?? 0) > 0 ? 'danger' : undefined} loading={list.isPending} />
+        <AdminStatCard tone="primary" icon={<Icon icon={DatabaseIcon} />} label={t('admin.storage.total_used')} helper={t('admin.storage.across_value_therapists', { value: data?.total_therapists ?? 0 })} value={data?.total_used_label ?? '0 B'} loading={list.isPending} />
+        <AdminStatCard icon={<Icon icon={TriangleAlertIcon} />} label={t('admin.storage.near_limit')} helper={t('admin.storage.utilization_above_80')} value={formatCount(data?.near_limit_count ?? 0)} tone={(data?.near_limit_count ?? 0) > 0 ? 'warning' : undefined} loading={list.isPending} />
+        <AdminStatCard icon={<Icon icon={CircleAlertIcon} />} label={t('admin.storage.at_limit')} helper={t('admin.storage.utilization_above_95')} value={formatCount(data?.at_limit_count ?? 0)} tone={(data?.at_limit_count ?? 0) > 0 ? 'danger' : undefined} loading={list.isPending} />
       </StatGrid>
 
       <FilterBar

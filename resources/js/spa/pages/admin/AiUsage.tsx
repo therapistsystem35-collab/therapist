@@ -1,6 +1,6 @@
 import { useListState } from '@/lib/admin/listState';
 import { useMemo } from 'react';
-import { ChartColumnIcon, ChartPieIcon, CpuIcon } from '@/components/common/icons';
+import { ChartColumnIcon, ChartPieIcon, CircleCheckIcon, CpuIcon, Icon, SendIcon, SparklesIcon, UploadIcon, UsersIcon, ZapIcon, type IconComponent } from '@/components/common/icons';
 import type { ChartConfiguration } from 'chart.js';
 import { ChartJs } from '@/components/common/canvas/charts/ChartJs';
 import { FilterSelect } from '@/components/common/FilterSelect';
@@ -55,10 +55,10 @@ function refreshText(seconds: number): string {
 }
 
 /** A summary card with a delta: the delta always names the period it is measured against. */
-function trendCard(label: string, value: string, trend: string, up: boolean, loading: boolean) {
+function trendCard(label: string, value: string, trend: string, up: boolean, loading: boolean, icon: IconComponent) {
   return trend === ''
-    ? <AdminStatCard label={label} value={value} tone={trendTone(up, trend)} loading={loading} />
-    : <AdminStatCard label={label} value={value} tone={trendTone(up, trend)} loading={loading} delta={trend} deltaPeriod={t('admin.ai_usage.vs_previous_period')} />;
+    ? <AdminStatCard icon={<Icon icon={icon} />} label={label} value={value} tone={trendTone(up, trend)} loading={loading} />
+    : <AdminStatCard icon={<Icon icon={icon} />} label={label} value={value} tone={trendTone(up, trend)} loading={loading} delta={trend} deltaPeriod={t('admin.ai_usage.vs_previous_period')} />;
 }
 
 export function AiUsagePage() {
@@ -241,19 +241,19 @@ export function AiUsagePage() {
             <StatGrid columns="auto">
               {noData ? (
                 <>
-                  <AdminStatCard label={t('admin.ai_usage.requests')} value={count(summary?.request_count ?? 0)} loading={query.isPending} />
-                  <AdminStatCard label={t('admin.ai_usage.total_tokens')} value={count(summary?.total_tokens ?? 0)} loading={query.isPending} />
+                  <AdminStatCard tone="primary" icon={<Icon icon={SendIcon} />} label={t('admin.ai_usage.requests')} value={count(summary?.request_count ?? 0)} loading={query.isPending} />
+                  <AdminStatCard tone="primary" icon={<Icon icon={ZapIcon} />} label={t('admin.ai_usage.total_tokens')} value={count(summary?.total_tokens ?? 0)} loading={query.isPending} />
                 </>
               ) : (
                 <>
-                  {trendCard(t('admin.ai_usage.requests'), count(summary?.request_count ?? 0), summary?.request_trend ?? '', Boolean(summary?.request_trend_up), query.isPending)}
-                  {trendCard(t('admin.ai_usage.total_tokens'), count(summary?.total_tokens ?? 0), summary?.token_trend ?? '', Boolean(summary?.token_trend_up), query.isPending)}
+                  {trendCard(t('admin.ai_usage.requests'), count(summary?.request_count ?? 0), summary?.request_trend ?? '', Boolean(summary?.request_trend_up), query.isPending, SendIcon)}
+                  {trendCard(t('admin.ai_usage.total_tokens'), count(summary?.total_tokens ?? 0), summary?.token_trend ?? '', Boolean(summary?.token_trend_up), query.isPending, ZapIcon)}
                 </>
               )}
-              <AdminStatCard label={t('admin.ai_usage.input_tokens')} value={count(summary?.prompt_tokens ?? 0)} helper={t('admin.ai_usage.prompt_input')} loading={query.isPending} />
-              <AdminStatCard label={t('admin.ai_usage.output_tokens')} value={count(summary?.completion_tokens ?? 0)} helper={t('admin.ai_usage.completion_output')} loading={query.isPending} />
-              <AdminStatCard label={t('admin.ai_usage.successful')} value={count(summary?.success_count ?? 0)} helper={t('admin.ai_usage.count_failed', { count: count(summary?.failed_count ?? 0) })} loading={query.isPending} />
-              <AdminStatCard label={t('admin.ai_usage.therapists')} value={count(summary?.therapist_count ?? 0)} helper={t('admin.ai_usage.with_at_least_one_request')} loading={query.isPending} />
+              <AdminStatCard tone="primary" icon={<Icon icon={UploadIcon} />} label={t('admin.ai_usage.input_tokens')} value={count(summary?.prompt_tokens ?? 0)} helper={t('admin.ai_usage.prompt_input')} loading={query.isPending} />
+              <AdminStatCard tone="primary" icon={<Icon icon={SparklesIcon} />} label={t('admin.ai_usage.output_tokens')} value={count(summary?.completion_tokens ?? 0)} helper={t('admin.ai_usage.completion_output')} loading={query.isPending} />
+              <AdminStatCard tone="success" icon={<Icon icon={CircleCheckIcon} />} label={t('admin.ai_usage.successful')} value={count(summary?.success_count ?? 0)} helper={t('admin.ai_usage.count_failed', { count: count(summary?.failed_count ?? 0) })} loading={query.isPending} />
+              <AdminStatCard tone="primary" icon={<Icon icon={UsersIcon} />} label={t('admin.ai_usage.therapists')} value={count(summary?.therapist_count ?? 0)} helper={t('admin.ai_usage.with_at_least_one_request')} loading={query.isPending} />
             </StatGrid>
           </section>
 

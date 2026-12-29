@@ -42,6 +42,9 @@ class PatientDocumentService
         return $this->patientDocumentRepository->paginateForPatient($patientUserId, $page, $perPage);
     }
 
+    /**
+     * @return Collection<int, PatientDocument>
+     */
     public function listForPatientAndTherapist(int $patientUserId, int $therapistUserId): Collection
     {
         return $this->patientDocumentRepository->listForPatientAndTherapist($patientUserId, $therapistUserId);

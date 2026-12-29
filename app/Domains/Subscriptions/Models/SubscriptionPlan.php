@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Models;
 
+use Database\Factories\SubscriptionPlanFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SubscriptionPlan extends Model
 {
-    /** @use HasFactory<\Database\Factories\SubscriptionPlanFactory> */
+    /** @use HasFactory<SubscriptionPlanFactory> */
     use HasFactory;
 
-    protected static function newFactory(): \Database\Factories\SubscriptionPlanFactory
+    protected static function newFactory(): SubscriptionPlanFactory
     {
-        return \Database\Factories\SubscriptionPlanFactory::new();
+        return SubscriptionPlanFactory::new();
     }
 
     protected $fillable = [
@@ -86,11 +87,13 @@ class SubscriptionPlan extends Model
         return in_array($key, $metrics, true);
     }
 
+    /** @return HasMany<Subscription, $this> */
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class, 'plan_id');
     }
 
+    /** @return HasMany<DiscountSubscriptionPlan, $this> */
     public function discounts(): HasMany
     {
         return $this->hasMany(DiscountSubscriptionPlan::class, 'subscription_plan_id');

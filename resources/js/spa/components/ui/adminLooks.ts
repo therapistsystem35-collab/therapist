@@ -17,6 +17,12 @@ export const ADMIN_ICON_BUTTON = "relative size-9 after:absolute after:-inset-1 
 /** A popover trigger button (not icon-only) keeps its 36px look and grows the hit area. */
 export const ADMIN_POPUP_BUTTON = "relative after:absolute after:inset-[-0.25rem_0] after:content-['']";
 
+/**
+ * A field that opens a popover (date picker, combobox, the phone country code) is drawn as a text input, not as the outline button
+ * it is built on: the input border colour, no fill, no hover fill, the input's text size. Width and height stay the caller's.
+ */
+export const ADMIN_FIELD_TRIGGER = 'border-input bg-transparent text-base shadow-xs hover:bg-transparent md:text-sm dark:bg-input/30 dark:hover:bg-input/30';
+
 /** Form and button controls are 44px targets below 1024px; desktop keeps the 32 / 36 scale. */
 export const ADMIN_TOUCH_HEIGHT = 'upto-1023:min-h-11';
 

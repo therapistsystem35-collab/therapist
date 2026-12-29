@@ -11,7 +11,7 @@ use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\Enums\BookingForWhom;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
-use App\Domains\Booking\Services\BookingOpenGate;
+use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Booking\Services\BookingOtpService;
 use App\Domains\Booking\Services\BookingPhoneLimits;
 use App\Domains\Booking\Services\BookingPhoneService;
@@ -44,7 +44,7 @@ final class SubmitBookingDetailsAction
 {
     public function __construct(
         private readonly VerifyTurnstileTokenAction $turnstile,
-        private readonly BookingOpenGate $gate,
+        private readonly BookingOpenState $openState,
         private readonly BookingPhoneService $phones,
         private readonly ReturningPatientMatcher $matcher,
         private readonly BookingPhoneStanding $standing,
@@ -64,7 +64,7 @@ final class SubmitBookingDetailsAction
             return new R(R::TURNSTILE_FAILED);
         }
 
-        $settings = $this->gate->openSettingsFor($data->therapistId);
+        $settings = $this->openState->openSettings($data->therapistId);
 
         if ($settings === null) {
             return new R(R::CLOSED);

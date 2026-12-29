@@ -4,7 +4,21 @@ import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { Created, Deleted, Option, PageMeta, Updated } from '../types';
+import type { Created, Deleted, Updated } from '../types';
+import type {
+  AddonCatalogData,
+  PlanDiscountRowData,
+  PlanEditData,
+  PlanEditFeaturesData,
+  PlanFeatureCatalogData,
+  PlanPeriodData,
+  PlanPreviewCardData,
+  PlanSubscriptionRowData,
+  AdminPlanCardData,
+  SubscriptionPlanDetailsData,
+  SubscriptionPlanListMetaData,
+  SubscriptionPlanPreviewData,
+} from '../generated/api';
 
 /**
  * Admin subscription plans, add-ons and plan discounts: /api/admin/subscription-plans/*
@@ -13,18 +27,11 @@ import type { Created, Deleted, Option, PageMeta, Updated } from '../types';
  */
 
 /** The plan's feature levers (SubscriptionPlanFeatureCatalog::normalizeForForm). */
-export type PlanFeatures = {
-  automation_enabled: boolean;
-  analytics_exports_enabled: boolean;
-  document_exports_enabled: boolean;
-  analytics_metrics: string[];
-};
+export type PlanFeatures = PlanEditFeaturesData;
 
 /** What the plan form draws from the server: field limits, the metric list, metric pairs, a new plan's features. */
-export type PlanFeatureCatalog = {
-  metrics: Array<{ key: string; label: string }>;
+export type PlanFeatureCatalog = Omit<PlanFeatureCatalogData, 'dependency_pairs' | 'constraints'> & {
   dependency_pairs: Array<[string, string]>;
-  defaults: PlanFeatures;
   constraints: {
     name_min: number;
     name_max: number;
@@ -39,108 +46,36 @@ export type PlanFeatureCatalog = {
 };
 
 /** The plan form's values (SubscriptionPlanFormMapper::planToRowPayload without the id). */
-export type PlanEdit = {
-  name: string;
-  price: string;
-  max_patients: number;
-  max_storage_gb: number;
-  desc: string;
-  is_active: boolean;
-  has_1_month: boolean;
-  has_12_month: boolean;
-  duration_days: number | null;
-  features: PlanFeatures;
-};
+export type PlanEdit = PlanEditData;
 
 /** A new plan: both billing periods off, the features the server says a new plan starts with. */
 export const blankPlan = (features?: PlanFeatures): PlanEdit => ({
-  name: '', price: '', max_patients: 100, max_storage_gb: 1, desc: '', is_active: true, has_1_month: false, has_12_month: false, duration_days: null,
+  name: '', price: '', max_patients: 100, max_storage_gb: 1, desc: '', is_active: true, has_1_month: false, has_12_month: false, duration_days: null, is_free_trial: false,
   features: features ?? { automation_enabled: false, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: [] },
 });
 
-export type PlanCard = {
-  id: string;
-  name: string;
-  desc: string;
-  price_label: string;
-  storage_label: string;
-  max_patients: number;
-  is_active: boolean;
-  has_1_month: boolean;
-  has_12_month: boolean;
-  edit: PlanEdit;
-};
+export type PlanCard = AdminPlanCardData;
 
-export type Addon = { id: string; name: string; addon_key: string; is_active: boolean; price: string; price_label: string };
+export type Addon = AddonCatalogData;
 
-export type PlanList = { data: PlanCard[]; meta: { has_any: boolean; feature_catalog: PlanFeatureCatalog }; addons: Addon[] };
+export type PlanList = { data: PlanCard[]; meta: Omit<SubscriptionPlanListMetaData, 'feature_catalog'> & { feature_catalog: PlanFeatureCatalog }; addons: Addon[] };
 
-export type PreviewPeriod = {
-  /** The billing period in months this pricing is for; its totals and label always travel together. */
-  months?: number;
-  available: boolean;
-  has_discount: boolean;
-  base_total_label: string;
-  discounted_total_label: string;
-  discount?: { label: string; expiry_label: string } | null;
-};
+/** A plan's price for one billing period. */
+export type PreviewPeriod = PlanPeriodData;
 
-export type PreviewPlan = {
-  id: string;
-  name: string;
-  desc: string;
-  monthly_price_label: string;
-  max_patients: number;
-  max_storage_label: string;
-  periods: Record<string, PreviewPeriod>;
-};
+/** `periods` is keyed by billing period in months ("1", "12"). */
+export type PreviewPlan = PlanPreviewCardData;
 
-export type PlanPreview = { periods: number[]; plans: PreviewPlan[] };
+export type PlanPreview = SubscriptionPlanPreviewData;
 
-export type SubscriptionRow = {
-  therapist_name: string;
-  therapist_email: string;
-  plan_name: string;
-  total_price: string;
-  discount: string;
-  created_at: string;
-  cancelled_at: string;
-  notes: string;
-};
+export type SubscriptionRow = PlanSubscriptionRowData;
 
-export type DiscountRow = {
-  id: string;
-  type: string;
-  type_label: string;
-  value: string;
-  is_active: boolean;
-  status_label: string;
-  billing_periods: string;
-  expiry_date: string;
-  is_expired: boolean;
-  created_at: string;
-};
+export type DiscountRow = PlanDiscountRowData;
 
-export type PlanDetails = {
-  id: string;
-  name: string;
-  price_label: string;
-  is_active: boolean;
-  max_patients: number;
-  storage_label: string;
-  billing_periods: string;
-  desc: string;
-  can_delete: boolean;
-  edit: PlanEdit;
-  subscriptions: SubscriptionRow[];
-  discounts: DiscountRow[];
-  meta: {
+export type PlanDetails = Omit<SubscriptionPlanDetailsData, 'meta'> & {
+  meta: Omit<SubscriptionPlanDetailsData['meta'], 'feature_catalog' | 'discount_constraints'> & {
     feature_catalog: PlanFeatureCatalog;
     discount_constraints: { value_min: number; percentage_max: number; fixed_max: number };
-    discount_total: number;
-    has_active_discount: boolean;
-    discount_types: Option[];
-    subscriptions: PageMeta;
   };
 };
 

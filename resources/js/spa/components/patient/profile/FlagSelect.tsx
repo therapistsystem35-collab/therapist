@@ -9,6 +9,7 @@ import {
   optionMatchesQuery,
   padLebanonLocalDisplay,
   splitPhone,
+  type FlagOption,
   type PhoneCountryOption,
 } from '@/lib/phone';
 import { t } from '@/lib/i18n/t';
@@ -30,7 +31,7 @@ import {
  * number field and the open panel are Tailwind classes (profilePickerClasses.ts); the flag-select__* names stay as hooks.
  */
 
-function FlagSelect({
+function FlagSelect<T extends FlagOption>({
   options,
   selectedIso,
   renderDial,
@@ -39,12 +40,12 @@ function FlagSelect({
   onSelect,
   triggerId,
 }: {
-  options: PhoneCountryOption[];
+  options: T[];
   selectedIso: string;
   renderDial: boolean;
   invalid?: boolean;
   placeholder: string;
-  onSelect: (option: PhoneCountryOption) => void;
+  onSelect: (option: T) => void;
   triggerId?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -91,7 +92,7 @@ function FlagSelect({
   }, [open]);
 
   const classes = pickerClasses(renderDial);
-  const flag = (option: PhoneCountryOption) => option.flag ? (
+  const flag = (option: FlagOption) => option.flag ? (
     <img className={renderDial ? phoneFlagClass : nationalityFlagClass} src={option.flag} alt={option.name} loading="lazy" decoding="async" onError={onFlagError} />
   ) : renderDial ? <span className="text-sm font-bold">{option.iso}</span> : null;
 
@@ -153,7 +154,7 @@ export function NationalityField({
   onChange,
 }: {
   id: string;
-  options: PhoneCountryOption[];
+  options: FlagOption[];
   value: string | null;
   invalid: boolean;
   onChange: (name: string) => void;

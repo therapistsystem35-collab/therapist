@@ -1,7 +1,9 @@
 <?php
 
+use App\Domains\Booking\Jobs\CatchUpTimeProposalsJob;
 use App\Domains\Booking\Jobs\ExpireBookingRequestsJob;
 use App\Domains\Booking\Jobs\PurgeBookingRequestDataJob;
+use App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob;
 use Illuminate\Support\Facades\Schedule;
 
 // Clear device_fingerprints.session_id when the session store no longer holds that session (idle expiry cleanup).
@@ -27,7 +29,11 @@ Schedule::command('theralink:capture-admin-analytics-snapshot')
     ->onOneServer();
 
 // Recalculate storage_used_bytes for all therapists from the file_usage ledger.
-Schedule::command('theralink:reconcile-storage')->dailyAt('02:00');
+Schedule::command('theralink:reconcile-storage')
+    ->dailyAt('02:00')
+    ->name('reconcile-storage')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Delete R2 objects and expire therapist export requests past their expires_at.
 Schedule::command('theralink:clean-therapist-exports')
@@ -66,10 +72,18 @@ Schedule::command('theralink:reconcile-stuck-admin-exports')
     ->withoutOverlapping();
 
 // Send in-app notifications for subscription expiry at 7d, 1d, and past-due.
-Schedule::command('theralink:check-subscription-expiry')->dailyAt('08:00');
+Schedule::command('theralink:check-subscription-expiry')
+    ->dailyAt('08:00')
+    ->name('check-subscription-expiry')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Process AI and other therapist add-on renewals, expiry, and 1-day reminders.
-Schedule::command('theralink:process-addon-expiry')->dailyAt('07:00');
+Schedule::command('theralink:process-addon-expiry')
+    ->dailyAt('07:00')
+    ->name('process-addon-expiry')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Re-check unconfirmed Whish subscription payments, so a lost callback cannot leave a paid plan inactive.
 Schedule::command('theralink:reconcile-whish-payments')
@@ -108,7 +122,11 @@ Schedule::command('theralink:sweep-overdue-appointments')
     ->withoutOverlapping()
     ->onOneServer();
 
-Schedule::command('theralink:prune-appointment-link-codes')->dailyAt('03:30');
+Schedule::command('theralink:prune-appointment-link-codes')
+    ->dailyAt('03:30')
+    ->name('prune-appointment-link-codes')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // WhatsApp message log: clear raw Meta payloads after 30 days and link clicks after 180; rows are kept (config/whatsapp_reminder_log.php).
 Schedule::command('theralink:prune-whatsapp-reminder-log')
@@ -118,7 +136,11 @@ Schedule::command('theralink:prune-whatsapp-reminder-log')
     ->onOneServer();
 
 // Resolve appointment reminders stuck after delivery succeeded but mark-sent failed.
-Schedule::command('theralink:reconcile-stuck-reminder-claims')->daily();
+Schedule::command('theralink:reconcile-stuck-reminder-claims')
+    ->daily()
+    ->name('reconcile-stuck-reminder-claims')
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Email therapists their monthly workbook of overdue open cases.
 Schedule::command('theralink:send-monthly-neglected-cases-report')
@@ -128,7 +150,7 @@ Schedule::command('theralink:send-monthly-neglected-cases-report')
     ->onOneServer();
 
 // Auto-decline patient portal report-access requests left pending too long.
-Schedule::job(new \App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob)
+Schedule::job(new AutoDeclineStalePendingReportsAccessJob)
     ->everyThirtyMinutes()
     ->name('auto-decline-stale-pending-reports')
     ->withoutOverlapping();
@@ -137,6 +159,13 @@ Schedule::job(new \App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReports
 Schedule::command('theralink:prune-system-errors')
     ->dailyAt('03:30')
     ->name('prune-system-errors')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Notification inbox and hourly activity retention (after the 01:00 backup). Audit logs are never pruned.
+Schedule::command('theralink:prune-activity-and-notifications')
+    ->dailyAt('03:50')
+    ->name('prune-activity-and-notifications')
     ->withoutOverlapping()
     ->onOneServer();
 
@@ -149,7 +178,7 @@ Schedule::job(new ExpireBookingRequestsJob)
     ->onOneServer();
 
 // Sends the time proposals whose delayed job was lost (booking.proposal_send_catchup_minutes overdue).
-Schedule::job(new \App\Domains\Booking\Jobs\CatchUpTimeProposalsJob)
+Schedule::job(new CatchUpTimeProposalsJob)
     ->everyMinute()
     ->name('booking-catch-up-time-proposals')
     ->withoutOverlapping()

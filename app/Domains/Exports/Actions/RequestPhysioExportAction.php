@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\TherapistExportStatus;
@@ -45,7 +46,7 @@ final class RequestPhysioExportAction
         GeneratePhysioExportJob::dispatch($request->id)->afterCommit();
 
         $this->auditLogService->log(
-            'physio.export_requested',
+            AuditAction::PhysioExportRequested,
             $request,
             $data->requestedBy,
             [],

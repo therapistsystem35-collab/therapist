@@ -14,6 +14,7 @@ use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingTokenService;
+use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -197,7 +198,7 @@ class BookingDemoSeeder extends Seeder
         User $therapist,
         TherapistLocation $location,
         BookingTokenService $tokens,
-        \App\Domains\Booking\Support\BookingPhone $phone,
+        BookingPhone $phone,
         BookingPatientType $type,
         ?int $patientId,
         ?int $phoneOwnerId,

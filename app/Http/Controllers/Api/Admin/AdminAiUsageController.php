@@ -9,7 +9,7 @@ use App\Core\AgenticAi\Services\AiUsageAdminService;
 use App\Core\Support\CustomDateRange;
 use App\Core\Support\CustomDateRangeException;
 use App\Http\Controllers\Api\Admin\Support\AdminRecords;
-use App\Http\Resources\Admin\AiUsage\AiUsageResource;
+use App\Http\Data\Admin\AiUsage\AiUsageData;
 use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -42,21 +42,22 @@ final class AdminAiUsageController
             $requests = $this->usage->paginate($filter, 1, self::PER_PAGE);
         }
 
-        return (new AiUsageResource(
-            summary: $this->usage->getSummary($filter),
-            dailyTokens: $this->usage->getDailyChart($filter),
-            labelSplit: $this->usage->getLabelChart($filter),
-            requests: $requests,
-            hasAnyRequests: $this->usage->hasAnyRequests(),
-            cacheSeconds: $this->usage->cacheTtlSeconds(),
-            period: $period,
-            dateFrom: $from,
-            dateTo: $to,
-            label: $label,
-            status: $status,
-        ))
-            ->additional(['meta' => NumberedPageMeta::of($requests)])
-            ->response();
+        return new JsonResponse([
+            'data' => AiUsageData::forPage(
+                summary: $this->usage->getSummary($filter),
+                dailyTokens: $this->usage->getDailyChart($filter),
+                labelSplit: $this->usage->getLabelChart($filter),
+                requests: $requests,
+                hasAnyRequests: $this->usage->hasAnyRequests(),
+                cacheSeconds: $this->usage->cacheTtlSeconds(),
+                period: $period,
+                dateFrom: $from,
+                dateTo: $to,
+                label: $label,
+                status: $status,
+            ),
+            'meta' => NumberedPageMeta::of($requests),
+        ]);
     }
 
     /**

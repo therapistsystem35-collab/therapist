@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Admin;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\Events\PatientHardDeleted;
 use App\Domains\Patients\Models\Patient;
@@ -82,7 +83,7 @@ class HardDeletePatientAction
                 ->all();
 
             $this->auditLogService->log(
-                'patient.hard_deleted',
+                AuditAction::PatientHardDeleted,
                 $user,
                 $adminUserId,
                 [

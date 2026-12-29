@@ -15,8 +15,9 @@ use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Therapists\Support\GoogleMapsUrlParser;
 use App\Domains\Users\Models\User;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
-use App\Http\Resources\Physio\Settings\LocationPinResource;
-use App\Http\Resources\Physio\Settings\SettingsLocationsResource;
+use App\Http\Data\Physio\Settings\LocationPinData;
+use App\Http\Data\Physio\Settings\SettingsLocationData;
+use App\Http\Data\Physio\Settings\SettingsLocationsData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -74,10 +75,10 @@ final class PhysioLocationSettingsController
 
         if ($url === '' || mb_strlen($url) > TherapistLocationRules::MAPS_URL_MAX_LENGTH
             || ! RateLimiter::attempt('physio-location-maps-pin:'.$user->id, 30, fn (): bool => true, 60)) {
-            return (new LocationPinResource(null))->response();
+            return new JsonResponse(['data' => LocationPinData::forParsed(null)]);
         }
 
-        return (new LocationPinResource($parser->parse($url)))->response();
+        return new JsonResponse(['data' => LocationPinData::forParsed($parser->parse($url))]);
     }
 
     private function save(Request $request, ?int $locationId): JsonResponse
@@ -111,7 +112,7 @@ final class PhysioLocationSettingsController
 
     private function list(User $user): JsonResponse
     {
-        return (new SettingsLocationsResource($this->locations->locationsForTherapistUser($user)))->response();
+        return new JsonResponse(['data' => new SettingsLocationsData(SettingsLocationData::forLocations($this->locations->locationsForTherapistUser($user)))]);
     }
 
     /** The location `$locationId` of this therapist; 404 for anyone else's. */

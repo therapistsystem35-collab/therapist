@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Support\ByteFormatter;
 use App\Domains\Exercises\DTO\CreateExerciseDocumentData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
@@ -96,7 +97,7 @@ final class UploadExerciseDocumentFileAction
                 sourceType: 'exercise_document',
             ),
             new DocumentUploadAudit(
-                action: 'exercise.document_uploaded',
+                action: AuditAction::ExerciseDocumentUploaded,
                 context: [
                     'exercise_id' => $data->exerciseId,
                     'category' => $data->category,

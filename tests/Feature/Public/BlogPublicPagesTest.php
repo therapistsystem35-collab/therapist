@@ -6,7 +6,10 @@ use App\Domains\Blog\Enums\BlogPostStatus;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Models\BlogPostImage;
+use App\Domains\Blog\Services\PublicBlogService;
 use App\Domains\Users\Models\User;
+use App\Http\Controllers\PublicSite\BlogPreviewController;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -149,13 +152,13 @@ it('builds plain pagination URLs even when another test leaked a Livewire pagina
         publicBlogPost($author, $category, ['title' => 'Leak article '.$number]);
     }
 
-    Illuminate\Pagination\Paginator::defaultView('livewire::tailwind');
+    Paginator::defaultView('livewire::tailwind');
 
     try {
         $this->get('/en/blog')->assertOk()->assertDontSee('wire:click', false);
         expect(blogRenderedProps('blog.index')['pagination']['urls']['2'])->toContain('page=2');
     } finally {
-        Illuminate\Pagination\Paginator::defaultView('pagination::tailwind');
+        Paginator::defaultView('pagination::tailwind');
     }
 });
 
@@ -224,7 +227,7 @@ it('limits related posts by category and locale and excludes the current post', 
 
     $this->get('/en/blog/'.$current->slug)->assertOk();
     expect(array_column(blogRenderedProps('blog.article')['related'], 'title'))->toBe([$related->title]);
-    expect(app(\App\Domains\Blog\Services\PublicBlogService::class)->related($current)->modelKeys())
+    expect(app(PublicBlogService::class)->related($current)->modelKeys())
         ->toContain($related->id)
         ->not->toContain($current->id);
 });
@@ -272,7 +275,7 @@ it('serves the admin preview as a noindex, uncached article page', function (): 
     $author = User::factory()->create();
     $category = publicBlogCategory();
     $draft = publicBlogPost($author, $category, ['title' => 'Preview draft', 'status' => BlogPostStatus::Draft, 'published_at' => null]);
-    $url = \App\Http\Controllers\PublicSite\BlogPreviewController::urlFor($draft);
+    $url = BlogPreviewController::urlFor($draft);
     $this->actingAs(User::factory()->admin()->create());
 
     $response = $this->get($url)->assertOk()

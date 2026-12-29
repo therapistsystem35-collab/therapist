@@ -10,10 +10,10 @@ import { AdminDashboard } from './Dashboard';
 function dashboard(extra: Partial<Payload> = {}): { data: Payload } {
   return {
     data: {
-      therapist_stats: { total: 42, active: 40, expiring_soon: 3 },
-      patient_stats: { total: 1250, active: 1200, disabled: 50 },
+      therapist_stats: { total: 42, active: 40, expiring_soon: 3, states: { active: 35, expiring: 3, grace: 1, read_only: 1, cancelled: 0 } },
+      patient_stats: { total: 1250, active: 1200, disabled: 50, open: 300, closed: 950 },
       subscription_stats: { active_count: 38, expiring_seven_days: 4 },
-      monthly_revenue: { current_label: '$4,200', prior_label: '$3,900', has_prior_data: true, change_label: '+7.7%', change_positive: true },
+      monthly_revenue: { current_amount: 4200, prior_amount: 3900, current_label: '$4,200', prior_label: '$3,900', has_prior_data: true, change_label: '+7.7%', change_positive: true },
       attention_stats: { expired_subscriptions: 2, payment_alerts: 1, high_storage_users: 5, pending_activations: 3 },
       whatsapp_stats: { activation: 12, reminders: 340, total: 352 },
       storage_labels: { total: '120 GB', average: '2.9 GB' },
@@ -81,7 +81,7 @@ describe('AdminDashboard', () => {
   });
 
   it('says when the platform is empty and when no one is connected', async () => {
-    const page = await loaded({ 'GET /admin/dashboard': dashboard({ therapist_stats: { total: 0, active: 0, expiring_soon: 0 }, patient_stats: { total: 0, active: 0, disabled: 0 }, monthly_revenue: { current_label: '$0', prior_label: '$0', has_prior_data: false, change_label: null, change_positive: false } }) });
+    const page = await loaded({ 'GET /admin/dashboard': dashboard({ therapist_stats: { total: 0, active: 0, expiring_soon: 0, states: { active: 0, expiring: 0, grace: 0, read_only: 0, cancelled: 0 } }, patient_stats: { total: 0, active: 0, disabled: 0, open: 0, closed: 0 }, monthly_revenue: { current_amount: 0, prior_amount: 0, current_label: '$0', prior_label: '$0', has_prior_data: false, change_label: null, change_positive: false } }) });
 
     expect(hasText(page.root, 'No therapists yet')).toBe(true);
     expect(hasText(page.root, 'No patients yet')).toBe(true);

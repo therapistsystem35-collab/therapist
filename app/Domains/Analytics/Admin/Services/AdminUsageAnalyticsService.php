@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Services;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
+use App\Core\Analytics\Support\HeatLevel;
 use App\Domains\Analytics\Admin\Repositories\AdminUsageAnalyticsRepository;
 use Carbon\CarbonImmutable;
 
@@ -55,7 +56,7 @@ final class AdminUsageAnalyticsService
                 'cells' => array_map(fn (int $hour): array => [
                     'hour' => $hour,
                     'value' => $grid[$dow][$hour],
-                    'level' => $this->level($grid[$dow][$hour], $max),
+                    'level' => HeatLevel::of($grid[$dow][$hour], $max),
                 ], $hours),
             ];
         }
@@ -109,11 +110,5 @@ final class AdminUsageAnalyticsService
             ($peakHour + 1) % 24,
             number_format($average, 1),
         );
-    }
-
-    /** 0 for empty, otherwise 1..5 on a linear scale of the busiest cell. */
-    private function level(int $value, int $max): int
-    {
-        return $value <= 0 ? 0 : max(1, (int) ceil($value / $max * 5));
     }
 }

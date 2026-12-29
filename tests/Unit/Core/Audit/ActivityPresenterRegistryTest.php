@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Presentation\ActivityEntityResolverRegistry;
 use App\Core\Audit\Presentation\ActivityPresenterRegistry;
 use App\Core\Audit\Presentation\ActivityResolutionContext;
-use App\Core\Audit\Support\AuditActionCatalog;
 
-it('registers exactly the canonical action catalog', function (): void {
+it('registers exactly the AuditAction values', function (): void {
     $registered = app(ActivityPresenterRegistry::class)->registeredActions();
-    $catalog = AuditActionCatalog::all();
+    $values = array_column(AuditAction::cases(), 'value');
     sort($registered);
-    sort($catalog);
+    sort($values);
 
-    expect($registered)->toBe($catalog)
+    expect($registered)->toBe($values)
         ->and($registered)->toHaveCount(count(array_unique($registered)));
 });
 
@@ -36,7 +36,7 @@ it('presents every canonical action without technical identifiers', function (st
             ->not->toContain('App\\')
             ->not->toMatch('/\b[a-z]+_[a-z_]+\b/');
     }
-})->with(AuditActionCatalog::all());
+})->with(AuditAction::values());
 
 it('never uses generic fallback wording for a canonical action', function (string $action): void {
     $log = new AuditLog(['action' => $action, 'entity_type' => 'unknown_record', 'entity_id' => 472]);
@@ -46,7 +46,7 @@ it('never uses generic fallback wording for a canonical action', function (strin
     );
 
     expect($presented['headline'])->not->toContain('recorded an update for');
-})->with(AuditActionCatalog::all());
+})->with(AuditAction::values());
 
 it('uses a safe generic sentence for an unknown action', function (): void {
     $log = new AuditLog(['action' => 'custom.deep_audit_event', 'entity_type' => 'App\\Domains\\Example\\Models\\TechnicalRecord', 'entity_id' => 84]);

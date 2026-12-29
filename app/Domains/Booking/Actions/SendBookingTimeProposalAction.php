@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Services\AppointmentClock;
@@ -108,7 +109,7 @@ final class SendBookingTimeProposalAction
             $this->requests->save($request);
 
             $this->audit->log(
-                action: 'booking_request.proposal_sent',
+                action: AuditAction::BookingRequestProposalSent,
                 actorType: AuditActorType::System,
                 newValues: ['proposed_date' => $date, 'proposed_start_time' => $time, 'proposals_sent' => (int) $request->proposals_sent],
                 entityType: 'booking_request',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 
@@ -12,7 +13,7 @@ require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 | trace, a file path or the exception text.
 */
 
-function expectCleanError(Illuminate\Testing\TestResponse $response): void
+function expectCleanError(TestResponse $response): void
 {
     $response->assertStatus(500);
     $body = $response->getContent();

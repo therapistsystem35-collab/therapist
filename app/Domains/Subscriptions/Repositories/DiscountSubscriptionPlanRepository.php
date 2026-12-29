@@ -32,6 +32,9 @@ class DiscountSubscriptionPlanRepository
         return $discount->fresh();
     }
 
+    /**
+     * @return Collection<int, DiscountSubscriptionPlan>
+     */
     public function listForPlan(int $planId, array $filters, ?int $limit = self::MAX_LIST_ROWS): Collection
     {
         $query = $this->filteredForPlanQuery($planId, $filters);

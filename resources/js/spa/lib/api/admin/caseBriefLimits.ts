@@ -4,35 +4,17 @@ import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { Created, LabeledOption, NumberedPageMeta, Updated } from '../types';
+import type { Created, NumberedPageMeta, Updated } from '../types';
+import type { CaseBriefLimitListData, CaseBriefLimitRowData } from '../generated/api';
 
 /**
  * Admin AI case brief limits: /api/admin/ai-brief-limits/* (AdminCaseBriefLimitController; Resources in
  * app/Http/Resources/Admin/CaseBriefLimits). Every write refreshes the whole area.
  */
 
-export type CaseBriefLimit = {
-  id: string;
-  therapist_name: string;
-  therapist_email: string;
-  used: number;
-  request_limit: number;
-  status: string;
-  status_label: string;
-  /** The lowest limit the edit accepts: the requests already used, at least 1. */
-  min_limit: number;
-};
+export type CaseBriefLimit = CaseBriefLimitRowData;
 
-export type CaseBriefLimitList = {
-  data: {
-    rows: CaseBriefLimit[];
-    eligible_therapists: LabeledOption[];
-    default_limit: number;
-    max_limit: number;
-    filters: { search: string; status: string; has_active_filters: boolean };
-  };
-  meta: NumberedPageMeta;
-};
+export type CaseBriefLimitList = { data: CaseBriefLimitListData; meta: NumberedPageMeta };
 
 export type CaseBriefLimitFilters = { search: string; status: string; page: number };
 

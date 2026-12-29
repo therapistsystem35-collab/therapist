@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Settings\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Settings\DTO\UpdateActivationLimitSettingsDTO;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
@@ -152,7 +153,7 @@ class AdminSettingService
         }
 
         $this->auditLogService->log(
-            'settings.updated',
+            AuditAction::SettingsUpdated,
             $updated,
             null,
             [],

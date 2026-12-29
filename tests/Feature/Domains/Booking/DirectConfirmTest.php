@@ -5,18 +5,25 @@ declare(strict_types=1);
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Support\BookingRateLimits;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 
 require_once __DIR__.'/Support/CreateRequestTestHelpers.php';
 
@@ -127,7 +134,7 @@ it('keeps the online booking source when the therapist edits the appointment (ed
     directConfirm($therapist, $location, $patient);
     $appointment = AppointmentSchedule::query()->sole();
 
-    app(App\Domains\Appointments\Services\AppointmentService::class)->update(new UpdateAppointmentData(
+    app(AppointmentService::class)->update(new UpdateAppointmentData(
         appointmentId: $appointment->id,
         patientId: $patient->id,
         guestPatientName: null,
@@ -137,7 +144,7 @@ it('keeps the online booking source when the therapist edits the appointment (ed
         type: AppointmentType::FollowUp,
         injuryId: null,
         notes: 'moved',
-        locationType: App\Domains\Appointments\Enums\AppointmentLocationType::Clinic,
+        locationType: AppointmentLocationType::Clinic,
         therapistLocationId: $location->id,
         updatePatient: true,
     ), $therapist->id);
@@ -216,7 +223,7 @@ it('creates nothing and counts a failed match when the file was soft deleted aft
     expect($result->status)->toBe(R::FILE_NOT_FOUND)
         ->and(BookingRequest::query()->count())->toBe(0)
         ->and(AppointmentSchedule::query()->count())->toBe(0)
-        ->and(Illuminate\Support\Facades\RateLimiter::attempts(App\Domains\Booking\Support\BookingRateLimits::fileMatchPhoneKey($phone->hash)))->toBe(1);
+        ->and(RateLimiter::attempts(BookingRateLimits::fileMatchPhoneKey($phone->hash)))->toBe(1);
 });
 
 it('answers the same for every reason a file does not match, and creates nothing (edges 44, 48, 49)', function (string $case): void {
@@ -229,7 +236,7 @@ it('answers the same for every reason a file does not match, and creates nothing
     };
 
     if ($case === 'revoked guardian link') {
-        App\Domains\Patients\Models\GuardianPatient::query()->update(['revoked_at' => now()]);
+        GuardianPatient::query()->update(['revoked_at' => now()]);
     }
 
     createRequestPhone($therapist, $case === 'phone without an account' ? '71 555 000' : '71 123 456');
@@ -290,7 +297,7 @@ it('rolls the appointment back when the request insert fails', function (): void
 
     // The idempotency key column is char(64): a key that cannot be stored fails the insert
     // after the appointment already exists inside the transaction.
-    $failing = new class implements App\Domains\Booking\Interface\IBookingRequestRepository
+    $failing = new class implements IBookingRequestRepository
     {
         public function create(array $attributes): BookingRequest
         {
@@ -322,37 +329,37 @@ it('rolls the appointment back when the request insert fails', function (): void
             return $request;
         }
 
-        public function countLivePendingForPhone(int $therapistId, string $phoneHash, Carbon\CarbonImmutable $now): int
+        public function countLivePendingForPhone(int $therapistId, string $phoneHash, CarbonImmutable $now): int
         {
             return 0;
         }
 
-        public function countLivePendingForTherapist(int $therapistId, Carbon\CarbonImmutable $now): int
+        public function countLivePendingForTherapist(int $therapistId, CarbonImmutable $now): int
         {
             return 0;
         }
 
-        public function countUpcomingOnlineForPhone(int $therapistId, string $phoneHash, Carbon\CarbonImmutable $nowLocal): int
+        public function countUpcomingOnlineForPhone(int $therapistId, string $phoneHash, CarbonImmutable $nowLocal): int
         {
             return 0;
         }
 
-        public function countUpcomingOnlineForPatient(int $therapistId, int $patientId, Carbon\CarbonImmutable $nowLocal): int
+        public function countUpcomingOnlineForPatient(int $therapistId, int $patientId, CarbonImmutable $nowLocal): int
         {
             return 0;
         }
 
-        public function countCreatedBetween(int $therapistId, Carbon\CarbonImmutable $from, Carbon\CarbonImmutable $to): int
+        public function countCreatedBetween(int $therapistId, CarbonImmutable $from, CarbonImmutable $to): int
         {
             return 0;
         }
 
-        public function countPublicLinkOutcomesBetween(int $therapistId, Carbon\CarbonImmutable $from, Carbon\CarbonImmutable $to): array
+        public function countPublicLinkOutcomesBetween(int $therapistId, CarbonImmutable $from, CarbonImmutable $to): array
         {
             return ['bookings' => 0, 'waiting' => 0, 'declined' => 0];
         }
     };
-    app()->instance(App\Domains\Booking\Interface\IBookingRequestRepository::class, $failing);
+    app()->instance(IBookingRequestRepository::class, $failing);
 
     expect(fn () => directConfirm($therapist, $location, $patient))->toThrow(RuntimeException::class)
         ->and(AppointmentSchedule::query()->count())->toBe(0)

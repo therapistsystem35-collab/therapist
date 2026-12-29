@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Settings\Interface\IMaintenanceModeRepository;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\DailyBriefingSeenStore;
 use App\Domains\Users\Models\User;
@@ -137,21 +139,21 @@ it('marks admin groups collapsible with the laralcn persist key', function (): v
 it('flags maintenance mode on the admin shell only', function (): void {
     $admin = User::factory()->admin()->create();
     $physio = shellPhysio();
-    $maintenance = app(App\Domains\Settings\Interface\IMaintenanceModeRepository::class);
-    $settings = app(App\Domains\Settings\Services\AdminSettingService::class);
+    $maintenance = app(IMaintenanceModeRepository::class);
+    $settings = app(AdminSettingService::class);
 
-    $settings->setMaintenanceMode(false, App\Domains\Settings\Services\AdminSettingService::MAINTENANCE_SOURCE_SETTINGS);
+    $settings->setMaintenanceMode(false, AdminSettingService::MAINTENANCE_SOURCE_SETTINGS);
     $maintenance->forget();
     $this->actingAs($admin)->getJson('/api/admin/shell')->assertOk()->assertJsonPath('data.maintenance_mode', false);
     $this->actingAs($physio)->getJson('/api/physio/shell')->assertOk()->assertJsonPath('data.maintenance_mode', null);
 
-    $settings->setMaintenanceMode(true, App\Domains\Settings\Services\AdminSettingService::MAINTENANCE_SOURCE_SETTINGS);
+    $settings->setMaintenanceMode(true, AdminSettingService::MAINTENANCE_SOURCE_SETTINGS);
     $maintenance->forget();
     $this->actingAs($admin)->getJson('/api/admin/shell')->assertOk()->assertJsonPath('data.maintenance_mode', true);
     // Physio (and every non-admin) is blocked from the API while maintenance is on.
     $this->actingAs($physio)->getJson('/api/physio/shell')->assertServiceUnavailable();
 
-    $settings->setMaintenanceMode(false, App\Domains\Settings\Services\AdminSettingService::MAINTENANCE_SOURCE_SETTINGS);
+    $settings->setMaintenanceMode(false, AdminSettingService::MAINTENANCE_SOURCE_SETTINGS);
     $maintenance->forget();
 });
 

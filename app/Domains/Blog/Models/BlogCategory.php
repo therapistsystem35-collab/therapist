@@ -16,6 +16,7 @@ final class BlogCategory extends Model
         return ['is_active' => 'boolean', 'sort_order' => 'integer'];
     }
 
+    /** @return HasMany<BlogPost, $this> */
     public function posts(): HasMany
     {
         return $this->hasMany(BlogPost::class);

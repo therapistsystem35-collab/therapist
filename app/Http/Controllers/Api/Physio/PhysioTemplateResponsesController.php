@@ -7,11 +7,11 @@ namespace App\Http\Controllers\Api\Physio;
 use App\Core\Support\EncryptedId;
 use App\Domains\Templates\Enums\TemplatePublicationStatus;
 use App\Domains\Templates\Models\Template;
-use App\Domains\Templates\Presenters\TemplateResponsePresenter;
 use App\Domains\Templates\Services\TemplateResponseService;
 use App\Domains\Templates\Services\TemplateService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
-use App\Http\Resources\Physio\Templates\TemplateResponsesResource;
+use App\Http\Data\Physio\Templates\TemplateResponsesData;
+use App\Http\Data\Physio\Templates\TemplateSubmissionData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -24,7 +24,6 @@ final class PhysioTemplateResponsesController
     public function __construct(
         private readonly TemplateService $templates,
         private readonly TemplateResponseService $responses,
-        private readonly TemplateResponsePresenter $presenter,
     ) {}
 
     public function overview(string $template): JsonResponse
@@ -33,15 +32,15 @@ final class PhysioTemplateResponsesController
         $record = $this->template($template, $therapistId);
 
         if (! $this->collecting($record)) {
-            return TemplateResponsesResource::notCollecting()->response();
+            return new JsonResponse(['data' => TemplateResponsesData::notCollecting()]);
         }
 
         $id = (int) $record->id;
 
-        return (new TemplateResponsesResource($this->presenter->overview(
+        return new JsonResponse(['data' => TemplateResponsesData::forOverview(
             $this->responses->overview($id, $therapistId),
             $this->responses->firstSubmissionId($id, $therapistId),
-        )))->response();
+        )]);
     }
 
     public function show(string $template, string $entry): JsonResponse
@@ -55,11 +54,11 @@ final class PhysioTemplateResponsesController
         $row = $this->responses->findSubmission($entryId, $id, $therapistId);
         abort_if($row === null, 404);
 
-        return (new TemplateResponsesResource($this->presenter->submission(
+        return new JsonResponse(['data' => TemplateSubmissionData::forEntry(
             $row,
             $this->responses->submissionCursor($entryId, $id, $therapistId),
             $this->responses->submissionLines($row),
-        )))->response();
+        )]);
     }
 
     private function collecting(Template $template): bool

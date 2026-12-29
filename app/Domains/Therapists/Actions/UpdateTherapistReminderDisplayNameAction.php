@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderDisplayNameData;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -43,7 +44,7 @@ final class UpdateTherapistReminderDisplayNameAction
         $updated = $profile->fresh(['user']) ?? $profile;
 
         $this->auditLogService->log(
-            'therapist.reminder_display_name_updated',
+            AuditAction::TherapistReminderDisplayNameUpdated,
             $updated,
             actorId: $data->therapistUserId,
             oldValues: ['reminder_display_name' => $previous],

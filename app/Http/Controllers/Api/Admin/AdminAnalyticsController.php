@@ -9,9 +9,9 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Http\Controllers\Api\Admin\Support\AdminRecords;
-use App\Http\Resources\Admin\Analytics\AnalyticsMetaResource;
+use App\Http\Data\Admin\Analytics\AnalyticsMetaData;
+use App\Http\Data\Shared\NamedOptionData;
 use App\Http\Resources\Admin\Analytics\AnalyticsSectionResource;
-use App\Http\Resources\Admin\Analytics\AnalyticsTherapistOptionResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -30,14 +30,14 @@ final class AdminAnalyticsController extends Controller
 
         $period = $this->period($request);
 
-        return (new AnalyticsMetaResource(
+        return new JsonResponse(['data' => AnalyticsMetaData::forPeriod(
             period: $period,
             cacheSeconds: $this->analytics->cacheTtl('kpi_primary', $period)[0],
             pastPeriod: $this->analytics->isPastPeriod($period),
             plans: $this->analytics->getFilterOptions()['plans'],
             selectedTherapist: $period->therapistId !== null ? ($this->therapists->therapistNameForUserId($period->therapistId) ?? '') : '',
             sections: AdminAnalyticsService::SECTIONS,
-        ))->response();
+        )]);
     }
 
     public function section(Request $request, string $section): JsonResponse
@@ -56,7 +56,7 @@ final class AdminAnalyticsController extends Controller
             ->filter(static fn (array $row): bool => (int) ($row['user_id'] ?? 0) > 0)
             ->values();
 
-        return AnalyticsTherapistOptionResource::collection($rows)->response();
+        return new JsonResponse(['data' => $rows->map(static fn (array $row): NamedOptionData => new NamedOptionData(EncryptedId::encode((int) $row['user_id']), (string) ($row['name'] ?? '—')))->all()]);
     }
 
     private function period(Request $request): AnalyticsPeriod

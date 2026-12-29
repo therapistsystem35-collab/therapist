@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
+use App\Domains\Analytics\Admin\Services\AdminDashboardService;
 use App\Domains\Notifications\Events\System\AccountReactivated;
 use App\Domains\Notifications\Events\System\AccountSuspended;
 use App\Domains\Notifications\Services\NotificationService;
@@ -29,6 +31,7 @@ use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\PhoneNumberRules;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -68,7 +71,7 @@ class TherapistService
             $this->identityPermissionRepository->setCanEditPatientIdentity((int) $profile->id, $enabled);
 
             $this->auditLogService->log(
-                'therapist.patient_identity_permission_updated',
+                AuditAction::TherapistPatientIdentityPermissionUpdated,
                 $profile,
                 $actorUserId,
                 ['can_edit_patient_identity' => $previous],
@@ -89,6 +92,7 @@ class TherapistService
             : null;
 
         $this->fieldGuard->assertValidForUpdate((int) $profile->user_id, $dto, $normalizedPhone);
+        $this->applyTherapistSubscriptionChangesAction->assertAllowed($profile, $dto);
 
         $userUpdates = array_filter([
             'email' => $dto->email,
@@ -154,7 +158,7 @@ class TherapistService
         }
 
         $this->auditLogService->log(
-            $isActive ? 'therapist.reactivated' : 'therapist.suspended',
+            $isActive ? AuditAction::TherapistReactivated : AuditAction::TherapistSuspended,
             $profile,
             auth()->id() !== null ? (int) auth()->id() : null,
             [],
@@ -205,7 +209,7 @@ class TherapistService
 
                 $actorId = auth()->id() !== null ? (int) auth()->id() : null;
                 $this->auditLogService->log(
-                    'therapist.deleted',
+                    AuditAction::TherapistDeleted,
                     $profile,
                     $actorId,
                     [],
@@ -217,7 +221,7 @@ class TherapistService
                 // Hard-delete so DB-level cascadeOnDelete() constraints actually fire.
                 $profile->user->forceDelete();
             });
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (ModelNotFoundException) {
             throw new \DomainException('This therapist could not be found or has already been deleted.');
         }
 
@@ -335,7 +339,7 @@ class TherapistService
     {
         cache()->forget(self::STATS_CACHE_KEY);
         cache()->forget(self::SUBSCRIPTION_DASHBOARD_STATS_CACHE_KEY);
-        \App\Domains\Analytics\Admin\Services\AdminDashboardService::forgetCaches();
+        AdminDashboardService::forgetCaches();
     }
 
     private function systemUserId(): ?int

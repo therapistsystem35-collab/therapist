@@ -7,6 +7,7 @@ use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingBlockedPhone;
 use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Booking\Services\BookingPhoneService;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -54,7 +55,7 @@ it('lists one blocked number by its last three digits and never the number', fun
 /**
  * Two locations with different saved weeks: A open Monday to Friday 09:00 to 17:00, B open Sunday 10:00 to 14:00 only.
  *
- * @return array{0: User, 1: list<\App\Domains\Therapists\Models\TherapistLocation>}
+ * @return array{0: User, 1: list<TherapistLocation>}
  */
 function settingsEndpointTwoLocations(): array
 {

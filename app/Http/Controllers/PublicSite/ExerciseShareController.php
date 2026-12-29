@@ -6,6 +6,8 @@ namespace App\Http\Controllers\PublicSite;
 
 use App\Domains\Exercises\Actions\GetSharedExerciseFileAction;
 use App\Domains\Exercises\Actions\ShowSharedExerciseAction;
+use App\Domains\Exercises\DTO\SharedExerciseFile;
+use App\Http\Controllers\Spa\SpaController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
@@ -40,7 +42,7 @@ final class ExerciseShareController extends Controller
         // An unknown, malformed or revoked token gets the site's 404 page (ErrorPageResponder).
         abort_if($page === null, 404);
 
-        return app(\App\Http\Controllers\Spa\SpaController::class)
+        return app(SpaController::class)
             ->exerciseShare()
             ->header('Cache-Control', 'no-store, private');
     }
@@ -56,7 +58,7 @@ final class ExerciseShareController extends Controller
     }
 
     /**
-     * @param  array{file: \App\Domains\Exercises\DTO\SharedExerciseFile, fileName: string}|null  $result
+     * @param  array{file: SharedExerciseFile, fileName: string}|null  $result
      */
     private function stream(?array $result, string $disposition): StreamedResponse
     {

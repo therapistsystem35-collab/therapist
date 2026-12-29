@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Therapists\Models\TherapistLocation;
 
@@ -189,7 +190,7 @@ it('gives every public error a next step', function (string $key): void {
 it('offers the clinic phone when no other time is free after a taken one', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp(['horizon_days' => 2]);
     foreach ([['08:00', '10:00'], ['11:00', '20:00']] as [$from, $until]) {
-        App\Domains\Booking\Models\BookingBlock::query()->create(['therapist_id' => $therapist->id, 'therapist_location_id' => null, 'start_date' => '2026-11-04', 'end_date' => '2026-11-04', 'start_time' => $from, 'end_time' => $until]);
+        BookingBlock::query()->create(['therapist_id' => $therapist->id, 'therapist_location_id' => null, 'start_date' => '2026-11-04', 'end_date' => '2026-11-04', 'start_time' => $from, 'end_time' => $until]);
     }
     polishToReview($slug);
     availabilityAppointment($therapist, $location, '2026-11-04', '10:00');

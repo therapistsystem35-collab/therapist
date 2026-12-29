@@ -17,10 +17,9 @@ final class ReconcileTherapistStorageUsageAction
     public function execute(): StorageReconcileResult
     {
         $rows = $this->repository->listActualVsRecordedBytes();
-        $fixed = 0;
         $skipped = 0;
         $messages = [];
-        $updates = [];
+        $changes = [];
 
         foreach ($rows as $row) {
             $therapistProfileId = (int) $row->id;
@@ -39,18 +38,27 @@ final class ReconcileTherapistStorageUsageAction
                 continue;
             }
 
-            $updates[$therapistProfileId] = $actual;
-            $messages[] = "Therapist {$therapistProfileId}: {$recorded} → {$actual} bytes";
-            $fixed++;
+            $changes[$therapistProfileId] = ['expected' => $recorded, 'actual' => $actual];
         }
 
-        if ($updates !== []) {
-            $this->repository->batchUpdateUsedBytes($updates);
+        $written = array_flip($this->repository->compareAndSetUsedBytes($changes));
+        $fixed = 0;
 
-            foreach (array_keys($updates) as $therapistProfileId) {
-                cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
+        foreach ($changes as $therapistProfileId => $change) {
+            if (! isset($written[$therapistProfileId])) {
+                // The counter moved after it was read (an upload or delete in flight): leave it to the next run.
+                $messages[] = "Therapist {$therapistProfileId}: skipped (usage changed during reconcile)";
+                $skipped++;
+
+                continue;
             }
 
+            $messages[] = "Therapist {$therapistProfileId}: {$change['expected']} → {$change['actual']} bytes";
+            $fixed++;
+            cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
+        }
+
+        if ($fixed > 0) {
             cache()->forget('admin:storage:stats');
         }
 

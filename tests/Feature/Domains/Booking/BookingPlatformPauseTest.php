@@ -12,7 +12,7 @@ use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
-use App\Domains\Booking\Services\BookingPlatformPause;
+use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Settings\Models\AdminSetting;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Users\Models\User;
@@ -45,13 +45,13 @@ function platformPauseBooked(): array
 
 it('is not paused by default, and pausing needs the booking feature on', function (): void {
     config()->set('booking.enabled', true);
-    expect(app(BookingPlatformPause::class)->isPaused())->toBeFalse();
+    expect(app(BookingOpenState::class)->platformPaused())->toBeFalse();
 
     platformPause();
-    expect(app(BookingPlatformPause::class)->isPaused())->toBeTrue();
+    expect(app(BookingOpenState::class)->platformPaused())->toBeTrue();
 
     config()->set('booking.enabled', false);
-    expect(app(BookingPlatformPause::class)->isPaused())->toBeFalse();
+    expect(app(BookingOpenState::class)->platformPaused())->toBeFalse();
 });
 
 it('shows "back soon" on the start URL and every step, GET and POST, in both languages', function (string $lang): void {
@@ -170,6 +170,6 @@ it('is switched from the admin settings, saved and audited', function (): void {
     ])->assertOk()->assertJsonPath('data.online_booking_enabled', false);
 
     expect(AdminSetting::query()->find(1)?->online_booking_enabled)->toBeFalse()
-        ->and(app(BookingPlatformPause::class)->isPaused())->toBeTrue();
+        ->and(app(BookingOpenState::class)->platformPaused())->toBeTrue();
     $this->assertDatabaseHas('audit_logs', ['action' => 'settings.updated']);
 });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Listeners;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Automation\DTO\WhatsAppQueuedAudit;
@@ -58,7 +59,7 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
         }
 
         $receipt = new WhatsAppSendReceipt;
-        $sentAudit = new WhatsAppQueuedAudit('therapist.activation_message_sent', $user->getMorphClass(), (int) $user->id, null, ['phone_last4' => substr($phone, -4)]);
+        $sentAudit = new WhatsAppQueuedAudit(AuditAction::TherapistActivationMessageSent->value, $user->getMorphClass(), (int) $user->id, null, ['phone_last4' => substr($phone, -4)]);
 
         try {
             $sent = $this->sendMessageAction->execute($user, $sentAudit, $receipt);
@@ -71,7 +72,7 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
 
         if (! $sent) {
             $this->auditLogService->log(
-                'therapist.activation_message_skipped_whatsapp_disabled',
+                AuditAction::TherapistActivationMessageSkippedWhatsappDisabled,
                 $user,
                 null,
                 [],
@@ -84,7 +85,7 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
         }
 
         $this->auditLogService->log(
-            $receipt->wasQueued() ? 'therapist.activation_message_queued' : 'therapist.activation_message_sent',
+            $receipt->wasQueued() ? AuditAction::TherapistActivationMessageQueued : AuditAction::TherapistActivationMessageSent,
             $user,
             null,
             [],

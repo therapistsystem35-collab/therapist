@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Sessions\Support;
 
+use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Sessions\Exceptions\InvalidSessionStateException;
@@ -23,7 +24,7 @@ final class SessionFieldGuard
     {
         try {
             CaseMutationGuard::assertOpen($case, 'Cannot add sessions to a closed case.');
-        } catch (\App\Domains\Injuries\Exceptions\InvalidCaseStateException $exception) {
+        } catch (InvalidCaseStateException $exception) {
             throw new InvalidSessionStateException($exception->getMessage(), 0, $exception);
         }
     }
@@ -32,7 +33,7 @@ final class SessionFieldGuard
     {
         try {
             CaseMutationGuard::assertOpen($case, $message);
-        } catch (\App\Domains\Injuries\Exceptions\InvalidCaseStateException $exception) {
+        } catch (InvalidCaseStateException $exception) {
             throw new InvalidSessionStateException($exception->getMessage(), 0, $exception);
         }
     }

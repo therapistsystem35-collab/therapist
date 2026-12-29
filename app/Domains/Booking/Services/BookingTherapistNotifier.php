@@ -131,7 +131,7 @@ final class BookingTherapistNotifier
             toUserId: $therapistId,
             fromUserId: $therapistId,
             title: __('booking_mail.link_paused.title', [], $locale),
-            message: __('booking_mail.link_paused.line', ['count' => BookingLinkPause::threshold()], $locale),
+            message: __('booking_mail.link_paused.line', ['count' => BookingOpenState::newPatientPauseAt()], $locale),
             metadata: null,
         ));
     }

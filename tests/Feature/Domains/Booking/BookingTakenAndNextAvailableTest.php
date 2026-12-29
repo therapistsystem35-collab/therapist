@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Users\Models\User;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 
@@ -22,7 +24,7 @@ function takenToReview(string $slug, string $date = '2026-11-04', string $time =
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 }
 
-function takenSubmit(string $slug, string $query = ''): Illuminate\Testing\TestResponse
+function takenSubmit(string $slug, string $query = ''): TestResponse
 {
     return test()->post("/book/{$slug}/review{$query}", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '']);
 }
@@ -30,7 +32,7 @@ function takenSubmit(string $slug, string $query = ''): Illuminate\Testing\TestR
 /**
  * @return list<string> the "date|time" values offered on the taken screen, in order
  */
-function takenOffered(Illuminate\Testing\TestResponse $taken): array
+function takenOffered(TestResponse $taken): array
 {
     return array_map(static fn (array $slot): string => $slot['date'].'|'.$slot['start_time'], bookingProps($taken)['slots']);
 }
@@ -127,7 +129,7 @@ it('shows the session length, the zone and Levantine times in Arabic', function 
  *
  * @return array{0: ?string, 1: ?string}
  */
-function landingTypeNext(Illuminate\Testing\TestResponse $landing): array
+function landingTypeNext(TestResponse $landing): array
 {
     $next = bookingProps($landing)['typeNext'];
 
@@ -168,7 +170,7 @@ it('says when a choice has no online time at all', function (): void {
 it('writes each choice\'s next time the Levantine way in Arabic', function (): void {
     [$therapist, , $slug] = publicFlowSetUp(['new_duration_min' => 120, 'returning_duration_min' => 30, 'min_notice_hours' => 0]);
     takenBlock($therapist, '2026-11-02', '00:00', '18:30');
-    App\Domains\Booking\Models\BookingWorkingHours::query()->where('weekday', 2)->delete();
+    BookingWorkingHours::query()->where('weekday', 2)->delete();
 
     [$new, $returning] = landingTypeNext($this->get("/book/{$slug}?lang=ar")->assertOk());
 

@@ -9,6 +9,7 @@ use App\Core\Auth\Middleware\PanelRedirectToLogin;
 use App\Http\Controllers\Exports\AdminExportController;
 use App\Http\Controllers\Exports\AdminExportDownloadController;
 use App\Http\Controllers\Exports\PatientExportController;
+use App\Http\Controllers\Exports\PatientExportDownloadController;
 use App\Http\Controllers\Exports\PatientReportViewController;
 use App\Http\Controllers\Exports\PhysioExportController;
 use App\Http\Controllers\Exports\PhysioExportDownloadController;
@@ -117,7 +118,7 @@ $panel('patient', EnsureUserIsPatient::class, function () use ($spa): void {
 
         Route::get('/exports/case/{injuryId}', [PatientExportController::class, 'caseReport'])->name('patient.exports.case');
         Route::get('/exports/session/{sessionId}', [PatientExportController::class, 'sessionReport'])->name('patient.exports.session');
-        Route::get('/exports/{exportRequest}/download', \App\Http\Controllers\Exports\PatientExportDownloadController::class)->name('patient.exports.download');
+        Route::get('/exports/{exportRequest}/download', PatientExportDownloadController::class)->name('patient.exports.download');
     });
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('patient.auth.logout');

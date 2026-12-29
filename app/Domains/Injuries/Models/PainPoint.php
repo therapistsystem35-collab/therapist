@@ -29,6 +29,7 @@ class PainPoint extends Model
         ];
     }
 
+    /** @return BelongsTo<Injury, $this> */
     public function injury(): BelongsTo
     {
         return $this->belongsTo(Injury::class);

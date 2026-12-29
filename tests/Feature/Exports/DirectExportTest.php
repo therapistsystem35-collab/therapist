@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Support\EncryptedId;
+use App\Domains\Exports\Enums\AdminExportType;
+use App\Domains\Exports\Jobs\GenerateAdminExportJob;
 use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
+use App\Domains\Exports\Models\AdminExportRequest;
+use App\Domains\Exports\Models\PatientExportRequest;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
@@ -48,7 +52,7 @@ it('queues admin analytics csv export for authorized admins', function (): void 
         ->post('/admin-dashboard/exports/analytics', ['period' => '30_days']);
 
     $response->assertRedirect();
-    Queue::assertPushed(\App\Domains\Exports\Jobs\GenerateAdminExportJob::class);
+    Queue::assertPushed(GenerateAdminExportJob::class);
     expect(AuditLog::query()->where('action', 'admin.export_requested')->exists())->toBeTrue();
 });
 
@@ -62,10 +66,10 @@ it('queues admin patients export with search filters in the payload', function (
         ->post('/admin-dashboard/exports/patients', ['search' => 'IncludedExport']);
 
     $response->assertRedirect('/admin-dashboard/patients');
-    Queue::assertPushed(\App\Domains\Exports\Jobs\GenerateAdminExportJob::class);
+    Queue::assertPushed(GenerateAdminExportJob::class);
 
-    $request = \App\Domains\Exports\Models\AdminExportRequest::query()->sole();
-    expect($request->export_type)->toBe(\App\Domains\Exports\Enums\AdminExportType::PatientsXlsx)
+    $request = AdminExportRequest::query()->sole();
+    expect($request->export_type)->toBe(AdminExportType::PatientsXlsx)
         ->and($request->payload['search'] ?? null)->toBe('IncludedExport');
 });
 
@@ -239,7 +243,7 @@ it('queues a patient case report export request', function (): void {
         ->where('action', 'patient.export_requested')
         ->where('user_id', $patientUser->id)
         ->exists())->toBeTrue()
-        ->and(\App\Domains\Exports\Models\PatientExportRequest::query()
+        ->and(PatientExportRequest::query()
             ->where('patient_user_id', $patientUser->id)
             ->exists())->toBeTrue();
 });

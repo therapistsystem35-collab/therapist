@@ -13,6 +13,8 @@ use App\Domains\Appointments\Support\AppointmentWhatsAppMessageBuilder;
 use App\Domains\Appointments\Support\LevantineArabicDate;
 use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Therapists\Models\TherapistLocation;
 use Carbon\Carbon;
@@ -218,10 +220,10 @@ it('labels a Meta rejection as provider rejected in the final failure audit', fu
         'reminder_job_id' => $jobId,
         'location_type' => AppointmentLocationType::Clinic->value,
     ]);
-    $failure = new App\Domains\Automation\Exceptions\MessageDeliveryException(
+    $failure = new MessageDeliveryException(
         'WhatsApp delivery failed: Meta Graph API error 131026',
         131026,
-        new App\Domains\Automation\Exceptions\MetaWhatsAppApiException('Meta Graph API error 131026', 131026),
+        new MetaWhatsAppApiException('Meta Graph API error 131026', 131026),
     );
 
     app(AppointmentReminderService::class)->recordFinalFailure($appointment->id, $jobId, $failure, 3);

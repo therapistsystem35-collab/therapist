@@ -156,6 +156,20 @@ describe('InsightRegion, InsightRow, ChartSlot and InsightStatGrid', () => {
     expect(page.root.querySelector('[data-chart]')?.parentElement?.className).toContain('h-[200px]');
   });
 
+  it('lets a growing chart slot fill its card, keeping its height as the minimum', async () => {
+    const page = await renderPage(
+      <ChartSlot height={220} grow>
+        <canvas data-chart />
+      </ChartSlot>,
+      { panel: 'physio' },
+    );
+    const classes = (page.root.querySelector('[data-chart]')?.parentElement?.className ?? '').split(/\s+/);
+
+    expect(classes).toContain('flex-1');
+    expect(classes).toContain('min-h-[220px]');
+    expect(classes).not.toContain('h-[220px]');
+  });
+
   it('spreads five stat cards in five columns, and blurs the cards under a lock', async () => {
     const page = await renderPage(
       <>

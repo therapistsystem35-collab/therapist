@@ -17,6 +17,7 @@ const request = (id: string, extra: Partial<AiUsageRequestRow> = {}): AiUsageReq
   created_at: 'Nov 5, 10:00',
   created_at_full: '2026-11-05 10:00:00',
   therapist_name: 'Dr. Maya Saab',
+  label: 'request_1',
   label_display: 'Clinical tools',
   status: 'success',
   status_display: 'Success',
@@ -24,6 +25,7 @@ const request = (id: string, extra: Partial<AiUsageRequestRow> = {}): AiUsageReq
   prompt_tokens: 1200,
   completion_tokens: 300,
   total_tokens: 1500,
+  duration_ms: 2100,
   duration_label: '2.1 s',
   ...extra,
 });
@@ -34,7 +36,7 @@ function usage(extra: Partial<AiUsage['data']> = {}, total = 2): AiUsage {
     data: {
       summary: { request_count: 2, success_count: 1, failed_count: 1, prompt_tokens: 2400, completion_tokens: 600, total_tokens: 3000, therapist_count: 1, request_trend: '+50%', request_trend_up: true, token_trend: '-10%', token_trend_up: false },
       charts: {
-        daily_tokens: { has_data: hasData, labels: ['Nov 5'], prompt: [2400], completion: [600], requests: [2] },
+        daily_tokens: { has_data: hasData, labels: ['Nov 5'], prompt: [2400], completion: [600], total: [3000], requests: [2] },
         label_split: { has_data: hasData, donut_data: [{ label: 'Clinical tools', value: 3000, color: 'var(--chart-1)' }] },
       },
       requests: [request('r1'), request('r2', { status: 'failed', status_display: 'Failed', total_tokens: 1500 })],

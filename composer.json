@@ -22,10 +22,13 @@
         "league/flysystem-aws-s3-v3": "^3.34",
         "maatwebsite/excel": "^3.1",
         "predis/predis": "^3.4",
+        "spatie/laravel-data": "^4.24",
+        "spatie/laravel-typescript-transformer": "^3.4",
         "symfony/yaml": "^7.4"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.0",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.24",
         "mockery/mockery": "^1.6",
@@ -58,6 +61,9 @@
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"npm run dev\" --names='server,queue,vite'"
         ],
+        "types": [
+            "@php artisan typescript:transform"
+        ],
         "test": [
             "@php artisan config:clear --ansi",
             "@php artisan test --parallel --testsuite=Unit,Feature"
@@ -69,6 +75,9 @@
         "test:feature": [
             "@php artisan config:clear --ansi",
             "@php artisan test --parallel --testsuite=Feature"
+        ],
+        "analyse": [
+            "vendor/bin/phpstan analyse --memory-limit=2G"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

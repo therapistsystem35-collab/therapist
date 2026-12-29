@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
@@ -11,9 +12,11 @@ use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -128,7 +131,7 @@ describe('handle', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => $jobId]);
 
-        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class));
+        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(CloseAppointmentAtEndTimeAction::class));
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Completed);
     });
@@ -143,7 +146,7 @@ describe('handle', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => $jobId]);
 
-        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class));
+        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(CloseAppointmentAtEndTimeAction::class));
 
         expect($appt->fresh()->close_job_id)->toBeNull();
     });
@@ -151,7 +154,7 @@ describe('handle', function () {
     it('exits silently when the appointment was deleted', function () {
         $job = new CloseAppointmentAtEndTimeJob(999999, (string) Str::uuid());
 
-        expect(fn () => $job->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class)))->not->toThrow(Throwable::class);
+        expect(fn () => $job->handle(app(CloseAppointmentAtEndTimeAction::class)))->not->toThrow(Throwable::class);
     });
 
     it('does not modify a cancelled appointment', function () {
@@ -166,7 +169,7 @@ describe('handle', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => $jobId]);
 
-        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class));
+        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(CloseAppointmentAtEndTimeAction::class));
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Cancelled);
     });
@@ -183,7 +186,7 @@ describe('handle', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => $jobId]);
 
-        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class));
+        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(CloseAppointmentAtEndTimeAction::class));
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Missed);
     });
@@ -200,7 +203,7 @@ describe('handle', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => $jobId]);
 
-        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class));
+        (new CloseAppointmentAtEndTimeJob($appt->id, $jobId))->handle(app(CloseAppointmentAtEndTimeAction::class));
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Completed);
     });
@@ -216,7 +219,7 @@ describe('handle', function () {
             ->whereKey($appt->id)
             ->update(['close_job_id' => $freshJobId]);
 
-        (new CloseAppointmentAtEndTimeJob($appt->id, $staleJobId))->handle(app(\App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction::class));
+        (new CloseAppointmentAtEndTimeJob($appt->id, $staleJobId))->handle(app(CloseAppointmentAtEndTimeAction::class));
 
         $fresh = $appt->fresh();
         expect($fresh->status)->toBe(AppointmentStatus::Scheduled)
@@ -239,8 +242,8 @@ describe('service integration', function () {
             new AppointmentRepository,
             app(AppointmentReminderService::class),
             app(AuditLogService::class),
-            app(\App\Domains\Patients\Repositories\PhysioPatientListRepository::class),
-            app(\App\Domains\Appointments\Services\AppointmentClock::class),
+            app(PhysioPatientListRepository::class),
+            app(AppointmentClock::class),
         );
     });
 

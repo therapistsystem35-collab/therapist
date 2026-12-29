@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\AdminResetUserPasswordAction;
@@ -39,15 +40,15 @@ use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
-use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Domains\Users\Support\NameCasing;
 use App\Domains\Users\Support\PhoneE164Normalizer;
-use App\Http\Resources\Admin\Patients\AdminPatientDeletionResource;
-use App\Http\Resources\Admin\Patients\AdminPatientDetailResource;
-use App\Http\Resources\Admin\Patients\AdminPatientRowResource;
-use App\Http\Resources\Admin\Patients\AdminPatientSearchResource;
-use App\Http\Resources\Admin\Patients\AdminPatientTherapistOptionResource;
+use App\Http\Data\Admin\Patients\AdminPatientDetailData;
+use App\Http\Data\Admin\Patients\AdminPatientRowData;
+use App\Http\Data\Admin\Patients\AdminPatientSearchData;
+use App\Http\Data\Admin\Patients\PatientDeletionData;
+use App\Http\Data\Admin\Patients\TherapistOptionData;
+use App\Http\Data\Shared\PhoneCountryData;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
@@ -93,13 +94,12 @@ final class AdminPatientController
             accountStatusFilter: in_array($account, ['active', 'disabled'], true) ? $account : null,
         ), 25, (int) ($validated['page'] ?? 1));
 
-        return AdminPatientRowResource::collection(collect($page->items()))
-            ->additional([
-                'meta' => NumberedPageMeta::of($page),
-                'stats' => $patients->stats(),
-                'phone_countries' => PhoneCountryHelper::options(),
-            ])
-            ->response();
+        return new JsonResponse([
+            'data' => array_map(AdminPatientRowData::forUser(...), array_values($page->items())),
+            'meta' => NumberedPageMeta::of($page),
+            'stats' => $patients->stats(),
+            'phone_countries' => PhoneCountryData::options(),
+        ]);
     }
 
     public function therapists(Request $request, TherapistUserSelectRepository $therapists): JsonResponse
@@ -110,9 +110,10 @@ final class AdminPatientController
         $term = trim((string) ($validated['q'] ?? ''));
 
         // No term: the whole active list, as the Filament add-patient combobox filters it in the browser.
-        return AdminPatientTherapistOptionResource::collection(collect(
-            $term === '' ? $therapists->activeTherapistsForPatientAssignCombobox() : $therapists->suggestTherapistsForAdminFilter($term),
-        ))->response();
+        return new JsonResponse(['data' => array_map(
+            TherapistOptionData::forRow(...),
+            array_values($term === '' ? $therapists->activeTherapistsForPatientAssignCombobox() : $therapists->suggestTherapistsForAdminFilter($term)),
+        )]);
     }
 
     public function search(Request $request, AdminPatientService $patients): JsonResponse
@@ -137,7 +138,7 @@ final class AdminPatientController
             throw ValidationException::withMessages(['phone' => $patients->insufficientSearchCriteriaMessage()]);
         }
 
-        return (new AdminPatientSearchResource($patients->searchUsersForCreate($criteria)))->response();
+        return new JsonResponse(['data' => AdminPatientSearchData::forResult($patients->searchUsersForCreate($criteria))]);
     }
 
     public function store(Request $request, AdminCreatePatientAction $action, CheckPatientPhoneDuplicateAction $phoneDuplicates, TherapistUserSelectRepository $therapists): JsonResponse
@@ -213,13 +214,13 @@ final class AdminPatientController
         $record = $this->patient($patient);
         Gate::authorize('view', $record);
 
-        return (new AdminPatientDetailResource(
+        return new JsonResponse(['data' => AdminPatientDetailData::forPatient(
             record: $record,
             user: $patients->find((int) $record->id),
             badge: $portal->resolvePortalAccessBadge((int) $record->id),
             activation: $portal->activationContext((int) $record->id),
             guardians: $patients->listGuardianLinks((int) $record->id),
-        ))->response();
+        )]);
     }
 
     public function update(Request $request, string $patient, AdminPatientService $patients, AdminResetUserPasswordAction $passwords): JsonResponse
@@ -306,7 +307,7 @@ final class AdminPatientController
         $record = $this->patient($patient, withTrashed: true);
         Gate::authorize('forceDelete', $record);
 
-        return (new AdminPatientDeletionResource($patients->describeHardDeleteImpact((int) $record->id)))->response();
+        return new JsonResponse(['data' => PatientDeletionData::forSummary($patients->describeHardDeleteImpact((int) $record->id))]);
     }
 
     public function destroy(Request $request, string $patient, AdminPatientService $patients): JsonResponse
@@ -376,7 +377,7 @@ final class AdminPatientController
         $plain = DB::transaction(function () use ($codes, $audit, $user): string {
             $plain = $codes->regenerate($user);
             $audit->log(
-                action: 'patient.booking_code_regenerated',
+                action: AuditAction::PatientBookingCodeRegenerated,
                 target: $user,
                 actorId: (int) auth()->id(),
                 actorType: AuditActorType::Admin,

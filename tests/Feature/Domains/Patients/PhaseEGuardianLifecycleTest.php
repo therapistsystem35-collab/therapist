@@ -23,6 +23,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function phaseETransfer(User $guardian, Patient $patient, string $phone = '+96171234567'): void
 {
@@ -48,15 +49,15 @@ function phaseEPhysioTherapist(): array
     return ['therapistUser' => $user, 'profile' => $profile];
 }
 
-function phaseECaptureMessage(): \stdClass
+function phaseECaptureMessage(): stdClass
 {
-    $state = new \stdClass;
+    $state = new stdClass;
     $state->url = null;
     $state->count = 0;
 
     test()->instance(IMessageChannel::class, new class($state) implements IMessageChannel
     {
-        public function __construct(private \stdClass $state) {}
+        public function __construct(private stdClass $state) {}
 
         public function send(MessageData $data): void
         {
@@ -298,7 +299,7 @@ describe('Phase E — standalone guardian removal', function (): void {
         expect(fn () => app(RemoveGuardianRelationshipAction::class)->execute(new RemoveGuardianRelationshipData(
             guardianPatientId: (int) $guardianLink->id,
             actorUserId: (int) $otherGuardian->id,
-        )))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        )))->toThrow(HttpException::class);
 
         expect(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeTrue();
     });

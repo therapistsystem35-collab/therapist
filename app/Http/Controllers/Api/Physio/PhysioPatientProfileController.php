@@ -47,9 +47,9 @@ use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Storage\Models\FileUsage;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\PatientProfile\PatientProfileData;
+use App\Http\Data\Physio\PatientProfile\ProfileFileGroupData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\PatientProfile\PatientDocumentGroupResource;
-use App\Http\Resources\Physio\PatientProfile\PatientProfileResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -89,14 +89,14 @@ final class PhysioPatientProfileController
         // After the access check: only an opened, owned patient joins the search's recent list.
         $recent->record((int) auth()->id(), (int) $record->id);
 
-        return (new PatientProfileResource(
+        return new JsonResponse(['data' => PatientProfileData::forPatient(
             $record,
             cases: $this->injuries->listForPatientProfile((int) $record->user_id, (int) auth()->id()),
             nextAppointment: $this->appointments->nextNonCancelledForPatient((int) $record->id),
             healthProfileCount: $this->patients->healthProfileRecordCount($record),
             canRemove: $this->patients->canUnlinkFromTherapist((int) $record->id),
             activation: $this->portal->physioActivationFlags($record),
-        ))->response();
+        )]);
     }
 
     public function updatePracticeSetting(Request $request, string $patient): JsonResponse
@@ -241,9 +241,9 @@ final class PhysioPatientProfileController
     {
         $record = $this->records->patient($patient);
 
-        return PatientDocumentGroupResource::collection(
-            $this->documents->forPatient((int) $record->user_id, (int) auth()->id()),
-        )->response();
+        return new JsonResponse([
+            'data' => array_map(ProfileFileGroupData::forGroup(...), $this->documents->forPatient((int) $record->user_id, (int) auth()->id())),
+        ]);
     }
 
     public function storeDocument(Request $request, string $patient): JsonResponse

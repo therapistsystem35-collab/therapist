@@ -3,10 +3,11 @@ import { api } from '../client';
 import { apiUrl } from '../url';
 import { useApiMutation } from '../mutation';
 import { t } from '../../i18n/t';
+import type { BlockedNumberData, BlockedNumbersData } from '../generated/api';
 
 /** Admin blocklist of online booking (AdminBookingBlockedNumbersController). Ids are EncryptedId strings. */
-export type BlockedNumberRow = { id: string; number: string; reason: string; therapist: string | null; blocked_by: string; blocked_at: string };
-export type BlockedNumbersPayload = { data: { numbers: BlockedNumberRow[]; therapists: { id: string; name: string }[] } };
+export type BlockedNumberRow = BlockedNumberData;
+export type BlockedNumbersPayload = { data: BlockedNumbersData };
 export type BlockNumberFields = { phone: string; therapist_id: string; reason: string };
 
 const PATH = '/admin/blocked-numbers';

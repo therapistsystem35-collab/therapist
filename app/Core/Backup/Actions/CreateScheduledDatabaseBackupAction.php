@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Backup\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Backup\DTO\BackupResultDTO;
 use App\Core\Backup\Repositories\BackupRepository;
@@ -37,7 +38,7 @@ final class CreateScheduledDatabaseBackupAction
             );
 
             $this->auditLogService->log(
-                'system.backup_completed',
+                AuditAction::SystemBackupCompleted,
                 null,
                 null,
                 [],

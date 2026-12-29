@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
@@ -61,7 +62,7 @@ final class ResetStrikesAction
 
             if ($removed > 0) {
                 $this->audit->log(
-                    action: 'booking_strike.reset',
+                    action: AuditAction::BookingStrikeReset,
                     actorId: $therapistId,
                     newValues: ['removed' => $removed],
                     entityType: $entityType,

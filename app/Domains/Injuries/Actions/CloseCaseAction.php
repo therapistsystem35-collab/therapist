@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Services\InjuryService;
@@ -24,7 +25,7 @@ final class CloseCaseAction
         $closed = $this->injuryService->closeCase($injury, $endDate);
 
         $this->auditLogService->log(
-            'injury.closed',
+            AuditAction::InjuryClosed,
             $closed,
             auth()->id() !== null ? (int) auth()->id() : null,
             [],

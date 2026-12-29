@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Services;
 
 use App\Domains\Booking\Exceptions\InvalidBookingPhoneException;
+use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Support\BookingPhone;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
@@ -176,7 +177,7 @@ final class BookingPhoneService
      * by the booking hash of their profile phone, so a request made on the public link with the same
      * number shows up for them too.
      */
-    public function ownsRequest(User $user, \App\Domains\Booking\Models\BookingRequest $request): bool
+    public function ownsRequest(User $user, BookingRequest $request): bool
     {
         try {
             return hash_equals((string) $request->phone_hash, $this->parse((string) $user->phone)->hash);

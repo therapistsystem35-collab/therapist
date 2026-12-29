@@ -10,8 +10,9 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
 use Illuminate\Http\Request;
+use Illuminate\Testing\TestResponse;
 
-function expectNoStoreHeaders(\Illuminate\Testing\TestResponse $response): void
+function expectNoStoreHeaders(TestResponse $response): void
 {
     $cacheControl = strtolower((string) $response->headers->get('Cache-Control'));
 

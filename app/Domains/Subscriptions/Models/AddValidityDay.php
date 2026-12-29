@@ -44,16 +44,19 @@ class AddValidityDay extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
     }
 
+    /** @return BelongsTo<Subscription, $this> */
     public function subscription(): BelongsTo
     {
         return $this->belongsTo(Subscription::class, 'subscription_id');
     }
 
+    /** @return BelongsTo<TherapistProfile, $this> */
     public function therapistProfile(): BelongsTo
     {
         return $this->belongsTo(TherapistProfile::class, 'therapist_profile_id');

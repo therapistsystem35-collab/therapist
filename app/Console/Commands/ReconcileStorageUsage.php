@@ -22,7 +22,7 @@ class ReconcileStorageUsage extends Command
         }
 
         if ($result->skipped > 0) {
-            $this->info("Skipped {$result->skipped} therapist(s) with pending reservation.");
+            $this->info("Skipped {$result->skipped} therapist(s) whose usage was changing.");
         }
 
         $this->info("Reconciled {$result->fixed} therapist(s).");

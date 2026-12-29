@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Actions;
 
+use App\Domains\Analytics\Admin\Services\AdminDashboardService;
 use App\Domains\Storage\Repositories\FileUsageRepository;
 use Illuminate\Support\Facades\DB;
 
@@ -97,7 +98,7 @@ final class FinalizeDocumentDeletionAction
     private function forgetAdminStorageCaches(): void
     {
         cache()->forget(self::ADMIN_STATS_CACHE_KEY);
-        \App\Domains\Analytics\Admin\Services\AdminDashboardService::forgetCaches();
+        AdminDashboardService::forgetCaches();
         cache()->forget(self::ADMIN_THERAPISTS_USAGE_CACHE_KEY);
     }
 }

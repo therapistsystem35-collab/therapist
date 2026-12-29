@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
@@ -44,7 +45,7 @@ class DeleteExerciseAction
         $this->exerciseRepository->delete($exercise);
 
         $this->auditLogService->log(
-            'exercise.deleted',
+            AuditAction::ExerciseDeleted,
             $exercise,
             $actorId,
             [],

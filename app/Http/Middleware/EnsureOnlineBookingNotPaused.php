@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Domains\Booking\Services\BookingPlatformPause;
+use App\Domains\Booking\Services\BookingOpenState;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,11 +16,11 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class EnsureOnlineBookingNotPaused
 {
-    public function __construct(private readonly BookingPlatformPause $pause) {}
+    public function __construct(private readonly BookingOpenState $openState) {}
 
     public function handle(Request $request, Closure $next): Response
     {
-        abort_if($this->pause->isPaused(), 423, __('physio.settings.booking_paused_lead'));
+        abort_if($this->openState->platformPaused(), 423, __('physio.settings.booking_paused_lead'));
 
         return $next($request);
     }

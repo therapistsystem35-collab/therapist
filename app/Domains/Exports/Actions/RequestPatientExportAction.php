@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exports\DTO\RequestPatientExportData;
 use App\Domains\Exports\Enums\TherapistExportStatus;
@@ -45,7 +46,7 @@ final class RequestPatientExportAction
         GeneratePatientExportJob::dispatch((int) $request->id, app()->getLocale())->afterCommit();
 
         $this->auditLogService->log(
-            'patient.export_requested',
+            AuditAction::PatientExportRequested,
             $request,
             $data->requestedBy,
             [],

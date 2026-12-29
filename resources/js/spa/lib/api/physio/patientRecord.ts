@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
-import type { PhoneCountryOption } from '../../phone';
 import { toast } from '../../toast/toast';
 import { api } from '../client';
 import { useDocumentUrl } from '../documentUrl';
@@ -9,68 +8,54 @@ import { toFormData } from '../formData';
 import { mutationFailure, useApiMutation, type FieldErrors } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl, physioPatientUrl } from '../url';
-import type { Created, Deleted, NationalityOption, Updated } from '../types';
+import type { Created, Deleted, Updated } from '../types';
+import type {
+  MedicalConditionData,
+  MedicalDocumentData,
+  MedicalHistoryData,
+  MedicationHistoryData,
+  RehabHistoryData,
+  SubjectiveHandoffData,
+  SubjectiveInfoData,
+  SurgeryHistoryData,
+} from '../generated/api';
 
 /**
  * Physio patient record: subjective info and medical history with its health documents
  * (/api/physio/patients/{patient}/subjective/*, /api/physio/patients/{patient}/medical-history/*;
- * PhysioSubjectiveInfoController, PhysioMedicalHistoryController). Resources in
- * app/Http/Resources/Physio/PatientRecord. Every write refreshes everything about the patient
+ * PhysioSubjectiveInfoController, PhysioMedicalHistoryController). Shapes in
+ * app/Http/Data/Physio/PatientRecord (types generated into ../generated/api.ts). Every write refreshes everything about the patient
  * (`queryKeys.physio.patientRoot`), patientProfile.ts included.
  *
  * Field names are the 422 keys.
  */
 
 export type ProfileForm = Record<string, string | number | null>;
-/** SubjectiveInfoResource. */
-export type SubjectiveInfo = {
-  patient_id: string;
-  reports_access: { label: string; can_resend: boolean };
-  name: string;
-  initials: string;
-  age: string | null;
-  gender: string | null;
-  nationality: string | null;
-  active_cases: number;
-  total_cases: number;
-  next_appointment: { date: string | null; time: string | null } | null;
-  links: { profile: string; appointments: string };
+
+/** The page; a save answers it again with `saved` (and, after an overview save, `requires_handoff_confirmation` and `warning`). */
+export type SubjectiveInfo = Omit<SubjectiveInfoData, 'form' | 'lock_reason' | 'saved' | 'requires_handoff_confirmation' | 'warning'> & {
   form: ProfileForm;
-  blood_type: string;
-  editable: string[];
-  /** PatientIdentityLockReason: none | locked | shared */
+  /** Why some identity fields are read-only (PatientIdentityLockReason). */
   lock_reason: 'none' | 'locked' | 'shared';
-  phone_countries: PhoneCountryOption[];
-  nationalities: NationalityOption[];
 };
 
-export type SubjectiveHandoff = { guardian_name: string | null; relationship: string; patient_name: string | null };
+export type SubjectiveHandoff = SubjectiveHandoffData;
 
-/** A save answers the refreshed page, or (SubjectiveHandoffResource) the copy of the handoff confirm. */
+/** A save answers the refreshed page, or (SubjectiveHandoffAnswerData) the copy of the handoff confirm. */
 export type SubjectiveSaveResult =
   | (SubjectiveInfo & { saved: true; requires_handoff_confirmation?: false; warning?: string | null })
   | { saved: false; requires_handoff_confirmation: true; handoff: SubjectiveHandoff };
 
 export type SubjectiveTab = 'overview' | 'clinical';
 
-export type HistoryNamed = { id: string; name: string; since: string | null; since_label: string | null; notes: string | null };
-export type HistoryRehab = { id: string; condition: string; treatment_type: string | null; duration: string | null; clinic: string | null; notes: string | null };
-export type HistorySurgery = { id: string; name: string; date: string | null; date_label: string | null; hospital: string | null; surgeon: string | null; notes: string | null };
-export type HistoryMedication = { id: string; name: string; dosage: string | null; frequency: string | null; start_date: string | null; end_date: string | null; start_label: string | null; end_label: string | null };
-/** One document of the medical history's Documents tab (not the profile's global documents modal). */
-export type HealthDocumentRow = { id: string; file_name: string; stem: string; category: string | null; file_type: string | null; size: string; date: string | null };
+export type HistoryNamed = MedicalConditionData;
+export type HistoryRehab = RehabHistoryData;
+export type HistorySurgery = SurgeryHistoryData;
+export type HistoryMedication = MedicationHistoryData;
 
-/** MedicalHistoryResource. */
-export type MedicalHistory = {
-  name: string;
-  categories: string[];
-  chronic: HistoryNamed[];
-  allergies: HistoryNamed[];
-  rehab: HistoryRehab[];
-  surgical: HistorySurgery[];
-  medications: HistoryMedication[];
-  documents: HealthDocumentRow[];
-};
+export type HealthDocumentRow = MedicalDocumentData;
+
+export type MedicalHistory = MedicalHistoryData;
 
 export type HistorySection = 'chronic' | 'allergy' | 'rehab' | 'surgical' | 'medications';
 

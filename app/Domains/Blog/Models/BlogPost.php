@@ -55,23 +55,33 @@ final class BlogPost extends Model
         return max(1, (int) ceil(count($words) / 200));
     }
 
+    /** @return BelongsTo<BlogCategory, $this> */
     public function category(): BelongsTo
     {
         return $this->belongsTo(BlogCategory::class, 'blog_category_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'author_id');
     }
 
-    /** The public author (blog_authors) the byline credits; `author` is the admin user who wrote the post. */
+    /**
+     * The public author (blog_authors) the byline credits; `author` is the admin user who wrote the post.
+     *
+     * @return BelongsTo<BlogAuthor, $this>
+     */
     public function blogAuthor(): BelongsTo
     {
         return $this->belongsTo(BlogAuthor::class, 'blog_author_id');
     }
 
-    /** Related posts chosen by hand, in the editor's order. */
+    /**
+     * Related posts chosen by hand, in the editor's order.
+     *
+     * @return BelongsToMany<self, $this>
+     */
     public function relatedPosts(): BelongsToMany
     {
         return $this->belongsToMany(self::class, 'blog_post_related', 'blog_post_id', 'related_post_id')
@@ -79,26 +89,31 @@ final class BlogPost extends Model
             ->orderByPivot('sort_order');
     }
 
+    /** @return HasMany<BlogSlugRedirect, $this> */
     public function slugRedirects(): HasMany
     {
         return $this->hasMany(BlogSlugRedirect::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
     }
 
+    /** @return HasMany<BlogPostImage, $this> */
     public function images(): HasMany
     {
         return $this->hasMany(BlogPostImage::class);
     }
 
+    /** @return HasOne<BlogPostImage, $this> */
     public function featuredImage(): HasOne
     {
         return $this->hasOne(BlogPostImage::class)->where('role', BlogImageRole::Featured->value);

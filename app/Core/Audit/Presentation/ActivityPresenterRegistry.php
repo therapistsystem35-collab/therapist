@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Presentation;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Support\ActivityLabels;
-use App\Core\Audit\Support\AuditActionCatalog;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
@@ -72,7 +72,7 @@ final class ActivityPresenterRegistry
     /** @return list<string> */
     public function registeredActions(): array
     {
-        return AuditActionCatalog::all();
+        return AuditAction::values();
     }
 
     /** @return array<string, mixed> */
@@ -130,92 +130,93 @@ final class ActivityPresenterRegistry
             return $this->leadHeadline($action, $actor, $old, $new);
         }
 
-        return match ($action) {
-            'template.split' => 'A ROM & Strength assessment was split into a ROM assessment and a Muscle Strength assessment with the same values.',
-            'template.split_rolled_back' => 'A ROM & Strength assessment split was undone and the original assessment restored.',
-            'injury.opened' => "{$actor} opened a new case for {$person}{$caseSuffix}.",
-            'injury.closed' => "{$actor} closed {$person}'s case{$caseSuffix}.",
-            'patient.case_report_emailed' => 'A case report for '.$this->caseAbout($subject).' was emailed'.($this->recipientPhrase($new) ?? '').'.',
-            'patient.case_report_email_failed' => 'A case report email for '.$this->caseAbout($subject).' could not be sent.',
-            'patient.case_report_email_skipped' => 'A case report email for '.$this->caseAbout($subject).' was skipped.',
-            'device.new_login' => $actor.' signed in from a new device'.$this->deviceSuffix($new).'.',
-            'auth.login.failed' => 'A login attempt failed for '.$this->loginIdentifier($new).'.',
-            'auth.login.blocked' => 'A login attempt was blocked for '.$this->loginIdentifier($new).'.',
-            'auth.login.locked' => 'Login access was temporarily locked for '.$this->loginIdentifier($new).'.',
-            'booking_request.cancelled_by_patient' => 'A patient cancelled their online booking request.',
-            'appointment.cancelled_by_patient' => 'A patient cancelled an online booked appointment from their private link.',
-            'booking_request.created' => 'A patient requested an online booking.',
-            'booking_request.expired' => 'An online booking request expired because it was not answered in time.',
-            'booking_request.voided' => 'An online booking request was closed because online booking is not available for this therapist right now.',
-            'booking_request.purged' => 'The name and details of a closed online booking request were removed after 30 days.',
-            'booking_request.accepted' => $actor.' accepted an online booking request.',
-            'booking_request.rejected' => $actor.' rejected an online booking request.',
-            'booking_request.details_edited' => $actor.' edited the details of an online booking request.',
-            'booking_request.time_proposed' => $actor.' proposed another time for an online booking request.',
-            'booking_request.proposal_withdrawn' => $actor.' withdrew the time proposed for an online booking request.',
-            'booking_request.proposal_confirmed' => 'A patient confirmed the time proposed for their online booking request.',
-            'booking_request.proposal_declined' => 'A patient declined the time proposed for their online booking request.',
-            'booking_request.proposal_expired' => 'A proposed time expired because the patient did not answer in time.',
-            'booking_request.confirmed_direct' => 'A returning patient booked an appointment online and it was confirmed automatically.',
-            'booking_request.confirmation_whatsapp_sent' => 'A WhatsApp confirmation was sent to a new patient whose online booking was accepted.',
-            'booking_request.confirmation_whatsapp_failed' => 'The WhatsApp confirmation to a new patient whose online booking was accepted could not be delivered. The therapist was told to contact them.',
-            'booking_request.holder_changed' => $actor.' changed the patient of an online booked appointment. Its booking limits and no-shows now follow that patient.',
-            'whatsapp.inbound_autoreplied' => 'Someone wrote to the TheraLink WhatsApp number and got the automatic reply.',
-            'booking_strike.added' => $log->user_id !== null
+        return match (AuditAction::tryFrom($action)) {
+            AuditAction::TemplateSplit => 'A ROM & Strength assessment was split into a ROM assessment and a Muscle Strength assessment with the same values.',
+            AuditAction::TemplateSplitRolledBack => 'A ROM & Strength assessment split was undone and the original assessment restored.',
+            AuditAction::InjuryOpened => "{$actor} opened a new case for {$person}{$caseSuffix}.",
+            AuditAction::InjuryClosed => "{$actor} closed {$person}'s case{$caseSuffix}.",
+            AuditAction::PatientCaseReportEmailed => 'A case report for '.$this->caseAbout($subject).' was emailed'.($this->recipientPhrase($new) ?? '').'.',
+            AuditAction::PatientCaseReportEmailFailed => 'A case report email for '.$this->caseAbout($subject).' could not be sent.',
+            AuditAction::PatientCaseReportEmailSkipped => 'A case report email for '.$this->caseAbout($subject).' was skipped.',
+            AuditAction::DeviceNewLogin => $actor.' signed in from a new device'.$this->deviceSuffix($new).'.',
+            AuditAction::AuthLoginFailed => 'A login attempt failed for '.$this->loginIdentifier($new).'.',
+            AuditAction::AuthLoginBlocked => 'A login attempt was blocked for '.$this->loginIdentifier($new).'.',
+            AuditAction::AuthLoginLocked => 'Login access was temporarily locked for '.$this->loginIdentifier($new).'.',
+            AuditAction::BookingRequestCancelledByPatient => 'A patient cancelled their online booking request.',
+            AuditAction::AppointmentCancelledByPatient => 'A patient cancelled an online booked appointment from their private link.',
+            AuditAction::BookingRequestCreated => 'A patient requested an online booking.',
+            AuditAction::BookingRequestExpired => 'An online booking request expired because it was not answered in time.',
+            AuditAction::BookingRequestVoided => 'An online booking request was closed because online booking is not available for this therapist right now.',
+            AuditAction::BookingRequestPurged => 'The name and details of a closed online booking request were removed after 30 days.',
+            AuditAction::BookingRequestAccepted => $actor.' accepted an online booking request.',
+            AuditAction::BookingRequestRejected => $actor.' rejected an online booking request.',
+            AuditAction::BookingRequestDetailsEdited => $actor.' edited the details of an online booking request.',
+            AuditAction::BookingRequestTimeProposed => $actor.' proposed another time for an online booking request.',
+            AuditAction::BookingRequestProposalWithdrawn => $actor.' withdrew the time proposed for an online booking request.',
+            AuditAction::BookingRequestProposalConfirmed => 'A patient confirmed the time proposed for their online booking request.',
+            AuditAction::BookingRequestProposalDeclined => 'A patient declined the time proposed for their online booking request.',
+            AuditAction::BookingRequestProposalExpired => 'A proposed time expired because the patient did not answer in time.',
+            AuditAction::BookingRequestConfirmedDirect => 'A returning patient booked an appointment online and it was confirmed automatically.',
+            AuditAction::BookingRequestConfirmationWhatsappSent => 'A WhatsApp confirmation was sent to a new patient whose online booking was accepted.',
+            AuditAction::BookingRequestConfirmationWhatsappFailed => 'The WhatsApp confirmation to a new patient whose online booking was accepted could not be delivered. The therapist was told to contact them.',
+            AuditAction::BookingRequestHolderChanged => $actor.' changed the patient of an online booked appointment. Its booking limits and no-shows now follow that patient.',
+            AuditAction::WhatsappInboundAutoreplied => 'Someone wrote to the TheraLink WhatsApp number and got the automatic reply.',
+            AuditAction::BookingStrikeAdded => $log->user_id !== null
                 ? $actor.' marked an online booked appointment as missed, so it was recorded as a no-show.'
                 : 'A missed online booking was recorded as a no-show.',
-            'booking_strike.removed' => match (true) {
+            AuditAction::BookingStrikeRemoved => match (true) {
                 ($new['reason'] ?? null) === 'appointment_deleted' => $actor.' deleted an online booked appointment, so its no-show was removed.',
                 $log->user_id !== null => $actor.' changed an appointment that was marked missed, so its no-show was removed.',
                 default => 'A no-show was removed because the appointment is no longer marked missed.',
             },
-            'booking_strike.reset' => ($subject['kind'] ?? null) === 'patient'
+            AuditAction::BookingStrikeReset => ($subject['kind'] ?? null) === 'patient'
                 ? $actor.' reset the online booking no-shows of '.$person.'.'
                 : $actor.' reset the no-shows of a phone number for online booking.',
-            'booking_blocklist.added' => $actor.' blocked a phone number from online booking.',
-            'booking_blocklist.removed' => $actor.' unblocked a phone number for online booking.',
-            'booking_settings.updated' => $actor.' updated their online booking settings.',
-            'booking_link.slug_changed' => $actor.' changed their booking link. The old link now redirects to the new one.',
-            'booking_link.reset' => $actor.' reset their booking link. Links shared earlier no longer work.',
-            'booking_block.created' => $actor.' blocked time from online booking.',
-            'booking_block.deleted' => $actor.' removed a blocked time from online booking.',
-            'appointment.datetime.changed' => $actor.' rescheduled '.$person.$this->dateChangeSuffix($old, $new).'.',
-            'appointment.location_type.changed' => $actor.' changed '.$person."'s session location".$this->fromToSuffix($old, $new, 'location_type').'.',
-            'appointment.location_type.set' => $actor.' set '.$person."'s session location".$this->valueSuffix($new, 'location_type', ' to ').'.',
-            'subscription_plan.created' => $actor.' created the '.$person.' plan.',
-            'subscription_plan.updated' => $actor.' changed the '.$person.' plan.',
-            'subscription_plan.deleted' => $actor.' deleted the '.$person.' plan.',
-            'admin.analytics_exported' => $actor.' exported admin analytics'.$this->valueSuffix($new, 'format', ' as ').'.',
-            'admin.broadcast_notification_sent' => $actor.' sent a broadcast notification'.$this->broadcastSuffix($new).'.',
-            'physio.export_requested' => $actor.' requested a physiotherapy data export.',
-            'physio.export_downloaded' => $actor.' downloaded a physiotherapy data export.',
-            'physio.export_failed' => 'A physiotherapy data export could not be prepared.',
-            'therapist.panel_theme_updated' => $actor.' changed '.$person."'s panel from ".$this->plainValue($old['panel_theme'] ?? null).' to '.$this->theme($new['panel_theme'] ?? null).'.',
-            'therapist.patient_identity_permission_updated' => ($new['can_edit_patient_identity'] ?? false) === true
+            AuditAction::BookingBlocklistAdded => $actor.' blocked a phone number from online booking.',
+            AuditAction::BookingBlocklistRemoved => $actor.' unblocked a phone number for online booking.',
+            AuditAction::BookingSettingsUpdated => $actor.' updated their online booking settings.',
+            AuditAction::BookingLinkSlugChanged => $actor.' changed their booking link. The old link now redirects to the new one.',
+            AuditAction::BookingLinkReset => $actor.' reset their booking link. Links shared earlier no longer work.',
+            AuditAction::BookingBlockCreated => $actor.' blocked time from online booking.',
+            AuditAction::BookingBlockDeleted => $actor.' removed a blocked time from online booking.',
+            AuditAction::AppointmentDatetimeChanged => $actor.' rescheduled '.$person.$this->dateChangeSuffix($old, $new).'.',
+            AuditAction::AppointmentLocationTypeChanged => $actor.' changed '.$person."'s session location".$this->fromToSuffix($old, $new, 'location_type').'.',
+            AuditAction::AppointmentLocationTypeSet => $actor.' set '.$person."'s session location".$this->valueSuffix($new, 'location_type', ' to ').'.',
+            AuditAction::SubscriptionPlanCreated => $actor.' created the '.$person.' plan.',
+            AuditAction::SubscriptionPlanUpdated => $actor.' changed the '.$person.' plan.',
+            AuditAction::SubscriptionPlanDeleted => $actor.' deleted the '.$person.' plan.',
+            AuditAction::AdminAnalyticsExported => $actor.' exported admin analytics'.$this->valueSuffix($new, 'format', ' as ').'.',
+            AuditAction::AdminBroadcastNotificationSent => $actor.' sent a broadcast notification'.$this->broadcastSuffix($new).'.',
+            AuditAction::PhysioExportRequested => $actor.' requested a physiotherapy data export.',
+            AuditAction::PhysioExportDownloaded => $actor.' downloaded a physiotherapy data export.',
+            AuditAction::PhysioExportFailed => 'A physiotherapy data export could not be prepared.',
+            AuditAction::TherapistPanelThemeUpdated => $actor.' changed '.$person."'s panel from ".$this->plainValue($old['panel_theme'] ?? null).' to '.$this->theme($new['panel_theme'] ?? null).'.',
+            AuditAction::TherapistPatientIdentityPermissionUpdated => ($new['can_edit_patient_identity'] ?? false) === true
                 ? $actor.' allowed '.$person.' to edit patient identity.'
                 : $actor.' stopped '.$person.' from editing patient identity.',
-            'therapist.timezone_updated' => $actor.' changed '.$person."'s time zone".$this->fromToSuffix($old, $new, 'timezone').'.',
-            'therapist.subscription_assigned' => $actor.' assigned the '.$this->assignedPlanName($new, $context).' plan to '.$person.'.',
-            'patient.created' => $actor.' added '.$person.' as a patient.',
-            'patient.identity_updated', 'patient.identity_field_updated' => $actor.' updated '.$person."'s profile.",
-            'patient.reports_access_approved', 'patient.reports_access_auto_approved' => $actor.' approved report access for '.$person.'.',
-            'patient.reports_access_declined', 'patient.reports_access_auto_declined' => $actor.' declined report access for '.$person.'.',
-            'patient.reports_access_resent' => $actor.' resent a report-access request for '.$person.'.',
-            'patient.restored' => $actor.' restored the removed file of '.$person.'.',
-            'patient.booking_code_regenerated' => $actor.' regenerated the booking code for '.$person.'.',
-            'patient.portal_activation_sent' => $actor.' sent a portal activation link for '.$person.'.',
-            'patient.portal_activation_resent' => $actor.' resent a portal activation link for '.$person.'.',
-            'patient.portal_activation_queued' => 'A portal activation link for '.$person.' was queued and goes out shortly.',
-            'patient.login_ready_message_queued', 'therapist.login_ready_message_queued' => 'A login-ready message for '.$person.' was queued and goes out shortly.',
-            'therapist.activation_message_queued' => 'An activation message for '.$person.' was queued and goes out shortly.',
-            'patient.case_report_viewed' => $actor.' viewed a case report for '.$this->caseAbout($subject).'.',
-            'patient.session_report_viewed' => $actor.' viewed a session report for '.$person.'.',
-            'exercise.created' => $actor.' created '.$about.'.',
-            'exercise.updated' => $actor.' updated '.$about.'.',
-            'exercise.deleted' => $actor.' deleted '.$about.'.',
-            'password_recovery.no_email_on_file' => 'Password recovery could not continue because no email was on file.',
-            'patient.user_orphan_cleanup' => $actor.' cleaned up an orphaned patient account.',
-            'therapist.subscription_manual_days' => $actor.' added manual validity days for '.$person.'.',
+            AuditAction::TherapistTimezoneUpdated => $actor.' changed '.$person."'s time zone".$this->fromToSuffix($old, $new, 'timezone').'.',
+            AuditAction::TherapistSubscriptionAssigned => $actor.' assigned the '.$this->assignedPlanName($new, $context).' plan to '.$person.'.',
+            AuditAction::PatientCreated => $actor.' added '.$person.' as a patient.',
+            AuditAction::PatientIdentityUpdated, AuditAction::PatientIdentityFieldUpdated => $actor.' updated '.$person."'s profile.",
+            AuditAction::PatientReportsAccessApproved, AuditAction::PatientReportsAccessAutoApproved => $actor.' approved report access for '.$person.'.',
+            AuditAction::PatientReportsAccessDeclined, AuditAction::PatientReportsAccessAutoDeclined => $actor.' declined report access for '.$person.'.',
+            AuditAction::PatientReportsAccessResent => $actor.' resent a report-access request for '.$person.'.',
+            AuditAction::PatientRestored => $actor.' restored the removed file of '.$person.'.',
+            AuditAction::PatientGuardianPortalAccessTransferred => $actor.' transferred portal access for '.$person.'.',
+            AuditAction::PatientBookingCodeRegenerated => $actor.' regenerated the booking code for '.$person.'.',
+            AuditAction::PatientPortalActivationSent => $actor.' sent a portal activation link for '.$person.'.',
+            AuditAction::PatientPortalActivationResent => $actor.' resent a portal activation link for '.$person.'.',
+            AuditAction::PatientPortalActivationQueued => 'A portal activation link for '.$person.' was queued and goes out shortly.',
+            AuditAction::PatientLoginReadyMessageQueued, AuditAction::TherapistLoginReadyMessageQueued => 'A login-ready message for '.$person.' was queued and goes out shortly.',
+            AuditAction::TherapistActivationMessageQueued => 'An activation message for '.$person.' was queued and goes out shortly.',
+            AuditAction::PatientCaseReportViewed => $actor.' viewed a case report for '.$this->caseAbout($subject).'.',
+            AuditAction::PatientSessionReportViewed => $actor.' viewed a session report for '.$person.'.',
+            AuditAction::ExerciseCreated => $actor.' created '.$about.'.',
+            AuditAction::ExerciseUpdated => $actor.' updated '.$about.'.',
+            AuditAction::ExerciseDeleted => $actor.' deleted '.$about.'.',
+            AuditAction::PasswordRecoveryNoEmailOnFile => 'Password recovery could not continue because no email was on file.',
+            AuditAction::PatientUserOrphanCleanup => $actor.' cleaned up an orphaned patient account.',
+            AuditAction::TherapistSubscriptionManualDays => $actor.' added manual validity days for '.$person.'.',
             default => $this->genericHeadline($actor, $action, $about),
         };
     }
@@ -230,14 +231,14 @@ final class ActivityPresenterRegistry
             : null;
         $name = trim((string) ($old['name'] ?? ''));
 
-        return match ($action) {
-            'therapist_leads.imported' => $created === null
+        return match (AuditAction::tryFrom($action)) {
+            AuditAction::TherapistLeadsImported => $created === null
                 ? $actor.' imported leads from a file.'
                 : $actor.' imported '.$created.' new '.($created === 1 ? 'lead' : 'leads').' from a file.',
-            'therapist_leads.bulk_updated' => $actor.' updated '.$leads.' at once.',
-            'therapist_leads.bulk_deleted' => $actor.' deleted '.$leads.' at once.',
-            'therapist_leads.exported' => $actor.' exported '.$leads.'.',
-            'therapist_leads.deleted' => $name !== '' ? $actor.' deleted the lead '.$name.'.' : $actor.' deleted a lead.',
+            AuditAction::TherapistLeadsBulkUpdated => $actor.' updated '.$leads.' at once.',
+            AuditAction::TherapistLeadsBulkDeleted => $actor.' deleted '.$leads.' at once.',
+            AuditAction::TherapistLeadsExported => $actor.' exported '.$leads.'.',
+            AuditAction::TherapistLeadsDeleted => $name !== '' ? $actor.' deleted the lead '.$name.'.' : $actor.' deleted a lead.',
             default => $actor.' changed leads.',
         };
     }
@@ -257,17 +258,18 @@ final class ActivityPresenterRegistry
         $session = $this->appointmentPhrase($subject, $new);
         $channel = strtolower((string) ($new['channel'] ?? '')) === 'whatsapp' ? 'WhatsApp ' : '';
 
-        return match ($action) {
-            'reminder.sent' => "A {$channel}reminder was sent for {$session}.",
-            'reminder.failed_final', 'reminder.mark_failed_after_delivery' => "A {$channel}reminder for {$session} could not be completed.",
-            'reminder.delivery_failed' => "A {$channel}reminder for {$session} was sent but WhatsApp could not deliver it.",
-            'reminder.skipped_no_contact' => "A reminder for {$session} was skipped because no contact method was available.",
-            'reminder.skipped_feature_gate', 'reminder.skipped_subscription_lockout' => "A reminder for {$session} was skipped because the feature was unavailable.",
-            'reminder.skipped_whatsapp_reminders_disabled' => "A reminder for {$session} was skipped because WhatsApp reminders were turned off.",
-            'reminder.skipped_deferred_past_start' => "A reminder for {$session} was skipped because the session had started before it could be sent.",
-            'reminder.armed', 'reminder.armed_immediate_fixed_time_fallback', 'reminder.timezone_change_rearmed' => "A reminder was scheduled for {$session}.",
-            'reminder.plan_change_rearmed' => 'Upcoming reminders were scheduled after the plan changed to include them.',
-            'reminder.plan_change_cancelled' => 'Upcoming reminders were cancelled because the plan no longer includes them.',
+        return match (AuditAction::tryFrom($action)) {
+            AuditAction::ReminderSent => "A {$channel}reminder was sent for {$session}.",
+            AuditAction::ReminderFailedFinal, AuditAction::ReminderMarkFailedAfterDelivery => "A {$channel}reminder for {$session} could not be completed.",
+            AuditAction::ReminderDeliveryFailed => "A {$channel}reminder for {$session} was sent but WhatsApp could not deliver it.",
+            AuditAction::ReminderSkippedNoContact => "A reminder for {$session} was skipped because no contact method was available.",
+            AuditAction::ReminderSkippedFeatureGate, AuditAction::ReminderSkippedSubscriptionLockout => "A reminder for {$session} was skipped because the feature was unavailable.",
+            AuditAction::ReminderSkippedWhatsappRemindersDisabled => "A reminder for {$session} was skipped because WhatsApp reminders were turned off.",
+            AuditAction::ReminderSkippedDeferredPastStart => "A reminder for {$session} was skipped because the session had started before it could be sent.",
+            AuditAction::ReminderSkippedPatientOptedOut => "A reminder for {$session} was skipped because the patient turned reminders off.",
+            AuditAction::ReminderArmed, AuditAction::ReminderArmedImmediateFixedTimeFallback, AuditAction::ReminderTimezoneChangeRearmed => "A reminder was scheduled for {$session}.",
+            AuditAction::ReminderPlanChangeRearmed => 'Upcoming reminders were scheduled after the plan changed to include them.',
+            AuditAction::ReminderPlanChangeCancelled => 'Upcoming reminders were cancelled because the plan no longer includes them.',
             default => "A reminder update was recorded for {$session}.",
         };
     }
@@ -672,6 +674,6 @@ final class ActivityPresenterRegistry
 
     private function isBookingAction(string $action): bool
     {
-        return str_starts_with($action, 'booking_') || $action === 'appointment.cancelled_by_patient';
+        return str_starts_with($action, 'booking_') || $action === AuditAction::AppointmentCancelledByPatient->value;
     }
 }

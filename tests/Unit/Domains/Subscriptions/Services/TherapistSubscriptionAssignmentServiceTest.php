@@ -13,6 +13,8 @@ use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Therapists\Enums\QuotaLimitType;
+use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -99,7 +101,7 @@ it('rejects plan assignment when therapist patient count exceeds plan max_patien
     $service = app(TherapistSubscriptionAssignmentService::class);
 
     expect(fn () => $service->assignPlan(assignPlanData($profile, $plan)))
-        ->toThrow(\DomainException::class, 'This plan allows up to 2 patients, but the therapist already has 3.');
+        ->toThrow(DomainException::class, 'This plan allows up to 2 patients, but the therapist already has 3.');
 
     expect(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(0);
 });
@@ -123,7 +125,7 @@ it('rejects plan assignment when file_usage exceeds plan max_storage_mb', functi
     $service = app(TherapistSubscriptionAssignmentService::class);
 
     expect(fn () => $service->assignPlan(assignPlanData($profile, $plan)))
-        ->toThrow(\DomainException::class, 'This plan allows 10 MB of storage, but the therapist already uses 11 MB.');
+        ->toThrow(DomainException::class, 'This plan allows 10 MB of storage, but the therapist already uses 11 MB.');
 
     expect(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(0);
 });
@@ -174,9 +176,9 @@ it('assigns plan using plan max plus existing patient quota extras', function ()
         'max_storage_mb' => 1024,
     ]);
 
-    \App\Domains\Therapists\Models\QuotaLimit::factory()->create([
+    QuotaLimit::factory()->create([
         'therapist_id' => $profile->user_id,
-        'type' => \App\Domains\Therapists\Enums\QuotaLimitType::Patients->value,
+        'type' => QuotaLimitType::Patients->value,
         'number' => 3,
     ]);
 

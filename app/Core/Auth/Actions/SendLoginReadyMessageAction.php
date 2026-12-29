@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Automation\Channels\QueueingMessageChannel;
@@ -39,8 +40,8 @@ final class SendLoginReadyMessageAction
 
         if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
             $action = match ($user->role) {
-                UserRole::Therapist => 'therapist.login_ready_message_skipped_whatsapp_disabled',
-                UserRole::Patient => 'patient.login_ready_message_skipped_whatsapp_disabled',
+                UserRole::Therapist => AuditAction::TherapistLoginReadyMessageSkippedWhatsappDisabled,
+                UserRole::Patient => AuditAction::PatientLoginReadyMessageSkippedWhatsappDisabled,
                 default => null,
             };
 
@@ -59,8 +60,8 @@ final class SendLoginReadyMessageAction
 
         $loginUrl = rtrim((string) config('app.url'), '/').'/login';
         $sentAction = match ($user->role) {
-            UserRole::Therapist => 'therapist.login_ready_message_sent',
-            UserRole::Patient => 'patient.login_ready_message_sent',
+            UserRole::Therapist => AuditAction::TherapistLoginReadyMessageSent,
+            UserRole::Patient => AuditAction::PatientLoginReadyMessageSent,
             default => null,
         };
 
@@ -70,7 +71,7 @@ final class SendLoginReadyMessageAction
                 body: '',
                 template: new WhatsAppTemplateMessage(WhatsAppTemplate::LoginReady, buttonParameters: [0 => self::META_LOGIN_PATH]),
                 context: new MessageContext(MessageContext::USER, (int) $user->id),
-            ), $sentAction !== null ? new WhatsAppQueuedAudit($sentAction, $user->getMorphClass(), (int) $user->id, null, ['user_id' => (int) $user->id]) : null);
+            ), $sentAction !== null ? new WhatsAppQueuedAudit($sentAction->value, $user->getMorphClass(), (int) $user->id, null, ['user_id' => (int) $user->id]) : null);
         } catch (MessageDeliveryException $exception) {
             try {
                 SystemErrorReporter::report('patient.login_ready_message_failed', 'error', [
@@ -85,8 +86,8 @@ final class SendLoginReadyMessageAction
         }
 
         $action = match ($user->role) {
-            UserRole::Therapist => $outcome === WhatsAppSendOutcome::Queued ? 'therapist.login_ready_message_queued' : $sentAction,
-            UserRole::Patient => $outcome === WhatsAppSendOutcome::Queued ? 'patient.login_ready_message_queued' : $sentAction,
+            UserRole::Therapist => $outcome === WhatsAppSendOutcome::Queued ? AuditAction::TherapistLoginReadyMessageQueued : $sentAction,
+            UserRole::Patient => $outcome === WhatsAppSendOutcome::Queued ? AuditAction::PatientLoginReadyMessageQueued : $sentAction,
             default => null,
         };
 

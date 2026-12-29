@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Exports\Support\PatientRecordExportLimits;
 use App\Domains\Exports\Support\SharedExportLifecycle;
 use App\Domains\Exports\Support\TherapistExportZipBuilder;
+use App\Domains\Injuries\Models\PainPoint;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientDocumentService;
@@ -158,7 +160,7 @@ final class GenerateTherapistExportAction
         ]);
 
         $this->auditLogService->log(
-            'therapist.export_generated',
+            AuditAction::TherapistExportGenerated,
             $request,
             (int) $request->requested_by,
             [],
@@ -420,7 +422,7 @@ final class GenerateTherapistExportAction
      * lists the points too), so this favors keeping the underlying
      * coordinate/severity data present over guessing at a body region label.
      *
-     * @param  iterable<int, \App\Domains\Injuries\Models\PainPoint>  $painPoints
+     * @param  iterable<int, PainPoint>  $painPoints
      */
     private static function formatCsvPainPoints(iterable $painPoints): string
     {

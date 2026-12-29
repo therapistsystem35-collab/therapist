@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Core\Render\Exceptions\RendererUnavailableException;
 use App\Core\Render\Interface\IRenderer;
 use App\Domains\Patients\Support\PhoneCountryHelper;
+use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
 use App\Domains\PublicIntake\Submissions\Jobs\SendContactFormMailJob;
 use App\Domains\PublicIntake\Submissions\Mail\ContactFormReceived;
 use App\Domains\PublicIntake\Submissions\Models\ContactSubmission;
@@ -239,7 +241,7 @@ it('renders the contact page with its form token, enquiry types and the no-JS fl
     $this->withSession(['contact_success' => 'Sent.'])->get(route('contact.show', ['locale' => 'en']))->assertOk();
 
     app(IRenderer::class)->assertRendered('marketing.contact', fn (array $props): bool => $props['form']['success'] === 'Sent.'
-        && $props['form']['enquiryTypes'] === array_keys(App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType::publicOptions())
+        && $props['form']['enquiryTypes'] === array_keys(ContactEnquiryType::publicOptions())
         && $props['form']['contactEmail'] === config('contact.to_email')
         && $props['form']['token'] !== '');
 });
@@ -312,7 +314,7 @@ it('dispatches the mail job when the renderer is unavailable, still showing succ
 
 it('does not report a persistence failure when the retry dispatch itself fails', function (): void {
     Log::spy();
-    Mail::shouldReceive('to')->andThrow(new RuntimeException('wrapped', 0, new App\Core\Render\Exceptions\RendererUnavailableException('down')));
+    Mail::shouldReceive('to')->andThrow(new RuntimeException('wrapped', 0, new RendererUnavailableException('down')));
     Queue::shouldReceive('push', 'later', 'pushOn')->andThrow(new RuntimeException('queue down'));
 
     $this->post(route('contact.store', ['locale' => 'en']), validContactPayload())

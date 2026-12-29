@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Listeners;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Events\LoginAccountBlocked;
 use App\Core\Audit\Events\LoginAccountLocked;
 use App\Core\Audit\Services\AuditLogService;
@@ -14,12 +15,6 @@ use Illuminate\Auth\Events\Failed;
 
 final class RecordLoginAuditLogs
 {
-    private const ACTION_LOGIN_FAILED = 'auth.login.failed';
-
-    private const ACTION_LOGIN_LOCKED = 'auth.login.locked';
-
-    private const ACTION_LOGIN_BLOCKED = 'auth.login.blocked';
-
     public function __construct(
         private readonly AuditLogService $auditLogService,
     ) {}
@@ -54,7 +49,7 @@ final class RecordLoginAuditLogs
         }
 
         $this->auditLogService->log(
-            self::ACTION_LOGIN_FAILED,
+            AuditAction::AuthLoginFailed,
             $target,
             null,
             [],
@@ -67,7 +62,7 @@ final class RecordLoginAuditLogs
         $target = User::query()->find($event->userId);
 
         $this->auditLogService->log(
-            self::ACTION_LOGIN_LOCKED,
+            AuditAction::AuthLoginLocked,
             $target,
             null,
             [],
@@ -85,7 +80,7 @@ final class RecordLoginAuditLogs
         $target = User::query()->find($event->userId);
 
         $this->auditLogService->log(
-            self::ACTION_LOGIN_BLOCKED,
+            AuditAction::AuthLoginBlocked,
             $target,
             null,
             [],

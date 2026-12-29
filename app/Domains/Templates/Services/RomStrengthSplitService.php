@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Templates\Enums\TemplateType;
@@ -148,7 +149,7 @@ final class RomStrengthSplitService
             $report['template_deactivated'] = true;
             // Query-builder update: the template row's updated_at stays, so rollback can put it back exactly.
             DB::table('templates')->where('id', (int) $old->id)->update(['is_active' => false]);
-            $this->audit->log('template.deactivated', $old->fresh(), null, ['is_active' => true], ['is_active' => false], actorType: AuditActorType::System);
+            $this->audit->log(AuditAction::TemplateDeactivated, $old->fresh(), null, ['is_active' => true], ['is_active' => false], actorType: AuditActorType::System);
         } elseif ($stillActive > 0) {
             $report['messages'][] = sprintf('%d old form(s) are still active, so the old template stays active. Fix the failures and run --execute again.', $stillActive);
         }
@@ -191,7 +192,7 @@ final class RomStrengthSplitService
                         $report['restored']++;
 
                         $oldEntry = $group->first()->oldEntry;
-                        $this->audit->log('template.split_rolled_back', $oldEntry, null, ['new_form_entry_ids' => $newIds], ['is_active' => true], actorType: AuditActorType::System);
+                        $this->audit->log(AuditAction::TemplateSplitRolledBack, $oldEntry, null, ['new_form_entry_ids' => $newIds], ['is_active' => true], actorType: AuditActorType::System);
                     }
                 });
             } catch (Throwable $throwable) {
@@ -205,7 +206,7 @@ final class RomStrengthSplitService
 
         if ($old !== null && ! $old->is_active && $report['restored'] > 0) {
             DB::table('templates')->where('id', (int) $old->id)->update(['is_active' => true]);
-            $this->audit->log('template.activated', $old->fresh(), null, ['is_active' => false], ['is_active' => true], actorType: AuditActorType::System);
+            $this->audit->log(AuditAction::TemplateActivated, $old->fresh(), null, ['is_active' => false], ['is_active' => true], actorType: AuditActorType::System);
             $report['template_reactivated'] = true;
         }
 
@@ -312,7 +313,7 @@ final class RomStrengthSplitService
         // Only after every copy checked out: hide the old form, keeping its updated_at.
         DB::table('form_entries')->where('id', (int) $old->id)->update(['is_active' => false]);
 
-        $this->audit->log('template.split', $old, null, ['is_active' => true], [
+        $this->audit->log(AuditAction::TemplateSplit, $old, null, ['is_active' => true], [
             'is_active' => false,
             'rom_form_entry_id' => $newIds[FormEntrySplit::PART_ROM] ?? null,
             'strength_form_entry_id' => $newIds[FormEntrySplit::PART_STRENGTH] ?? null,

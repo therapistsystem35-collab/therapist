@@ -44,6 +44,10 @@ export function PlanFormFields({ prefix, fields, errors, set, catalog }: {
   });
   const warnings = featureWarnings(fields.features, catalog);
   const onOff = (value: boolean) => (value ? t('admin.subscription_plans.on') : t('admin.subscription_plans.off'));
+  // A pilot is free and runs a fixed number of days, so turning it on clears the price and month billing.
+  const setFreeTrial = (checked: boolean) => set(checked
+    ? { is_free_trial: true, price: '0', has_1_month: false, has_12_month: false, duration_days: fields.duration_days ?? 14 }
+    : { is_free_trial: false });
   const toggleLabels = {
     automation_enabled: t('admin.subscription_plans.automation_enabled'),
     analytics_exports_enabled: t('admin.subscription_plans.analytics_exports_enabled'),
@@ -91,10 +95,10 @@ export function PlanFormFields({ prefix, fields, errors, set, catalog }: {
       </FormSection>
       <FormSection title={t('admin.subscription_plans.billing_periods')} description={t('admin.subscription_plans.billing_periods_hint')} columns={2}>
         <Field id={`${prefix}-has_1_month`} label={t('admin.subscription_plans.n1_month')}>
-          <Switch id={`${prefix}-has_1_month`} checked={fields.has_1_month} onChange={(checked) => set({ has_1_month: checked })} label={onOff(fields.has_1_month)} />
+          <Switch id={`${prefix}-has_1_month`} checked={fields.has_1_month} disabled={fields.is_free_trial} onChange={(checked) => set({ has_1_month: checked })} label={onOff(fields.has_1_month)} />
         </Field>
         <Field id={`${prefix}-has_12_month`} label={t('admin.subscription_plans.n12_months')} error={errors.has_12_month}>
-          <Switch id={`${prefix}-has_12_month`} checked={fields.has_12_month} onChange={(checked) => set({ has_12_month: checked })} label={onOff(fields.has_12_month)} />
+          <Switch id={`${prefix}-has_12_month`} checked={fields.has_12_month} disabled={fields.is_free_trial} onChange={(checked) => set({ has_12_month: checked })} label={onOff(fields.has_12_month)} />
         </Field>
       </FormSection>
       <FormSection title={t('admin.subscription_plans.description_section')} columns={2}>
@@ -106,6 +110,11 @@ export function PlanFormFields({ prefix, fields, errors, set, catalog }: {
       <FormSection title={t('admin.subscription_plans.duration_in_days')} description={t('admin.subscription_plans.duration_section_hint')} columns={2}>
         <Field id={`${prefix}-days`} label={t('admin.subscription_plans.duration_days')} hint={t('admin.subscription_plans.duration_hint', { min: limits.duration_days_min, max: limits.duration_days_max })} error={errors.duration_days}>
           <Input id={`${prefix}-days`} type="number" step="1" min={limits.duration_days_min} max={limits.duration_days_max} placeholder={t('admin.subscription_plans.duration_days_placeholder')} value={fields.duration_days ?? ''} onChange={(event) => set({ duration_days: event.target.value === '' ? null : Number(event.target.value) })} />
+        </Field>
+      </FormSection>
+      <FormSection title={t('admin.subscription_plans.free_pilot_section')} description={t('admin.subscription_plans.free_pilot_section_hint')} columns={2}>
+        <Field id={`${prefix}-is_free_trial`} label={t('admin.subscription_plans.free_pilot_label')}>
+          <Switch id={`${prefix}-is_free_trial`} checked={fields.is_free_trial} onChange={setFreeTrial} label={onOff(fields.is_free_trial)} />
         </Field>
       </FormSection>
     </>

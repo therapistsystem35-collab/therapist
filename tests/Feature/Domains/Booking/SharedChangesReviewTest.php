@@ -8,6 +8,7 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
+use App\Domains\Appointments\Enums\AppointmentSource;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Enums\AppointmentType;
@@ -16,8 +17,12 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Models\AppointmentStatusEvent;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentService;
+use App\Domains\Booking\Interface\IStrikeRepository;
 use App\Domains\Booking\Listeners\SyncBookingStrikeListener;
+use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Repositories\StrikeRepository;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +60,7 @@ function bookingQueriesDuring(Closure $work): array
     return $seen;
 }
 
-function reviewAppointment(User $therapist, ?App\Domains\Therapists\Models\TherapistLocation $location, array $overrides = []): AppointmentSchedule
+function reviewAppointment(User $therapist, ?TherapistLocation $location, array $overrides = []): AppointmentSchedule
 {
     return availabilityAppointment($therapist, $location, '2026-10-30', '10:00', 45, $overrides);
 }
@@ -102,10 +107,10 @@ it('completes the appointment through the auto close job path with the flag on a
 /**
  * An online booked appointment with its accepted request, so the strike sync really runs for it.
  */
-function reviewOnlineAppointment(User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, array $overrides = []): AppointmentSchedule
+function reviewOnlineAppointment(User $therapist, TherapistLocation $location, array $overrides = []): AppointmentSchedule
 {
-    $appointment = reviewAppointment($therapist, $location, array_merge(['source' => App\Domains\Appointments\Enums\AppointmentSource::OnlineBooking->value], $overrides));
-    App\Domains\Booking\Models\BookingRequest::factory()->accepted($appointment->id)->create([
+    $appointment = reviewAppointment($therapist, $location, array_merge(['source' => AppointmentSource::OnlineBooking->value], $overrides));
+    BookingRequest::factory()->accepted($appointment->id)->create([
         'therapist_id' => $therapist->id, 'therapist_location_id' => $location->id,
     ]);
 
@@ -114,9 +119,9 @@ function reviewOnlineAppointment(User $therapist, App\Domains\Therapists\Models\
 
 it('never fails or undoes a status change when the strike sync throws (auto close, cancel, mark no show, revert)', function (): void {
     [$therapist, [$location]] = acceptSetUp();
-    $strikes = Mockery::mock(App\Domains\Booking\Interface\IStrikeRepository::class);
+    $strikes = Mockery::mock(IStrikeRepository::class);
     $strikes->shouldReceive('findForAppointment')->andThrow(new RuntimeException('boom'));
-    app()->instance(App\Domains\Booking\Interface\IStrikeRepository::class, $strikes);
+    app()->instance(IStrikeRepository::class, $strikes);
     $service = app(AppointmentService::class);
 
     $auto = reviewOnlineAppointment($therapist, $location, ['close_job_id' => 'job-1']);
@@ -140,14 +145,14 @@ it('never fails a status change even when the strike listener itself cannot be b
     [$therapist, [$location]] = acceptSetUp();
     $armed = false;
     $attempts = 0;
-    app()->bind(App\Domains\Booking\Interface\IStrikeRepository::class, function () use (&$armed, &$attempts) {
+    app()->bind(IStrikeRepository::class, function () use (&$armed, &$attempts) {
         if ($armed) {
             $attempts++;
 
             throw new RuntimeException('cannot resolve');
         }
 
-        return new App\Domains\Booking\Repositories\StrikeRepository;
+        return new StrikeRepository;
     });
     $armed = true;
 

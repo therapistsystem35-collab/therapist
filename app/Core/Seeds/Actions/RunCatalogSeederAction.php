@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Seeds\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Seeds\Enums\CatalogSeederKey;
 use Illuminate\Support\Facades\Artisan;
@@ -32,7 +33,7 @@ final class RunCatalogSeederAction
         }
 
         $this->auditLogService->log(
-            'system.catalog_seeder_run',
+            AuditAction::SystemCatalogSeederRun,
             null,
             $adminUserId,
             [],

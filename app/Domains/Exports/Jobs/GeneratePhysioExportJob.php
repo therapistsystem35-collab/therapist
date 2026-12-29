@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Jobs;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Database\PostgresStatementTimeout;
 use App\Core\Logging\LogRedactor;
@@ -119,7 +120,7 @@ final class GeneratePhysioExportJob implements ShouldQueue
 
         try {
             $auditLogService->log(
-                'physio.export_failed',
+                AuditAction::PhysioExportFailed,
                 $request,
                 (int) $request->requested_by,
                 [],

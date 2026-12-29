@@ -1,4 +1,7 @@
 import { ChevronDownIcon, ChevronUpIcon, ChevronsUpDownIcon, EyeIcon, GlobeIcon, MailIcon, MessagesSquareIcon, PencilIcon, Trash2Icon } from '@/components/common/icons';
+import { Button } from '@/components/common/Button';
+import { IconButton } from '@/components/common/IconButton';
+import { Icon } from '@/components/common/icons';
 import type { Lead } from '@/lib/api/admin/leads';
 import type { Option } from '@/lib/api/types';
 import { CameraIcon } from './icons';
@@ -193,15 +196,9 @@ function LeadRow({
       </td>
       <td className="leads-page__col-actions">
         <div className="leads-page__row-actions" role="group" aria-label={`Actions for ${lead.name}`}>
-          <button type="button" className="leads-page__icon-btn" onClick={() => onView(lead)} aria-label={`View details for ${lead.name}`} title="View details">
-            <EyeIcon aria-hidden="true" />
-          </button>
-          <button type="button" className="leads-page__icon-btn leads-page__icon-btn--edit" onClick={() => onEdit(lead)} aria-label={`Edit ${lead.name}`} title="Edit">
-            <PencilIcon aria-hidden="true" />
-          </button>
-          <button type="button" className="leads-page__icon-btn leads-page__icon-btn--danger" onClick={() => onDelete(lead)} aria-label={`Delete ${lead.name}`} title="Delete">
-            <Trash2Icon aria-hidden="true" />
-          </button>
+          <IconButton size="sm" onClick={() => onView(lead)} label={`View details for ${lead.name}`} icon={<Icon icon={EyeIcon} />} />
+          <IconButton size="sm" onClick={() => onEdit(lead)} label={`Edit ${lead.name}`} icon={<Icon icon={PencilIcon} />} />
+          <IconButton size="sm" tone="danger" onClick={() => onDelete(lead)} label={`Delete ${lead.name}`} icon={<Icon icon={Trash2Icon} />} />
         </div>
       </td>
     </tr>
@@ -220,11 +217,11 @@ export function Pagination({ meta, onPage }: { meta: { total: number; per_page: 
       </p>
       {last > 1 ? (
         <div className="leads-page__pagination-controls">
-          <button type="button" onClick={() => onPage(current - 1)} disabled={current <= 1} aria-label="Previous page">Previous</button>
+          <Button variant="secondary" size="sm" onClick={() => onPage(current - 1)} disabled={current <= 1} aria-label="Previous page">Previous</Button>
           {pageWindow(current, last).map((page) => (
-            <button key={page} type="button" onClick={() => onPage(page)} aria-label={`Page ${page}`} aria-current={page === current ? 'page' : undefined}>{page}</button>
+            <Button key={page} variant={page === current ? 'primary' : 'secondary'} size="sm" onClick={() => onPage(page)} aria-label={`Page ${page}`} aria-current={page === current ? 'page' : undefined}>{page}</Button>
           ))}
-          <button type="button" onClick={() => onPage(current + 1)} disabled={current >= last} aria-label="Next page">Next</button>
+          <Button variant="secondary" size="sm" onClick={() => onPage(current + 1)} disabled={current >= last} aria-label="Next page">Next</Button>
         </div>
       ) : null}
     </nav>

@@ -4,12 +4,13 @@ import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { Created, CursorPageMeta, Deleted, Updated } from '../types';
+import type { Created, Deleted, Updated } from '../types';
+import type { IncomeStatementViewData, IncomeTransactionData } from '../generated/api';
 
 /**
  * Physio income statement (/api/physio/income-statement*; PhysioIncomeStatementController) and the
- * remembered period pill shared with the analysis page (/api/physio/ui-prefs/period). Resource in
- * app/Http/Resources/Physio/Income. The currency switch refreshes the statement. Accounting Quick
+ * remembered period pill shared with the analysis page (/api/physio/ui-prefs/period). Shapes in
+ * app/Http/Data/Physio/Income (generated types). The currency switch refreshes the statement. Accounting Quick
  * Entry posts under /income-statement/transactions.
  *
  * A custom range is `dateFrom` + `dateTo` (`yyyy-MM-dd`); a half range fails on `dateFrom`.
@@ -17,17 +18,7 @@ import type { Created, CursorPageMeta, Deleted, Updated } from '../types';
 
 export type StatementPeriod = { period: string; dateFrom: string; dateTo: string };
 
-export type IncomeTransaction = {
-  id: string;
-  type: string;
-  description: string;
-  category: string | null;
-  category_id: string;
-  date: string;
-  transaction_date: string;
-  amount: string;
-  amount_input: string;
-};
+export type IncomeTransaction = IncomeTransactionData;
 
 export type TransactionFields = {
   type: 'income' | 'expense';
@@ -37,28 +28,7 @@ export type TransactionFields = {
   transaction_date: string;
 };
 
-/** IncomeStatementResource. */
-export type IncomeStatement = {
-  period: string;
-  date_from: string;
-  date_to: string;
-  period_label: string;
-  currency: string;
-  symbol: string;
-  lbp_rate: number;
-  statement: {
-    totalRevenue: number;
-    totalExpenses: number;
-    netProfit: number;
-    marginPercent: number;
-    expenseBreakdown: { category: string; total: number }[];
-    series: { label: string; income: number; expense: number }[];
-    revenue: string;
-    expenses: string;
-    profit: string;
-  };
-  transactions: { total: number; meta: CursorPageMeta; rows: IncomeTransaction[] };
-};
+export type IncomeStatement = IncomeStatementViewData;
 
 const BASE = '/physio/income-statement';
 const transactionUrl = (id: string) => apiUrl(`${BASE}/transactions`, id);

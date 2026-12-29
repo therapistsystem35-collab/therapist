@@ -24,6 +24,7 @@ declare(strict_types=1);
 use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\EnsureUserIsPatient;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
+use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
 use App\Http\Controllers\Api\Admin\AdminAiUsageController;
 use App\Http\Controllers\Api\Admin\AdminAnalyticsController;
 use App\Http\Controllers\Api\Admin\AdminBillingController;
@@ -95,6 +96,7 @@ use App\Http\Controllers\Api\Physio\PhysioMedicalHistoryController;
 use App\Http\Controllers\Api\Physio\PhysioPatientGuardiansController;
 use App\Http\Controllers\Api\Physio\PhysioPatientProfileController;
 use App\Http\Controllers\Api\Physio\PhysioPatientsController;
+use App\Http\Controllers\Api\Physio\PhysioPaymentReceiptController;
 use App\Http\Controllers\Api\Physio\PhysioPracticeSettingsController;
 use App\Http\Controllers\Api\Physio\PhysioProfileSettingsController;
 use App\Http\Controllers\Api\Physio\PhysioRecentPatientsController;
@@ -237,7 +239,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::get('/analytics', [AdminAnalyticsController::class, 'show'])->name('analytics.show');
             Route::get('/analytics/therapists', [AdminAnalyticsController::class, 'suggestTherapists'])->name('analytics.therapists');
             Route::get('/analytics/sections/{section}', [AdminAnalyticsController::class, 'section'])
-                ->where('section', 'kpi_primary|revenue|kpi_secondary|growth|engagement|therapist_usage|sessions|sessions_heatmap|distributions|usage|top|attention')
+                ->whereIn('section', AdminAnalyticsService::SECTIONS)
                 ->name('analytics.section');
             Route::get('/ai-usage', [AdminAiUsageController::class, 'index'])->name('ai-usage.index');
             Route::get('/ai-brief-limits', [AdminCaseBriefLimitController::class, 'index'])->name('ai-brief-limits.index');
@@ -319,7 +321,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::post('/daily-briefing', DailyBriefingController::class)->name('daily-briefing');
             Route::get('/subscription', [PhysioSubscriptionController::class, 'show'])->name('subscription.show');
             Route::get('/subscription/history', [PhysioSubscriptionController::class, 'history'])->name('subscription.history');
-            Route::get('/subscription/payments/{payment}/receipt', \App\Http\Controllers\Api\Physio\PhysioPaymentReceiptController::class)->name('subscription.receipt');
+            Route::get('/subscription/payments/{payment}/receipt', PhysioPaymentReceiptController::class)->name('subscription.receipt');
             Route::post('/subscription', [PhysioSubscriptionController::class, 'store'])->middleware('throttle:10,1,subscription-checkout')->name('subscription.store');
             Route::post('/subscription/cancel', [PhysioSubscriptionController::class, 'cancel'])->name('subscription.cancel');
             Route::get('/settings', [PhysioSettingsController::class, 'show'])->name('settings.show');

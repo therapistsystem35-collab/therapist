@@ -112,7 +112,7 @@ export function PlanDetailsPage() {
       align: 'end',
       sticky: 'end',
       render: (row) => (
-        <Button type="button" variant="secondary" size="md" aria-label={`${t('admin.plan_details.view_full_subscription_details')}: ${row.therapist_name}`} onClick={() => setSubscription(row)}>{t('admin.plan_details.view')}</Button>
+        <Button type="button" variant="secondary" size="sm" aria-label={`${t('admin.plan_details.view_full_subscription_details')}: ${row.therapist_name}`} onClick={() => setSubscription(row)}>{t('admin.plan_details.view')}</Button>
       ),
     },
   ];
@@ -132,7 +132,7 @@ export function PlanDetailsPage() {
       align: 'end',
       sticky: 'end',
       render: (row) => (
-        <Button type="button" variant="secondary" size="md" aria-label={`${t('admin.plan_details.view_full_discount_details')}: ${row.type_label} ${row.value}`} onClick={() => setDiscount(row)}>{t('admin.plan_details.view')}</Button>
+        <Button type="button" variant="secondary" size="sm" aria-label={`${t('admin.plan_details.view_full_discount_details')}: ${row.type_label} ${row.value}`} onClick={() => setDiscount(row)}>{t('admin.plan_details.view')}</Button>
       ),
     },
   ];
@@ -181,7 +181,7 @@ export function PlanDetailsPage() {
                 rows={plan.subscriptions}
                 rowKey={(row, index) => `${row.therapist_email}-${index}`}
                 refetching={details.isFetching}
-                mobile={(row) => <ListRow title={row.therapist_name} meta={`${row.therapist_email} · ${t('admin.plan_details.total_started', { total: row.total_price, date: startedOn(row.created_at) })}`} actions={<Button type="button" variant="secondary" size="md" touch aria-label={`${t('admin.plan_details.view_full_subscription_details')}: ${row.therapist_name}`} onClick={() => setSubscription(row)}>{t('admin.plan_details.view')}</Button>} />}
+                mobile={(row) => <ListRow title={row.therapist_name} meta={`${row.therapist_email} · ${t('admin.plan_details.total_started', { total: row.total_price, date: startedOn(row.created_at) })}`} actions={<Button type="button" variant="secondary" size="sm" touch aria-label={`${t('admin.plan_details.view_full_subscription_details')}: ${row.therapist_name}`} onClick={() => setSubscription(row)}>{t('admin.plan_details.view')}</Button>} />}
                 pagination={plan.subscriptions.length > 0 ? { mode: 'cursor', currentPage: plan.meta.subscriptions.current_page, perPage: plan.meta.subscriptions.per_page, total: plan.meta.subscriptions.total, hasPrev: plan.meta.subscriptions.current_page > 1, hasMore: plan.meta.subscriptions.has_more, onPrev: () => setSubscriptionPage((current) => Math.max(1, current - 1)), onNext: () => setSubscriptionPage((current) => current + 1), label: t('admin.plan_details.subscriptions_2') } : undefined}
                 empty={<EmptyState icon={ClipboardListIcon} size="compact" title={t('admin.plan_details.no_subscriptions_yet')} description={t('admin.plan_details.no_subscriptions_use_this_plan_yet')} />}
               />

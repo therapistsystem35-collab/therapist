@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Enums\BookingRequestStatus;
@@ -61,7 +62,7 @@ final class BookingRequestExpiry
         $this->requests->save($request);
 
         $this->audit->log(
-            action: $proposal ? 'booking_request.proposal_expired' : 'booking_request.expired',
+            action: $proposal ? AuditAction::BookingRequestProposalExpired : AuditAction::BookingRequestExpired,
             newValues: [
                 'status' => BookingRequestStatus::Expired->value,
                 'date' => $request->date->toDateString(),

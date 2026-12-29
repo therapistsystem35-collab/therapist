@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
+use App\Domains\Subscriptions\Exceptions\FreeTrialAlreadyUsedException;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -15,11 +17,12 @@ use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\DTO\ApplyTherapistSubscriptionChangesResult;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Therapists\Support\TherapistSubscriptionSnapshots;
 
 /**
  * Allowed Therapists↔Subscriptions orchestrator for Admin therapist plan/duration updates.
- * Keeps payment charge + subscription row mutations out of {@see \App\Domains\Therapists\Services\TherapistService}.
+ * Keeps payment charge + subscription row mutations out of {@see TherapistService}.
  */
 final class ApplyTherapistSubscriptionChangesAction
 {
@@ -28,6 +31,35 @@ final class ApplyTherapistSubscriptionChangesAction
         private readonly ISubscriptionPaymentGateway $paymentGateway,
         private readonly AuditLogService $auditLogService,
     ) {}
+
+    /**
+     * Runs before anything is saved: a therapist gets one free trial ever, so
+     * switching them onto a trial plan they are not already on is refused when
+     * they have had one.
+     *
+     * @throws FreeTrialAlreadyUsedException
+     */
+    public function assertAllowed(TherapistProfile $profile, UpdateTherapistDTO $dto): void
+    {
+        if ($dto->planId === null) {
+            return;
+        }
+
+        $plan = SubscriptionPlan::query()->find($dto->planId);
+        if ($plan === null || ! (bool) $plan->is_free_trial) {
+            return;
+        }
+
+        $therapistUserId = (int) $profile->user_id;
+        $latest = $this->subscriptionRepository->findLatestForTherapist($therapistUserId);
+        if ($latest !== null && (int) $latest->plan_id === (int) $plan->id) {
+            return;
+        }
+
+        if ($this->subscriptionRepository->hasUsedFreeTrial($therapistUserId)) {
+            throw new FreeTrialAlreadyUsedException;
+        }
+    }
 
     /**
      * Writes the subscription row and returns the profile overrides. Dispatches nothing: the caller
@@ -135,7 +167,7 @@ final class ApplyTherapistSubscriptionChangesAction
         $newPlan = SubscriptionPlan::query()->find($newPlanId);
 
         $this->auditLogService->log(
-            'therapist.plan_changed',
+            AuditAction::TherapistPlanChanged,
             $profile,
             null,
             $oldValues,

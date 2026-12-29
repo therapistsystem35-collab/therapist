@@ -19,18 +19,23 @@ use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\RejectBookingRequestData;
 use App\Domains\Booking\Enums\BookingAcceptResolution;
 use App\Domains\Booking\Enums\BookingPatientType;
+use App\Domains\Booking\Events\AppointmentCancelledByPatient;
 use App\Domains\Booking\Jobs\SendBookingPatientMessageJob;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Settings\Services\AdminSettingService;
+use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
 require_once __DIR__.'/Support/CreateRequestTestHelpers.php';
 require_once __DIR__.'/Support/OtpTestHelpers.php';
 
-/** @return array{0: App\Domains\Users\Models\User, 1: list<App\Domains\Therapists\Models\TherapistLocation>, 2: OtpRecordingChannel} */
+/** @return array{0: User, 1: list<TherapistLocation>, 2: OtpRecordingChannel} */
 function patientMessageSetUp(bool $updates = true): array
 {
     [$therapist, $locations] = createRequestSetUp();
@@ -44,7 +49,7 @@ function patientMessageSetUp(bool $updates = true): array
     return [$therapist, $locations, $channel];
 }
 
-function patientMessagePending(App\Domains\Users\Models\User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, array $overrides = []): BookingRequest
+function patientMessagePending(User $therapist, TherapistLocation $location, array $overrides = []): BookingRequest
 {
     createRequestPhone($therapist, '71 123 456');
     $result = createRequestSubmit($therapist, $location, $overrides);
@@ -81,7 +86,7 @@ it('M01 accepted: one message with the day, time, therapist, place, map and mana
         ->and($message->template->buttonParameters)->toHaveCount(2);
 
     // HUS-90: no file number and no booking code in the message, in either half or a button.
-    $patient = $request->refresh()->patient()->withTrashed()->first() ?? App\Domains\Patients\Models\Patient::query()->latest('id')->firstOrFail();
+    $patient = $request->refresh()->patient()->withTrashed()->first() ?? Patient::query()->latest('id')->firstOrFail();
     $all = $body.'|'.implode('|', $message->template->buttonParameters);
     expect($message->template->bodyParameters)->toHaveCount(12)
         ->and($all)->not->toContain((string) $patient->file_no)
@@ -186,7 +191,7 @@ it('I08 M07 cancelled by the patient: they did it, so nothing is sent', function
     patientMessageAccept($request);
     $channel->sent = [];
 
-    event(new App\Domains\Booking\Events\AppointmentCancelledByPatient((int) $request->id, (int) $request->refresh()->appointment_schedule_id, (int) $therapist->id));
+    event(new AppointmentCancelledByPatient((int) $request->id, (int) $request->refresh()->appointment_schedule_id, (int) $therapist->id));
 
     expect(patientTemplates($channel))->toBe([]);
 });
@@ -229,7 +234,7 @@ it('M08 a rolled back action queues no message', function (): void {
     Queue::fake([SendBookingPatientMessageJob::class]);
 
     try {
-        Illuminate\Support\Facades\DB::transaction(function () use ($request): void {
+        DB::transaction(function () use ($request): void {
             app(RejectBookingRequestAction::class)->execute(new RejectBookingRequestData([$request->id], 'time_unavailable'));
 
             throw new RuntimeException('rolled back');
@@ -283,7 +288,7 @@ it('F20 a new child booked by a parent: the accepted message goes to the parent 
 
     expect(patientTemplates($channel))->toBe(['booking_accepted']);
     $message = $channel->sent[array_key_last($channel->sent)];
-    $child = App\Domains\Patients\Models\Patient::query()->with('user')->findOrFail($request->refresh()->patient_id);
+    $child = Patient::query()->with('user')->findOrFail($request->refresh()->patient_id);
 
     expect($message->to)->toBe('+96171123456')
         ->and($message->template->bodyParameters[0])->toContain('Lina')

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Booking\Actions\RejectBookingRequestAction;
 use App\Domains\Booking\DTO\RejectBookingRequestData;
@@ -89,7 +90,7 @@ it('HUS-171 with BOOKING_PATIENT_UPDATES off a rejected new patient is sent noth
     [, $request, $channel] = rejectedSetUp(updates: false);
     Queue::fake([SendBookingPatientMessageJob::class]);
 
-    $this->postJson('/api/physio/booking-requests/reject', ['ids' => [App\Core\Support\EncryptedId::encode((int) $request->id)], 'reason' => 'time_unavailable'])
+    $this->postJson('/api/physio/booking-requests/reject', ['ids' => [EncryptedId::encode((int) $request->id)], 'reason' => 'time_unavailable'])
         ->assertOk();
 
     expect($request->refresh()->status->value)->toBe('rejected')

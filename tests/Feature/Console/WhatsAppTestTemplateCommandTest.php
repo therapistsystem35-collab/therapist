@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Domains\PatientPortal\Models\AccountActivationToken;
+use Carbon\Carbon;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
 
 beforeEach(function (): void {
     config([
@@ -16,7 +20,7 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
     app()->detectEnvironment(fn () => 'testing');
-    \Carbon\Carbon::setTestNow();
+    Carbon::setTestNow();
 });
 
 /**
@@ -111,7 +115,7 @@ it('refuses --local-links outside local and testing, writing nothing', function 
         ->assertFailed();
 
     Http::assertNothingSent();
-    expect(App\Domains\PatientPortal\Models\AccountActivationToken::query()->count())->toBe(0);
+    expect(AccountActivationToken::query()->count())->toBe(0);
 })->with(['staging', 'production']);
 
 it('asks for a phone when none is given', function (): void {
@@ -182,11 +186,11 @@ it('says the verification code button opens no page with --local-links', functio
 });
 
 it('prints a deferral with its reason and retry time, exits 1 and queues nothing', function (): void {
-    \Carbon\Carbon::setTestNow(\Carbon\Carbon::create(2026, 11, 2, 12, 0, 0, 'UTC'));
-    \Illuminate\Support\Facades\Queue::fake();
+    Carbon::setTestNow(Carbon::create(2026, 11, 2, 12, 0, 0, 'UTC'));
+    Queue::fake();
 
     for ($i = 0; $i < 18; $i++) {
-        \Illuminate\Support\Facades\RateLimiter::hit('whatsapp:send:second', 1);
+        RateLimiter::hit('whatsapp:send:second', 1);
     }
 
     $this->artisan('whatsapp:test-template', ['template' => 'login_ready', 'phone' => '+96170063104'])
@@ -194,13 +198,13 @@ it('prints a deferral with its reason and retry time, exits 1 and queues nothing
         ->assertExitCode(1);
 
     Http::assertNothingSent();
-    \Illuminate\Support\Facades\Queue::assertNothingPushed();
+    Queue::assertNothingPushed();
 });
 
 it('still lets a verification code through a full standard budget', function (): void {
-    \Carbon\Carbon::setTestNow(\Carbon\Carbon::create(2026, 11, 2, 12, 0, 0, 'UTC'));
+    Carbon::setTestNow(Carbon::create(2026, 11, 2, 12, 0, 0, 'UTC'));
     for ($i = 0; $i < 18; $i++) {
-        \Illuminate\Support\Facades\RateLimiter::hit('whatsapp:send:second', 1);
+        RateLimiter::hit('whatsapp:send:second', 1);
     }
 
     $this->artisan('whatsapp:test-template', ['template' => 'verification_code', 'phone' => '+96170063104'])->assertSuccessful();

@@ -1,5 +1,7 @@
 <?php
 
+use App\Core\Logging\TapOpenAiPlainLogChannel;
+use App\Core\Logging\TapRedactingLogChannel;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -63,7 +65,7 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
-            'tap' => [\App\Core\Logging\TapRedactingLogChannel::class],
+            'tap' => [TapRedactingLogChannel::class],
         ],
 
         'openai' => [
@@ -73,8 +75,8 @@ return [
             'days' => env('OPENAI_LOG_DAYS', 14),
             'replace_placeholders' => true,
             'tap' => [
-                \App\Core\Logging\TapOpenAiPlainLogChannel::class,
-                \App\Core\Logging\TapRedactingLogChannel::class,
+                TapOpenAiPlainLogChannel::class,
+                TapRedactingLogChannel::class,
             ],
         ],
 
@@ -84,7 +86,7 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('RUM_LOG_DAYS', 14),
             'replace_placeholders' => true,
-            'tap' => [\App\Core\Logging\TapRedactingLogChannel::class],
+            'tap' => [TapRedactingLogChannel::class],
         ],
 
         // MESSAGE_CHANNEL=log output. Kept separate from laravel.log and redacted by
@@ -103,7 +105,7 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
             'replace_placeholders' => true,
-            'tap' => [\App\Core\Logging\TapRedactingLogChannel::class],
+            'tap' => [TapRedactingLogChannel::class],
         ],
 
         'slack' => [

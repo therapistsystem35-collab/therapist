@@ -21,8 +21,8 @@ use App\Domains\Finance\Support\IncomeStatementPeriodResolver;
 use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
 use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
 use App\Domains\Therapists\Requests\TherapistCurrencyRules;
+use App\Http\Data\Physio\Income\IncomeStatementViewData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Income\IncomeStatementResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -54,7 +54,7 @@ final class PhysioIncomeStatementController
         $profile = auth()->user()?->therapistProfile;
         $cursor = EncodedCursor::read($request->input('cursor'));
 
-        return (new IncomeStatementResource(
+        return new JsonResponse(['data' => IncomeStatementViewData::forStatement(
             statement: $this->report->execute($therapistId, $criteria),
             range: $range,
             period: $period,
@@ -64,7 +64,7 @@ final class PhysioIncomeStatementController
             lbpRate: (float) ($profile?->lbp_rate ?? 90000.0),
             transactions: $this->transactions->listTransactions($therapistId, $range->from, $range->to, self::PER_PAGE, $cursor),
             transactionsTotal: $this->transactions->countTransactions($therapistId, $range->from, $range->to),
-        ))->response();
+        )]);
     }
 
     public function store(Request $request): JsonResponse

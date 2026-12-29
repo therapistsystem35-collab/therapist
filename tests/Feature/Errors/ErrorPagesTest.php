@@ -10,6 +10,7 @@ use App\Core\Render\Interface\IRenderer;
 use App\Core\Render\Testing\FakeRenderer;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Foundation\MaintenanceModeManager;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -143,7 +144,7 @@ it('keeps the debug page when debug is on', function (): void {
 it('serves the prerendered 503 page for a 503 and in maintenance mode', function (): void {
     config(['app.debug' => false, 'app.maintenance.driver' => 'cache', 'app.maintenance.store' => 'array']);
     app(MaintenanceModeManager::class)->forgetDrivers();
-    app()->forgetInstance(\Illuminate\Contracts\Foundation\MaintenanceMode::class);
+    app()->forgetInstance(MaintenanceMode::class);
 
     withPrerenderedErrorPage('503', '<h1>Back soon</h1>', function (): void {
         $this->get('/_test/maintenance')->assertStatus(503)->assertSee('Back soon', false)->assertHeader('Retry-After', '60');

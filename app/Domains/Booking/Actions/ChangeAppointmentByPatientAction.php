@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
@@ -21,10 +22,9 @@ use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Repositories\LocationSettingsRepository;
 use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingManageLinkService;
-use App\Domains\Booking\Services\BookingOpenGate;
+use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Booking\Services\BookingPatientOverlap;
 use App\Domains\Booking\Services\BookingPhoneStanding;
-use App\Domains\Booking\Services\BookingPlatformPause;
 use App\Domains\Booking\Services\BookingPortalService;
 use App\Domains\Booking\Support\BookingRateLimits;
 use App\Domains\Users\Models\User;
@@ -52,8 +52,7 @@ final class ChangeAppointmentByPatientAction
         private readonly AuditLogService $audit,
         private readonly BookingSettingsRepository $settings,
         private readonly BookingPortalService $portal,
-        private readonly BookingOpenGate $gate,
-        private readonly BookingPlatformPause $pause,
+        private readonly BookingOpenState $openState,
     ) {}
 
     /** Whether the page offers it; execute() decides again under the lock. */
@@ -78,7 +77,7 @@ final class ChangeAppointmentByPatientAction
     private function offered(ManageLinkView $view): bool
     {
         // A change is a new booking of a time: not while the platform has online booking paused.
-        return ! $this->pause->isPaused()
+        return ! $this->openState->platformPaused()
             && $view->state === ManageLinkView::CONFIRMED
             && $view->canCancelAppointment
             && $view->appointment !== null
@@ -112,7 +111,7 @@ final class ChangeAppointmentByPatientAction
             return new ManageChangeResult(ManageChangeResult::GONE);
         }
 
-        if ($this->gate->readOnly((int) $request->therapist_id)) {
+        if ($this->openState->readOnly((int) $request->therapist_id)) {
             return new ManageChangeResult(ManageChangeResult::NOT_ALLOWED);
         }
 
@@ -180,7 +179,7 @@ final class ChangeAppointmentByPatientAction
             ), $therapistId, byPatient: true);
 
             $this->audit->log(
-                action: 'appointment.changed_by_patient',
+                action: AuditAction::AppointmentChangedByPatient,
                 target: $appointment,
                 oldValues: ['date' => $oldDate, 'start_time' => $oldTime, 'therapist_location_id' => $oldLocationId],
                 newValues: ['date' => $date, 'start_time' => $time, 'therapist_location_id' => $locationId, 'booking_request_id' => (int) $request->id],

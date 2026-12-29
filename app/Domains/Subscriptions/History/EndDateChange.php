@@ -23,11 +23,13 @@ final class EndDateChange extends Model
         return ['old_ends_at' => 'datetime', 'new_ends_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_user_id');
     }
 
+    /** @return BelongsTo<Payment, $this> */
     public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class);

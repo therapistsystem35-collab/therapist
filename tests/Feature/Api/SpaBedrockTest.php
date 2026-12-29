@@ -9,6 +9,7 @@ declare(strict_types=1);
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 function spaPhysio(array $profile = []): User
 {
@@ -96,7 +97,7 @@ it('returns 401 JSON on /api for guests', function (): void {
 it('runs /api through Sanctum stateful middleware so the web session and CSRF apply', function (): void {
     $api = app('router')->getMiddlewareGroups()['api'] ?? [];
 
-    expect($api)->toContain(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class)
+    expect($api)->toContain(EnsureFrontendRequestsAreStateful::class)
         ->and(config('sanctum.guard'))->toBe(['web']);
 
     // A request from the SPA origin goes through the stateful stack (session + CSRF) and still 401s as a guest.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Therapists\DTO\UpdateTherapistTimezoneData;
@@ -44,7 +45,7 @@ final class UpdateTherapistTimezoneAction
             ]);
 
             $this->auditLogService->log(
-                'therapist.timezone_updated',
+                AuditAction::TherapistTimezoneUpdated,
                 $updated,
                 actorId: $data->therapistUserId,
                 oldValues: ['timezone' => $previous],

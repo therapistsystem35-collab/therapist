@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Physio\Repositories;
 
+use App\Core\Analytics\Support\HalfHourPeakHours;
 use App\Core\Audit\Repositories\AuditLogRepository;
 use App\Core\Export\ResolvesPeriodDateRange;
 use App\Domains\Appointments\Enums\AppointmentStatus;
@@ -540,6 +541,37 @@ class AnalyticsRepository
                     'hour' => (int) $row->hour_bucket,
                     'count' => (int) $row->total,
                 ])->all();
+            },
+        );
+    }
+
+    /**
+     * Session minutes inside each half hour of the day (0 = 00:00-00:29 … 47 = 23:30-23:59),
+     * cancelled excluded. A session counts in every half hour it runs through.
+     *
+     * @return array<int, int> slot => session minutes, slots without sessions omitted
+     */
+    public function getHalfHourMinutes(int $therapistId, Carbon $from, Carbon $to): array
+    {
+        return $this->rememberForPeriod(
+            'half-hour-minutes',
+            $therapistId,
+            $from,
+            $to,
+            function () use ($therapistId, $from, $to): array {
+                $sessions = DB::table('appointment_schedules')
+                    ->select('time AS session_time', 'duration')
+                    ->where('therapist_id', $therapistId)
+                    ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+                    ->where('status', '!=', AppointmentStatus::Cancelled->value);
+
+                $minutes = [];
+
+                foreach (DB::select(HalfHourPeakHours::minutesSql($sessions->toSql()), $sessions->getBindings()) as $row) {
+                    $minutes[(int) $row->slot] = (int) $row->minutes;
+                }
+
+                return $minutes;
             },
         );
     }

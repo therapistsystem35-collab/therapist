@@ -7,7 +7,8 @@ type AdminStatCardBase = {
   /** One helper line under the value ("All therapists on the platform"). */
   helper?: ReactNode;
   tone?: StatTone;
-  icon?: ReactNode;
+  /** The tone's icon tile at the end of the card. Required: every admin stat card carries one, so a row reads as one design. */
+  icon: ReactNode;
   loading?: boolean;
   /** A muted line in place of the value when there is no number yet. */
   emptyText?: ReactNode;

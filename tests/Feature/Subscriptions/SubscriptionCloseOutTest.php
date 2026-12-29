@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
+use App\Domains\Subscriptions\History\EndDateChange;
+use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Services\SubscriptionMoneyCheck;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
@@ -301,11 +303,11 @@ it('X38 applies once the cause is fixed, writes history, and cannot be applied t
     applyNow($admin, $reference)->assertOk()->assertJsonPath('data.status', 'success');
     applyNow($admin, $reference)->assertUnprocessable();
 
-    $change = App\Domains\Subscriptions\History\EndDateChange::query()->where('therapist_user_id', $user->id)->latest('id')->first();
+    $change = EndDateChange::query()->where('therapist_user_id', $user->id)->latest('id')->first();
     expect(endsAt($profile))->toBe('2027-01-15 12:00:00')
         ->and($change->reason)->toBe('whish_payment')
         ->and((int) $change->actor_user_id)->toBe((int) $admin->id)
-        ->and(App\Domains\Subscriptions\Models\Payment::query()->count())->toBe(1);
+        ->and(Payment::query()->count())->toBe(1);
     $this->actingAs($admin)->getJson('/api/admin/whish-pay')->assertJsonPath('data.review', []);
 });
 
@@ -333,7 +335,7 @@ it('X38 keeps the same rules: an admin plan change is still refused', function (
 
     applyNow($admin, $reference)->assertUnprocessable();
 
-    expect(App\Domains\Subscriptions\Models\Payment::query()->where('transaction_id', $reference)->exists())->toBeFalse();
+    expect(Payment::query()->where('transaction_id', $reference)->exists())->toBeFalse();
 });
 
 it('X38 does not apply what Whish does not call paid, and is closed to therapists', function (): void {
@@ -460,7 +462,7 @@ it('never adds days twice for two paid links, and always raises the task', funct
     closeRecheck();
 
     expect(endsAt($profile))->toBe('2027-01-15 12:00:00')
-        ->and(App\Domains\Subscriptions\Models\Payment::query()->count())->toBe(1)
+        ->and(Payment::query()->count())->toBe(1)
         ->and(closeIntent($second)->status)->toBe(WhishPaymentIntentStatus::Error)
         ->and(closeIntent($second)->context['needs_review']['reason'])->toBe('payment_not_applied')
         ->and(noticesFor($admin))->toHaveCount(1)

@@ -180,12 +180,12 @@ it('rolls back newly written variants when the image row cannot be saved', funct
     $admin = User::factory()->admin()->create();
     $post = blogTestPost($admin);
     BlogPostImage::creating(static function (): never {
-        throw new \RuntimeException('database write failed');
+        throw new RuntimeException('database write failed');
     });
 
     expect(fn () => app(BlogImageService::class)->upload(
         $post, UploadedFile::fake()->image('photo.jpg', 100, 100), BlogImageRole::Inline, 'Valid alt',
-    ))->toThrow(\RuntimeException::class, 'database write failed');
+    ))->toThrow(RuntimeException::class, 'database write failed');
     expect(Storage::disk('r2_public')->allFiles())->toBeEmpty();
     BlogPostImage::flushEventListeners();
 });

@@ -56,6 +56,7 @@ class BookingLocationSettings extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
@@ -65,6 +66,8 @@ class BookingLocationSettings extends Model
      * withTrashed: a soft-deleted location means "inactive" (decision 9), and its
      * settings row must still be readable so the pending sheet can explain why a
      * request is conflicted rather than rendering a blank location.
+     *
+     * @return BelongsTo<TherapistLocation, $this>
      */
     public function therapistLocation(): BelongsTo
     {

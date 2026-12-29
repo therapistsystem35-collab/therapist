@@ -46,11 +46,13 @@ class TherapistLocation extends Model
         ];
     }
 
+    /** @return BelongsTo<TherapistProfile, $this> */
     public function therapistProfile(): BelongsTo
     {
         return $this->belongsTo(TherapistProfile::class);
     }
 
+    /** @return HasMany<AppointmentSchedule, $this> */
     public function appointments(): HasMany
     {
         return $this->hasMany(AppointmentSchedule::class, 'therapist_location_id');

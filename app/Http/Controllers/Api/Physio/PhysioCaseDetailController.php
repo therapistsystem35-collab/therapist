@@ -38,11 +38,10 @@ use App\Domains\Templates\Services\CaseProgressService;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Services\TemplateService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\Cases\CaseBriefData;
+use App\Http\Data\Physio\Cases\CaseBriefUsageData;
+use App\Http\Data\Physio\Cases\CaseDetailData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Cases\CaseBriefResource;
-use App\Http\Resources\Physio\Cases\CaseBriefUsageResource;
-use App\Http\Resources\Physio\Cases\CaseDetailResource;
-use App\Http\Resources\Physio\Cases\CaseProgressResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -82,7 +81,7 @@ final class PhysioCaseDetailController
         }
         $sessions = $this->sessions->listForCase((int) $record->id);
 
-        return (new CaseDetailResource(
+        return new JsonResponse(['data' => CaseDetailData::forCase(
             $record,
             closed: $this->guard->isCaseClosed($record),
             entries: $this->entries->listForCase((int) $record->id),
@@ -91,7 +90,7 @@ final class PhysioCaseDetailController
             briefEnabled: $this->briefUsage->isEnabled($therapistId),
             usage: $this->usage(),
             painProgression: $this->painProgression->buildChartPayload($sessions),
-        ))->response();
+        )]);
     }
 
     /**
@@ -103,10 +102,11 @@ final class PhysioCaseDetailController
 
         $sessions = $this->sessions->listForCase((int) $record->id);
 
-        return (new CaseProgressResource([
+        // The ROM and strength series are chart payloads, passed through as built.
+        return new JsonResponse(['data' => [
             'pain' => $this->painProgression->buildChartPayload($sessions),
             ...$progress->build($record, $sessions),
-        ]))->response();
+        ]]);
     }
 
     public function updateInfo(Request $request, string $patient, string $case): JsonResponse
@@ -289,7 +289,7 @@ final class PhysioCaseDetailController
 
     public function brief(string $patient, string $case): JsonResponse
     {
-        return $this->briefSheet($this->records->case($patient, $case))->response();
+        return new JsonResponse(['data' => $this->briefSheet($this->records->case($patient, $case))]);
     }
 
     /** Answers the brief sheet with the queued brief. A closed case is a 422 on `case`, a used-up quota on `brief`. */
@@ -317,10 +317,10 @@ final class PhysioCaseDetailController
             throw ValidationException::withMessages(['brief' => $exception->getMessage()]);
         }
 
-        return $this->briefSheet($record)->response();
+        return new JsonResponse(['data' => $this->briefSheet($record)]);
     }
 
-    private function briefSheet(Injury $case): CaseBriefResource
+    private function briefSheet(Injury $case): CaseBriefData
     {
         $therapistId = (int) auth()->id();
         $brief = $this->briefs->findOwnedForSheet((int) $case->id, $therapistId);
@@ -335,15 +335,15 @@ final class PhysioCaseDetailController
             $brief,
         );
 
-        return new CaseBriefResource(
+        return CaseBriefData::forView(
             $view,
             $this->usage(),
             $this->briefSheet->historyItems((int) $case->id, $therapistId, $view->atLimit),
         );
     }
 
-    private function usage(): CaseBriefUsageResource
+    private function usage(): CaseBriefUsageData
     {
-        return new CaseBriefUsageResource($this->briefUsage->snapshot((int) auth()->id()));
+        return CaseBriefUsageData::forSnapshot($this->briefUsage->snapshot((int) auth()->id()));
     }
 }

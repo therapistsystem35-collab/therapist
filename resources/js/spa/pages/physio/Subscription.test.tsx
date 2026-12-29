@@ -116,11 +116,13 @@ const historyRow = (id: string, extra: Partial<SubscriptionHistoryRow> = {}): Su
   discount: { text: '—', title: '' },
   status_label: 'Active',
   status_variant: 'success',
+  notes: { text: '—', title: '' },
   has_notes: false,
   notes_full: '',
   created_at: '2026-11-03\u00a010:00',
   date_label: 'Nov 3, 2026',
   time_label: '10:00 AM',
+  receipt_url: null,
   ...extra,
 });
 

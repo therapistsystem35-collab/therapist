@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
@@ -21,12 +22,6 @@ use Illuminate\Support\Facades\DB;
  */
 final class RearmTherapistUpcomingRemindersAction
 {
-    public const string ACTION_RESEND_SUPPRESSED_TIMEZONE_CHANGE = 'reminder.resend_suppressed_timezone_change';
-
-    public const string ACTION_TIMEZONE_CHANGE_REARMED = 'reminder.timezone_change_rearmed';
-
-    public const string ACTION_PLAN_CHANGE_REARMED = 'reminder.plan_change_rearmed';
-
     public const string TRIGGER_PLAN_CHANGE = 'plan_change';
 
     public function __construct(
@@ -71,7 +66,7 @@ final class RearmTherapistUpcomingRemindersAction
 
         if ($armed > 0) {
             $this->auditLogService->log(
-                self::ACTION_PLAN_CHANGE_REARMED,
+                AuditAction::ReminderPlanChangeRearmed,
                 TherapistProfile::query()->where('user_id', $therapistUserId)->first(),
                 null,
                 [],
@@ -195,7 +190,7 @@ final class RearmTherapistUpcomingRemindersAction
             }
 
             $this->auditLogService->log(
-                self::ACTION_TIMEZONE_CHANGE_REARMED,
+                AuditAction::ReminderTimezoneChangeRearmed,
                 TherapistProfile::query()->where('user_id', $therapistUserId)->first(),
                 $actorId,
                 ['timezone' => $previousZone],
@@ -280,7 +275,7 @@ final class RearmTherapistUpcomingRemindersAction
         ?int $actorId,
     ): void {
         $this->auditLogService->log(
-            self::ACTION_RESEND_SUPPRESSED_TIMEZONE_CHANGE,
+            AuditAction::ReminderResendSuppressedTimezoneChange,
             $appointment,
             $actorId,
             ['timezone' => $previousZone],

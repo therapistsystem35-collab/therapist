@@ -24,11 +24,24 @@ const open = (unviewed: number, data = shell, path = '/admin-dashboard') =>
   });
 
 describe('AdminShell', () => {
-  it.each(['leads', 'whatsapp-messages', 'patients'])('scopes sidebar search on %s', async (route) => {
+  it.each(['leads', 'whatsapp-messages', 'patients'])('shows no sidebar search on %s', async (route) => {
     const data = { ...shell, search: [{ label: 'Dashboard', url: '/admin-dashboard', group: null, icon: null }] };
     const page = await open(0, data, `/admin-dashboard/${route}`);
     await waitFor(() => byRole(page.root, 'link', /^Contact submissions/));
-    expect(!!byRole(page.root, 'button', /^Search/)).toBe(route === 'patients');
+    expect(byRole(page.root, 'button', /^Search/)).toBeNull();
+  });
+
+  it.each([
+    ['leads', false],
+    ['patients', false],
+    ['patient-detail?patient=1', false],
+    ['whatsapp-messages', true],
+  ])('sizes the page body on %s (capped: %s)', async (route, capped) => {
+    const page = await open(0, shell, `/admin-dashboard/${route}`);
+    await waitFor(() => byRole(page.root, 'link', /^Contact submissions/));
+    const body = page.root.querySelector('[data-shell-body]');
+    expect(body?.classList.contains('max-w-content')).toBe(capped);
+    expect(body?.className).toContain('[scrollbar-gutter:stable]');
   });
 
   it('keeps the patients navigation item active while reading a patient', async () => {

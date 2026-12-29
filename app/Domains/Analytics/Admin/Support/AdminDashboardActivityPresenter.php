@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Admin\Support;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Models\AuditLog;
 use Illuminate\Support\Str;
 
@@ -36,150 +37,150 @@ final class AdminDashboardActivityPresenter
      */
     private static function definitionFor(string $action): array
     {
-        return match ($action) {
-            'therapist.created',
-            'therapist.created_with_admin_password' => [
+        return match (AuditAction::tryFrom($action)) {
+            AuditAction::TherapistCreated,
+            AuditAction::TherapistCreatedWithAdminPassword => [
                 'text' => 'New therapist account created',
                 'meta_context' => 'therapist',
                 'badge_label' => 'New',
                 'badge_variant' => 'success',
             ],
-            'therapist.deleted' => [
+            AuditAction::TherapistDeleted => [
                 'text' => 'Therapist account removed',
                 'meta_context' => 'therapist',
                 'badge_label' => 'Removed',
                 'badge_variant' => 'danger',
             ],
-            'therapist.plan_changed' => [
+            AuditAction::TherapistPlanChanged => [
                 'text' => 'Therapist subscription plan changed',
                 'meta_context' => 'plan',
                 'badge_label' => 'Billing',
                 'badge_variant' => 'neutral',
             ],
-            'therapist.subscription_assigned',
-            'therapist.subscription_subscribed_demo' => [
+            AuditAction::TherapistSubscriptionAssigned,
+            AuditAction::TherapistSubscriptionSubscribedDemo => [
                 'text' => 'Subscription assigned to therapist',
                 'meta_context' => 'plan',
                 'badge_label' => 'Billing',
                 'badge_variant' => 'success',
             ],
-            'therapist.subscription_cancelled' => [
+            AuditAction::TherapistSubscriptionCancelled => [
                 'text' => 'Therapist subscription cancelled',
                 'meta_context' => 'plan',
                 'badge_label' => 'Billing',
                 'badge_variant' => 'warning',
             ],
-            'therapist.subscription_manual_days' => [
+            AuditAction::TherapistSubscriptionManualDays => [
                 'text' => 'Subscription validity updated',
                 'meta_context' => 'plan',
                 'badge_label' => 'Billing',
                 'badge_variant' => 'neutral',
             ],
-            'therapist.storage_quota_changed' => [
+            AuditAction::TherapistStorageQuotaChanged => [
                 'text' => 'Storage quota updated',
                 'meta_context' => 'storage',
                 'badge_label' => 'Storage',
                 'badge_variant' => 'warning',
             ],
-            'therapist.activation_message_sent' => [
+            AuditAction::TherapistActivationMessageSent => [
                 'text' => 'Therapist activation message sent',
                 'meta_context' => 'therapist',
                 'badge_label' => 'Activation',
                 'badge_variant' => 'neutral',
             ],
-            'patient.created',
-            'patient.created_with_admin_password' => [
+            AuditAction::PatientCreated,
+            AuditAction::PatientCreatedWithAdminPassword => [
                 'text' => 'New patient record created',
                 'meta_context' => 'patient',
                 'badge_label' => 'New',
                 'badge_variant' => 'success',
             ],
-            'patient.unlinked' => [
+            AuditAction::PatientUnlinked => [
                 'text' => 'Patient unlinked from therapist',
                 'meta_context' => 'patient',
                 'badge_label' => 'Updated',
                 'badge_variant' => 'warning',
             ],
-            'patient.deactivated' => [
+            AuditAction::PatientDeactivated => [
                 'text' => 'Patient account deactivated',
                 'meta_context' => 'patient',
                 'badge_label' => 'Status',
                 'badge_variant' => 'danger',
             ],
-            'patient.reactivated' => [
+            AuditAction::PatientReactivated => [
                 'text' => 'Patient account reactivated',
                 'meta_context' => 'patient',
                 'badge_label' => 'Status',
                 'badge_variant' => 'success',
             ],
-            'patient.portal_activation_sent',
-            'patient.portal_activation_resent' => [
+            AuditAction::PatientPortalActivationSent,
+            AuditAction::PatientPortalActivationResent => [
                 'text' => 'Patient portal activation sent',
                 'meta_context' => 'patient',
                 'badge_label' => 'Activation',
                 'badge_variant' => 'neutral',
             ],
-            'patient.portal_activated',
-            'patient.account_claimed' => [
+            AuditAction::PatientPortalActivated,
+            AuditAction::PatientAccountClaimed => [
                 'text' => 'Patient completed first login',
                 'meta_context' => 'patient',
                 'badge_label' => 'OK',
                 'badge_variant' => 'success',
             ],
-            'patient.reports_access_approved' => [
+            AuditAction::PatientReportsAccessApproved => [
                 'text' => 'Reports access approved',
                 'meta_context' => 'patient',
                 'badge_label' => 'Access',
                 'badge_variant' => 'success',
             ],
-            'patient.reports_access_declined' => [
+            AuditAction::PatientReportsAccessDeclined => [
                 'text' => 'Reports access declined',
                 'meta_context' => 'patient',
                 'badge_label' => 'Access',
                 'badge_variant' => 'warning',
             ],
-            'patient.document_uploaded' => [
+            AuditAction::PatientDocumentUploaded => [
                 'text' => 'Patient document uploaded',
                 'meta_context' => 'patient',
                 'badge_label' => 'Document',
                 'badge_variant' => 'neutral',
             ],
-            'patient.case_report_downloaded',
-            'patient.session_report_downloaded' => [
+            AuditAction::PatientCaseReportDownloaded,
+            AuditAction::PatientSessionReportDownloaded => [
                 'text' => 'Patient report exported',
                 'meta_context' => 'export',
                 'badge_label' => 'Export',
                 'badge_variant' => 'neutral',
             ],
-            'settings.updated' => [
+            AuditAction::SettingsUpdated => [
                 'text' => 'Platform settings updated',
                 'meta_context' => 'settings',
                 'badge_label' => 'Config',
                 'badge_variant' => 'neutral',
             ],
-            'subscription_plan.created',
-            'subscription_plan.updated',
-            'subscription_plan.deleted' => [
+            AuditAction::SubscriptionPlanCreated,
+            AuditAction::SubscriptionPlanUpdated,
+            AuditAction::SubscriptionPlanDeleted => [
                 'text' => 'Subscription plan changed',
                 'meta_context' => 'plan',
                 'badge_label' => 'Plans',
                 'badge_variant' => 'neutral',
             ],
-            'admin.analytics_exported' => [
+            AuditAction::AdminAnalyticsExported => [
                 'text' => 'Analytics export completed',
                 'meta_context' => 'export',
                 'badge_label' => 'Export',
                 'badge_variant' => 'neutral',
             ],
-            'admin.contact_submissions_exported' => [
+            AuditAction::AdminContactSubmissionsExported => [
                 'text' => 'Contact submissions export completed',
                 'meta_context' => 'export',
                 'badge_label' => 'Export',
                 'badge_variant' => 'neutral',
             ],
-            'auth.login.failed',
-            'auth.login.locked',
-            'auth.login.blocked' => [
+            AuditAction::AuthLoginFailed,
+            AuditAction::AuthLoginLocked,
+            AuditAction::AuthLoginBlocked => [
                 'text' => 'Sign-in security event recorded',
                 'meta_context' => 'security',
                 'badge_label' => 'Security',

@@ -20,6 +20,24 @@ import {
   TrophyIcon,
   UsersIcon,
 } from '@/components/common/icons';
+import {
+  AlarmClockOffIcon,
+  CalendarOffIcon,
+  ChartLineIcon,
+  CircleMinusIcon,
+  CircleXIcon,
+  Icon,
+  MegaphoneIcon,
+  RotateCcwIcon,
+  ShieldCheckIcon,
+  TargetIcon,
+  TicketIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
+  UserPlusIcon,
+  UserRoundIcon,
+  type IconComponent,
+} from '@/components/common/icons';
 import { isAxiosError } from 'axios';
 import { Alert } from '@/components/common/Alert';
 import { AdminCheckbox } from '@/components/common/admin/AdminControls';
@@ -51,6 +69,7 @@ import { useAnalyticsExport, useAnalyticsMeta, useAnalyticsSections, useAnalytic
 import type * as Payload from '../../lib/api/admin/analytics';
 import { PanelLink } from '../../lib/navigation/PanelLink';
 import { usePageMeta } from '../../lib/shell/pageMeta';
+import { PeakHoursArc } from './PeakHoursArc';
 import { formatCount, formatMoney, formatPrevious, formatRevenueCard, people, tidyChange } from './analyticsFormat';
 import { aiChart, funnelChart, growthChart, histogramChart, mrrChart, segmentsChart, sessionsChart, sliceToken, sparkChart, statusChart, usageDaysChart, usageHoursChart, weeklyChart, whatsappChart, type AnalyticsChartConfig } from './analyticsCharts';
 import { Combobox } from '@/components/common/Combobox';
@@ -369,16 +388,41 @@ const KpiRow = memo(function KpiRow({ label, data, compact = false }: { label: s
               const value = `${formatCount(Number(card.value), Number.isInteger(Number(card.value)) ? 0 : 1)}${card.suffix ?? ''}`;
               const sparkline = showSpark ? <Sparkline card={card} label={card.label} /> : undefined;
               return delta !== undefined ? (
-                <AdminStatCard key={card.key} label={card.label} value={value} tone={tone} helper={helper} delta={delta} deltaPeriod={deltaPeriod} sparkline={sparkline} />
+                <AdminStatCard key={card.key} icon={cardIcon(card.key)} label={card.label} value={value} tone={tone} helper={helper} delta={delta} deltaPeriod={deltaPeriod} sparkline={sparkline} />
               ) : (
-                <AdminStatCard key={card.key} label={card.label} value={value} tone={tone} helper={helper} sparkline={sparkline} />
+                <AdminStatCard key={card.key} icon={cardIcon(card.key)} label={card.label} value={value} tone={tone} helper={helper} sparkline={sparkline} />
               );
             })
-          : Array.from({ length: compact ? 4 : 6 }, (_, index) => <AdminStatCard key={index} label={t('admin.analytics.loading')} value="—" loading />)}
+          : Array.from({ length: compact ? 4 : 6 }, (_, index) => <AdminStatCard key={index} icon={cardIcon('')} label={t('admin.analytics.loading')} value="—" loading />)}
       </StatGrid>
     </section>
   );
 });
+
+/** The icon of an analytics stat card, by the card's key from the server. A key without one gets the chart. */
+const CARD_ICONS: Record<string, IconComponent> = {
+  signed_up: UserPlusIcon,
+  activated: CircleCheckIcon,
+  paying: BanknoteIcon,
+  trial: ClockIcon,
+  in_grace: AlarmClockOffIcon,
+  expiring: CalendarOffIcon,
+  complimentary: TicketIcon,
+  leads: MegaphoneIcon,
+  mrr: ChartLineIcon,
+  arr: TrendingUpIcon,
+  net_new_mrr: ChartColumnIcon,
+  arpu: UserRoundIcon,
+  revenue_churn: TrendingDownIcon,
+  nrr: RotateCcwIcon,
+  grr: ShieldCheckIcon,
+  logo_churn: CircleMinusIcon,
+  trial_conversion: TargetIcon,
+};
+
+function cardIcon(key: string) {
+  return <Icon icon={CARD_ICONS[key] ?? ChartColumnIcon} />;
+}
 
 function MetricTip({ name, label, fallback }: { name: string; label: string; fallback?: string | null }) {
   const help = ['mrr', 'arr', 'net_new_mrr', 'paying', 'arpu', 'nrr', 'revenue_churn', 'trial_conversion',
@@ -422,7 +466,7 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
         aside={data?.other_currencies && data.other_currencies.length > 0 ? <Badge tone="neutral">{t('admin.analytics.shown_in')}{currency}{t('admin.analytics.also_billed_in')}{data.other_currencies.join(', ')}</Badge> : null}
       />
       {!data ? (
-        <StatGrid columns="auto">{Array.from({ length: 8 }, (_, index) => <AdminStatCard key={index} label={t('admin.analytics.loading')} value="—" loading />)}</StatGrid>
+        <StatGrid columns="auto">{Array.from({ length: 8 }, (_, index) => <AdminStatCard key={index} icon={cardIcon('')} label={t('admin.analytics.loading')} value="—" loading />)}</StatGrid>
       ) : data.empty ? (
         <EmptyState title={t('admin.analytics.no_recurring_revenue_yet')} description={t('admin.analytics.no_therapist_has_a_real_paid_subscription')} icon={BanknoteIcon} size="compact" />
       ) : (
@@ -432,6 +476,7 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
               const delta = card.change ? (card.format === 'money' && card.signed ? formatMoney(card.change.absolute, currency, true) : tidyChange(card.change.label, card.change.direction)) : undefined;
               const previous = formatPrevious(card, currency);
               const props = {
+                icon: cardIcon(card.key),
                 label: <MetricLabel name={card.key} label={card.label} fallback={card.hint} />,
                 value: formatRevenueCard(card, currency),
                 tone: card.change?.tone === 'bad' || card.change?.direction === 'down' ? 'danger' : card.change?.direction === 'up' ? 'success' : 'neutral',
@@ -489,10 +534,10 @@ const RevenueSection = memo(function RevenueSection({ data }: { data: Payload.Re
             </PanelChart>
             <PanelChart title={t('admin.analytics.retention_and_conversion')} description={t('admin.analytics.how_the_therapists_paying_at_the_start_of')} ready empty={false} emptyTitle="" emptyText="" icon={ChartColumnIcon}>
               <StatGrid columns="auto">
-                <AdminStatCard label={<MetricLabel name="nrr" label={t('admin.analytics.net_revenue_retention')} />} value={data.retention.nrr === null ? '—' : `${formatCount(data.retention.nrr, 1)}%`} helper={t('admin.analytics.includes_upgrades_and_downgrades')} />
-                <AdminStatCard label={<MetricLabel name="grr" label={t('admin.analytics.gross_revenue_retention')} />} value={data.retention.grr === null ? '—' : `${formatCount(data.retention.grr, 1)}%`} helper={t('admin.analytics.upgrades_left_out_100_means_nothing_lost')} />
-                <AdminStatCard label={<MetricLabel name="logo_churn" label={t('admin.analytics.therapist_churn')} />} value={data.retention.logo_churn === null ? '—' : `${formatCount(data.retention.logo_churn, 1)}%`} helper={data.retention.paying_open > 0 ? `${data.retention.churned} of ${data.retention.paying_open} who were paying at the start` : t('admin.analytics.nobody_was_paying_at_the_start')} />
-                <AdminStatCard label={<MetricLabel name="trial_conversion" label={t('admin.analytics.trial_to_paid')} />} value={data.trial.rate === null ? '—' : `${formatCount(data.trial.rate, 1)}%`} helper={data.trial.started > 0 ? `${data.trial.converted} of ${data.trial.started} trials started in this period${data.trial.median_days !== null ? ` · median ${people(data.trial.median_days, 'day', 'days')} to pay` : ''}` : t('admin.analytics.no_trial_started_in_this_period')} />
+                <AdminStatCard icon={cardIcon('nrr')} label={<MetricLabel name="nrr" label={t('admin.analytics.net_revenue_retention')} />} value={data.retention.nrr === null ? '—' : `${formatCount(data.retention.nrr, 1)}%`} helper={t('admin.analytics.includes_upgrades_and_downgrades')} />
+                <AdminStatCard icon={cardIcon('grr')} label={<MetricLabel name="grr" label={t('admin.analytics.gross_revenue_retention')} />} value={data.retention.grr === null ? '—' : `${formatCount(data.retention.grr, 1)}%`} helper={t('admin.analytics.upgrades_left_out_100_means_nothing_lost')} />
+                <AdminStatCard icon={cardIcon('logo_churn')} label={<MetricLabel name="logo_churn" label={t('admin.analytics.therapist_churn')} />} value={data.retention.logo_churn === null ? '—' : `${formatCount(data.retention.logo_churn, 1)}%`} helper={data.retention.paying_open > 0 ? `${data.retention.churned} of ${data.retention.paying_open} who were paying at the start` : t('admin.analytics.nobody_was_paying_at_the_start')} />
+                <AdminStatCard icon={cardIcon('trial_conversion')} label={<MetricLabel name="trial_conversion" label={t('admin.analytics.trial_to_paid')} />} value={data.trial.rate === null ? '—' : `${formatCount(data.trial.rate, 1)}%`} helper={data.trial.started > 0 ? `${data.trial.converted} of ${data.trial.started} trials started in this period${data.trial.median_days !== null ? ` · median ${people(data.trial.median_days, 'day', 'days')} to pay` : ''}` : t('admin.analytics.no_trial_started_in_this_period')} />
               </StatGrid>
             </PanelChart>
           </AdminGrid>
@@ -648,6 +693,9 @@ const SessionsSection = memo(function SessionsSection({ sessions, heat }: { sess
           )}
         </PanelChart>
       </AdminGrid>
+      <PanelChart title={t('admin.analytics.peak_hours')} description={t('admin.analytics.peak_hours_description')} ready={heat != null} empty={heat?.peak_hours?.empty} emptyTitle={t('admin.analytics.no_sessions')} emptyText={t('admin.analytics.no_appointments_fall_in_this_period')} icon={ClockIcon}>
+        {heat?.peak_hours ? <PeakHoursArc data={heat.peak_hours} /> : null}
+      </PanelChart>
     </section>
   );
 });
@@ -681,8 +729,8 @@ const ChannelsSection = memo(function ChannelsSection({ data }: { data: Payload.
 function WhatsAppStats({ stats }: { stats: Payload.ChannelsSection['whatsapp']['stats'] }) {
   return (
     <>
-      <AdminStatCard label={t('admin.analytics.success_rate')} value={stats.success_rate === null ? '—' : `${formatCount(stats.success_rate, 1)}%`} helper={`${formatCount(stats.total - stats.failed)} of ${formatCount(stats.total)}`} />
-      <AdminStatCard label={t('admin.analytics.failed')} value={formatCount(stats.failed)} tone={stats.failed > 0 ? 'danger' : 'neutral'} helper={t('admin.analytics.failed_of_total', { total: formatCount(stats.total) })} />
+      <AdminStatCard icon={<Icon icon={CircleCheckIcon} />} label={t('admin.analytics.success_rate')} value={stats.success_rate === null ? '—' : `${formatCount(stats.success_rate, 1)}%`} helper={`${formatCount(stats.total - stats.failed)} of ${formatCount(stats.total)}`} />
+      <AdminStatCard icon={<Icon icon={CircleXIcon} />} label={t('admin.analytics.failed')} value={formatCount(stats.failed)} tone={stats.failed > 0 ? 'danger' : 'neutral'} helper={t('admin.analytics.failed_of_total', { total: formatCount(stats.total) })} />
     </>
   );
 }

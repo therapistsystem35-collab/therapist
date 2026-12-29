@@ -9,6 +9,7 @@ use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingTherapistNotifier;
+use App\Domains\Booking\Support\BookingFlowState;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
@@ -159,7 +160,7 @@ it('shows the pause on the new patient choice up front and keeps the returning p
 
     // A new patient cannot start; a returning patient goes on to the calendar.
     $this->post("/book/{$slug}/type", ['patient_type' => 'new'])->assertRedirect(route('booking.public.landing', ['slug' => $slug]));
-    expect(App\Domains\Booking\Support\BookingFlowState::for($therapist->id)->patientType())->toBeNull();
+    expect(BookingFlowState::for($therapist->id)->patientType())->toBeNull();
 
     $this->post("/book/{$slug}/type", ['patient_type' => 'returning'])->assertRedirect(route('booking.public.time', ['slug' => $slug]));
 });
@@ -184,5 +185,5 @@ it('answers Continue as a new patient with the pause while the link is paused', 
 
     assertBookingNotice($this->post("/book/{$slug}/details/new")->assertOk(), 'link_paused');
 
-    expect(App\Domains\Booking\Support\BookingFlowState::for($therapist->id)->patientType())->toBe(BookingPatientType::Returning);
+    expect(BookingFlowState::for($therapist->id)->patientType())->toBe(BookingPatientType::Returning);
 });

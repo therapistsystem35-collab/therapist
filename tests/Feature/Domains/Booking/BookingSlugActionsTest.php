@@ -6,15 +6,19 @@ require_once __DIR__.'/Support/BookingScreenTestHelpers.php';
 
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
+use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Booking\Actions\MoveBookingLinkToNameFormatAction;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingSlugHistory;
+use App\Domains\Booking\Repositories\BookingSettingsRepository;
+use App\Domains\Booking\Repositories\BookingSlugRepository;
 use App\Domains\Booking\Services\BookingLinkStatsService;
 use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Booking\Services\BookingSlugService;
 use App\Domains\Booking\Support\BookingLinkBuilder;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 require_once __DIR__.'/Support/BookingSetupTestHelpers.php';
 
@@ -80,7 +84,7 @@ it('never repeats a live or retired link', function (): void {
     BookingSlugHistory::factory()->create(['slug' => 'rana-haddad-22222222', 'mode' => 'dead']);
     $user = User::factory()->therapist()->make(['first_name' => 'Rana', 'middle_name' => null, 'last_name' => 'Haddad']);
 
-    $service = new BookingSlugService(app(App\Domains\Booking\Repositories\BookingSlugRepository::class), static function (): string {
+    $service = new BookingSlugService(app(BookingSlugRepository::class), static function (): string {
         static $draws = ['11111111', '22222222', '33333333'];
 
         return array_shift($draws);
@@ -110,9 +114,9 @@ it('finds a link whatever letter case the patient types', function (): void {
     $settings = BookingSettings::factory()->create(['slug' => 'rana-haddad-48213907']);
     $history = BookingSlugHistory::factory()->create(['slug' => 'K7PQ-4X2M', 'mode' => 'redirect']);
 
-    expect(app(App\Domains\Booking\Repositories\BookingSettingsRepository::class)->findBySlug('RANA-Haddad-48213907')?->id)->toBe($settings->id)
-        ->and(app(App\Domains\Booking\Repositories\BookingSlugRepository::class)->findHistory('k7pq-4x2m')?->id)->toBe($history->id)
-        ->and(app(App\Domains\Booking\Repositories\BookingSlugRepository::class)->isTakenByAnother('Rana-Haddad-48213907', null))->toBeTrue();
+    expect(app(BookingSettingsRepository::class)->findBySlug('RANA-Haddad-48213907')?->id)->toBe($settings->id)
+        ->and(app(BookingSlugRepository::class)->findHistory('k7pq-4x2m')?->id)->toBe($history->id)
+        ->and(app(BookingSlugRepository::class)->isTakenByAnother('Rana-Haddad-48213907', null))->toBeTrue();
 });
 
 // ─── One link per therapist, no reset by the therapist ────────────────────
@@ -135,7 +139,7 @@ it('offers the therapist no way to reset or change the link', function (): void 
     $this->actingAs($user)->postJson('/api/physio/settings/booking/link/reset')->assertNotFound();
 
     expect(BookingSettings::query()->where('therapist_id', $user->id)->value('slug'))->toBe($first)
-        ->and(Illuminate\Support\Facades\Route::has('physio.settings.booking.link.reset'))->toBeFalse();
+        ->and(Route::has('physio.settings.booking.link.reset'))->toBeFalse();
 });
 
 it('still shows the inactive page for a link that was reset before', function (): void {
@@ -208,7 +212,7 @@ it('keeps an even older name link working after the move, straight to the newest
 it('carries the visit counts over to the new link', function (): void {
     [$user] = bookingSetupTherapist();
     $settings = BookingSettings::factory()->create(['therapist_id' => $user->id, 'slug' => 'K7PQ-4X2M']);
-    $month = app(App\Domains\Appointments\Services\AppointmentClock::class)->nowFor($user->id)->startOfMonth()->toDateString();
+    $month = app(AppointmentClock::class)->nowFor($user->id)->startOfMonth()->toDateString();
 
     foreach (['a', 'b', 'c'] as $visitor) {
         DB::table('booking_link_visitors')->insert([

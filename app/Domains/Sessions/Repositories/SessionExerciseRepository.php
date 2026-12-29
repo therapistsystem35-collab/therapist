@@ -15,6 +15,9 @@ class SessionExerciseRepository
 {
     use BuildsExerciseSessionUsageQuery;
 
+    /**
+     * @return Collection<int, SessionExercise>
+     */
     public function listForSession(int $sessionId): Collection
     {
         return SessionExercise::query()

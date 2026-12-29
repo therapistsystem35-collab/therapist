@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use Dom\HTMLDocument;
 
 require_once __DIR__.'/Fixtures.php';
 
@@ -10,9 +11,9 @@ require_once __DIR__.'/Fixtures.php';
 | for today's Blade pages and, after tracks B and C, for the React pages.
 */
 
-function seoDocument(string $html): Dom\HTMLDocument
+function seoDocument(string $html): HTMLDocument
 {
-    return Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    return HTMLDocument::createFromString($html, LIBXML_NOERROR);
 }
 
 /**
@@ -58,7 +59,7 @@ function seoFacts(string $html): array
  *
  * @return array<string, string>
  */
-function seoMetaGroup(Dom\HTMLDocument $document, string $selector, string $keyAttribute): array
+function seoMetaGroup(HTMLDocument $document, string $selector, string $keyAttribute): array
 {
     $values = [];
     foreach ($document->querySelectorAll($selector) as $tag) {
@@ -72,7 +73,7 @@ function seoMetaGroup(Dom\HTMLDocument $document, string $selector, string $keyA
 /**
  * @return list<string>
  */
-function seoJsonLdTypes(Dom\HTMLDocument $document): array
+function seoJsonLdTypes(HTMLDocument $document): array
 {
     $types = [];
 

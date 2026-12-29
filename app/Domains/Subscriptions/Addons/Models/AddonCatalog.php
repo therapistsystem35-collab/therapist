@@ -26,6 +26,7 @@ class AddonCatalog extends Model
         ];
     }
 
+    /** @return HasMany<TherapistAddon, $this> */
     public function therapistAddons(): HasMany
     {
         return $this->hasMany(TherapistAddon::class, 'addon_catalog_id');

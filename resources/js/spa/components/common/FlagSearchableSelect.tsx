@@ -1,5 +1,5 @@
 import { SearchableSelect } from './SearchableSelect';
-import type { PhoneCountryOption } from '@/lib/phone';
+import type { FlagOption } from '@/lib/phone';
 import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
@@ -7,10 +7,10 @@ import { useT } from '@/lib/i18n/I18nProvider';
  * `renderDial` shows "+961" (phone) instead of the name (nationality).
  * Options come from the server (PhoneCountryHelper::options() / NationalityHelper::options()).
  */
-export interface FlagSearchableSelectProps {
-  options: PhoneCountryOption[];
+export interface FlagSearchableSelectProps<T extends FlagOption = FlagOption> {
+  options: T[];
   selectedIso: string;
-  onSelect: (option: PhoneCountryOption) => void;
+  onSelect: (option: T) => void;
   renderDial?: boolean;
   placeholder?: string;
   disabled?: boolean;
@@ -21,7 +21,7 @@ export interface FlagSearchableSelectProps {
   defaultOpen?: boolean;
 }
 
-export function FlagSearchableSelect({ options, selectedIso, onSelect, renderDial = false, placeholder, disabled = false, invalid = false, label, defaultOpen = false }: FlagSearchableSelectProps) {
+export function FlagSearchableSelect<T extends FlagOption>({ options, selectedIso, onSelect, renderDial = false, placeholder, disabled = false, invalid = false, label, defaultOpen = false }: FlagSearchableSelectProps<T>) {
   const { t } = useT();
   placeholder ??= t('kit.select');
   return (

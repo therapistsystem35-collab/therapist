@@ -7,7 +7,10 @@ use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingWorkingHours;
+use App\Domains\Booking\Support\BookingTherapistName;
+use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Therapists\Support\TherapistTitledName;
+use Illuminate\Support\Facades\Schema;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -210,8 +213,8 @@ it('always shows Dr. before the therapist name on the English booking pages, the
 
     expect(bookingProps($this->withCookie('tl_locale', 'en')->get("/book/{$slug}")->assertOk())['therapistName'])->toBe('Dr. '.$therapist->fullName());
 
-    expect(App\Domains\Booking\Support\BookingTherapistName::for($therapist->fresh()))
-        ->toBe(App\Domains\Therapists\Presenters\TherapistProfilePresenter::reminderDisplayName($therapist->fresh()->therapistProfile, $therapist->fresh()));
+    expect(BookingTherapistName::for($therapist->fresh()))
+        ->toBe(TherapistProfilePresenter::reminderDisplayName($therapist->fresh()->therapistProfile, $therapist->fresh()));
 });
 
 it('shows "د." and never the Latin "Dr." on the Arabic booking pages, landing to done and the manage page (HUS-173)', function (): void {
@@ -251,9 +254,9 @@ it('never doubles the title when the name already starts with Dr', function (): 
 it('adds and drops the title column with the migration', function (): void {
     $migration = require database_path('migrations/2026_10_04_000004_add_title_to_therapist_profiles_table.php');
 
-    expect(Illuminate\Support\Facades\Schema::hasColumn('therapist_profiles', 'title'))->toBeTrue();
+    expect(Schema::hasColumn('therapist_profiles', 'title'))->toBeTrue();
     $migration->down();
-    expect(Illuminate\Support\Facades\Schema::hasColumn('therapist_profiles', 'title'))->toBeFalse();
+    expect(Schema::hasColumn('therapist_profiles', 'title'))->toBeFalse();
     $migration->up();
-    expect(Illuminate\Support\Facades\Schema::hasColumn('therapist_profiles', 'title'))->toBeTrue();
+    expect(Schema::hasColumn('therapist_profiles', 'title'))->toBeTrue();
 });

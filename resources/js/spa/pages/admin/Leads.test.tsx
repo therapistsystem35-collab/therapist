@@ -94,7 +94,9 @@ async function actFilterStatus(page: { root: HTMLElement }, value: string) {
   await choose(byLabel(page.root, 'Status'), value);
 }
 
-const card = (page: { root: HTMLElement }, label: string) => page.root.querySelector(`button[data-card="${label}"]`);
+const CARD_LABELS: Record<string, string> = { total: 'Total leads', new_this_week: 'New this week', contacted: 'Contacted', interested: 'Interested', subscribed: 'Subscribed', overdue: 'Overdue' };
+const cards = (page: { root: HTMLElement }) => Array.from(page.root.querySelectorAll<HTMLButtonElement>('section[aria-label="Lead summary"] [data-slot="stat-card-link"] > button'));
+const card = (page: { root: HTMLElement }, key: string) => cards(page).find((button) => button.getAttribute('aria-label')?.startsWith(`${CARD_LABELS[key]}:`)) ?? null;
 const rana = () => lead('l1', 'Dr. Rana Aoun');
 
 describe('admin leads: list', () => {
@@ -111,8 +113,8 @@ describe('admin leads: list', () => {
   it('shows six summary cards over all leads that set filters without toggling them off, and Total resets them', async () => {
     const page = await open([rana()], {}, { filtered: true, total: 1 });
 
-    expect(page.root.querySelectorAll('button[data-card]')).toHaveLength(6);
-    expect(card(page, 'total')?.textContent).toBe('Total leads57');
+    expect(cards(page)).toHaveLength(6);
+    expect(card(page, 'total')?.parentElement?.textContent).toContain('Total leads57');
     expect(card(page, 'total')?.getAttribute('aria-pressed')).toBe('true');
     await press(card(page, 'contacted'));
     await waitFor(() => page.api.last(LIST)?.params?.status === 'contacted');

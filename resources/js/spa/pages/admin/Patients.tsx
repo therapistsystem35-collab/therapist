@@ -32,7 +32,8 @@ import { FormSection } from '@/components/common/FormSection';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
-import { PeopleSummary, PeopleFact } from '@/components/common/admin/PeopleSummary';
+import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
+import { StatGrid } from '@/components/common/StatCard';
 import {
   GUARDIAN_RELATIONSHIPS,
   useAdminPatientDeletion,
@@ -287,24 +288,28 @@ export function PatientsPage() {
         }
       />
 
-      <PeopleSummary columns={4}>
-        <PeopleFact
-          selected={!filtered}
-          onSelect={clearFilters}
-          tone="primary" loading={list.isPending} label={t('admin.patients.total_patients')} value={formatCount(stats?.total ?? 0)} hint={t('admin.patients.all_patients_on_the_platform')} icon={<Icon icon={UsersIcon} />} />
-        <PeopleFact
-          selected={applied.accountStatus === 'active'}
-          onSelect={() => change({ accountStatus: applied.accountStatus === 'active' ? 'all' : 'active' })}
-          tone="success" loading={list.isPending} label={t('admin.patients.active_accounts')} value={formatCount(stats?.active ?? 0)} hint={t('admin.patients.can_log_in_to_the_portal')} icon={<Icon icon={CircleCheckIcon} />} />
-        <PeopleFact
-          selected={applied.caseStatus === 'open'}
-          onSelect={() => change({ caseStatus: applied.caseStatus === 'open' ? 'all' : 'open' })}
-          tone="primary" loading={list.isPending} label={t('admin.patients.open_cases')} value={formatCount(stats?.open ?? 0)} hint={t('admin.patients.at_least_one_active_injury')} icon={<Icon icon={ClipboardListIcon} />} />
-        <PeopleFact
-          selected={applied.caseStatus === 'closed'}
-          onSelect={() => change({ caseStatus: applied.caseStatus === 'closed' ? 'all' : 'closed' })}
-          loading={list.isPending} label={t('admin.patients.closed_cases')} value={formatCount(stats?.closed ?? 0)} hint={t('admin.patients.no_active_injuries')} icon={<Icon icon={ArchiveIcon} />} />
-      </PeopleSummary>
+      <StatGrid columns="auto">
+        <AdminStatCard
+          pressed={!filtered}
+          onClick={clearFilters}
+          actionLabel={t('admin.patients.total_patients')}
+          tone="primary" loading={list.isPending} label={t('admin.patients.total_patients')} value={formatCount(stats?.total ?? 0)} helper={t('admin.patients.all_patients_on_the_platform')} icon={<Icon icon={UsersIcon} />} />
+        <AdminStatCard
+          pressed={applied.accountStatus === 'active'}
+          onClick={() => change({ accountStatus: applied.accountStatus === 'active' ? 'all' : 'active' })}
+          actionLabel={t('admin.patients.active_accounts')}
+          tone="success" loading={list.isPending} label={t('admin.patients.active_accounts')} value={formatCount(stats?.active ?? 0)} helper={t('admin.patients.can_log_in_to_the_portal')} icon={<Icon icon={CircleCheckIcon} />} />
+        <AdminStatCard
+          pressed={applied.caseStatus === 'open'}
+          onClick={() => change({ caseStatus: applied.caseStatus === 'open' ? 'all' : 'open' })}
+          actionLabel={t('admin.patients.open_cases')}
+          tone="primary" loading={list.isPending} label={t('admin.patients.open_cases')} value={formatCount(stats?.open ?? 0)} helper={t('admin.patients.at_least_one_active_injury')} icon={<Icon icon={ClipboardListIcon} />} />
+        <AdminStatCard
+          pressed={applied.caseStatus === 'closed'}
+          onClick={() => change({ caseStatus: applied.caseStatus === 'closed' ? 'all' : 'closed' })}
+          actionLabel={t('admin.patients.closed_cases')}
+          loading={list.isPending} label={t('admin.patients.closed_cases')} value={formatCount(stats?.closed ?? 0)} helper={t('admin.patients.no_active_injuries')} icon={<Icon icon={ArchiveIcon} />} />
+      </StatGrid>
 
       <FilterBar
         stretch

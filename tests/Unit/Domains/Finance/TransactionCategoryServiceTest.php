@@ -8,9 +8,10 @@ use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Finance\Services\TransactionCategoryService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 
-uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 function catTherapist(string $email = 'cat-test@example.com'): TherapistProfile
 {

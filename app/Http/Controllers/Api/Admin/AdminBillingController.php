@@ -12,8 +12,11 @@ use App\Domains\Subscriptions\Repositories\PaymentRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Requests\AdminBillingRules;
 use App\Domains\Subscriptions\Services\AdminBillingService;
-use App\Http\Resources\Admin\Billing\PaymentPageResource;
+use App\Http\Data\Admin\Billing\PaymentRowData;
+use App\Http\Data\Admin\Billing\PaymentStatsData;
+use App\Http\Data\Shared\NamedOptionData;
 use App\Http\Resources\MutationResultResource;
+use App\Http\Resources\PageMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -38,7 +41,12 @@ final class AdminBillingController
             'plan_id' => $plan === '' || $plan === 'all' ? 'all' : (string) EncryptedId::decode($plan),
         ], self::PER_PAGE, (int) ($validated['page'] ?? 1));
 
-        return (new PaymentPageResource($paginator, $billing->statsGlobal(), $billing->countAll(), $plans->listAll()))->response();
+        return new JsonResponse([
+            'data' => array_map(PaymentRowData::forRow(...), array_values($paginator->items())),
+            'stats' => PaymentStatsData::forStats($billing->statsGlobal()),
+            'meta' => [...PageMeta::of($paginator), 'unfiltered' => $billing->countAll()],
+            'plans' => NamedOptionData::forPlans($plans->listAll()),
+        ]);
     }
 
     public function updateAmount(Request $request, string $payment, PaymentRepository $payments, UpdatePaymentAmountAction $action): JsonResponse

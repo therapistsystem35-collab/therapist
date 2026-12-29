@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\ClearStaleDeviceFingerprintSessionsAction;
 use App\Core\Auth\Models\DeviceFingerprint;
@@ -143,7 +144,7 @@ class DeviceDetectionService
         ]);
 
         app(AuditLogService::class)->log(
-            'device.new_login',
+            AuditAction::DeviceNewLogin,
             $user,
             (int) $user->id,
             [],

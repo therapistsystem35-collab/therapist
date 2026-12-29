@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Core\Support\DisplayDate;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Carbon;
 
 function subscriptionTherapist(): User
 {
@@ -107,7 +109,7 @@ it('tells when renewal opens while locked and nothing once it is open', function
     $this->getJson('/api/physio/subscription')
         ->assertOk()
         ->assertJsonPath('data.subscribe_locked', true)
-        ->assertJsonPath('data.account.subscription_ends_at', Illuminate\Support\Carbon::parse('2026-07-24 12:00:00')->toIso8601String())
+        ->assertJsonPath('data.account.subscription_ends_at', Carbon::parse('2026-07-24 12:00:00')->toIso8601String())
         ->assertJsonPath('data.account.renewal_opens_at_label', 'Jul 17, 2026');
 
     $this->travelTo('2026-07-17 12:00:00');
@@ -131,7 +133,7 @@ it('renews the same plan from the end date and shows that date on the thank-you 
         ->json('data.thank_you.endsAtLabel');
 
     expect($profile->refresh()->subscription_ends_at?->toDateTimeString())->toBe('2026-08-08 12:00:00')
-        ->and($label)->toBe($profile->subscription_ends_at?->format(App\Core\Support\DisplayDate::FORMAT));
+        ->and($label)->toBe($profile->subscription_ends_at?->format(DisplayDate::FORMAT));
 });
 
 it('cancels without moving the end date', function (): void {

@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
+use App\Domains\Subscriptions\History\EndDateChange;
+use App\Domains\Subscriptions\Models\Payment;
+use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Services\SubscriptionMoneyCheck;
 use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
+use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
 use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Http;
@@ -37,7 +41,7 @@ it('survives 20 repeated double-click renewal interleavings with one intent each
         [$user, , $plan] = payingTherapist();
         $first = checkout($user, $plan)->assertOk();
         $second = checkout($user->fresh(), $plan)->assertOk();
-        $intents = App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent::query()
+        $intents = WhishPaymentIntent::query()
             ->where('initiated_by_user_id', $user->id)->get();
 
         expect($intents)->toHaveCount(1)
@@ -55,7 +59,7 @@ it('survives 20 two-tab checkout interleavings without duplicate payment intents
         $tabA = checkout($user, $plan)->assertOk();
         $tabB = checkout($user->fresh(), $plan)->assertOk();
         expect($tabA->json('data.external_id'))->toBe($tabB->json('data.external_id'))
-            ->and(App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent::query()->where('initiated_by_user_id', $user->id)->count())->toBe(1);
+            ->and(WhishPaymentIntent::query()->where('initiated_by_user_id', $user->id)->count())->toBe(1);
     }
 });
 
@@ -74,8 +78,8 @@ it('survives 20 callback and scheduled re-check interleavings with one payment a
         $checkout->handleSuccessCallback($reference);
 
         expect($intent->refresh()->status)->toBe(WhishPaymentIntentStatus::Success)
-            ->and(App\Domains\Subscriptions\Models\Payment::query()->where('transaction_id', $reference)->count())->toBe(1)
-            ->and(App\Domains\Subscriptions\History\EndDateChange::query()->where('whish_payment_intent_id', $intent->id)->count())->toBe(1)
+            ->and(Payment::query()->where('transaction_id', $reference)->count())->toBe(1)
+            ->and(EndDateChange::query()->where('whish_payment_intent_id', $intent->id)->count())->toBe(1)
             ->and($profile->refresh()->subscription_ends_at->toDateTimeString())->toBe('2027-01-12 12:00:00');
     }
 });
@@ -97,8 +101,8 @@ it('survives 20 payment and admin-plan assignment interleavings without overwrit
 
         expect($intent->refresh()->status)->toBe(WhishPaymentIntentStatus::Error)
             ->and($profile->refresh()->subscription_ends_at->toDateTimeString())->toBe('2027-01-12 12:00:00')
-            ->and(App\Domains\Subscriptions\Models\Subscription::query()->where('therapist_id', $user->id)->where('status', 'active')->value('plan_id'))->toBe($otherPlan->id)
-            ->and(App\Domains\Subscriptions\History\EndDateChange::query()->where('therapist_user_id', $user->id)->latest('id')->value('reason'))->toBe('admin_plan');
+            ->and(Subscription::query()->where('therapist_id', $user->id)->where('status', 'active')->value('plan_id'))->toBe($otherPlan->id)
+            ->and(EndDateChange::query()->where('therapist_user_id', $user->id)->latest('id')->value('reason'))->toBe('admin_plan');
     }
 });
 
@@ -118,6 +122,6 @@ it('survives 20 payment and admin-days interleavings without dropping either gra
 
         expect($intent->refresh()->status)->toBe(WhishPaymentIntentStatus::Success)
             ->and($profile->refresh()->subscription_ends_at->toDateTimeString())->toBe('2027-01-17 12:00:00')
-            ->and(App\Domains\Subscriptions\Models\Payment::query()->where('transaction_id', $intent->external_id)->count())->toBe(1);
+            ->and(Payment::query()->where('transaction_id', $intent->external_id)->count())->toBe(1);
     }
 });

@@ -31,21 +31,25 @@ final class DeletePatientDocumentAction
             throw new ModelNotFoundException;
         }
 
-        $this->objectCleanupService->deleteIfUnreferenced(
-            storedPath: (string) $document->file_path,
-            pendingDeleteIds: ['patient_document' => [(int) $document->id]],
-            sourceType: $document->getMorphClass(),
-            sourceId: (int) $document->id,
-            actorId: $therapistUserId > 0 ? $therapistUserId : null,
-        );
+        // One transaction: the row, its usage ledger entry and the counter go together, and the
+        // object is only deleted once that commits (R2ObjectCleanupService defers it).
+        DB::transaction(function () use ($document, $therapistProfileId, $therapistUserId): void {
+            $this->documentService->delete($document);
 
-        $this->documentService->delete($document);
+            $this->finalizeDocumentDeletionAction->execute(
+                'patient_document',
+                (int) $document->id,
+                $therapistProfileId,
+                (int) ($document->file_size ?? 0),
+            );
 
-        $this->finalizeDocumentDeletionAction->execute(
-            'patient_document',
-            (int) $document->id,
-            $therapistProfileId,
-            (int) ($document->file_size ?? 0),
-        );
+            $this->objectCleanupService->deleteIfUnreferenced(
+                storedPath: (string) $document->file_path,
+                pendingDeleteIds: ['patient_document' => [(int) $document->id]],
+                sourceType: $document->getMorphClass(),
+                sourceId: (int) $document->id,
+                actorId: $therapistUserId > 0 ? $therapistUserId : null,
+            );
+        });
     }
 }

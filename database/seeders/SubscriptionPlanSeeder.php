@@ -18,8 +18,12 @@ class SubscriptionPlanSeeder extends Seeder
 
     public const FREE_TRIAL_DURATION_DAYS = 14;
 
+    public const FREE_TRIAL_MAX_PATIENTS = 100;
+
     /**
-     * Admin-assigned demo plan: visible in admin assignment UI only.
+     * Admin-assigned pilot plan: visible in admin assignment UI only. Small
+     * patient cap, 1 GB (the admin form edits storage in whole GB), and the
+     * export locks in {@see SubscriptionPlanFeatureCatalog::freeTrialFeatures()}.
      *
      * @return array<string, mixed>
      */
@@ -28,9 +32,9 @@ class SubscriptionPlanSeeder extends Seeder
         return [
             'name' => self::FREE_TRIAL_PLAN_NAME,
             'price' => 0.00,
-            'max_patients' => 50,
+            'max_patients' => self::FREE_TRIAL_MAX_PATIENTS,
             'max_storage_mb' => 1024,
-            'desc' => '14-day free demo access — admin-assigned only',
+            'desc' => '14-day free pilot — admin-assigned only, one per therapist',
             'is_active' => true,
             'has_1_month' => false,
             'has_12_month' => false,
@@ -41,14 +45,33 @@ class SubscriptionPlanSeeder extends Seeder
     }
 
     /**
+     * Creates the Free Trial plan when no plan has its name yet. Never updates
+     * an existing one: the admin tunes the pilot's limits from the plans page,
+     * and a re-run must not undo that.
+     *
+     * @return bool true when the plan was created
+     */
+    public static function createFreeTrialPlanIfMissing(): bool
+    {
+        $definition = self::freeTrialPlanDefinition();
+
+        return SubscriptionPlan::query()->firstOrCreate(
+            ['name' => $definition['name']],
+            $definition,
+        )->wasRecentlyCreated;
+    }
+
+    /**
      * Seed default subscription plans for local/demo environments.
      *
-     * Idempotent: re-running updates plans by name without duplicating rows.
+     * Idempotent: re-running updates Starter and Basic by name without
+     * duplicating rows, and creates the Free Trial only when it is missing.
      */
     public function run(): void
     {
+        self::createFreeTrialPlanIfMissing();
+
         $plans = [
-            self::freeTrialPlanDefinition(),
             [
                 'name' => 'Starter',
                 'price' => 15.00,

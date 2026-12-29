@@ -8,6 +8,7 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Users\Models\User;
+use Database\Factories\WorkoutSessionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,12 +17,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WorkoutSession extends Model
 {
-    /** @use HasFactory<\Database\Factories\WorkoutSessionFactory> */
+    /** @use HasFactory<WorkoutSessionFactory> */
     use HasFactory;
 
-    protected static function newFactory(): \Database\Factories\WorkoutSessionFactory
+    protected static function newFactory(): WorkoutSessionFactory
     {
-        return \Database\Factories\WorkoutSessionFactory::new();
+        return WorkoutSessionFactory::new();
     }
 
     protected $fillable = [
@@ -51,31 +52,37 @@ class WorkoutSession extends Model
         ];
     }
 
+    /** @return BelongsTo<Injury, $this> */
     public function injury(): BelongsTo
     {
         return $this->belongsTo(Injury::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
     }
 
+    /** @return HasMany<SessionDocument, $this> */
     public function documents(): HasMany
     {
         return $this->hasMany(SessionDocument::class, 'session_id');
     }
 
+    /** @return HasMany<SessionExercise, $this> */
     public function sessionExercises(): HasMany
     {
         return $this->hasMany(SessionExercise::class, 'session_id');
     }
 
+    /** @return HasMany<FormEntry, $this> */
     public function formEntries(): HasMany
     {
         return $this->hasMany(FormEntry::class, 'session_id');
     }
 
+    /** @return BelongsToMany<Exercise, $this> */
     public function exercises(): BelongsToMany
     {
         return $this->belongsToMany(

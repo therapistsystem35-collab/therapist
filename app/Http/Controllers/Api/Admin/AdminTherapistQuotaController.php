@@ -15,7 +15,7 @@ use App\Domains\Therapists\Requests\QuotaLimitRules;
 use App\Domains\Therapists\Services\TherapistAdminDetailService;
 use App\Domains\Therapists\Services\TherapistQuotaLimitService;
 use App\Http\Controllers\Api\Admin\Support\AdminTherapistLocator;
-use App\Http\Resources\Admin\Therapists\TherapistQuotaResource;
+use App\Http\Data\Admin\Therapists\TherapistQuotaData;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,7 +39,7 @@ final class AdminTherapistQuotaController
         $validated = $request->validate(AdminTherapistRules::quotaPage());
         $rows = $limits->paginateForTherapist((int) $profile->user_id, 10, (int) ($validated['page'] ?? 1));
 
-        return (new TherapistQuotaResource($detail, $rows))->response();
+        return new JsonResponse(['data' => TherapistQuotaData::forDetail($detail, $rows)]);
     }
 
     public function store(

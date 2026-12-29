@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Support\ActivityLabels;
+use App\Domains\Patients\Models\Patient;
 
 it('provides friendly action and entity labels with readable fallbacks', function (): void {
     $labels = new ActivityLabels;
@@ -10,7 +11,7 @@ it('provides friendly action and entity labels with readable fallbacks', functio
     expect($labels->actionLabel('patient.case_report_viewed'))->toBe('Case Report Viewed')
         ->and($labels->actionLabel('custom.deep_audit_event'))->toBe('Custom Deep Audit Event')
         ->and($labels->entityLabel('injury'))->toBe('Case')
-        ->and($labels->entityLabel(App\Domains\Patients\Models\Patient::class))->toBe('Patient');
+        ->and($labels->entityLabel(Patient::class))->toBe('Patient');
 });
 
 it('returns sorted labeled filter options keyed by raw values', function (): void {

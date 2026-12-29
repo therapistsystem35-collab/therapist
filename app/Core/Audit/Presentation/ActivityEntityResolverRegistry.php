@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Presentation;
 
+use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Presentation\Contracts\ActivityEntityResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -49,7 +50,7 @@ final class ActivityEntityResolverRegistry
         return ($this->resolversByType[$type] ?? null)?->url($id);
     }
 
-    /** @param Collection<int, \App\Core\Audit\Models\AuditLog> $logs @return array<string, list<int>> */
+    /** @param Collection<int, AuditLog> $logs @return array<string, list<int>> */
     public function referencedIds(Collection $logs): array
     {
         $references = [];

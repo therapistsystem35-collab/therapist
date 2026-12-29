@@ -6,9 +6,11 @@ use App\Domains\Exercises\Actions\ImportExerciseLibraryAction;
 use App\Domains\Exercises\DTO\ImportExerciseLibraryData;
 use App\Domains\Exercises\Exceptions\ExerciseLibraryBatchAlreadyRunning;
 use App\Domains\Exercises\Jobs\ImportExerciseLibraryChunkJob;
+use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
 use App\Domains\Exercises\Support\ExerciseXlsxReader;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -141,7 +143,7 @@ it('sets import-busy flag when dispatching an import batch', function (): void {
     (new Xlsx($spreadsheet))->save($path);
 
     try {
-        \Illuminate\Support\Facades\Cache::forget(\App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache::IMPORT_BUSY_KEY);
+        Cache::forget(AdminExerciseLibraryStatsCache::IMPORT_BUSY_KEY);
 
         $admin = User::factory()->admin()->create();
         $action = new ImportExerciseLibraryAction(new ExerciseXlsxReader($path));
@@ -150,10 +152,10 @@ it('sets import-busy flag when dispatching an import batch', function (): void {
             adminUserId: (int) $admin->getKey(),
         ));
 
-        expect(\Illuminate\Support\Facades\Cache::get(\App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache::IMPORT_BUSY_KEY))
+        expect(Cache::get(AdminExerciseLibraryStatsCache::IMPORT_BUSY_KEY))
             ->toBeTrue();
     } finally {
-        \Illuminate\Support\Facades\Cache::forget(\App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache::IMPORT_BUSY_KEY);
+        Cache::forget(AdminExerciseLibraryStatsCache::IMPORT_BUSY_KEY);
         @unlink($path);
     }
 });

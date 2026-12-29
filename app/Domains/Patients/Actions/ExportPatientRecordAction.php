@@ -9,7 +9,9 @@ use App\Domains\Exports\Support\PatientRecordExportLimits;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PatientRecordPrintProps;
 use App\Domains\Templates\Models\FormEntry;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 
 /**
@@ -141,7 +143,7 @@ class ExportPatientRecordAction
     }
 
     /**
-     * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Eloquent\Relations\Relation  $query
+     * @param  Builder|Relation  $query
      * @return array{0: EloquentCollection, 1: bool}
      */
     private function takeBounded(mixed $query, int $limit): array

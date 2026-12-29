@@ -19,13 +19,15 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
   const physio = shell.panel === 'physio';
   // Admin: the full name and email on hover, where the sidebar truncates them.
   const admin = shell.panel === 'admin';
+  // Admin's rail matches Physio's: the same footer and sign-out button.
+  const rail = physio || admin;
   const identity = (
     <>
       <Avatar shape="rounded" src={user.avatar_url} fallback={fallback} />
       {collapsed ? null : (
         <div className="min-w-0 flex-1">
           <p title={admin ? user.name : undefined} className="truncate text-sm font-(weight:--shell-account-name-weight) text-foreground">{user.name}</p>
-          {user.email !== '' ? <p title={admin ? user.email : undefined} className={cn('truncate text-label', physio ? 'text-sidebar-foreground/75' : 'text-muted-foreground')}><Ltr>{user.email}</Ltr></p> : null}
+          {user.email !== '' ? <p title={admin ? user.email : undefined} className={cn('truncate text-label', rail ? 'text-sidebar-foreground/75' : 'text-muted-foreground')}><Ltr>{user.email}</Ltr></p> : null}
         </div>
       )}
     </>
@@ -40,7 +42,7 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
   );
 
   return (
-    <div className={cn('mt-auto border-t border-sidebar-border p-2', physio && 'pt-2.5')}>
+    <div className={cn('mt-auto border-t border-sidebar-border p-2', rail && 'pt-2.5')}>
       <div className={`flex items-center gap-2 ${collapsed ? 'flex-col' : ''}`}>
         {urls.settings ? (
           <ShellLink href={urls.settings} aria-label={collapsed ? user.name : undefined} className={`${identityClass} hover:bg-sidebar-accent hover:text-sidebar-accent-foreground`}>
@@ -51,7 +53,7 @@ export function SidebarAccountFooter({ shell }: { shell: ShellData }) {
         )}
 
         <LogoutForm action={urls.logout}>
-          {physio ? (
+          {rail ? (
             <div className={physioSignOut}>
               <Button variant="ghost" size="sm" type="submit" aria-label={signOutLabel} icon={<Icon icon={LogOutIcon} />}>
                 {collapsed ? null : signOutLabel}

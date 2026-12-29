@@ -10,6 +10,7 @@ use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Users\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -101,5 +102,5 @@ it('enforces unique constraint on users.phone at DB level', function () {
     User::factory()->create(['phone' => '+96170123456']);
 
     expect(fn () => User::factory()->create(['phone' => '+96170123456']))
-        ->toThrow(Illuminate\Database\QueryException::class);
+        ->toThrow(QueryException::class);
 });

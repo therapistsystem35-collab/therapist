@@ -126,6 +126,8 @@ final class SubscriptionPlanFieldGuard
             durationDays: $dto->durationDays,
         );
 
+        self::assertFreeTrialShape($dto->isFreeTrial, $dto->price, $dto->has1Month, $dto->has12Month, $dto->durationDays);
+
         if (SubscriptionPlan::query()->where('name', $dto->name)->exists()) {
             throw new InvalidSubscriptionPlanDataException('A subscription plan with this name already exists.');
         }
@@ -144,11 +146,44 @@ final class SubscriptionPlanFieldGuard
             durationDays: $dto->durationDays,
         );
 
+        $isFreeTrial = $dto->isFreeTrial ?? (bool) SubscriptionPlan::query()->whereKey($planId)->value('is_free_trial');
+        self::assertFreeTrialShape($isFreeTrial, $dto->price, $dto->has1Month, $dto->has12Month, $dto->durationDays);
+
         if (SubscriptionPlan::query()
             ->where('name', $dto->name)
             ->where('id', '!=', $planId)
             ->exists()) {
             throw new InvalidSubscriptionPlanDataException('A subscription plan with this name already exists.');
+        }
+    }
+
+    /**
+     * Why a free-trial (pilot) plan's shape is invalid, keyed by form field, or
+     * null when it is fine. A trial is free and runs a fixed number of days, so
+     * it has a zero price, a day duration and no month billing periods.
+     *
+     * @return array{field: string, message: string}|null
+     */
+    public static function freeTrialShapeError(bool $isFreeTrial, float $price, bool $has1Month, bool $has12Month, ?int $durationDays): ?array
+    {
+        if (! $isFreeTrial) {
+            return null;
+        }
+
+        return match (true) {
+            $price > 0 => ['field' => 'price', 'message' => 'A free pilot plan must have a price of 0.'],
+            ! self::hasDurationDays($durationDays) => ['field' => 'duration_days', 'message' => 'A free pilot plan needs a duration in days.'],
+            $has1Month || $has12Month => ['field' => 'has_12_month', 'message' => 'A free pilot plan runs for its duration in days; turn the month billing periods off.'],
+            default => null,
+        };
+    }
+
+    private static function assertFreeTrialShape(bool $isFreeTrial, float $price, bool $has1Month, bool $has12Month, ?int $durationDays): void
+    {
+        $error = self::freeTrialShapeError($isFreeTrial, $price, $has1Month, $has12Month, $durationDays);
+
+        if ($error !== null) {
+            throw new InvalidSubscriptionPlanDataException($error['message']);
         }
     }
 

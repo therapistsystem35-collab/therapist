@@ -1,0 +1,3193 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Console/Commands/PruneSystemErrorsCommand.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Console/Commands/WhatsAppDiagnoseCommand.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\CarbonImmutable\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/WhatsAppDiagnoseCommand.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>provider_sid" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/WhatsAppDiagnoseCommand.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>recipient_phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/WhatsAppDiagnoseCommand.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 2
+			path: app/Console/Commands/WhatsAppTestTemplateCommand.php
+
+		-
+			message: '#^Match expression does not handle remaining values\: App\\Domains\\Automation\\Enums\\WhatsAppTemplate\:\:BookingAccepted\|App\\Domains\\Automation\\Enums\\WhatsAppTemplate\:\:BookingCancelled\|App\\Domains\\Automation\\Enums\\WhatsAppTemplate\:\:BookingChanged\|App\\Domains\\Automation\\Enums\\WhatsAppTemplate\:\:BookingRejected\|App\\Domains\\Automation\\Enums\\WhatsAppTemplate\:\:BookingTimeProposed$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Console/Commands/WhatsAppTestTemplateCommand.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/WhatsAppTestTemplateCommand.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/WhatsAppTestTemplateCommand.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/WhatsAppTestTemplateCommand.php
+
+		-
+			message: '#^Offset ''ar'' on array\{en\: list\<array\{heading\: string, body\: string\}\>, ar\: list\<array\{heading\: string, body\: string\}\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Core/AgenticAi/Actions/GenerateCaseAgentBriefAction.php
+
+		-
+			message: '#^Offset ''en'' on array\{en\: list\<array\{heading\: string, body\: string\}\>, ar\: list\<array\{heading\: string, body\: string\}\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Core/AgenticAi/Actions/GenerateCaseAgentBriefAction.php
+
+		-
+			message: '#^Instanceof between App\\Core\\AgenticAi\\Enums\\CaseAgentBriefLimitStatus and App\\Core\\AgenticAi\\Enums\\CaseAgentBriefLimitStatus will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Core/AgenticAi/Repositories/CaseAgentBriefLimitRepository.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<int, App\\Core\\AgenticAi\\Models\\CaseAgentBriefRequest\>\:\:getCollection\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Core/AgenticAi/Services/AiUsageAdminService.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 3
+			path: app/Core/AgenticAi/Services/AiUsageAdminService.php
+
+		-
+			message: '#^Instanceof between App\\Core\\AgenticAi\\Enums\\CaseAgentBriefRequestStatus and App\\Core\\AgenticAi\\Enums\\CaseAgentBriefRequestStatus will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Core/AgenticAi/Services/AiUsageAdminService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Core/AgenticAi/Services/AiUsageAdminService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentBriefDebugLogger.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentBriefDocumentRouter.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentBriefGenerator.php
+
+		-
+			message: '#^Call to function array_key_exists\(\) with ''ar'' and list\<array\<string, mixed\>\> will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentBriefParser.php
+
+		-
+			message: '#^Call to function array_key_exists\(\) with ''en'' and list\<array\<string, mixed\>\> will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentBriefParser.php
+
+		-
+			message: '#^Call to function is_array\(\) with list\<array\<string, mixed\>\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentBriefParser.php
+
+		-
+			message: '#^Offset ''body'' on array\{heading\: string, body\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentBriefQualityGate.php
+
+		-
+			message: '#^Offset ''heading'' on array\{heading\: string, body\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentBriefQualityGate.php
+
+		-
+			message: '#^Offset ''heading'' on array\{heading\: string, body\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentBriefSectionRecovery.php
+
+		-
+			message: '#^Instanceof between App\\Core\\AgenticAi\\Enums\\CaseAgentBriefStatus and App\\Core\\AgenticAi\\Enums\\CaseAgentBriefStatus will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: app/Core/AgenticAi/Services/CaseAgentBriefSheetQuery.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: int\<0, max\>, Closure\(App\\Domains\\Sessions\\Models\\WorkoutSession\)\: int\<0, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentContextAssembler.php
+
+		-
+			message: '#^Parameter \#1 \$entries of method App\\Core\\AgenticAi\\Services\\CaseAgentContextAssembler\:\:exportEntries\(\) expects Illuminate\\Support\\Collection\<int, App\\Domains\\Templates\\Models\\FormEntry\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentContextAssembler.php
+
+		-
+			message: '#^Parameter \#1 \$groupBy of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:groupBy\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: int\<0, max\>\)\|list\<Closure\|string\>\|string, Closure\(App\\Domains\\Templates\\Models\\FormEntry\)\: int\<0, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentContextAssembler.php
+
+		-
+			message: '#^Parameter \#1 \$sessions of method App\\Core\\AgenticAi\\Services\\CaseAgentContextAssembler\:\:sessions\(\) expects Illuminate\\Support\\Collection\<int, App\\Domains\\Sessions\\Models\\WorkoutSession\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentContextAssembler.php
+
+		-
+			message: '#^Parameter \#2 \$sessionEntries of method App\\Core\\AgenticAi\\Services\\CaseAgentContextAssembler\:\:sessions\(\) expects Illuminate\\Support\\Collection\<int, Illuminate\\Support\\Collection\<int, App\\Domains\\Templates\\Models\\FormEntry\>\>, Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Core/AgenticAi/Services/CaseAgentContextAssembler.php
+
+		-
+			message: '#^Offset ''always'' on array\{path\: string, always\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Core/AgenticAi/Services/KnowledgeDocumentResolver.php
+
+		-
+			message: '#^Offset ''path'' on array\{path\: string, always\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Core/AgenticAi/Services/KnowledgeDocumentResolver.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{name\: string, path\: string, content\: string\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Core/AgenticAi/Services/KnowledgeDocumentResolver.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string\|null and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Core/AgenticAi/Services/KnowledgeDocumentResolver.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Core/AgenticAi/Services/ToonPayloadEncoder.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Core/Analytics/Support/AnalyticsPeriodResolver.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 1
+			path: app/Core/Analytics/Support/AnalyticsPeriodResolver.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Carbon\\CarbonImmutable\|null and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: app/Core/Analytics/Support/AnalyticsPeriodResolver.php
+
+		-
+			message: '#^Offset ''locked'' on array\{locked\: bool, blocked\: bool, message\?\: string, locked_until\?\: Carbon\\Carbon\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Core/Audit/Listeners/RecordLoginAuditLogs.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),mixed\>\:\:map\(\) expects callable\(mixed, int\|string\)\: array\<string, mixed\>, Closure\(App\\Core\\Audit\\Models\\AuditLog\)\: array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Core/Audit/Services/SystemActivityAdminService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Core/Auth/Middleware/EnsureUserIsAdmin.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Core/Auth/Middleware/EnsureUserIsPatient.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Core/Auth/Middleware/EnsureUserIsPhysioTherapist.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Core/Auth/Responses/LoginResponse.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Patients\\Models\\Patient\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Core/Auth/Responses/LoginResponse.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Core/Auth/Responses/LoginResponse.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between 8 and 8 will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: app/Core/Auth/Services/LoginAttemptService.php
+
+		-
+			message: '#^Property App\\Core\\Auth\\Services\\PasswordRecoveryService\:\:\$channel is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Core/Auth/Services/PasswordRecoveryService.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Illuminate\\Http\\Request and ''fullUrl'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Core/ExceptionHandling/SystemErrorReporter.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-string and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Core/ExceptionHandling/SystemErrorReporter.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Illuminate\\Http\\Request and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Core/ExceptionHandling/SystemErrorReporter.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Illuminate\\Http\\Request and ''fullUrl'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Core/ExceptionHandling/UncaughtExceptionReporter.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Illuminate\\Http\\Request and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Core/ExceptionHandling/UncaughtExceptionReporter.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Core/Export/ExportLogoHelper.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<mixed\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Core/Export/SimpleXlsxWriter.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between \(Redis\|string\|true\) and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Core/Health/Listeners/CheckDependencyHealth.php
+
+		-
+			message: '#^Offset ''function'' on array\{function\: string, line\?\: int, file\?\: string, class\?\: class\-string, type\?\: ''\-\>''\|''\:\:'', args\?\: list\<mixed\>, object\?\: object\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Core/Logging/LogRedactor.php
+
+		-
+			message: '#^Call to function is_object\(\) with Psr\\Log\\LoggerInterface will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Core/Logging/TapRedactingLogChannel.php
+
+		-
+			message: '#^Property Illuminate\\Mail\\Mailable\:\:\$locale \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: app/Core/Mail/ReactMailable.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Core/Security/Services/TurnstileService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>appointment_reminders_enabled" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Core/Spa/AppointmentDetailPayload.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Core/Spa/AppointmentDetailPayload.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Core/Spa/AppointmentDetailPayload.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Core/Spa/AppointmentDetailPayload.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: app/Core/Support/NameMetaphone.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>timezone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Analytics/Admin/Actions/RecordUserActivityHourAction.php
+
+		-
+			message: '#^Method App\\Domains\\Analytics\\Admin\\Repositories\\AdminAiAnalyticsRepository\:\:series\(\) should return Illuminate\\Support\\Collection\<int, object\{bucket_key\: string, success\: int, failed\: int, tokens\: int\}\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Analytics/Admin/Repositories/AdminAiAnalyticsRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Analytics\\Admin\\Repositories\\AdminMessagingAnalyticsRepository\:\:legacyActivations\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Analytics/Admin/Repositories/AdminMessagingAnalyticsRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Analytics\\Admin\\Repositories\\AdminMessagingAnalyticsRepository\:\:legacyReminders\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Analytics/Admin/Repositories/AdminMessagingAnalyticsRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Analytics\\Admin\\Repositories\\AdminPatientAnalyticsRepository\:\:casesOpenedSeries\(\) should return Illuminate\\Support\\Collection\<int, object\{bucket_key\: string, aggregate\: int\}\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Analytics/Admin/Repositories/AdminPatientAnalyticsRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Analytics\\Admin\\Repositories\\AdminPatientAnalyticsRepository\:\:newAccountsSeries\(\) should return Illuminate\\Support\\Collection\<int, object\{bucket_key\: string, aggregate\: int\}\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Analytics/Admin/Repositories/AdminPatientAnalyticsRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Analytics\\Admin\\Repositories\\AdminPatientAnalyticsRepository\:\:therapistIdsWithPatients\(\) should return array\<int, true\> but returns array\<int, bool\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Analytics/Admin/Repositories/AdminPatientAnalyticsRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Analytics\\Admin\\Repositories\\AdminSessionAnalyticsRepository\:\:sessionSeries\(\) should return Illuminate\\Support\\Collection\<int, object\{bucket_key\: string, confirmed\: int, auto\: int, missed\: int, cancelled\: int\}\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Analytics/Admin/Repositories/AdminSessionAnalyticsRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Analytics\\Admin\\Repositories\\AdminSessionAnalyticsRepository\:\:therapistIdsWithAppointments\(\) should return array\<int, true\> but returns array\<int, bool\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Analytics/Admin/Repositories/AdminSessionAnalyticsRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Analytics\\Admin\\Repositories\\AdminTherapistAnalyticsRepository\:\:newTherapistsSeries\(\) should return Illuminate\\Support\\Collection\<int, object\{bucket_key\: string, aggregate\: int\}\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Analytics/Admin/Repositories/AdminTherapistAnalyticsRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Analytics\\Admin\\Repositories\\AdminTherapistAnalyticsRepository\:\:weeklyActiveSeries\(\) should return Illuminate\\Support\\Collection\<int, object\{bucket_key\: string, aggregate\: int\}\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Analytics/Admin/Repositories/AdminTherapistAnalyticsRepository.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Cache\\Repository\:\:lock\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Domains/Analytics/Admin/Services/AdminAnalyticsSectionCache.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: app/Domains/Analytics/Admin/Services/AdminAnalyticsSectionCache.php
+
+		-
+			message: '#^Method App\\Domains\\Analytics\\Admin\\Services\\AdminAnalyticsSectionCache\:\:store\(\) should return Illuminate\\Cache\\Repository but returns Illuminate\\Contracts\\Cache\\Repository\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Analytics/Admin/Services/AdminAnalyticsSectionCache.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Domains/Analytics/Admin/Services/AdminAnalyticsService.php
+
+		-
+			message: '#^Parameter \#1 \$log of static method App\\Domains\\Analytics\\Admin\\Support\\AdminDashboardActivityPresenter\:\:present\(\) expects App\\Core\\Audit\\Models\\AuditLog, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Analytics/Admin/Services/AdminDashboardService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between 0\|float and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Analytics/Admin/Services/AdminRevenueAnalyticsService.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Analytics/Admin/Support/AdminDashboardActivityPresenter.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Users\\Models\\User\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Analytics/Admin/Support/AdminDashboardActivityPresenter.php
+
+		-
+			message: '#^Offset ''label'' on array\{hour\: int, label\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Analytics/Physio/Exports/Sheets/NoShowBySlotSheet.php
+
+		-
+			message: '#^Property App\\Domains\\Analytics\\Physio\\Exports\\Sheets\\RemindersSentSheet\:\:\$stat on left side of \?\? is not nullable nor uninitialized\.$#'
+			identifier: nullCoalesce.initializedProperty
+			count: 2
+			path: app/Domains/Analytics/Physio/Exports/Sheets/RemindersSentSheet.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$attended\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$cancelled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$completed\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$dow\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$hour\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$hour_bucket\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$missed\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$period_bucket\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$total\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Sessions\\Models\\SessionExercise\:\:\$patients\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Sessions\\Models\\SessionExercise\:\:\$times_prescribed\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<array\{exercise_id\: int, times_prescribed\: int, patients\: int, name\: string\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Domains/Analytics/Physio/Repositories/AnalyticsRepository.php
+
+		-
+			message: '#^Offset ''flagged_count'' on array\{patients\: list\<array\<string, mixed\>\>, flagged_count\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Analytics/Physio/Services/AnalyticsService.php
+
+		-
+			message: '#^Offset ''patients'' on array\{patients\: list\<array\<string, mixed\>\>, flagged_count\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Analytics/Physio/Services/AnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Analytics/Physio/Support/AnalyticsUpgradeHints.php
+
+		-
+			message: '#^Property App\\Domains\\Analytics\\Physio\\Support\\AnalyticsUpgradeHints\:\:\$plans \(Illuminate\\Support\\Collection\<int, App\\Domains\\Subscriptions\\Models\\SubscriptionPlan\>\|null\) does not accept Illuminate\\Database\\Eloquent\\Collection\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Analytics/Physio/Support/AnalyticsUpgradeHints.php
+
+		-
+			message: '#^Property App\\Domains\\Analytics\\Physio\\Support\\AnalyticsUpgradeHints\:\:\$plans \(Illuminate\\Support\\Collection\<int, App\\Domains\\Subscriptions\\Models\\SubscriptionPlan\>\|null\) is never assigned Illuminate\\Support\\Collection\<int, App\\Domains\\Subscriptions\\Models\\SubscriptionPlan\> so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: app/Domains/Analytics/Physio/Support/AnalyticsUpgradeHints.php
+
+		-
+			message: '#^Property App\\Domains\\Appointments\\Models\\AppointmentReminderMessage\:\:\$delivered_at \(Carbon\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Appointments/Actions/ApplyReminderMessageStatusAction.php
+
+		-
+			message: '#^Property App\\Domains\\Appointments\\Models\\AppointmentReminderMessage\:\:\$failed_at \(Carbon\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Appointments/Actions/ApplyReminderMessageStatusAction.php
+
+		-
+			message: '#^Property App\\Domains\\Appointments\\Models\\AppointmentReminderMessage\:\:\$read_at \(Carbon\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Appointments/Actions/ApplyReminderMessageStatusAction.php
+
+		-
+			message: '#^Property App\\Domains\\Appointments\\Models\\AppointmentReminderMessage\:\:\$sent_at \(Carbon\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Appointments/Actions/ApplyReminderMessageStatusAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>timezone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Domains/Appointments/Actions/BackfillReminderMessageLogAction.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Appointments\\Models\\AppointmentSchedule and App\\Domains\\Appointments\\Models\\AppointmentSchedule will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Appointments/Actions/CancelPatientUpcomingRemindersAction.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Appointments\\Models\\AppointmentSchedule and App\\Domains\\Appointments\\Models\\AppointmentSchedule will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Appointments/Actions/CancelTherapistUpcomingRemindersAction.php
+
+		-
+			message: '#^Property App\\Domains\\Appointments\\Models\\AppointmentReminderMessage\:\:\$closed_at \(Carbon\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Appointments/Actions/CloseReminderMessageAction.php
+
+		-
+			message: '#^Property App\\Domains\\Appointments\\Models\\AppointmentReminderMessage\:\:\$rejected_at \(Carbon\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Appointments/Actions/CloseReminderMessageAction.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Appointments\\Models\\AppointmentSchedule and App\\Domains\\Appointments\\Models\\AppointmentSchedule will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Appointments/Actions/QueueFixedTimeAppointmentRemindersAction.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Appointments\\Models\\AppointmentSchedule and App\\Domains\\Appointments\\Models\\AppointmentSchedule will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Appointments/Actions/RearmPatientUpcomingRemindersAction.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Appointments\\Models\\AppointmentSchedule and App\\Domains\\Appointments\\Models\\AppointmentSchedule will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 5
+			path: app/Domains/Appointments/Actions/RearmTherapistUpcomingRemindersAction.php
+
+		-
+			message: '#^Property App\\Domains\\Appointments\\Models\\AppointmentReminderMessage\:\:\$accepted_at \(Carbon\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Appointments/Actions/RecordReminderMessageAcceptedAction.php
+
+		-
+			message: '#^Property App\\Domains\\Appointments\\Models\\AppointmentReminderMessage\:\:\$last_status_at \(Carbon\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Appointments/Actions/RecordReminderMessageDeferredAction.php
+
+		-
+			message: '#^Property App\\Domains\\Appointments\\Models\\AppointmentReminderMessage\:\:\$rejected_at \(Carbon\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Appointments/Actions/RecordReminderMessageRefusedAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Domains/Appointments/Presenters/TherapistReminderPagePresenter.php
+
+		-
+			message: '#^Type Illuminate\\Database\\Eloquent\\Collection\<int, App\\Domains\\Appointments\\Models\\AppointmentSchedule\> in generic type Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Collection\<int, App\\Domains\\Appointments\\Models\\AppointmentSchedule\>\> in PHPDoc tag @return is not subtype of template type TModel of Illuminate\\Database\\Eloquent\\Model of class Illuminate\\Database\\Eloquent\\Collection\.$#'
+			identifier: generics.notSubtype
+			count: 1
+			path: app/Domains/Appointments/Repositories/AppointmentReminderRepository.php
+
+		-
+			message: '#^Parameter \#2 \$columns of method Illuminate\\Database\\Eloquent\\Builder\<App\\Domains\\Appointments\\Models\\AppointmentSchedule\>\:\:paginate\(\) expects array\<int, string\>, array\<int, Illuminate\\Contracts\\Database\\Query\\Expression\|string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Appointments/Repositories/TherapistReminderReadRepository.php
+
+		-
+			message: '#^Call to function is_array\(\) with list\<array\{ts\: int, time\: string, offset\: int, isdst\: bool, abbr\: string\}\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Domains/Appointments/Services/AppointmentClock.php
+
+		-
+			message: '#^Instanceof between Carbon\\Carbon and DateTimeInterface will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Appointments/Services/AppointmentClock.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Appointments/Services/AppointmentLinkCodeService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$guardianUser\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Appointments/Services/AppointmentReminderRecipientResolver.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Appointments/Services/AppointmentReminderRecipientResolver.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Users\\Models\\User\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Appointments/Services/AppointmentReminderRecipientResolver.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: app/Domains/Appointments/Services/AppointmentReminderService.php
+
+		-
+			message: '#^Instanceof between null and Carbon\\Carbon will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 2
+			path: app/Domains/Appointments/Services/AppointmentReminderService.php
+
+		-
+			message: '#^Method App\\Domains\\Appointments\\Services\\AppointmentReminderService\:\:auditMetaBodyParameters\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Appointments/Services/AppointmentReminderService.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$cur_accepted_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$cur_delivered_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$cur_occurred_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$cur_patient_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$cur_read_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$cur_sent_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$cur_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$first_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$last_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$linkable_patient_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$location_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$middle_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\:\:getCollection\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\:\:setCollection\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Appointments\\Enums\\AppointmentLocationType and BackedEnum will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Carbon\\CarbonImmutable\|null and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Appointments/Services/TherapistReminderLogService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Appointments/Services/WhatsAppReminderAdminService.php
+
+		-
+			message: '#^Method App\\Domains\\Appointments\\Support\\AppointmentBookingComposer\:\:durationPresetLabels\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Appointments/Support/AppointmentBookingComposer.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Domains/Appointments/Support/AppointmentBookingComposer.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>address" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Appointments/Support/AppointmentLinkDetails.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Appointments/Support/AppointmentLinkDetails.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Domains/Appointments/Support/AppointmentLinkDetails.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Appointments/Support/AppointmentWhatsAppMessageBuilder.php
+
+		-
+			message: '#^Parameter \#2 \$fallbacks of method App\\Domains\\Automation\\Support\\WhatsAppVariableSanitizer\:\:sanitize\(\) expects array\<string, string\>, array\<int, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Appointments/Support/AppointmentWhatsAppMessageBuilder.php
+
+		-
+			message: '#^Parameter \#2 \$fallbacks of method App\\Domains\\Automation\\Support\\WhatsAppVariableSanitizer\:\:sanitize\(\) expects array\<string, string\>, list\<int, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Appointments/Support/AppointmentWhatsAppMessageBuilder.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Appointments/Support/AppointmentWhatsAppMessageBuilder.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Appointments/Support/AppointmentWhatsAppMessageBuilder.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>address" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Appointments/Support/AppointmentWhatsAppMessageBuilder.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Domains/Appointments/Support/AppointmentWhatsAppMessageBuilder.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Appointments/Support/AppointmentsSchedulePrintProps.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Appointments/Support/AppointmentsSchedulePrintProps.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Appointments/Support/AppointmentsSchedulePrintProps.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between int\<0, max\> and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Appointments/Support/ReminderMessageSnapshot.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Appointments/Support/ReminderMessageSnapshot.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Appointments/Support/ReminderMessageSnapshot.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>address" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Appointments/Support/ReminderMessageSnapshot.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Appointments/Support/ReminderMessageSnapshot.php
+
+		-
+			message: '#^Property App\\Domains\\Appointments\\Models\\AppointmentReminderMessage\:\:\$last_status_at \(Carbon\\Carbon\|null\) does not accept Carbon\\CarbonInterface\|null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Appointments/Support/ReminderMessageStatusResolver.php
+
+		-
+			message: '#^Offset ''country_code'' on array\{country_code\: string, latitude\: float, longitude\: float, comments\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Appointments/Support/TherapistTimezone.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Automation/Actions/SendPatientActivationMessageAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>bodyParameters" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Automation/Channels/LogMessageChannel.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>buttonParameters" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Automation/Channels/LogMessageChannel.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Domains/Automation/Channels/MetaWhatsAppChannel.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Automation/Channels/MetaWhatsAppChannel.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Domains/Automation/Services/NotificationDispatcher.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\:\:getCollection\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Domains/Automation/Services/WhatsAppMessageAdminService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\:\:setCollection\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Domains/Automation/Services/WhatsAppMessageAdminService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>therapist_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Automation/Services/WhatsAppMessageAdminService.php
+
+		-
+			message: '#^Constant App\\Domains\\Automation\\Support\\WhatsAppErrorExplanation\:\:CODES \(array\<string, array\<int, string\>\>\) does not accept value array\{131026\: array\{''not_on_whatsapp'', ''Number cannot…'', ''WhatsApp could not…'', ''Check the phone…''\}, 131049\: array\{''meta_limited'', ''Held back by…'', ''WhatsApp chose not…'', ''No action is needed…''\}, 131050\: array\{''patient_stopped'', ''Patient stopped…'', ''The patient asked…'', ''Respect the choice\.…''\}, 131047\: array\{''window_closed'', ''Message window…'', ''More than 24 hours…'', ''Reminders are…''\}, 131051\: array\{''unsupported_message'', ''Message type not…'', ''WhatsApp does not…'', ''Report it\: the…''\}, 131052\: array\{''media_failed'', ''Media could not be…'', ''WhatsApp could not…'', ''Report it\:…''\}, 131053\: array\{''media_failed'', ''Media could not be…'', ''WhatsApp could not…'', ''Report it\:…''\}, 131056\: array\{''too_many_to_number'', ''Too many messages…'', ''Too many messages…'', ''No action is needed…''\}, \.\.\.\}\.$#'
+			identifier: classConstant.value
+			count: 1
+			path: app/Domains/Automation/Support/WhatsAppErrorExplanation.php
+
+		-
+			message: '#^Call to function is_scalar\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Domains/Automation/Support/WhatsAppParameterRedactor.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Domains/Automation/Support/WhatsAppParameterRedactor.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Domains/Automation/Support/WhatsAppTemplateRenderer.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<int\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Domains/Blog/Actions/ReorderBlogCategoriesAction.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:published\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Domains/Blog/Models/BlogPost.php
+
+		-
+			message: '#^Method App\\Domains\\Blog\\Policies\\BlogAuthorPolicy\:\:before\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Domains/Blog/Policies/BlogAuthorPolicy.php
+
+		-
+			message: '#^Method App\\Domains\\Blog\\Policies\\BlogCategoryPolicy\:\:before\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Domains/Blog/Policies/BlogCategoryPolicy.php
+
+		-
+			message: '#^Method App\\Domains\\Blog\\Policies\\BlogPostPolicy\:\:before\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Domains/Blog/Policies/BlogPostPolicy.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>childNodes" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Blog/Services/BlogContentRenderer.php
+
+		-
+			message: '#^Offset ''caption'' on array\{file\: Illuminate\\Http\\UploadedFile, alt\: string, remove\: bool\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Blog/Services/BlogPostImageSyncService.php
+
+		-
+			message: '#^Offset ''caption'' on array\{file\: null, alt\: string, remove\: false\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Blog/Services/BlogPostImageSyncService.php
+
+		-
+			message: '#^Offset ''caption'' on array\{id\: int, uuid\: string\|null, file\: Illuminate\\Http\\UploadedFile\|null, alt\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Blog/Services/BlogPostImageSyncService.php
+
+		-
+			message: '#^Offset ''caption'' on array\{id\: int\|null, uuid\: string\|null, file\: Illuminate\\Http\\UploadedFile, alt\: string\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Blog/Services/BlogPostImageSyncService.php
+
+		-
+			message: '#^Generic type Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Domains\\Blog\\Models\\BlogPost\> in PHPDoc tag @return does not specify all template types of interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\: TKey, TValue$#'
+			identifier: generics.lessTypes
+			count: 1
+			path: app/Domains/Blog/Services/PublicBlogService.php
+
+		-
+			message: '#^Method App\\Domains\\Blog\\Services\\PublicBlogService\:\:index\(\) should return array\{posts\: Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Domains\\Blog\\Models\\BlogPost\>, featured\: App\\Domains\\Blog\\Models\\BlogPost\|null, categories\: Illuminate\\Database\\Eloquent\\Collection\<int, App\\Domains\\Blog\\Models\\BlogCategory\>\} but returns array\{posts\: Illuminate\\Pagination\\LengthAwarePaginator\<int, App\\Domains\\Blog\\Models\\BlogPost\>, featured\: App\\Domains\\Blog\\Models\\BlogPost\|null, categories\: Illuminate\\Database\\Eloquent\\Collection\<int, App\\Domains\\Blog\\Models\\BlogCategory\>\}\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Blog/Services/PublicBlogService.php
+
+		-
+			message: '#^Type App\\Domains\\Blog\\Models\\BlogPost in generic type Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Domains\\Blog\\Models\\BlogPost\> in PHPDoc tag @return is not subtype of template type TKey of \(int\|string\) of interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\.$#'
+			identifier: generics.notSubtype
+			count: 1
+			path: app/Domains/Blog/Services/PublicBlogService.php
+
+		-
+			message: '#^Offset ''excerpt'' on non\-empty\-array\<string, mixed\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Blog/Support/BlogPostDefaults.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: app/Domains/Blog/Support/BlogPostFormInput.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Carbon\\Carbon and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Domains/Booking/Actions/AcceptBookingRequestAction.php
+
+		-
+			message: '#^Property App\\Domains\\Booking\\Actions\\ChangeAppointmentByPatientAction\:\:\$locations is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Domains/Booking/Actions/ChangeAppointmentByPatientAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>max_patient_changes" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Actions/ChangeAppointmentByPatientAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>offered" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Actions/CreateBookingRequestAction.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Carbon\\Carbon and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Domains/Booking/Actions/NudgeExpiringBookingRequestsAction.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: app/Domains/Booking/Actions/PurgeBookingRequestDataAction.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Domains/Booking/Actions/PurgeBookingRequestDataAction.php
+
+		-
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
+			count: 1
+			path: app/Domains/Booking/Actions/SubmitBookingDetailsAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>response_window_hours" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Actions/WithdrawTimeProposalAction.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Booking/Jobs/SendBookingPatientMessageJob.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Booking/Models/BookingOtp.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>capacity" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Presentation/BookingSettingsTab.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>offered" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Presentation/BookingSettingsTab.php
+
+		-
+			message: '#^Property App\\Domains\\Booking\\Services\\BookingBlockValidator\:\:\$locations is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Domains/Booking/Services/BookingBlockValidator.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>address" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingDoneScreenService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>duration_min" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingDoneScreenService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingDoneScreenService.php
+
+		-
+			message: '#^Match arm comparison between App\\Domains\\Booking\\Enums\\BookingRequestStatus\:\:Void and App\\Domains\\Booking\\Enums\\BookingRequestStatus\:\:Void is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: app/Domains/Booking/Services/BookingManageLinkService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: app/Domains/Booking/Services/BookingManageLinkService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>cancel_cutoff_hours" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingManageLinkService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>occurred_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingManageLinkService.php
+
+		-
+			message: '#^Property App\\Domains\\Booking\\Models\\BookingOtp\:\:\$invalidated_at \(Carbon\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 2
+			path: app/Domains/Booking/Services/BookingOtpService.php
+
+		-
+			message: '#^Property App\\Domains\\Booking\\Models\\BookingOtp\:\:\$verified_at \(Carbon\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Booking/Services/BookingOtpService.php
+
+		-
+			message: '#^Parameter \#2 \$fallbacks of method App\\Domains\\Automation\\Support\\WhatsAppVariableSanitizer\:\:sanitize\(\) expects array\<string, string\>, array\<int, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Booking/Services/BookingPatientMessageBuilder.php
+
+		-
+			message: '#^Parameter \#2 \$fallbacks of method App\\Domains\\Automation\\Support\\WhatsAppVariableSanitizer\:\:sanitize\(\) expects array\<string, string\>, list\<int, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Booking/Services/BookingPatientMessageBuilder.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingPatientMessageBuilder.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Appointments\\Models\\AppointmentSchedule\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingPatientMessages.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>date" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingPatientMessages.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>time" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingPatientMessages.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: app/Domains/Booking/Services/BookingPatientResolver.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>offered" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Domains/Booking/Services/BookingPublicPageService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingPublicPageService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Booking/Services/BookingRequestExpiry.php
+
+		-
+			message: '#^Match arm comparison between App\\Domains\\Booking\\Enums\\BookingAcceptResolution\:\:CreateNew and App\\Domains\\Booking\\Enums\\BookingAcceptResolution\:\:CreateNew is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: app/Domains/Booking/Services/BookingRequestSheetService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingRequestSheetService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>max_upcoming_per_phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingRequestSheetService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Domains/Booking/Services/BookingRequestSheetService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>offered" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingRequestSheetService.php
+
+		-
+			message: '#^PHPDoc tag @var with type Illuminate\\Mail\\Mailable is not subtype of native type App\\Domains\\Booking\\Mail\\BookingCancelledByPatientMail\|App\\Domains\\Booking\\Mail\\BookingChangedByPatientMail\|App\\Domains\\Booking\\Mail\\BookingConfirmedMail\|App\\Domains\\Booking\\Mail\\BookingRequestMail\.$#'
+			identifier: varTag.nativeType
+			count: 1
+			path: app/Domains/Booking/Services/BookingTherapistNotifier.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Carbon\\Carbon and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Domains/Booking/Services/BookingTherapistNotifier.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingTherapistNotifier.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>locale" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingTherapistNotifier.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingTherapistNotifier.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>notify_email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/BookingTherapistNotifier.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Booking/Services/ReturningPatientMatcher.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Booking/Support/BookingZoneLabel.php
+
+		-
+			message: '#^Method App\\Domains\\CompanyExpenses\\Repositories\\CompanyExpenseRepository\:\:paginate\(\) should return Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<int, App\\Domains\\CompanyExpenses\\Models\\CompanyExpense\> but returns Illuminate\\Pagination\\LengthAwarePaginator\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/CompanyExpenses/Repositories/CompanyExpenseRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Exercises/Actions/DeleteExerciseAction.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\:\:getCollection\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Domains/Exercises/Actions/ListExerciseLibraryAction.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),mixed\>\:\:map\(\) expects callable\(mixed, int\|string\)\: \(array\{session_exercise_id\: int, session_id\: int, injury_id\: int\|null, injury_title\: string\|null, injury_body_area\: string\|null, patient_user_id\: int\|null, patient_name\: string, date\: string\|null, date_iso\: string\|null, sets\: int\|null, reps\: int\|null, weight\: float\|null, weight_label\: string, duration_seconds\: int\|null, duration_label\: string, notes\: string\|null\}\|array\{session_exercise_id\: int, session_id\: int, injury_id\: int\|null, patient_user_id\: int\|null, therapist_name\: string, date\: string\|null, date_iso\: string\|null\}\), Closure\(App\\Domains\\Sessions\\Models\\SessionExercise\)\: \(array\{session_exercise_id\: int, session_id\: int, injury_id\: int\|null, injury_title\: string\|null, injury_body_area\: string\|null, patient_user_id\: int\|null, patient_name\: string, date\: string\|null, date_iso\: string\|null, sets\: int\|null, reps\: int\|null, weight\: float\|null, weight_label\: string, duration_seconds\: int\|null, duration_label\: string, notes\: string\|null\}\|array\{session_exercise_id\: int, session_id\: int, injury_id\: int\|null, patient_user_id\: int\|null, therapist_name\: string, date\: string\|null, date_iso\: string\|null\}\) given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Exercises/Actions/ListExerciseSessionUsageAction.php
+
+		-
+			message: '#^Offset ''id'' on array\{id\: int, source_exercise_id\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Exercises/Jobs/BackfillExerciseLibraryImagesChunkJob.php
+
+		-
+			message: '#^Offset ''source_exercise_id'' on array\{id\: int, source_exercise_id\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Exercises/Jobs/BackfillExerciseLibraryImagesChunkJob.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Exercises/Models/ExerciseDocument.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Exercises/Presenters/AdminExerciseSessionUsageRowPresenter.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Users\\Models\\User\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Exercises/Presenters/AdminExerciseSessionUsageRowPresenter.php
+
+		-
+			message: '#^Offset ''total'' on array\{total\: int, unique_patients\: int, unique_sessions\: int, earliest_date\: string\|null, latest_date\: string\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Exercises/Presenters/AdminExerciseSessionUsageStatsPresenter.php
+
+		-
+			message: '#^Offset ''unique_patients'' on array\{total\: int, unique_patients\: int, unique_sessions\: int, earliest_date\: string\|null, latest_date\: string\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Exercises/Presenters/AdminExerciseSessionUsageStatsPresenter.php
+
+		-
+			message: '#^Offset ''unique_sessions'' on array\{total\: int, unique_patients\: int, unique_sessions\: int, earliest_date\: string\|null, latest_date\: string\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Exercises/Presenters/AdminExerciseSessionUsageStatsPresenter.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Exercises/Presenters/ExerciseLibraryRowPresenter.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Users\\Models\\User\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Exercises/Presenters/ExerciseLibraryRowPresenter.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Exercises/Presenters/PhysioExerciseSessionUsageRowPresenter.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Users\\Models\\User\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Exercises/Presenters/PhysioExerciseSessionUsageRowPresenter.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Exercises\\Models\\ExerciseDocument\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Exercises/Services/ExerciseProgramMediaService.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type App\\Domains\\Exercises\\Models\\ExerciseDocument\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Exercises/Services/ExerciseProgramMediaService.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Imagick and ''autoOrient'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Domains/Exercises/Services/ImagickExerciseFrameExtractor.php
+
+		-
+			message: '#^Unsafe call to private method App\\Domains\\Exercises\\Support\\ExerciseJsonCatalog\:\:loadValues\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 1
+			path: app/Domains/Exercises/Support/ExerciseJsonCatalog.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Domains/Exports/Enums/AdminExportType.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Domains/Exports/Enums/PhysioExportType.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Exports/Support/TherapistExportZipBuilder.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Exports/Support/TherapistExportZipBuilder.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Finance\\Models\\Transaction\:\:\$aggregate_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Finance/Repositories/TransactionRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Finance\\Models\\Transaction\:\:\$category_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Finance/Repositories/TransactionRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Finance\\Models\\Transaction\:\:\$total\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Domains/Finance/Repositories/TransactionRepository.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>aggregate_count" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Finance/Repositories/TransactionRepository.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>total" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Finance/Repositories/TransactionRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Finance\\Support\\IncomeStatementPeriodResolver\:\:currentWeekRange\(\) should return array\{Illuminate\\Support\\Carbon, Illuminate\\Support\\Carbon\} but returns array\{Carbon\\Carbon, Carbon\\Carbon\}\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Finance/Support/IncomeStatementPeriodResolver.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: array\{key\: lowercase\-string&non\-falsy\-string, kind\: ''case'', case_id\: int\<0, max\>, title\: non\-empty\-string, open\: bool, files\: array\<int, array\{id\: int, kind\: string, name\: string, type\: string, type_label\: string, category\: string\|null, size\: string, date\: string, short_date\: string, can_delete\: bool\}\>\}, Closure\(App\\Domains\\Injuries\\Models\\Injury\)\: array\{key\: lowercase\-string&non\-falsy\-string, kind\: ''case'', case_id\: int\<0, max\>, title\: non\-empty\-string, open\: bool, files\: array\<int, array\{id\: int, kind\: string, name\: string, type\: string, type_label\: string, category\: string\|null, size\: string, date\: string, short_date\: string, can_delete\: bool\}\>\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Injuries/Presenters/PatientGlobalDocumentTreePresenter.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: int\<0, max\>, Closure\(App\\Domains\\Injuries\\Models\\Injury\)\: int\<0, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Injuries/Presenters/PatientGlobalDocumentTreePresenter.php
+
+		-
+			message: '#^Parameter \#1 \$groupBy of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:groupBy\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: int\<0, max\>\)\|list\<Closure\|string\>\|string, Closure\(App\\Domains\\Injuries\\Models\\InjuryDocument\)\: int\<0, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Injuries/Presenters/PatientGlobalDocumentTreePresenter.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 2
+			path: app/Domains/Injuries/Services/InjuryService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Patients\\Models\\Patient\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Domains/Injuries/Services/InjuryService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Injuries/Services/InjuryService.php
+
+		-
+			message: '#^Call to function is_numeric\(\) with float will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: app/Domains/Injuries/Services/PainMapService.php
+
+		-
+			message: '#^Offset ''severity'' on array\{x\: float, y\: float, severity\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Injuries/Services/PainMapService.php
+
+		-
+			message: '#^Offset ''x'' on array\{x\: float, y\: float, severity\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Injuries/Services/PainMapService.php
+
+		-
+			message: '#^Offset ''y'' on array\{x\: float, y\: float, severity\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Injuries/Services/PainMapService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<non\-empty\-list\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Domains/Notifications/Actions/BroadcastNotificationAction.php
+
+		-
+			message: '#^Match expression does not handle remaining values\: App\\Domains\\Notifications\\Enums\\System\\SystemNotificationType\:\:BOOKING_CANCELLED\|App\\Domains\\Notifications\\Enums\\System\\SystemNotificationType\:\:BOOKING_CONFIRMATION_FAILED\|App\\Domains\\Notifications\\Enums\\System\\SystemNotificationType\:\:BOOKING_CONFIRMED\|App\\Domains\\Notifications\\Enums\\System\\SystemNotificationType\:\:BOOKING_LINK_PAUSED\|App\\Domains\\Notifications\\Enums\\System\\SystemNotificationType\:\:BOOKING_REQUEST\|App\\Domains\\Notifications\\Enums\\System\\SystemNotificationType\:\:BOOKING_REQUEST_EXPIRED\|App\\Domains\\Notifications\\Enums\\System\\SystemNotificationType\:\:BOOKING_REQUEST_EXPIRING$#'
+			identifier: match.unhandled
+			count: 2
+			path: app/Domains/Notifications/Messages/System/SystemMessageBuilder.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Domains/Notifications/Presenters/NotificationPresenter.php
+
+		-
+			message: '#^Method App\\Domains\\Notifications\\Recipients\\RequestingUserRecipientResolver\:\:resolve\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Domains/Notifications/Recipients/RequestingUserRecipientResolver.php
+
+		-
+			message: '#^Method App\\Domains\\Notifications\\Recipients\\TherapistRecipientResolver\:\:resolve\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Domains/Notifications/Recipients/TherapistRecipientResolver.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>activity_count" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Notifications/Repositories/NotificationRepository.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>system_count" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Notifications/Repositories/NotificationRepository.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>total" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Notifications/Repositories/NotificationRepository.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>unread_count" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Notifications/Repositories/NotificationRepository.php
+
+		-
+			message: '#^Property App\\Domains\\Notifications\\Routing\\NotificationRouter\:\:\$resolvers \(array\<string, object\{resolve\: callable\(\)\: mixed\}\>\) does not accept array\{therapist\: App\\Domains\\Notifications\\Recipients\\TherapistRecipientResolver, admin\: App\\Domains\\Notifications\\Recipients\\AdminRecipientResolver, patient\: App\\Domains\\Notifications\\Recipients\\PatientRecipientResolver, requesting_user\: App\\Domains\\Notifications\\Recipients\\RequestingUserRecipientResolver\}\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Notifications/Routing/NotificationRouter.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Notifications/Services/NotificationService.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Users\\Enums\\UserRole and App\\Domains\\Users\\Enums\\UserRole will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Notifications/Services/NotificationService.php
+
+		-
+			message: '#^Match arm comparison between App\\Domains\\Notifications\\Enums\\BroadcastAudience\:\:AllPatients and App\\Domains\\Notifications\\Enums\\BroadcastAudience\:\:AllPatients is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: app/Domains/Notifications/Services/NotificationService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between list\{0\: ''admin''\|''patient''\|''therapist'', 1\?\: non\-falsy\-string, 2\?\: non\-falsy\-string\} and array\{\} will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Notifications/Services/NotificationService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Users\\Models\\User\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Notifications/Services/NotificationService.php
+
+		-
+			message: '#^Method App\\Domains\\Notifications\\Support\\NotificationInboxRealtime\:\:visibleUserIdsForListeners\(\) should return array\<int, list\<int\>\> but returns list\<int\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Notifications/Support/NotificationInboxRealtime.php
+
+		-
+			message: '#^PHPDoc tag @var above assignment does not specify variable name\.$#'
+			identifier: varTag.noVariable
+			count: 1
+			path: app/Domains/Notifications/Support/NotificationInboxRealtime.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>user_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Notifications/Support/NotificationInboxRealtime.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: app/Domains/PatientPortal/Actions/NotifyPatientTherapistLinkedAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>user" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/PatientPortal/Actions/RenderPatientCaseReportAction.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Domains/PatientPortal/Actions/RenderPatientSessionReportAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>user" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/PatientPortal/Actions/RenderPatientSessionReportAction.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/PatientPortal/Actions/SendPatientCaseReportEmailAction.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Patients\\Models\\Patient\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/PatientPortal/Actions/SendPatientCaseReportEmailAction.php
+
+		-
+			message: '#^Property App\\Domains\\PatientPortal\\Listeners\\SendActivationMessageListener\:\:\$activationService is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Domains/PatientPortal/Listeners/SendActivationMessageListener.php
+
+		-
+			message: '#^Method App\\Domains\\PatientPortal\\Repositories\\PatientPortalRepository\:\:activeInjuryPairKeys\(\) should return Illuminate\\Support\\Collection\<int, string\> but returns Illuminate\\Support\\Collection\<int, lowercase\-string&non\-falsy\-string&uppercase\-string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/PatientPortal/Repositories/PatientPortalRepository.php
+
+		-
+			message: '#^Method App\\Domains\\PatientPortal\\Repositories\\PatientPortalRepository\:\:injuryCountsByUserTherapistPairs\(\) should return Illuminate\\Support\\Collection\<string, object\{user_id\: mixed, therapist_id\: mixed, cnt\: mixed\}\> but returns Illuminate\\Database\\Eloquent\\Collection\<string, App\\Domains\\Injuries\\Models\\Injury\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/PatientPortal/Repositories/PatientPortalRepository.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/PatientPortal/Services/PatientCaseReportEmailRecipientResolver.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Users\\Models\\User\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/PatientPortal/Services/PatientCaseReportEmailRecipientResolver.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/PatientPortal/Services/PatientPortalActivationService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Users\\Models\\User\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/PatientPortal/Services/PatientPortalActivationService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/PatientPortal/Services/PatientPortalActivationService.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/PatientPortal/Services/PatientPortalService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Patients\\Models\\Patient\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/PatientPortal/Services/PatientPortalService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>cnt" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/PatientPortal/Services/PatientPortalService.php
+
+		-
+			message: '#^Property App\\Domains\\PatientPortal\\Support\\TherapistPortalStatusResolver\:\:\$activationService is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Domains/PatientPortal/Support/TherapistPortalStatusResolver.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 2
+			path: app/Domains/Patients/Actions/Admin/AdminCreatePatientAction.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Patients\\Models\\Patient\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Domains/Patients/Actions/Admin/AdminCreatePatientAction.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Patients/Actions/ExportCaseReportAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Actions/ExportCaseReportAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>timestamp" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Actions/ExportCaseReportAction.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Patients/Actions/Patient/CreatePatientAction.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Patients\\Models\\Patient\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Actions/Patient/CreatePatientAction.php
+
+		-
+			message: '#^Method App\\Domains\\Patients\\Audit\\PatientActivityEntityResolver\:\:url\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Domains/Patients/Audit/PatientActivityEntityResolver.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>file_no" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Exports/AdminPatientsExport.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Exports/AdminPatientsExport.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Exports/AdminPatientsExport.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Exports/AdminPatientsExport.php
+
+		-
+			message: '#^Call to private method where\(\) of parent class Illuminate\\Database\\Eloquent\\Relations\\HasMany\<Illuminate\\Database\\Eloquent\\Model,Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: method.private
+			count: 1
+			path: app/Domains/Patients/Models/Patient.php
+
+		-
+			message: '#^Method App\\Domains\\Patients\\Models\\Patient\:\:injuries\(\) should return Illuminate\\Database\\Eloquent\\Relations\\HasMany\<App\\Domains\\Injuries\\Models\\Injury, \$this\(App\\Domains\\Patients\\Models\\Patient\)\> but returns App\\Domains\\Patients\\Relations\\PatientInjuriesRelation\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Patients/Models/Patient.php
+
+		-
+			message: '#^Parameter \#1 \$query of class App\\Domains\\Patients\\Relations\\PatientInjuriesRelation constructor expects Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>, Illuminate\\Database\\Eloquent\\Builder\<App\\Domains\\Injuries\\Models\\Injury\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Patients/Models/Patient.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between int\<0, max\> and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Patients/Models/Patient.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Patients\\Models\\Patient\:\:\$activity_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Patients/Repositories/PatientCaseMetricsRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Patients\\Models\\Patient\:\:\$total\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Patients/Repositories/PatientCaseMetricsRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Patients\\Repositories\\PatientCaseMetricsRepository\:\:orderedLapsedCases\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Patients/Repositories/PatientCaseMetricsRepository.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Patients/Repositories/PatientCaseMetricsRepository.php
+
+		-
+			message: '#^Called ''count'' on Laravel collection, but could have been retrieved as a query\.$#'
+			identifier: larastan.noUnnecessaryCollectionCall
+			count: 1
+			path: app/Domains/Patients/Repositories/PatientRelationshipGuardRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Patients\\Repositories\\PhysioPatientListRepository\:\:searchDirectoryUsers\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Domains\\Users\\Models\\User\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Patients/Repositories/PhysioPatientListRepository.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>booking_code_hash" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Services/AccountBookingCodeService.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Patients/Services/GuardianService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Users\\Models\\User\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Services/GuardianService.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Patients/Services/LaravelMonthlyNeglectedCasesMailer.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Users\\Models\\User\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Services/LaravelMonthlyNeglectedCasesMailer.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Users\\Enums\\UserRole and App\\Domains\\Users\\Enums\\UserRole will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Patients/Services/PatientIdentityService.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Patients/Services/PatientService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between App\\Domains\\Users\\Models\\User and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Patients/Services/PatientService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Patients\\Models\\Patient\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Services/PatientService.php
+
+		-
+			message: '#^Offset ''rom_strength…'' on array\{pain_level\: string\|null, inspection\: string\|null, palpation\: string\|null, medications_for_problem\: string\|null, functional_limitations\: string\|null, sensory_motor_reflexes\: string\|null, ergo_gait\: string\|null, rom_strength_recorded\: bool, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Patients/Support/PatientRecordPrintProps.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Support/PatientRecordPrintProps.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Support/PatientRecordPrintProps.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Patients/Support/PatientRecordPrintProps.php
+
+		-
+			message: '#^Method App\\Domains\\Patients\\Support\\PhoneCountryHelper\:\:dialDefaults\(\) should return array\<string, string\> but returns array\<int\|string, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Patients/Support/PhoneCountryHelper.php
+
+		-
+			message: '#^Offset int on array\<string, string\> on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Patients/Support/PhoneCountryHelper.php
+
+		-
+			message: '#^Offset ''dial'' on array\{name\: string, dial\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Patients/Support/PhoneDisplayFormatter.php
+
+		-
+			message: '#^Method App\\Domains\\PublicIntake\\Submissions\\Repositories\\ContactSubmissionRepository\:\:listAll\(\) should return Illuminate\\Support\\Collection\<int, App\\Domains\\PublicIntake\\Submissions\\Models\\ContactSubmission\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/PublicIntake/Submissions/Repositories/ContactSubmissionRepository.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\:\:through\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Domains/PublicIntake/Submissions/Services/ContactSubmissionAdminService.php
+
+		-
+			message: '#^Property App\\Domains\\PublicIntake\\TherapistLeads\\Models\\TherapistLead\:\:\$follow_up_date \(Carbon\\Carbon\|null\) does not accept string\|null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/PublicIntake/TherapistLeads/Repositories/TherapistLeadRepository.php
+
+		-
+			message: '#^Property App\\Domains\\PublicIntake\\TherapistLeads\\Models\\TherapistLead\:\:\$last_contacted_at \(Carbon\\CarbonImmutable\|null\) does not accept DateTimeInterface\.$#'
+			identifier: assign.propertyType
+			count: 2
+			path: app/Domains/PublicIntake/TherapistLeads/Repositories/TherapistLeadRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Sessions\\Models\\SessionExercise\:\:\$patients\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Sessions/Repositories/SessionExerciseRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Sessions\\Models\\SessionExercise\:\:\$times_prescribed\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Sessions/Repositories/SessionExerciseRepository.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-falsy\-string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Domains/Sessions/Repositories/SessionRepository.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Sessions/Repositories/SessionRepository.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Sessions/Services/PainProgressionService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Sessions/Services/PainProgressionService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Domains/Sessions/Support/SessionProgressionEvaluations.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Storage\\Models\\FileUsage\:\:\$activity_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Storage/Repositories/FileUsageRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Storage\\Models\\FileUsage\:\:\$total_bytes\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Storage/Repositories/FileUsageRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Storage\\Repositories\\StorageRepository\:\:listActualVsRecordedBytes\(\) should return Illuminate\\Support\\Collection\<int, object\{id\: int, recorded_bytes\: int, actual_bytes\: int\}\> but returns Illuminate\\Support\\Collection\<int, object\{id\: int, recorded_bytes\: int, actual_bytes\: int\}&stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Storage/Repositories/StorageRepository.php
+
+		-
+			message: '#^Offset ''keep_remaining_days'' on array\{plan_id\: mixed, duration_months\?\: mixed, include_discount\?\: mixed, discount_id\?\: mixed, custom_discount_percent\?\: mixed, extra_days\?\: mixed, extra_days_notes\?\: mixed\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Subscriptions/Actions/AssignPlanSubscriptionWithOptionalExtraDaysAction.php
+
+		-
+			message: '#^Property App\\Domains\\Subscriptions\\Addons\\Services\\AddonAccessService\:\:\$therapistAddonRepository is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Domains/Subscriptions/Addons/Services/AddonAccessService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/Addons/Services/AddonExpiryProcessingService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>price" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Domains/Subscriptions/Addons/Services/AddonExpiryProcessingService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/Gateways/DemoSubscriptionPaymentGateway.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/History/EndDateChange.php
+
+		-
+			message: '#^Call to function is_int\(\) with int will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Domains/Subscriptions/Repositories/SubscriptionRepository.php
+
+		-
+			message: '#^Comparison operation "\>" between \*NEVER\* and 0 results in an error\.$#'
+			identifier: greater.invalid
+			count: 1
+			path: app/Domains/Subscriptions/Repositories/SubscriptionRepository.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\:\:through\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Domains/Subscriptions/Services/AdminBillingService.php
+
+		-
+			message: '#^Parameter \#1 \$value of closure expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon\|null given\.$#'
+			identifier: argument.type
+			count: 3
+			path: app/Domains/Subscriptions/Services/PaymentReceiptService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/Services/PaymentReceiptService.php
+
+		-
+			message: '#^Parameter \#1 \$endsAt of static method App\\Domains\\Subscriptions\\Support\\SubscriptionExpiryNotificationWindow\:\:resolveNotificationType\(\) expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Subscriptions/Services/SubscriptionExpiryService.php
+
+		-
+			message: '#^Parameter \#2 \$capturedEndsAt of method App\\Domains\\Subscriptions\\Services\\SubscriptionExpiryService\:\:auditWhatsAppSkipBestEffort\(\) expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Subscriptions/Services/SubscriptionExpiryService.php
+
+		-
+			message: '#^Parameter \#4 \$endsAt of method App\\Domains\\Subscriptions\\Services\\SubscriptionExpiryService\:\:buildExpiryWindowMessages\(\) expects Illuminate\\Support\\Carbon, Carbon\\Carbon\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Subscriptions/Services/SubscriptionExpiryService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Carbon\\Carbon and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Domains/Subscriptions/Services/SubscriptionExpiryService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/Services/SubscriptionExpiryService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between App\\Domains\\Subscriptions\\Models\\DiscountSubscriptionPlan and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Subscriptions/Services/SubscriptionPlanPreviewService.php
+
+		-
+			message: '#^Method App\\Domains\\Subscriptions\\Services\\SubscriptionRenewalGate\:\:renewalOpensAt\(\) should return Illuminate\\Support\\Carbon\|null but returns Carbon\\Carbon\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Subscriptions/Services/SubscriptionRenewalGate.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Subscriptions\\Enums\\DiscountType and App\\Domains\\Subscriptions\\Enums\\DiscountType will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Subscriptions/Services/TherapistSelfSubscriptionService.php
+
+		-
+			message: '#^Parameter \#1 \$currentEndsAt of static method App\\Domains\\Subscriptions\\Support\\SubscriptionDurationCalculator\:\:renewal\(\) expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Subscriptions/Services/TherapistSelfSubscriptionService.php
+
+		-
+			message: '#^PHPDoc tag @return with type array\<string, int\|string\|null\>\|null is not subtype of native type array\.$#'
+			identifier: return.phpDocType
+			count: 1
+			path: app/Domains/Subscriptions/Services/TherapistSubscriptionAccountService.php
+
+		-
+			message: '#^Parameter \#1 \$endsAt of method App\\Domains\\Subscriptions\\Services\\TherapistSubscriptionAccountService\:\:resolveDaysRemaining\(\) expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Subscriptions/Services/TherapistSubscriptionAccountService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>max_patients" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/Services/TherapistSubscriptionAccountService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>max_storage_mb" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/Services/TherapistSubscriptionAccountService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/Services/TherapistSubscriptionAccountService.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Subscriptions\\Enums\\DiscountType and App\\Domains\\Subscriptions\\Enums\\DiscountType will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Subscriptions/Services/TherapistSubscriptionAssignmentService.php
+
+		-
+			message: '#^Parameter \#1 \$currentEndsAt of static method App\\Domains\\Subscriptions\\Support\\SubscriptionDurationCalculator\:\:extendFromCurrent\(\) expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Subscriptions/Services/TherapistSubscriptionAssignmentService.php
+
+		-
+			message: '#^Parameter \#1 \$currentEndsAt of static method App\\Domains\\Subscriptions\\Support\\SubscriptionDurationCalculator\:\:extensionBase\(\) expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Subscriptions/Services/TherapistSubscriptionAssignmentService.php
+
+		-
+			message: '#^Method App\\Domains\\Subscriptions\\Services\\TherapistSubscriptionCancellationService\:\:cancelForTherapist\(\) should return Illuminate\\Support\\Carbon\|null but returns Carbon\\Carbon\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Subscriptions/Services/TherapistSubscriptionCancellationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Subscriptions/Support/FeatureUpgradeHints.php
+
+		-
+			message: '#^Property App\\Domains\\Subscriptions\\Support\\FeatureUpgradeHints\:\:\$plans \(Illuminate\\Support\\Collection\<int, App\\Domains\\Subscriptions\\Models\\SubscriptionPlan\>\|null\) does not accept Illuminate\\Database\\Eloquent\\Collection\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Domains/Subscriptions/Support/FeatureUpgradeHints.php
+
+		-
+			message: '#^Property App\\Domains\\Subscriptions\\Support\\FeatureUpgradeHints\:\:\$plans \(Illuminate\\Support\\Collection\<int, App\\Domains\\Subscriptions\\Models\\SubscriptionPlan\>\|null\) is never assigned Illuminate\\Support\\Collection\<int, App\\Domains\\Subscriptions\\Models\\SubscriptionPlan\> so it can be removed from the property type\.$#'
+			identifier: property.unusedType
+			count: 1
+			path: app/Domains/Subscriptions/Support/FeatureUpgradeHints.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Subscriptions/Support/PaymentTableRowFormatter.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Users\\Models\\User\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/Support/PaymentTableRowFormatter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/Support/PaymentTableRowFormatter.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/Support/PaymentTableRowFormatter.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Subscriptions\\Enums\\DiscountType and App\\Domains\\Subscriptions\\Enums\\DiscountType will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Subscriptions/Support/SubscriptionPlanPricing.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/Support/SubscriptionTableRowFormatter.php
+
+		-
+			message: '#^Method App\\Domains\\Subscriptions\\Support\\TherapistSubscriptionGuard\:\:resolveSubscriptionEndsAt\(\) should return Illuminate\\Support\\Carbon\|null but returns Carbon\\Carbon\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Subscriptions/Support/TherapistSubscriptionGuard.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Domains/Subscriptions/Whish/Services/WhishCheckoutService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/Whish/Services/WhishPaymentNotifier.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Subscriptions/Whish/Services/WhishPaymentNotifier.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Subscriptions\\Enums\\DiscountType and App\\Domains\\Subscriptions\\Enums\\DiscountType will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Subscriptions/Whish/Services/WhishSubscriptionFulfillmentService.php
+
+		-
+			message: '#^Parameter \#1 \$currentEndsAt of static method App\\Domains\\Subscriptions\\Support\\SubscriptionDurationCalculator\:\:renewal\(\) expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Subscriptions/Whish/Services/WhishSubscriptionFulfillmentService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Subscriptions/Whish/WhishPayClient.php
+
+		-
+			message: '#^Method App\\Domains\\Templates\\Actions\\FillAssignedTemplateAction\:\:execute\(\) never assigns null to &\$stored so it can be removed from the by\-ref type\.$#'
+			identifier: parameterByRef.unusedType
+			count: 1
+			path: app/Domains/Templates/Actions/FillAssignedTemplateAction.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{App\\Domains\\Templates\\Enums\\TemplateFieldType\:\:Text, App\\Domains\\Templates\\Enums\\TemplateFieldType\:\:Number, App\\Domains\\Templates\\Enums\\TemplateFieldType\:\:Textarea, App\\Domains\\Templates\\Enums\\TemplateFieldType\:\:Select, App\\Domains\\Templates\\Enums\\TemplateFieldType\:\:Boolean, App\\Domains\\Templates\\Enums\\TemplateFieldType\:\:Date, App\\Domains\\Templates\\Enums\\TemplateFieldType\:\:Multiselect, App\\Domains\\Templates\\Enums\\TemplateFieldType\:\:Scale, \.\.\.\}\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Domains/Templates/Enums/TemplateFieldType.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Templates/Presenters/TemplateEditorPresenter.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Templates\\Enums\\TemplatePublicationStatus\:\:Draft\|App\\Domains\\Templates\\Enums\\TemplatePublicationStatus\:\:Published\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Templates/Presenters/TemplateEditorPresenter.php
+
+		-
+			message: '#^Method App\\Domains\\Templates\\Repositories\\FormEntryRepository\:\:findCaseUsageForTemplate\(\) should return App\\Domains\\Templates\\Models\\FormEntry\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Templates/Repositories/FormEntryRepository.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Templates/Services/CaseProgressService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Domains/Templates/Services/FormEntryService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Domains/Templates/Services/FormEntryService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Templates/Services/FormEntryService.php
+
+		-
+			message: '#^Variable \$templateType on left side of \?\? always exists and is always null\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Domains/Templates/Services/FormEntryService.php
+
+		-
+			message: '#^Parameter &\$report by\-ref type of method App\\Domains\\Templates\\Services\\RomStrengthSplitService\:\:tally\(\) expects array\{mode\: string, run_id\: string\|null, messages\: list\<string\>, before\: array\<string, int\>, created\: array\{rom\: int, strength\: int\}, hidden\: int, empty\: int, undecodable_values\: int, \.\.\.\}, array\{mode\: string, run_id\: string\|null, messages\: list\<string\>, before\: array\<string, int\>, created\: array\{rom\: int, strength\: int\}, hidden\: int, empty\: int, undecodable_values\: int, \.\.\.\} given\.$#'
+			identifier: parameterByRef.type
+			count: 4
+			path: app/Domains/Templates/Services/RomStrengthSplitService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>field_key" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Templates/Services/RomStrengthSplitService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>injury_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Templates/Services/RomStrengthSplitService.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Templates\\Models\\FormAnswer and App\\Domains\\Templates\\Models\\FormAnswer will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Templates/Services/TemplateResponseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Templates/Services/TemplateService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Domains/Templates/Services/TemplateService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isActive\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Domains/Templates/Services/TemplateService.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Templates\\Enums\\TemplatePublicationStatus and App\\Domains\\Templates\\Enums\\TemplatePublicationStatus will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Templates/Services/TemplateService.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Templates\\Enums\\TemplateType and App\\Domains\\Templates\\Enums\\TemplateType will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Templates/Services/TemplateService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: int\<0, max\>, Closure\(App\\Domains\\Templates\\Models\\Template\)\: int\<0, max\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Templates/Services/TemplateService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: bool\)\|null, Closure\(App\\Domains\\Templates\\Models\\Template\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Templates/Services/TemplateService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Domains/Templates/Support/SurveyJsTemplateMapper.php
+
+		-
+			message: '#^Match arm comparison between App\\Domains\\Templates\\Enums\\TemplateFieldType\:\:Grid and App\\Domains\\Templates\\Enums\\TemplateFieldType\:\:Grid is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: app/Domains/Templates/Support/SurveyJsTemplateMapper.php
+
+		-
+			message: '#^Offset ''label'' on array\{id\?\: int\|null, label\: string, type\: string, required\: bool, option_json\?\: array\<string, mixed\>\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Templates/Support/SurveyJsTemplateMapper.php
+
+		-
+			message: '#^Offset ''required'' on array\{id\?\: int\|null, label\: string, type\: string, required\: bool, option_json\?\: array\<string, mixed\>\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Templates/Support/SurveyJsTemplateMapper.php
+
+		-
+			message: '#^Offset ''type'' on array\{id\?\: int\|null, label\: string, type\: string, required\: bool, option_json\?\: array\<string, mixed\>\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 3
+			path: app/Domains/Templates/Support/SurveyJsTemplateMapper.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{name\: string, title\: string, cellType\: ''text'', inputType\: ''number'', min\: int, max\: int\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Domains/Templates/Support/SurveyJsTemplateMapper.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{value\: string, text\: string\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Domains/Templates/Support/SurveyJsTemplateMapper.php
+
+		-
+			message: '#^Parameter &\$flat by\-ref type of method App\\Domains\\Templates\\Support\\SurveyJsTemplateMapper\:\:collectElements\(\) expects list\<array\<string, mixed\>\>, non\-empty\-list\<array\<mixed\>\> given\.$#'
+			identifier: parameterByRef.type
+			count: 2
+			path: app/Domains/Templates/Support/SurveyJsTemplateMapper.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Templates/Support/SurveyJsTemplateMapper.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<non\-empty\-string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Domains/Templates/Support/TemplateAnswerValidator.php
+
+		-
+			message: '#^Parameter \#1 \$currentEndsAt of static method App\\Domains\\Subscriptions\\Support\\SubscriptionDurationCalculator\:\:extendFromCurrent\(\) expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Domains/Therapists/Actions/ApplyTherapistSubscriptionChangesAction.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Therapists/Actions/CreateTherapistWithSubscriptionAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>price" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Actions/CreateTherapistWithSubscriptionAction.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Therapists/Actions/GetDailyBriefingAction.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Appointments\\Enums\\AppointmentStatus and App\\Domains\\Appointments\\Enums\\AppointmentStatus will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Therapists/Actions/GetDailyBriefingAction.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Appointments\\Enums\\AppointmentType and App\\Domains\\Appointments\\Enums\\AppointmentType will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Therapists/Actions/GetDailyBriefingAction.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Users\\Models\\User\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Actions/GetDailyBriefingAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>currency" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Actions/GetDailyBriefingAction.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>lbp_rate" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Actions/GetDailyBriefingAction.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Therapists\\Enums\\ReminderMode and App\\Domains\\Therapists\\Enums\\ReminderMode will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Therapists/Actions/UpdateTherapistReminderTimingAction.php
+
+		-
+			message: '#^Method App\\Domains\\Therapists\\Audit\\TherapistActivityEntityResolver\:\:url\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Domains/Therapists/Audit/TherapistActivityEntityResolver.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Domains/Therapists/DTO/CreateTherapistDTO.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Policies/TherapistLocationPolicy.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Presenters/AdminTherapistSubscriptionBadge.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>reminder_display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Presenters/TherapistProfilePresenter.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{profile_id\: int\<0, max\>, name\: non\-empty\-string, type\: ''Physical Therapist'', email\: string, phone\: string\}, Closure\(App\\Domains\\Therapists\\Models\\TherapistProfile\)\: array\{profile_id\: int\<0, max\>, name\: non\-empty\-string, type\: ''Physical Therapist'', email\: string, phone\: string\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Therapists/Repositories/TherapistUserSelectRepository.php
+
+		-
+			message: '#^Parameter \#1 \$key of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:contains\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|Illuminate\\Database\\Eloquent\\Model\|int\|string, Closure\(App\\Domains\\Therapists\\Models\\TherapistProfile\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Therapists/Repositories/TherapistUserSelectRepository.php
+
+		-
+			message: '#^Parameter \#1 \$profiles of method App\\Domains\\Therapists\\Repositories\\TherapistUserSelectRepository\:\:mapUserIdLabelRows\(\) expects Illuminate\\Database\\Eloquent\\Collection\<int, App\\Domains\\Therapists\\Models\\TherapistProfile\>, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Domains/Therapists/Repositories/TherapistUserSelectRepository.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Domains/Therapists/Repositories/TherapistUserSelectRepository.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Repositories/TherapistUserSelectRepository.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Repositories/TherapistUserSelectRepository.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>phone" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Repositories/TherapistUserSelectRepository.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type App\\Domains\\Therapists\\Enums\\TherapistType\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Domains/Therapists/Repositories/TherapistUserSelectRepository.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Therapists\\Enums\\ReminderMode and App\\Domains\\Therapists\\Enums\\ReminderMode will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Therapists/Services/TherapistAdminDetailService.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Therapists\\Enums\\TherapistType and BackedEnum will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: app/Domains/Therapists/Services/TherapistAdminDetailService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>max_patients" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Services/TherapistAdminDetailService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Services/TherapistAdminDetailService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>plan_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Services/TherapistAdminDetailService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>locations" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Domains/Therapists/Services/TherapistLocationService.php
+
+		-
+			message: '#^Property App\\Domains\\Therapists\\Services\\TherapistService\:\:\$createTherapistWithSubscriptionAction is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Domains/Therapists/Services/TherapistService.php
+
+		-
+			message: '#^Class App\\Domains\\Therapists\\Support\\TherapistSubscriptionGuard not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Domains/Therapists/Support/TherapistSubscriptionGuard.php
+
+		-
+			message: '#^Instanceof between App\\Domains\\Subscriptions\\Enums\\DiscountType and App\\Domains\\Subscriptions\\Enums\\DiscountType will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Domains/Therapists/Support/TherapistSubscriptionSnapshots.php
+
+		-
+			message: '#^Offset ''value'' on array\{date\: string, label\: string, value\: float\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domains/Therapists/Support/TherapistUsageTrendBuilder.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Domains/Users/Repositories/AdminUserRepository.php
+
+		-
+			message: '#^Method App\\Domains\\Users\\Support\\UserPhoneComparableQuery\:\:firstNullComparableMatch\(\) should return App\\Domains\\Users\\Models\\User\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Users/Support/UserPhoneComparableQuery.php
+
+		-
+			message: '#^Method App\\Domains\\Users\\Support\\UserPhoneComparableQuery\:\:nullPartialComparableMatches\(\) should return Illuminate\\Support\\Collection\<int, App\\Domains\\Users\\Models\\User\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Domains/Users/Support/UserPhoneComparableQuery.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Domains\\Users\\Models\\User\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Users/Support/UserPhoneComparableQuery.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:first\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Domains\\Users\\Models\\User\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Domains/Users/Support/UserPhoneComparableQuery.php
+
+		-
+			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Http/Controllers/Api/Patient/PatientCaseController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Patient/PatientCaseController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>currency" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioAppointmentDetailContextController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>lbp_rate" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioAppointmentDetailContextController.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Injuries\\Models\\Injury\:\:\$patient_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioCaseDetailController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioCaseDetailController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioCaseDocumentsController.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioCaseSessionController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>currency" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioCaseSessionController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>lbp_rate" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioCaseSessionController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioDashboardController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>currency" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/Api/Physio/PhysioIncomeStatementController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>lbp_rate" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/Api/Physio/PhysioIncomeStatementController.php
+
+		-
+			message: '#^Call to function abort_if\(\) with false and 404 will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioMedicalHistoryController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int\<0, max\> and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioMedicalHistoryController.php
+
+		-
+			message: '#^Instanceof between Illuminate\\Http\\UploadedFile and Illuminate\\Http\\UploadedFile will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioPatientProfileController.php
+
+		-
+			message: '#^Parameter \#2 \$authorize of static method App\\Core\\Spa\\DocumentFileUsageGuard\:\:authorizeDeleteIfPresent\(\) expects callable\(string, mixed\)\: void, Closure\(string, mixed\)\: Illuminate\\Auth\\Access\\Response given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Http/Controllers/Api/Physio/PhysioPatientProfileController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioPatientProfileController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>lockReason" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioSubjectiveInfoController.php
+
+		-
+			message: '#^Parameter \#3 \$currentEndsAt of method App\\Domains\\Subscriptions\\Presenters\\TherapistPlanChoicesPresenter\:\:plans\(\) expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/Physio/PhysioSubscriptionController.php
+
+		-
+			message: '#^Parameter \$daySessions of class App\\Domains\\Appointments\\DTO\\AppointmentDetailContextData constructor expects Illuminate\\Support\\Collection\<int, App\\Domains\\Sessions\\Models\\WorkoutSession\>, Illuminate\\Database\\Eloquent\\Collection given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/Physio/Support/PhysioAppointmentDetailContext.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>user_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Physio/Support/PhysioAppointmentDetailContext.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/Auth/PasswordRecoveryController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Http/Controllers/Auth/PasswordRecoveryController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Auth/PasswordRecoveryController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>lbp_rate" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Exports/PhysioExportController.php
+
+		-
+			message: '#^Instanceof between Illuminate\\Routing\\Route and Illuminate\\Routing\\Route will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/NotFoundFallbackController.php
+
+		-
+			message: '#^Match arm comparison between App\\Domains\\PatientPortal\\Enums\\ActivationTokenStatus\:\:Consumed and App\\Domains\\PatientPortal\\Enums\\ActivationTokenStatus\:\:Consumed is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/Spa/SpaController.php
+
+		-
+			message: '#^Method App\\Http\\Requests\\PublicSite\\ContactSubmissionRequest\:\:rules\(\) should return array\<string, array\<int, string\>\> but returns array\<string, list\<Illuminate\\Validation\\Rules\\In\|string\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Requests/PublicSite/ContactSubmissionRequest.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 5
+			path: app/Http/Resources/Admin/Leads/TherapistLeadListResource.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Resources/Admin/Leads/TherapistLeadRowResource.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Domains\\Blog\\Models\\BlogPost\>\:\:getCollection\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Resources/Blog/BlogIndexResource.php
+
+		-
+			message: '#^Generic type Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Domains\\Blog\\Models\\BlogPost\> in PHPDoc tag @param for parameter \$index does not specify all template types of interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\: TKey, TValue$#'
+			identifier: generics.lessTypes
+			count: 1
+			path: app/Http/Resources/Blog/BlogIndexResource.php
+
+		-
+			message: '#^Generic type Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Domains\\Blog\\Models\\BlogPost\> in PHPDoc tag @var for variable \$posts does not specify all template types of interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\: TKey, TValue$#'
+			identifier: generics.lessTypes
+			count: 1
+			path: app/Http/Resources/Blog/BlogIndexResource.php
+
+		-
+			message: '#^Type App\\Domains\\Blog\\Models\\BlogPost in generic type Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Domains\\Blog\\Models\\BlogPost\> in PHPDoc tag @param for parameter \$index is not subtype of template type TKey of \(int\|string\) of interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\.$#'
+			identifier: generics.notSubtype
+			count: 1
+			path: app/Http/Resources/Blog/BlogIndexResource.php
+
+		-
+			message: '#^Type App\\Domains\\Blog\\Models\\BlogPost in generic type Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\<App\\Domains\\Blog\\Models\\BlogPost\> in PHPDoc tag @var for variable \$posts is not subtype of template type TKey of \(int\|string\) of interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator\.$#'
+			identifier: generics.notSubtype
+			count: 1
+			path: app/Http/Resources/Blog/BlogIndexResource.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Contracts\\Support\\MessageBag\:\:messages\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/Site/Marketing/ContactPageProps.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Http/Resources/Site/Marketing/ContactPageProps.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\<string, mixed\>\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Http/Resources/Site/Marketing/HomePageProps.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<int\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Http/Resources/Site/Marketing/HomePageProps.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Providers/FortifyServiceProvider.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Illuminate\\Http\\Request and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Support/Localization/PublicLocale.php

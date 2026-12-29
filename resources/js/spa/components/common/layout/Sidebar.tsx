@@ -1,4 +1,3 @@
-import { useCompactAdmin } from '@/lib/kit/adminKit';
 import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { cn } from '@/lib/cn';
@@ -118,7 +117,6 @@ export function SidebarProvider({
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(() => initialOpen(cookieName, tabletCollapsed));
-  const compact = useCompactAdmin();
   const onTablet = useMediaQuery(TABLET_QUERY) && tabletRail;
   const [tabletOpen, setTabletOpen] = useState(false);
   const onOpenChange = useCallback(
@@ -139,7 +137,7 @@ export function SidebarProvider({
       className={
         variant === 'inset'
           ? INSET_FRAME
-          : compact ? 'h-svh min-h-0 overflow-hidden bg-background text-foreground [--shell-sidebar-w:14.5rem]' : 'h-svh min-h-0 overflow-hidden bg-background text-foreground'
+          : 'h-svh min-h-0 overflow-hidden bg-background text-foreground'
       }
     >
       <CloseMobileOnNavigate />
@@ -164,7 +162,7 @@ export function SidebarHeader({ children }: { children?: ReactNode }) {
 
 export function SidebarContent({ panel, children }: { panel?: SidebarPanel; children?: ReactNode }) {
   return (
-    <SidebarContentPrimitive className={cn('gap-(--shell-group-gap) overscroll-contain pt-(--shell-content-pad-top) pb-1', panel === 'admin' && ADMIN_CONTENT, panel === 'physio' && PHYSIO_CONTENT)}>
+    <SidebarContentPrimitive className={cn('gap-(--shell-group-gap) overscroll-contain pt-(--shell-content-pad-top) pb-1', panel === 'admin' && ADMIN_CONTENT, panel !== undefined && PHYSIO_CONTENT)}>
       {children}
     </SidebarContentPrimitive>
   );

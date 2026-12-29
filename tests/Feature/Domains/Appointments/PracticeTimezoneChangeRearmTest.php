@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Appointments\Actions\CloseAppointmentAtEndTimeAction;
 use App\Domains\Appointments\Actions\RearmTherapistUpcomingRemindersAction;
@@ -74,7 +75,7 @@ function zoneChangePushedDelay(string $jobClass, int $appointmentId, string $job
 function zoneChangeSummary(): AuditLog
 {
     return AuditLog::query()
-        ->where('action', RearmTherapistUpcomingRemindersAction::ACTION_TIMEZONE_CHANGE_REARMED)
+        ->where('action', AuditAction::ReminderTimezoneChangeRearmed->value)
         ->sole();
 }
 
@@ -170,7 +171,7 @@ describe('Beirut to Freetown', function (): void {
         Queue::assertNotPushed(SendAppointmentReminderJob::class);
 
         $suppressed = AuditLog::query()
-            ->where('action', RearmTherapistUpcomingRemindersAction::ACTION_RESEND_SUPPRESSED_TIMEZONE_CHANGE)
+            ->where('action', AuditAction::ReminderResendSuppressedTimezoneChange->value)
             ->sole();
 
         expect((int) $suppressed->entity_id)->toBe($sentRow->id)
@@ -425,7 +426,7 @@ describe('transaction boundary', function (): void {
         // Fail the last write inside the re-arm transaction.
         $failSummary = true;
         AuditLog::creating(static function (AuditLog $log) use (&$failSummary): void {
-            if ($failSummary && $log->action === RearmTherapistUpcomingRemindersAction::ACTION_TIMEZONE_CHANGE_REARMED) {
+            if ($failSummary && $log->action === AuditAction::ReminderTimezoneChangeRearmed->value) {
                 throw new RuntimeException('audit store unavailable');
             }
         });

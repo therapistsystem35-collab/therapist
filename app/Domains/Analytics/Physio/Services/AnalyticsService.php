@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Physio\Services;
 
+use App\Core\Analytics\Support\HalfHourPeakHours;
 use App\Core\Export\ResolvesPeriodDateRange;
 use App\Domains\Analytics\Physio\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
@@ -510,6 +511,23 @@ class AnalyticsService
             'counts' => $counts,
             ...$this->uniquePeakMeta($counts),
         ];
+    }
+
+    /**
+     * The 24-hour day in 48 half hours: sessions running at once on an average day of the
+     * period (see HalfHourPeakHours). Days count the whole period, from and to inclusive.
+     *
+     * @return array<string, mixed>
+     */
+    public function getDayPeakHours(AnalyticsFilterData $filter): array
+    {
+        $days = (int) $filter->from->copy()->startOfDay()->diffInDays($filter->to->copy()->startOfDay(), true) + 1;
+        $view = HalfHourPeakHours::build(
+            $this->repository->getHalfHourMinutes($filter->therapistId, $filter->from, $filter->to),
+            $days,
+        );
+
+        return ['has_data' => ! $view['empty'], ...$view];
     }
 
     /**

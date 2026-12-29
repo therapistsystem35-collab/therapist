@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Admin\Repositories;
 
 use App\Core\Analytics\DTO\AnalyticsPeriod;
+use App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 final class AdminSubscriptionAnalyticsRepository
@@ -74,9 +76,9 @@ final class AdminSubscriptionAnalyticsRepository
     }
 
     /** Same demo exclusion as the paying definition (AdminTherapistFactsRepository::stateQuery). */
-    private static function excludeDemo(\Illuminate\Database\Query\Builder $query): void
+    private static function excludeDemo(Builder $query): void
     {
         $query->whereNull('payments.payment_provider')
-            ->orWhere('payments.payment_provider', '!=', \App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions::DEMO_PAYMENT_PROVIDER);
+            ->orWhere('payments.payment_provider', '!=', AdminAnalyticsDefinitions::DEMO_PAYMENT_PROVIDER);
     }
 }

@@ -1,46 +1,35 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../client';
 import { queryKeys } from '../queryKeys';
+import type {
+  AdminDashboardAttentionStatsData,
+  AdminDashboardData,
+  AdminDashboardMonthlyRevenueData,
+  AdminDashboardPatientStatsData,
+  AdminDashboardRecentActivityItemData,
+  AdminDashboardSubscriptionStatsData,
+  AdminDashboardTherapistStatsData,
+  AdminDashboardWhatsappStatsData,
+  OnlineAccountData,
+} from '../generated/api';
 
 /**
  * Admin home: /api/admin/dashboard and /api/admin/dashboard/online-accounts (DashboardController;
  * AdminDashboardResource, app/Http/Resources/Admin/Dashboard). Read only; the figures are cached server side.
  */
 
-export type DashboardTherapistStats = { total: number; active: number; expiring_soon: number };
-export type DashboardPatientStats = { total: number; active: number; disabled: number };
-export type DashboardSubscriptionStats = { active_count: number; expiring_seven_days: number };
-export type DashboardRevenue = {
-  current_label: string;
-  prior_label: string;
-  has_prior_data: boolean;
-  change_label: string | null;
-  change_positive: boolean;
-};
-export type DashboardAttention = {
-  expired_subscriptions: number;
-  payment_alerts: number;
-  high_storage_users: number;
-  pending_activations: number;
-};
-/** One audit event, already worded and timed by the server. */
-export type DashboardActivity = { text: string; meta: string; time: string; badge_label: string; badge_variant: string };
-export type DashboardWhatsapp = { activation: number; reminders: number; total: number };
+export type DashboardTherapistStats = AdminDashboardTherapistStatsData;
+export type DashboardPatientStats = AdminDashboardPatientStatsData;
+export type DashboardSubscriptionStats = AdminDashboardSubscriptionStatsData;
+export type DashboardRevenue = AdminDashboardMonthlyRevenueData;
+export type DashboardAttention = AdminDashboardAttentionStatsData;
+export type DashboardActivity = AdminDashboardRecentActivityItemData;
+export type DashboardWhatsapp = AdminDashboardWhatsappStatsData;
 
-export type AdminDashboard = {
-  therapist_stats: DashboardTherapistStats;
-  patient_stats: DashboardPatientStats;
-  subscription_stats: DashboardSubscriptionStats;
-  monthly_revenue: DashboardRevenue;
-  attention_stats: DashboardAttention;
-  whatsapp_stats: DashboardWhatsapp;
-  storage_labels: { total: string; average: string };
-  storage_therapist_count: number;
-  recent_activity: DashboardActivity[];
-};
+export type AdminDashboard = AdminDashboardData;
 
 /** An admin or therapist connected now; patients are never listed. */
-export type OnlineAccount = { name: string; role: string; is_you: boolean };
+export type OnlineAccount = OnlineAccountData;
 
 export function useAdminDashboard() {
   return useQuery({

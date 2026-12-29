@@ -237,9 +237,9 @@ it('redirects the template and plan pages to the react preview', function (): vo
 });
 
 it('hides the add-ons until they can be bought', function (): void {
-    App\Domains\Subscriptions\Addons\Models\AddonCatalog::query()->create(['name' => 'AI chat', 'addon_key' => 'hidden_addon', 'price' => 5, 'is_active' => true]);
+    AddonCatalog::query()->create(['name' => 'AI chat', 'addon_key' => 'hidden_addon', 'price' => 5, 'is_active' => true]);
 
-    $this->actingAs(App\Domains\Users\Models\User::factory()->admin()->create())
+    $this->actingAs(User::factory()->admin()->create())
         ->getJson('/api/admin/subscription-plans')
         ->assertOk()
         ->assertJsonPath('addons', []);

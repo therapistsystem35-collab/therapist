@@ -2,9 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Audit\Models\SystemError;
+use App\Core\Audit\Services\AuditLogService;
+use App\Domains\Appointments\Services\AppointmentService;
+use App\Domains\Appointments\Support\AppointmentWhatsAppMessageBuilder;
+use App\Domains\Automation\Actions\ProcessWhatsAppStatusAction;
+use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\AcceptBookingRequestResult;
@@ -12,7 +22,12 @@ use App\Domains\Booking\DTO\SendBookingOtpResult;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Jobs\SendBookingConfirmedWhatsAppJob;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
+use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Settings\Services\AdminSettingService;
+use App\Domains\Users\Models\User;
+use Illuminate\Queue\SyncQueue;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 
@@ -95,9 +110,9 @@ it('sends booking_confirmed with the reminder layout to the number the patient b
 
     Queue::pushed(SendBookingConfirmedWhatsAppJob::class)->sole()->handle(
         $channel,
-        app(App\Domains\Appointments\Support\AppointmentWhatsAppMessageBuilder::class),
+        app(AppointmentWhatsAppMessageBuilder::class),
         app(AdminSettingService::class),
-        app(App\Core\Audit\Services\AuditLogService::class),
+        app(AuditLogService::class),
     );
 
     expect($channel->sent)->toHaveCount(1);
@@ -120,14 +135,14 @@ it('audits the booking_confirmed send as the system, with no phone or name, even
     // The worker runs in the same process as the signed in therapist here: the row must still not name them.
     Queue::pushed(SendBookingConfirmedWhatsAppJob::class)->sole()->handle(
         $channel,
-        app(App\Domains\Appointments\Support\AppointmentWhatsAppMessageBuilder::class),
+        app(AppointmentWhatsAppMessageBuilder::class),
         app(AdminSettingService::class),
-        app(App\Core\Audit\Services\AuditLogService::class),
+        app(AuditLogService::class),
     );
 
     $log = AuditLog::query()->where('action', 'booking_request.confirmation_whatsapp_sent')->sole();
 
-    expect($log->actor_type)->toBe(App\Core\Audit\Enums\AuditActorType::System)
+    expect($log->actor_type)->toBe(AuditActorType::System)
         ->and($log->user_id)->toBeNull()
         ->and($log->entity_id)->toBe($request->id)
         ->and($log->new_values)->toBe(['channel' => 'whatsapp', 'patient_type' => 'new', 'date' => '2026-11-04'])
@@ -148,7 +163,7 @@ it('reports a failed booking_confirmed with no phone or name from the call argum
 
     (new SendBookingConfirmedWhatsAppJob(5, 6))->failed($failure);
 
-    $row = App\Core\Audit\Models\SystemError::query()->sole();
+    $row = SystemError::query()->sole();
     expect($row->message_stack_trace)->toContain('booking.confirmation_whatsapp_failed')->toContain('"booking_request_id": 5')
         ->not->toContain('Rami')->not->toContain('96171123456');
 });
@@ -158,7 +173,7 @@ it('reports a failed booking_confirmed with no phone or name from the call argum
 /**
  * An accepted new patient request under Meta, its queued booking_confirmed job, and a recording channel.
  *
- * @return array{0: OtpRecordingChannel, 1: SendBookingConfirmedWhatsAppJob, 2: App\Domains\Booking\Models\BookingRequest, 3: App\Domains\Users\Models\User}
+ * @return array{0: OtpRecordingChannel, 1: SendBookingConfirmedWhatsAppJob, 2: BookingRequest, 3: User}
  */
 function metaConfirmSetUp(): array
 {
@@ -176,24 +191,24 @@ function metaRunConfirm(SendBookingConfirmedWhatsAppJob $job, IMessageChannel $c
 {
     $job->handle(
         $channel,
-        app(App\Domains\Appointments\Support\AppointmentWhatsAppMessageBuilder::class),
+        app(AppointmentWhatsAppMessageBuilder::class),
         app(AdminSettingService::class),
-        app(App\Core\Audit\Services\AuditLogService::class),
+        app(AuditLogService::class),
     );
 }
 
-function metaGraphFailure(int $code): App\Domains\Automation\Exceptions\MessageDeliveryException
+function metaGraphFailure(int $code): MessageDeliveryException
 {
-    return new App\Domains\Automation\Exceptions\MessageDeliveryException(
+    return new MessageDeliveryException(
         "WhatsApp delivery failed: Meta Graph API error {$code}",
         $code,
-        new App\Domains\Automation\Exceptions\MetaWhatsAppApiException("Meta Graph API error {$code}", $code),
+        new MetaWhatsAppApiException("Meta Graph API error {$code}", $code),
     );
 }
 
-function metaFailureNotes(): Illuminate\Support\Collection
+function metaFailureNotes(): Collection
 {
-    return App\Domains\Notifications\Models\Notification::query()->where('type', 'booking_confirmation_failed')->get();
+    return Notification::query()->where('type', 'booking_confirmation_failed')->get();
 }
 
 it('sends no booking_confirmed while admin WhatsApp messages are off', function (): void {
@@ -209,7 +224,7 @@ it('sends no booking_confirmed while admin WhatsApp messages are off', function 
 
 it('sends no booking_confirmed when the appointment was cancelled before the job ran', function (): void {
     [$channel, $job, $request, $therapist] = metaConfirmSetUp();
-    app(App\Domains\Appointments\Services\AppointmentService::class)->cancel((int) $request->appointment_schedule_id, (int) $therapist->id);
+    app(AppointmentService::class)->cancel((int) $request->appointment_schedule_id, (int) $therapist->id);
 
     metaRunConfirm($job, $channel);
 
@@ -220,17 +235,17 @@ it('sends no booking_confirmed when the appointment was cancelled before the job
 
 it('audits a booking_confirmed the webhook reports failed and tells the therapist once', function (): void {
     [$channel, $job, $request, $therapist] = metaConfirmSetUp();
-    app(App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository::class)->recordAccepted(
+    app(IOutboundMessageRepository::class)->recordAccepted(
         'wamid.CONFIRM', 'booking_confirmed', (int) $therapist->id, null, 'accepted',
-        context: new App\Domains\Automation\DTO\MessageContext(App\Domains\Automation\DTO\MessageContext::BOOKING_REQUEST, (int) $request->id),
+        context: new MessageContext(MessageContext::BOOKING_REQUEST, (int) $request->id),
     );
 
     foreach ([1, 2] as $ignored) {
-        app(App\Domains\Automation\Actions\ProcessWhatsAppStatusAction::class)->execute('wamid.CONFIRM', 'failed', 1790000100, '131026', 'Message undeliverable');
+        app(ProcessWhatsAppStatusAction::class)->execute('wamid.CONFIRM', 'failed', 1790000100, '131026', 'Message undeliverable');
     }
 
     $log = AuditLog::query()->where('action', 'booking_request.confirmation_whatsapp_failed')->sole();
-    expect($log->actor_type)->toBe(App\Core\Audit\Enums\AuditActorType::System)
+    expect($log->actor_type)->toBe(AuditActorType::System)
         ->and($log->user_id)->toBeNull()
         ->and($log->entity_id)->toBe($request->id)
         ->and($log->new_values)->toBe(['channel' => 'whatsapp', 'stage' => 'delivery', 'error_code' => '131026', 'date' => '2026-11-04'])
@@ -265,7 +280,7 @@ it('writes the failure notice in Arabic when the app speaks Arabic', function ()
 
 it('audits but does not notify when the appointment was cancelled before the failure came in', function (): void {
     [, $job, $request, $therapist] = metaConfirmSetUp();
-    app(App\Domains\Appointments\Services\AppointmentService::class)->cancel((int) $request->appointment_schedule_id, (int) $therapist->id);
+    app(AppointmentService::class)->cancel((int) $request->appointment_schedule_id, (int) $therapist->id);
 
     $job->failed(metaGraphFailure(131000));
 
@@ -280,9 +295,9 @@ it('fails at once on a permanent Meta error and retries a transient one', functi
 
     if ($permanent) {
         metaRunConfirm($job, $channel);
-        $job->assertFailedWith(App\Domains\Automation\Exceptions\MessageDeliveryException::class);
+        $job->assertFailedWith(MessageDeliveryException::class);
     } else {
-        expect(fn () => metaRunConfirm($job, $channel))->toThrow(App\Domains\Automation\Exceptions\MessageDeliveryException::class);
+        expect(fn () => metaRunConfirm($job, $channel))->toThrow(MessageDeliveryException::class);
         $job->assertNotFailed();
     }
 
@@ -301,7 +316,7 @@ it('fails at once on a permanent Meta error and retries a transient one', functi
 it('runs a permanent failure through the queue once: one try, then the audit and the notice', function (): void {
     [$channel, $job] = metaConfirmSetUp();
     $channel->throw = metaGraphFailure(131026);
-    $queue = new Illuminate\Queue\SyncQueue;
+    $queue = new SyncQueue;
     $queue->setContainer(app());
     $queue->setConnectionName('sync');
 
@@ -314,6 +329,6 @@ it('runs a permanent failure through the queue once: one try, then the audit and
 });
 
 it('treats a refusal before any provider call as permanent and a Meta API error as not', function (): void {
-    expect((new App\Domains\Automation\Exceptions\MessageDeliveryException('recipient is not a valid international number'))->isPermanent())->toBeTrue()
-        ->and((new App\Domains\Automation\Exceptions\MetaWhatsAppApiException('x'))->isPermanent())->toBeFalse();
+    expect((new MessageDeliveryException('recipient is not a valid international number'))->isPermanent())->toBeTrue()
+        ->and((new MetaWhatsAppApiException('x'))->isPermanent())->toBeFalse();
 });

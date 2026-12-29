@@ -11,7 +11,8 @@ use App\Domains\Blog\Actions\UpdateBlogAuthorAction;
 use App\Domains\Blog\Models\BlogAuthor;
 use App\Domains\Blog\Repositories\BlogAuthorRepository;
 use App\Domains\Blog\Requests\AdminBlogAuthorRules;
-use App\Http\Resources\Admin\Blog\BlogAuthorResource;
+use App\Http\Data\Admin\Blog\BlogAuthorData;
+use App\Http\Data\Admin\Blog\BlogMetaData;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,9 +33,10 @@ final class AdminBlogAuthorController
 
         $validated = $request->validate(AdminBlogAuthorRules::list());
 
-        return BlogAuthorResource::collection($this->authors->search(trim((string) ($validated['search'] ?? ''))))
-            ->additional(['meta' => BlogAuthorResource::meta()])
-            ->response();
+        return new JsonResponse([
+            'data' => $this->authors->search(trim((string) ($validated['search'] ?? '')))->map(static fn (BlogAuthor $author): BlogAuthorData => BlogAuthorData::forAuthor($author))->values()->all(),
+            'meta' => new BlogMetaData(arabicEnabled: (bool) config('blog.arabic_enabled')),
+        ]);
     }
 
     public function show(string $author): JsonResponse
@@ -42,9 +44,10 @@ final class AdminBlogAuthorController
         $record = $this->find($author);
         Gate::authorize('view', $record);
 
-        return (new BlogAuthorResource($record))
-            ->additional(['meta' => BlogAuthorResource::meta()])
-            ->response();
+        return new JsonResponse([
+            'data' => BlogAuthorData::forAuthor($record),
+            'meta' => new BlogMetaData(arabicEnabled: (bool) config('blog.arabic_enabled')),
+        ]);
     }
 
     public function store(Request $request, CreateBlogAuthorAction $action): JsonResponse

@@ -9,10 +9,15 @@ declare(strict_types=1);
 
 use App\Core\Audit\Models\SystemError;
 use App\Domains\Booking\Actions\ExpireBookingRequestsAction;
+use App\Domains\Booking\Jobs\ExpireBookingRequestsJob;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Services\BookingExpiryWatchdog;
 use App\Domains\Booking\Services\BookingRequestSheetService;
+use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Users\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
@@ -28,7 +33,7 @@ function expirySetUp(array $settings = [], array $capacities = [1]): array
     return [$therapist, $locations[0]];
 }
 
-function expiryRequest(App\Domains\Users\Models\User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, array $overrides = [], string $phone = '71 123 456'): BookingRequest
+function expiryRequest(User $therapist, TherapistLocation $location, array $overrides = [], string $phone = '71 123 456'): BookingRequest
 {
     createRequestPhone($therapist, $phone);
     $result = createRequestSubmit($therapist, $location, $overrides);
@@ -56,7 +61,7 @@ it('H02 an appointment sooner than the window expires at the appointment time', 
     $request = expiryRequest($therapist, $location);
 
     expect($request->expires_at->format('Y-m-d H:i'))
-        ->toBe(Carbon\CarbonImmutable::parse('2026-11-04 10:00', 'Asia/Beirut')->setTimezone((string) config('app.timezone'))->format('Y-m-d H:i'));
+        ->toBe(CarbonImmutable::parse('2026-11-04 10:00', 'Asia/Beirut')->setTimezone((string) config('app.timezone'))->format('Y-m-d H:i'));
 });
 
 it('H04 H07 a request past its expiry holds no time and is not listed, even before the job runs', function (): void {
@@ -111,7 +116,7 @@ it('H07 with no web traffic at all, the scheduled heartbeat reports overdue requ
 
 it('H07 the heartbeat reports a job that has not run for a while, even with no request waiting', function (): void {
     expirySetUp();
-    app()->call([new App\Domains\Booking\Jobs\ExpireBookingRequestsJob, 'handle']);
+    app()->call([new ExpireBookingRequestsJob, 'handle']);
 
     test()->travelTo(now()->addMinutes(4));
     test()->artisan('booking:expiry-heartbeat')->assertSuccessful();
@@ -141,7 +146,7 @@ it('H07 the heartbeat starts counting on its first run when the job never ran, a
 });
 
 it('H07 the heartbeat is scheduled every five minutes as a command, so it does not need the queue', function (): void {
-    $event = collect(app(Illuminate\Console\Scheduling\Schedule::class)->events())
+    $event = collect(app(Schedule::class)->events())
         ->first(fn ($event): bool => str_contains((string) $event->command, 'booking:expiry-heartbeat'));
 
     expect($event)->not->toBeNull()

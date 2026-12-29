@@ -154,3 +154,49 @@ it('finalizes case document storage accounting when R2 deletion fails', function
             ->where('entity_id', $injury->id)
             ->exists())->toBeTrue();
 });
+
+it('keeps every row and object when the case delete fails half way', function (): void {
+    Storage::fake('r2');
+
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $injury = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $path = 'injuries/'.$therapist->user_id.'/'.$injury->id.'/keep.pdf';
+    Storage::disk('r2')->put($path, 'injury-object', 'private');
+
+    $document = InjuryDocument::query()->create([
+        'injury_id' => $injury->id,
+        'uploaded_by' => $therapist->user_id,
+        'file_path' => $path,
+        'file_name' => 'keep.pdf',
+        'file_type' => 'pdf',
+        'file_size' => 400,
+    ]);
+    FileUsage::query()->create([
+        'user_id' => $patient->user_id,
+        'uploaded_by' => $therapist->user_id,
+        'source_type' => 'injury_document',
+        'source_id' => (int) $document->id,
+        'file_name' => 'keep.pdf',
+        'file_size' => 400,
+        'file_path' => $path,
+    ]);
+    DB::table('therapist_profiles')->where('id', $therapist->id)->update(['storage_used_bytes' => 400]);
+
+    // The last step (the case row itself) fails after the documents, ledger and counter were changed.
+    Injury::deleting(static function (): never {
+        throw new RuntimeException('case delete failed');
+    });
+
+    expect(fn () => app(DeleteCaseAction::class)->execute((int) $injury->id))
+        ->toThrow(RuntimeException::class, 'case delete failed');
+
+    expect(Injury::query()->find($injury->id))->not->toBeNull()
+        ->and(InjuryDocument::query()->find($document->id))->not->toBeNull()
+        ->and(FileUsage::query()->where('source_type', 'injury_document')->where('source_id', $document->id)->exists())->toBeTrue()
+        ->and((int) DB::table('therapist_profiles')->where('id', $therapist->id)->value('storage_used_bytes'))->toBe(400);
+    Storage::disk('r2')->assertExists($path);
+});

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Booking\Models\BookingWorkingHours;
+use App\Domains\Booking\Support\BookingFlowState;
 use App\Domains\Booking\Support\BookingPhoneFormatter;
 use Illuminate\Support\Facades\Queue;
 
@@ -168,7 +170,7 @@ it('shows a day strip with today marked, times as chips by part of day, and the 
 it('greys out days with no times', function (): void {
     [, , $slug] = publicFlowSetUp();
     // Nothing on Sundays.
-    App\Domains\Booking\Models\BookingWorkingHours::query()->where('weekday', 0)->delete();
+    BookingWorkingHours::query()->where('weekday', 0)->delete();
     $this->get("/book/{$slug}");
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
 
@@ -214,7 +216,7 @@ it('stores the number typed with the selected country code', function (): void {
     publicFlowDetails($slug, ['country' => 'LB', 'phone' => '03 123 456', 'full_name' => 'Rami Khoury'])
         ->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
-    expect(App\Domains\Booking\Support\BookingFlowState::for($therapist->id)->phone()?->e164)->toBe('+9613123456');
+    expect(BookingFlowState::for($therapist->id)->phone()?->e164)->toBe('+9613123456');
 });
 
 it('with codes on, sends the code and shows six code boxes, a plain fallback, the resend countdown and the clinic phone', function (): void {

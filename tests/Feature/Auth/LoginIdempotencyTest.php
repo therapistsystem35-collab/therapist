@@ -6,13 +6,14 @@ use App\Core\Auth\Services\LoginAttemptService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 
 beforeEach(function (): void {
     RateLimiter::clear('login-ip:127.0.0.1');
     Cache::store('database')->flush();
 });
 
-function postIdempotencyLoginAttempt(string $email, string $password = 'wrong-password'): \Illuminate\Testing\TestResponse
+function postIdempotencyLoginAttempt(string $email, string $password = 'wrong-password'): TestResponse
 {
     return test()->post(route('login.store'), withTurnstile([
         'email' => $email,

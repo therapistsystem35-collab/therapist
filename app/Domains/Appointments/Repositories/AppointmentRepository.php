@@ -10,6 +10,7 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentStatusSource;
 use App\Domains\Appointments\Events\AppointmentDeleting;
 use App\Domains\Appointments\Events\AppointmentStatusChanged;
+use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Models\AppointmentStatusEvent;
 use Carbon\Carbon;
@@ -215,6 +216,23 @@ class AppointmentRepository
      * Returns null for not found OR wrong therapist — callers must
      * treat both the same way. Never aborts; never throws.
      */
+    /**
+     * findForTherapist() with the row locked for the rest of the caller's transaction.
+     */
+    public function lockForTherapist(int $id, int $therapistId): ?AppointmentSchedule
+    {
+        return AppointmentSchedule::query()
+            ->with([
+                'patient.user',
+                'injury',
+                'therapistLocation' => static fn ($query) => $query->withTrashed()->select('id', 'name'),
+            ])
+            ->whereKey($id)
+            ->where('therapist_id', $therapistId)
+            ->lockForUpdate()
+            ->first();
+    }
+
     public function findForTherapist(int $id, int $therapistId): ?AppointmentSchedule
     {
         return AppointmentSchedule::query()
@@ -289,6 +307,44 @@ class AppointmentRepository
 
             if ($appointment === null) {
                 return;
+            }
+
+            $this->applyStatus($appointment, $status, $source, $actorId);
+        });
+    }
+
+    /**
+     * A user's status change (therapist or patient), checked again under the row lock: the
+     * caller's check read the row before the lock, so a concurrent change (another tab, the auto
+     * close job) may have moved it since. An illegal move from the status the row really has now
+     * throws, and nothing is written. Clearing the close job happens in the same write.
+     *
+     * @throws InvalidStatusTransitionException
+     */
+    public function transitionStatus(
+        int $id,
+        AppointmentStatus $status,
+        AppointmentStatusSource $source,
+        ?int $actorId = null,
+        bool $clearCloseJob = false,
+    ): void {
+        DB::transaction(function () use ($id, $status, $source, $actorId, $clearCloseJob): void {
+            $appointment = AppointmentSchedule::query()->lockForUpdate()->find($id);
+
+            if ($appointment === null) {
+                return;
+            }
+
+            if (! $appointment->status->canTransitionTo($status)) {
+                throw new InvalidStatusTransitionException(sprintf(
+                    'Cannot transition appointment from %s to %s.',
+                    $appointment->status->value,
+                    $status->value,
+                ));
+            }
+
+            if ($clearCloseJob) {
+                $appointment->close_job_id = null;
             }
 
             $this->applyStatus($appointment, $status, $source, $actorId);

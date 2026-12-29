@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Analytics\Admin\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Export\ExportBinary;
 use App\Core\Export\SpreadsheetFormulaGuard;
@@ -42,7 +43,7 @@ final class ExportAdminAnalyticsAction
         }
 
         $this->auditLogService->log(
-            'admin.analytics_exported',
+            AuditAction::AdminAnalyticsExported,
             null,
             $data->adminUserId,
             [],

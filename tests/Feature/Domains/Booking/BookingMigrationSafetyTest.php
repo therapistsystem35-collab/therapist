@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
@@ -160,7 +161,7 @@ it('leaves every existing appointment column untouched except the new source def
 });
 
 it('defaults pre-existing audit rows to a null actor_type', function (): void {
-    $log = app(\App\Core\Audit\Services\AuditLogService::class)->log('test.action');
+    $log = app(AuditLogService::class)->log('test.action');
 
     expect(DB::table('audit_logs')->where('id', $log->id)->value('actor_type'))->toBeNull();
 });

@@ -20,7 +20,7 @@ it('rolls storage_used_bytes back when R2 write fails after reservation', functi
 
     $patient = makePatient((int) $therapist->user_id);
 
-    $mockDisk = \Mockery::mock(Filesystem::class);
+    $mockDisk = Mockery::mock(Filesystem::class);
     $mockDisk->shouldReceive('put')
         ->once()
         ->andThrow(new RuntimeException('R2 write failed'));
@@ -57,7 +57,7 @@ it('clears the pending reservation marker after a successful upload', function (
 
     $patient = makePatient((int) $therapist->user_id);
 
-    $mockDisk = \Mockery::mock(Filesystem::class);
+    $mockDisk = Mockery::mock(Filesystem::class);
     $mockDisk->shouldReceive('put')->once()->andReturnTrue();
 
     Storage::forgetDisk(PatientDocumentStorage::DISK);

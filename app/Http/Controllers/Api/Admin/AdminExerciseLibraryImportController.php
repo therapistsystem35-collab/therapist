@@ -20,8 +20,8 @@ use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Requests\ExerciseLibraryImportRules;
 use App\Domains\Exercises\Support\ExerciseLibraryBatchGuard;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
-use App\Http\Resources\Admin\Exercises\ExerciseLibraryImportResource;
-use App\Http\Resources\Admin\Exercises\ExerciseWipePreviewResource;
+use App\Http\Data\Admin\Exercises\ExerciseLibraryImportData;
+use App\Http\Data\Admin\Exercises\ExerciseWipePreviewData;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -42,10 +42,10 @@ final class AdminExerciseLibraryImportController
         Gate::authorize('create', Exercise::class);
         $search = trim((string) $request->query('q', ''));
 
-        return (new ExerciseLibraryImportResource(
+        return new JsonResponse(['data' => ExerciseLibraryImportData::forBatch(
             ExerciseLibraryBatchGuard::latestUnfinishedBatchForAdmin((int) auth()->id()),
             $exercises->searchForAdminWipePicker($search, 40),
-        ))->response();
+        )]);
     }
 
     public function import(Request $request, ImportExerciseLibraryAction $action): JsonResponse
@@ -94,12 +94,12 @@ final class AdminExerciseLibraryImportController
         Gate::authorize('create', Exercise::class);
         $filters = $this->wipeFilters($request);
 
-        return (new ExerciseWipePreviewResource(count($exercises->idsForAdminWipe(
+        return new JsonResponse(['data' => new ExerciseWipePreviewData((int) count($exercises->idsForAdminWipe(
             wipeAll: $request->boolean('wipe_all'),
             activeStatus: $filters['active'],
             bodyArea: $filters['body'],
             targetMuscle: $filters['muscle'],
-        ))))->response();
+        )))]);
     }
 
     public function wipe(Request $request, WipeExercisesAction $action): JsonResponse

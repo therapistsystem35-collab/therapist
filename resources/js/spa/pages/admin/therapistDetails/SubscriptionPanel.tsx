@@ -148,6 +148,7 @@ export function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetai
       >
         <div className="flex flex-col gap-4">
           <DataTable
+            appearance="admin"
             columns={validityColumns}
             rows={validity?.data ?? []}
             rowKey={(item) => item.id}
@@ -186,6 +187,7 @@ export function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetai
             busy={query.isFetching}
           />
           <DataTable
+            appearance="admin"
             columns={columns}
             rows={historyRows}
             rowKey={(item) => String(item.id)}
@@ -210,6 +212,7 @@ export function SubscriptionPanel({ id, row }: { id: string; row: TherapistDetai
 
       <Card title={t('admin.therapist_details.end_date_history')} subtitle={t('admin.therapist_details.end_date_history_description')}>
         <DataTable
+          appearance="admin"
           columns={changeColumns}
           rows={query.data?.end_date_changes ?? []}
           rowKey={(item) => `${item.changed_at}-${item.new_ends_at}-${item.reason}`}

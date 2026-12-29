@@ -7,6 +7,7 @@ namespace App\Domains\Blog\Repositories;
 use App\Domains\Blog\Models\BlogPost;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 final class BlogPostRepository
 {
@@ -55,9 +56,9 @@ final class BlogPostRepository
     /**
      * Posts the editor can pick as related: every other post in the language, newest first.
      *
-     * @return \Illuminate\Database\Eloquent\Collection<int, BlogPost>
+     * @return Collection<int, BlogPost>
      */
-    public function relatable(string $locale, ?int $exceptId): \Illuminate\Database\Eloquent\Collection
+    public function relatable(string $locale, ?int $exceptId): Collection
     {
         return BlogPost::query()
             ->where('locale', $locale)

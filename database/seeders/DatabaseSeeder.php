@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Domains\CompanyExpenses\Database\Seeders\ExpenseCategorySeeder;
+use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -25,8 +27,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(AdminSettingSeeder::class);
-        $this->call(\App\Domains\Finance\Database\Seeders\TransactionCategorySeeder::class);
-        $this->call(\App\Domains\CompanyExpenses\Database\Seeders\ExpenseCategorySeeder::class);
+        $this->call(TransactionCategorySeeder::class);
+        $this->call(ExpenseCategorySeeder::class);
         $this->call(SubscriptionPlanSeeder::class);
         $this->call(AddonCatalogSeeder::class);
         $this->call(PhysicalExamTemplateSeeder::class);

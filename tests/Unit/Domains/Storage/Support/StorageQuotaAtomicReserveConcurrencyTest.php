@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Storage\Repositories\StorageRepository;
 use App\Domains\Users\Enums\UserRole;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -25,7 +26,7 @@ function registerStorageQuotaProbeConnection(string $name): void
  * Mirrors StorageRepository::tryReserveBytes SQL (kept in sync for multi-connection proofs).
  */
 function storageQuotaTryReserveOnConnection(
-    \Illuminate\Database\ConnectionInterface $connection,
+    ConnectionInterface $connection,
     int $therapistProfileId,
     int $bytes,
 ): int {
@@ -86,7 +87,7 @@ it('allows only one of two concurrent reservations that together would exceed qu
         $blocked = false;
         try {
             storageQuotaTryReserveOnConnection($connB, $profileId, $chunk);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $blocked = str_contains(strtolower($e->getMessage()), 'lock');
             $connB->rollBack();
             $connB->beginTransaction();

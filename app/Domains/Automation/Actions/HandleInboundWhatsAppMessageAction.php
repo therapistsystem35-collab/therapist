@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Logging\LogRedactor;
@@ -112,7 +113,7 @@ final class HandleInboundWhatsAppMessageAction
         $this->messages->recordAccepted($wamid, self::AUTO_REPLY_TEMPLATE, null, null, 'accepted', WhatsAppProvider::META, null, $recipientHash);
 
         $this->auditLogService->log(
-            'whatsapp.inbound_autoreplied',
+            AuditAction::WhatsappInboundAutoreplied,
             null,
             null,
             [],

@@ -1,6 +1,10 @@
 <?php
 
 declare(strict_types=1);
+use App\Core\AgenticAi\Enums\CaseAgentBriefLimitStatus;
+use App\Core\AgenticAi\Models\CaseAgentBriefLimit;
+use App\Core\AgenticAi\Services\CaseAgentBriefTypeSafeQuestions;
+use Illuminate\Support\Facades\Http;
 
 /**
  * @return array<string, mixed>
@@ -55,7 +59,7 @@ function caseAgentBriefRouteAnswers(bool $selectCondition = true): array
         'serious_pathology' => ['type' => 'noul', 'noul' => 0.1],
     ];
 
-    foreach (array_keys(App\Core\AgenticAi\Services\CaseAgentBriefTypeSafeQuestions::optionalToolCriteria()) as $name) {
+    foreach (array_keys(CaseAgentBriefTypeSafeQuestions::optionalToolCriteria()) as $name) {
         $answers['need_'.$name] = [
             'type' => 'noul',
             'noul' => ($selectCondition && $name === 'get_doc_01_conditions_general') ? 0.9 : 0.1,
@@ -120,16 +124,16 @@ function caseAgentBriefHttpFakes(): void
     config()->set('services.typesafe.base_url', 'https://api.typesafe.ai/v1');
     config()->set('services.typesafe.model', 'jev-latest');
 
-    Illuminate\Support\Facades\Http::fake([
-        'https://api.typesafe.ai/v1/systemone' => Illuminate\Support\Facades\Http::sequence()
+    Http::fake([
+        'https://api.typesafe.ai/v1/systemone' => Http::sequence()
             ->push(caseAgentTypeSafeBody(caseAgentBriefRouteAnswers(), [
                 'input_tokens' => 111,
                 'output_tokens' => 22,
             ]))
-            ->whenEmpty(Illuminate\Support\Facades\Http::response(
+            ->whenEmpty(Http::response(
                 caseAgentTypeSafeBody(caseAgentBriefRouteAnswers()),
             )),
-        'https://api.openai.com/v1/responses' => Illuminate\Support\Facades\Http::sequence()
+        'https://api.openai.com/v1/responses' => Http::sequence()
             ->push(caseAgentResponsesBody(
                 [caseAgentResponsesMessage(caseAgentBriefDefaultMarkdown())],
                 [
@@ -139,7 +143,7 @@ function caseAgentBriefHttpFakes(): void
                 ],
                 'resp_request_2',
             ))
-            ->whenEmpty(Illuminate\Support\Facades\Http::response(
+            ->whenEmpty(Http::response(
                 caseAgentResponsesBody(
                     [caseAgentResponsesMessage(caseAgentBriefDefaultMarkdown())],
                     [],
@@ -149,14 +153,14 @@ function caseAgentBriefHttpFakes(): void
     ]);
 }
 
-function grantCaseAgentBriefAccess(int $therapistUserId, int $limit = 40, bool $active = true): App\Core\AgenticAi\Models\CaseAgentBriefLimit
+function grantCaseAgentBriefAccess(int $therapistUserId, int $limit = 40, bool $active = true): CaseAgentBriefLimit
 {
-    return App\Core\AgenticAi\Models\CaseAgentBriefLimit::query()->create([
+    return CaseAgentBriefLimit::query()->create([
         'therapist_id' => $therapistUserId,
         'request_limit' => $limit,
         'status' => $active
-            ? App\Core\AgenticAi\Enums\CaseAgentBriefLimitStatus::Active
-            : App\Core\AgenticAi\Enums\CaseAgentBriefLimitStatus::Inactive,
+            ? CaseAgentBriefLimitStatus::Active
+            : CaseAgentBriefLimitStatus::Inactive,
     ]);
 }
 

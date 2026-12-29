@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Enums\AppointmentStatus;
@@ -75,7 +76,7 @@ final class SyncStrikeForAppointmentAction
             // The appointment moved to another phone since the strike was recorded: it moves with it.
             if ($existing !== null && $shouldHave && $existing->phone_hash !== $phoneHash) {
                 $this->strikes->remove($existing);
-                $this->record('booking_strike.removed', $request, $appointment, $actorType, $actorId);
+                $this->record(AuditAction::BookingStrikeRemoved, $request, $appointment, $actorType, $actorId);
                 $existing = null;
             }
 
@@ -83,7 +84,7 @@ final class SyncStrikeForAppointmentAction
                 $strike = $this->strikes->add((int) $request->therapist_id, (string) $phoneHash, (int) $appointment->id, CarbonImmutable::now());
 
                 if ($strike->wasRecentlyCreated) {
-                    $this->record('booking_strike.added', $request, $appointment, $actorType, $actorId);
+                    $this->record(AuditAction::BookingStrikeAdded, $request, $appointment, $actorType, $actorId);
                 }
 
                 return;
@@ -91,7 +92,7 @@ final class SyncStrikeForAppointmentAction
 
             if (! $shouldHave && $existing !== null) {
                 $this->strikes->remove($existing);
-                $this->record('booking_strike.removed', $request, $appointment, $actorType, $actorId);
+                $this->record(AuditAction::BookingStrikeRemoved, $request, $appointment, $actorType, $actorId);
             }
         });
     }
@@ -104,7 +105,7 @@ final class SyncStrikeForAppointmentAction
         return CarbonImmutable::now()->lte($end->addDays(max(0, (int) config('booking.strike_window_days'))));
     }
 
-    private function record(string $action, BookingRequest $request, AppointmentSchedule $appointment, AuditActorType $actorType, ?int $actorId): void
+    private function record(AuditAction $action, BookingRequest $request, AppointmentSchedule $appointment, AuditActorType $actorType, ?int $actorId): void
     {
         // No phone, hash or name in the payload (spec 21.3). The actor is whoever changed the appointment;
         // a therapist is named by id, the system and a patient by no one.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Listeners;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\DTO\MessageContext;
@@ -30,7 +31,7 @@ final class RecordFailedReminderDeliveryListener
         }
 
         $this->auditLogService->log(
-            'reminder.delivery_failed',
+            AuditAction::ReminderDeliveryFailed,
             $appointment,
             null,
             [],

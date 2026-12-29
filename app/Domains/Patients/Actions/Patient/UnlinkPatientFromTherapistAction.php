@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
@@ -76,7 +77,7 @@ class UnlinkPatientFromTherapistAction
         }
 
         $this->auditLogService->log(
-            'patient.unlinked',
+            AuditAction::PatientUnlinked,
             $patient,
             $actorUserId,
             $oldValues,

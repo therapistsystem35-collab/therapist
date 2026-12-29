@@ -3,6 +3,8 @@ import { Button as UiButton } from '@/components/ui/button';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/cn';
+import { useAdminKit } from '@/lib/kit/adminKit';
+import { ADMIN_FIELD_TRIGGER } from '@/components/ui/adminLooks';
 import { CheckIcon, ChevronsUpDownIcon } from './icons';
 import { useT } from '@/lib/i18n/I18nProvider';
 
@@ -96,6 +98,7 @@ export function Combobox<T>({
   'aria-describedby': ariaDescribedBy,
 }: ComboboxProps<T>) {
   const { t } = useT();
+  const admin = useAdminKit();
   emptyText ??= t('kit.no_results');
   loadingText ??= t('kit.searching');
   const [open, setOpen] = useState(defaultOpen);
@@ -153,7 +156,7 @@ export function Combobox<T>({
             aria-haspopup="listbox"
             aria-invalid={invalid || undefined}
             disabled={disabled}
-            className={cn('w-full justify-between px-3 font-normal', tinted && 'border-primary bg-primary-soft dark:bg-primary-soft')}
+            className={cn('w-full justify-between px-3 font-normal', admin && ADMIN_FIELD_TRIGGER, tinted && 'border-primary bg-primary-soft dark:bg-primary-soft')}
           >
             {selected ? (
               <span className="flex min-w-0 items-center gap-2 truncate">{renderValue(selected)}</span>

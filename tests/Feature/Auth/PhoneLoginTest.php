@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
 describe('Phone number login', function (): void {
@@ -79,7 +80,7 @@ describe('Phone number login', function (): void {
             'is_active' => true,
         ]);
 
-        \App\Domains\Therapists\Models\TherapistProfile::factory()
+        TherapistProfile::factory()
             ->physicalTherapist()
             ->create(['user_id' => $therapist->id]);
 

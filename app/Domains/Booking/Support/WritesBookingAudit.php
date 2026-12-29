@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Support;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Models\User;
@@ -20,7 +21,7 @@ trait WritesBookingAudit
      */
     protected function audit(
         AuditLogService $audit,
-        string $action,
+        AuditAction $action,
         User $therapist,
         string $entityType,
         ?int $entityId,

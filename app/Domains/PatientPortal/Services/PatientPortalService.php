@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Support\RequestMemo;
 use App\Domains\Injuries\Models\Injury;
@@ -244,7 +245,7 @@ final class PatientPortalService
 
         RequestMemo::forget('patient.findForTherapist.'.$patientId.'.'.(int) $patient->therapist_id);
 
-        $this->auditLogService->log('patient.reports_access_approved', $patient);
+        $this->auditLogService->log(AuditAction::PatientReportsAccessApproved, $patient);
 
         $patient->injuries()
             ->where('status', 'closed')
@@ -272,7 +273,7 @@ final class PatientPortalService
 
         RequestMemo::forget('patient.findForTherapist.'.$patientId.'.'.(int) $patient->therapist_id);
 
-        $this->auditLogService->log('patient.reports_access_declined', $patient);
+        $this->auditLogService->log(AuditAction::PatientReportsAccessDeclined, $patient);
     }
 
     public function activationContext(int $patientId): PatientPortalActivationContextData
@@ -468,7 +469,7 @@ final class PatientPortalService
 
         RequestMemo::forget('patient.findForTherapist.'.$patientId.'.'.$therapistUserId);
 
-        $this->auditLogService->log('patient.reports_access_resent', $patient);
+        $this->auditLogService->log(AuditAction::PatientReportsAccessResent, $patient);
 
         $this->notifyReportsAccessRequested($patient);
 

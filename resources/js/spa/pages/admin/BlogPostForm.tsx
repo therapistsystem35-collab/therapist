@@ -276,7 +276,7 @@ export function BlogPostFormPage() {
   const relatedOptions = (options?.related_posts ?? []);
   const relatedChosen = form.related_post_ids
     .map((id) => relatedOptions.find((option) => option.id === id))
-    .filter((option): option is NamedOption => option !== undefined);
+    .filter((option) => option !== undefined);
   const relatedMax = limits?.related.max ?? 6;
   const moreOptionErrors = Object.keys(errors).some((key) => MORE_OPTION_ERRORS.test(key));
   const imageInBody = imageToDelete !== null && form.inline_images[imageToDelete] !== undefined && form.body.includes(form.inline_images[imageToDelete].uuid);

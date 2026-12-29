@@ -44,6 +44,7 @@ final class AdminSubscriptionPlanRules
             'is_active' => ['boolean'],
             'has_1_month' => ['boolean'],
             'has_12_month' => ['boolean'],
+            'is_free_trial' => ['sometimes', 'boolean'],
             'duration_days' => ['nullable', 'integer', 'min:'.$constraints['duration_days_min'], 'max:'.$constraints['duration_days_max']],
         ];
     }
@@ -74,6 +75,7 @@ final class AdminSubscriptionPlanRules
             'is_active' => 'active flag',
             'has_1_month' => 'has 1 month',
             'has_12_month' => 'has 12 month',
+            'is_free_trial' => 'free pilot flag',
             'duration_days' => 'duration in days',
         ];
     }

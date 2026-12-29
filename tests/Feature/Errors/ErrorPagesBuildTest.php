@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use Dom\HTMLDocument;
 
 /*
 |--------------------------------------------------------------------------
@@ -23,7 +24,7 @@ test('the error page is prerendered at build and readable without javascript', f
     expect(is_file($path))->toBeTrue("public/build/errors/{$code}.html is missing. Run npm run build.");
 
     $html = (string) file_get_contents($path);
-    $document = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
 
     foreach ($document->querySelectorAll('script') as $script) {
         $script->remove();

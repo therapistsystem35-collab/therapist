@@ -4,16 +4,13 @@ declare(strict_types=1);
 
 namespace App\Core\Audit\Listeners;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\Events\AdminUserCreated;
 use App\Domains\Users\Events\AdminUserUpdated;
 
 final class RecordAdminUserAuditLogs
 {
-    private const string ACTION_CREATED = 'admin.user_created';
-
-    private const string ACTION_UPDATED = 'admin.user_updated';
-
     public function __construct(
         private readonly AuditLogService $auditLogService,
     ) {}
@@ -21,7 +18,7 @@ final class RecordAdminUserAuditLogs
     public function handleCreated(AdminUserCreated $event): void
     {
         $this->auditLogService->log(
-            self::ACTION_CREATED,
+            AuditAction::AdminUserCreated,
             $event->admin,
             $event->actorId,
             [],
@@ -32,7 +29,7 @@ final class RecordAdminUserAuditLogs
     public function handleUpdated(AdminUserUpdated $event): void
     {
         $this->auditLogService->log(
-            self::ACTION_UPDATED,
+            AuditAction::AdminUserUpdated,
             $event->admin,
             $event->actorId,
             $event->oldValues,

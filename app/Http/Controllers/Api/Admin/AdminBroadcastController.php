@@ -13,9 +13,9 @@ use App\Domains\Notifications\Requests\BroadcastNotificationRules;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Users\Models\User;
-use App\Http\Resources\Admin\Broadcast\BroadcastOptionsResource;
-use App\Http\Resources\Admin\Broadcast\BroadcastPreviewResource;
-use App\Http\Resources\Admin\Broadcast\BroadcastUserResource;
+use App\Http\Data\Admin\Broadcast\BroadcastOptionsData;
+use App\Http\Data\Admin\Broadcast\BroadcastPreviewData;
+use App\Http\Data\Admin\Broadcast\BroadcastUserData;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -38,7 +38,7 @@ final class AdminBroadcastController
     {
         $this->authorizeBroadcast($request);
 
-        return (new BroadcastOptionsResource($plans->listAll(isActive: true)))->response();
+        return new JsonResponse(['data' => BroadcastOptionsData::forPlans($plans->listAll(isActive: true))]);
     }
 
     public function users(Request $request, NotificationService $notifications): JsonResponse
@@ -53,7 +53,7 @@ final class AdminBroadcastController
             $this->decodeIds($validated['exclude'] ?? []),
         );
 
-        return BroadcastUserResource::collection(collect($rows))->response();
+        return new JsonResponse(['data' => array_map(BroadcastUserData::forRow(...), array_values($rows))]);
     }
 
     public function preview(Request $request, NotificationService $notifications): JsonResponse
@@ -76,7 +76,7 @@ final class AdminBroadcastController
             }
         }
 
-        return (new BroadcastPreviewResource($count))->response();
+        return new JsonResponse(['data' => new BroadcastPreviewData((int) $count)]);
     }
 
     public function store(Request $request, BroadcastNotificationAction $action, SubscriptionPlanRepository $plans): JsonResponse

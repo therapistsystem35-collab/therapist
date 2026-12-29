@@ -11,8 +11,8 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Users\Models\User;
 use App\Http\Controllers\Api\Patient\Support\PatientRecords;
+use App\Http\Data\Patient\Portal\PatientHomeViewData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Patient\Home\PatientHomeResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -76,12 +76,13 @@ final class PatientHomeController
 
     private function home(User $viewer): JsonResponse
     {
-        return (new PatientHomeResource(
+        return new JsonResponse(['data' => PatientHomeViewData::forHome(
             $this->portal->home((int) $viewer->id),
             $viewer,
             canBook: (bool) config('booking.enabled') && $this->booking->hasBookableTherapist($viewer),
             phones: $this->phones,
-        ))->response();
+            request: request(),
+        )]);
     }
 
     private function promoteOncePerSession(User $viewer): void

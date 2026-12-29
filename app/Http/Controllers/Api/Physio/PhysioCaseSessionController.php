@@ -29,8 +29,8 @@ use App\Domains\Templates\Requests\AssignTemplateRules;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Services\TemplateService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\Cases\CaseSessionData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Cases\CaseSessionResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -62,7 +62,7 @@ final class PhysioCaseSessionController
         $owner = $record->patient;
         $profile = auth()->user()?->therapistProfile;
 
-        return (new CaseSessionResource(
+        return new JsonResponse(['data' => CaseSessionData::forSession(
             $row,
             closed: $this->guard->isCaseClosed($record),
             exercises: $this->exercises->listForSession((int) $row->id),
@@ -74,7 +74,7 @@ final class PhysioCaseSessionController
             lbpRate: (float) ($profile?->lbp_rate ?? 90000.0),
             caseOrdinal: $this->sessions->caseOrdinal($row),
             assignableTemplates: $this->templates->listAssignableToTherapist((int) auth()->id(), forCase: false),
-        ))->response();
+        )]);
     }
 
     public function store(Request $request, string $patient, string $case): JsonResponse

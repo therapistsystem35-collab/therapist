@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Notifications\Jobs;
 
 use App\Core\ExceptionHandling\SystemErrorReporter;
+use App\Domains\Notifications\Actions\BroadcastNotificationAction;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Repositories\NotificationRepository;
@@ -22,7 +23,7 @@ use Throwable;
 /**
  * Delivers one chunk of an admin broadcast via bulk insert.
  *
- * {@see \App\Domains\Notifications\Actions\BroadcastNotificationAction}
+ * {@see BroadcastNotificationAction}
  * splits large audiences into multiple jobs so no single payload / timeout
  * window holds the entire recipient list.
  */

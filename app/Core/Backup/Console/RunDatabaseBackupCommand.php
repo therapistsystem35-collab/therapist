@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Backup\Console;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Backup\Actions\CreateScheduledDatabaseBackupAction;
 use App\Core\Logging\LogRedactor;
@@ -42,7 +43,7 @@ final class RunDatabaseBackupCommand extends Command
 
             try {
                 $this->auditLogService->log(
-                    'system.backup_failed',
+                    AuditAction::SystemBackupFailed,
                     null,
                     null,
                     [],

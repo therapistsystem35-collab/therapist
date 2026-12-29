@@ -19,6 +19,7 @@ const treatment = (id: string, title: string, extra: Partial<TherapistCase> = {}
 function detail(extra: Partial<TherapistDetail> = {}): { data: TherapistDetail } {
   return {
     data: {
+      patientName: 'Rana Haddad',
       pageTitle: 'Dr. Maya Saab',
       therapist: { name: 'Dr. Maya Saab', type: 'Sports physio', phone: '+96170123456', phoneDisplay: '+961 70 123 456', email: 'maya@example.test' },
       fileNo: 'F-102',

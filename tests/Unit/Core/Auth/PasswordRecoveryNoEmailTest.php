@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Services\AuditLogService;
+use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
 use App\Core\Auth\Services\PasswordRecoveryService;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Users\Models\User;
 
@@ -61,14 +63,14 @@ it('audits whatsapp delivery failure from the dispatch job', function (): void {
         'otp_attempts' => 0,
     ])->save();
 
-    $exception = new \App\Domains\Automation\Exceptions\MessageDeliveryException('WhatsApp delivery failed: test');
+    $exception = new MessageDeliveryException('WhatsApp delivery failed: test');
 
     $channel = Mockery::mock(IMessageChannel::class);
     $channel->shouldReceive('send')
         ->once()
         ->andThrow($exception);
 
-    $job = new \App\Core\Auth\Jobs\DispatchPasswordResetOtpJob(
+    $job = new DispatchPasswordResetOtpJob(
         (int) $user->id,
         '123456',
         'whatsapp',

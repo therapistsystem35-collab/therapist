@@ -14,7 +14,7 @@ use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Subscriptions\Requests\AdminSubscriptionPlanRules;
 use App\Domains\Subscriptions\Services\SubscriptionPlanService;
 use App\Domains\Subscriptions\Support\PlanDiscountActivation;
-use App\Http\Resources\Admin\SubscriptionPlans\SubscriptionPlanDetailsResource;
+use App\Http\Data\Admin\SubscriptionPlans\SubscriptionPlanDetailsData;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,7 +34,7 @@ final class AdminPlanDetailsController
         $filters = $request->validate(AdminSubscriptionPlanRules::detailFilters());
         $planId = (int) $record->id;
 
-        return (new SubscriptionPlanDetailsResource(
+        return new JsonResponse(['data' => SubscriptionPlanDetailsData::forPlan(
             $record,
             subscriptions: $plans->paginateSubscriptions($planId, 25, (int) ($filters['subscriptions_page'] ?? 1)),
             discounts: $discounts->listForPlan($planId, [
@@ -44,7 +44,7 @@ final class AdminPlanDetailsController
             discountTotal: $discounts->countForPlan($planId),
             hasActiveDiscount: $discounts->hasActiveDiscount($planId),
             canDelete: $plans->countSubscriptionsForPlan($planId) === 0,
-        ))->response();
+        )]);
     }
 
     public function destroy(string $plan, SubscriptionPlanRepository $plans, SubscriptionPlanService $service): JsonResponse

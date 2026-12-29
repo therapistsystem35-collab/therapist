@@ -30,7 +30,7 @@ import { CaseFilesTab } from './case/CaseFilesTab';
 import { CaseHeaderBar } from './case/CaseHeaderBar';
 import { CaseOverviewTab } from './case/CaseOverviewTab';
 import { CaseSessionsTab } from './case/CaseSessionsTab';
-import { AssignTemplateModal, RemoveTemplateModal, TemplateEntryModal, type TemplateTarget } from './case/CaseTemplateModals';
+import { AssignTemplateModal, RemoveTemplateModal } from './case/CaseTemplateModals';
 import { NewSessionModal } from './case/NewSessionModal';
 import { PainMapModal } from './case/PainMapModal';
 import { UploadDocModal } from './case/UploadDocModal';
@@ -96,7 +96,8 @@ function CaseDetailContent() {
   const [deleteText, setDeleteText] = useState('');
   const [briefOpen, setBriefOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [templateTarget, setTemplateTarget] = useState<TemplateTarget | null>(null);
+  // The assessment open on the Assessments tab; null opens the default one (CaseAssessmentsTab's defaultAssessment).
+  const [assessmentId, setAssessmentId] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<CaseAssessment | null>(null);
 
   const wide = useMediaQuery('(min-width: 1024px)');
@@ -137,9 +138,11 @@ function CaseDetailContent() {
   // The URL carries the id as encrypted when an earlier response was drawn; each response encrypts differently, so the row is matched by the case ordinal the (shared-cache) session read returns.
   const openSessionQuery = useSessionPanel(patientId, caseId, sessionId);
   const prefetchSession = usePrefetchCaseSession(patientId, caseId);
-  // Progress is read once its tab has been opened, then kept; Overview only reads what is already cached.
-  const [progressSeen, setProgressSeen] = useState(tab === 'progress');
-  if (tab === 'progress' && !progressSeen) setProgressSeen(true);
+  // Progress is read once its tab (or Assessments, for the previous form's values) has been opened, then kept; Overview
+  // only reads what is already cached.
+  const readsProgress = tab === 'progress' || tab === 'assessments';
+  const [progressSeen, setProgressSeen] = useState(readsProgress);
+  if (readsProgress && !progressSeen) setProgressSeen(true);
   const progress = useCaseProgress(patientId, caseId, progressSeen);
   const data = detail.data;
 
@@ -256,6 +259,12 @@ function CaseDetailContent() {
   const [closedBefore, closedAfter] = text('closed_notice', { action: '\u0000' }).split('\u0000');
   const open = forms.openers(data);
   const goTab = (id: CaseTab) => guard(() => setTab(id));
+  /** Opens one assessment on the Assessments tab (a pending one opens ready to fill). */
+  const openAssessment = (entry: CaseAssessment) =>
+    guard(() => {
+      setAssessmentId(entry.id);
+      setTab('assessments');
+    });
   const digits = (value: number): string => formatNumber(value);
   // A tab's count is hidden at zero.
   const count = (value: number): string | undefined => (value > 0 ? digits(value) : undefined);
@@ -306,7 +315,12 @@ function CaseDetailContent() {
         onPainMap={open.painMap}
         onAddSession={() => addSession.openWith()}
         onOpenSession={(id) => showSession(id)}
-        onGoAssessments={() => goTab('assessments')}
+        onGoAssessments={() => {
+          // The to-do opens the newest form still to fill.
+          const pending = data.assessments.find((item) => !item.filled);
+          if (pending) openAssessment(pending);
+          else goTab('assessments');
+        }}
         progress={progress.data}
         onGoProgress={() => goTab('progress')}
       />
@@ -364,17 +378,23 @@ function CaseDetailContent() {
     ),
     progress: () => (
       <Suspense fallback={<PageSkeleton variant="detail" />}>
-        <CaseProgressTab onFill={(entry) => setTemplateTarget({ entry, mode: 'fill' })} onCompare={compareSessions} data={data} progress={progress} onAssign={(id) => template.openWith({ template_id: id })} onOpenAssessments={() => goTab('assessments')} />
+        <CaseProgressTab onFill={openAssessment} onCompare={compareSessions} data={data} progress={progress} onAssign={(id) => template.openWith({ template_id: id })} onOpenAssessments={() => goTab('assessments')} />
       </Suspense>
     ),
     assessments: () => (
       <CaseAssessmentsTab
+        patientId={patientId}
+        caseId={caseId}
         data={data}
+        progress={progress.data}
+        selectedId={assessmentId}
+        onDefault={setAssessmentId}
+        onSelect={(entry) => {
+          if (entry.id !== assessmentId) guard(() => setAssessmentId(entry.id));
+        }}
         onAssign={() => template.openWith()}
-        onFill={(entry) => setTemplateTarget({ entry, mode: 'fill' })}
-        onView={(entry) => setTemplateTarget({ entry, mode: 'view' })}
         onDelete={setRemoveTarget}
-        onPainMap={open.painMap}
+        guard={guard}
       />
     ),
     background: () => <CaseBackgroundTab data={data} onEditReferral={open.editReferral} onEditActivities={open.editActivities} />,
@@ -440,13 +460,12 @@ function CaseDetailContent() {
       <NewSessionModal form={addSession} />
       <PainMapModal data={data} painMap={painMap} />
       <UploadDocModal patientId={patientId} caseId={caseId} open={uploadOpen} onClose={() => setUploadOpen(false)} />
-      <AssignTemplateModal data={data} form={template} onFill={async (name) => {
+      <AssignTemplateModal data={data} form={template} onAssigned={async (name) => {
         const updated = await detail.refetch();
         const entry = updated.data?.assessments.find((item) => item.name === name && !item.filled);
-        if (!updated.isError && entry) setTemplateTarget({ entry, mode: 'fill' });
+        if (!updated.isError && entry) openAssessment(entry);
         else goTab('assessments');
       }} />
-      <TemplateEntryModal patientId={patientId} caseId={caseId} target={templateTarget} onClose={() => setTemplateTarget(null)} />
       <RemoveTemplateModal patientId={patientId} caseId={caseId} entry={removeTarget} onClose={() => setRemoveTarget(null)} />
 
       <CaseConfirms

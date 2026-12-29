@@ -95,7 +95,8 @@ function countryOf(e164: string, options: PhoneCountryOption[]): string {
 const PHONE_TYPED_MAX = 24;
 
 /** The searchable list (flags, search, Lebanon pinned) is fetched only when the patient opens it. */
-const FlagSearchableSelect = lazy(() => import('@/components/common/FlagSearchableSelect').then((module) => ({ default: module.FlagSearchableSelect })));
+// The phone picker: options carry their dial code.
+const FlagSearchableSelect = lazy(() => import('@/components/common/FlagSearchableSelect').then((module) => ({ default: module.FlagSearchableSelect<PhoneCountryOption> })));
 
 /**
  * Country picker and national number (details.blade.php): a light button shows the flag and dial code and opens

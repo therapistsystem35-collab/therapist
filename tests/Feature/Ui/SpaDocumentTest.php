@@ -151,7 +151,7 @@ test('spa host documents carry no filament document debt', function (): void {
     foreach (spaDocumentResponses() as $document => $response) {
         if ($response->status() !== 200) {
             $exception = $response->exceptions->first();
-            $detail = $exception instanceof \Throwable ? $exception::class.': '.$exception->getMessage() : '';
+            $detail = $exception instanceof Throwable ? $exception::class.': '.$exception->getMessage() : '';
             $problems[] = trim("{$document} returned {$response->status()} {$detail}");
 
             continue;

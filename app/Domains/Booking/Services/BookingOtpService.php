@@ -31,7 +31,7 @@ final class BookingOtpService
     public const string TEST_CODE = '123456';
 
     public function __construct(
-        private readonly BookingOpenGate $gate,
+        private readonly BookingOpenState $openState,
         private readonly BookingOtpRepository $otps,
         private readonly BookingPhoneStanding $standing,
     ) {}
@@ -48,7 +48,7 @@ final class BookingOtpService
      */
     public function issue(int $therapistId, BookingPhone $phone, string $ipHash): SendBookingOtpResult
     {
-        $settings = $this->gate->openSettingsFor($therapistId);
+        $settings = $this->openState->openSettings($therapistId);
 
         if ($settings === null) {
             return new SendBookingOtpResult(SendBookingOtpResult::UNAVAILABLE);

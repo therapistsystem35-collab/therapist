@@ -16,11 +16,11 @@ use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\BookingSendDecision;
 use App\Domains\Booking\Enums\BookingAcceptResolution;
 use App\Domains\Booking\Enums\BookingRequestStatus;
-use App\Domains\Booking\Interface\Services\IBookingSendGuard;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use App\Domains\Booking\Jobs\SendBookingPatientMessageJob;
 use App\Domains\Booking\Mail\BookingProposalNotSentMail;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Services\BookingSendGuard;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Settings\Services\AdminSettingService;
@@ -98,7 +98,7 @@ it('S52 a hold that would pass the proposal expiry is not sent and the therapist
     $phone = (string) $request->phone_e164;
 
     for ($i = 0; $i < 3; $i++) {
-        app(IBookingSendGuard::class)->recordSent($request, $phone);
+        app(BookingSendGuard::class)->recordSent($request, $phone);
     }
 
     $request->forceFill([
@@ -146,7 +146,7 @@ it('S53 50 booking sends respect the 1 per second limiter and the OTP queue is n
     RateLimiter::clear('booking:whatsapp:second');
     $this->travelTo(now()->startOfSecond());
     [$therapist, $request] = [User::query()->latest('id')->first(), BookingRequest::query()->latest('id')->firstOrFail()];
-    $guard = app(IBookingSendGuard::class);
+    $guard = app(BookingSendGuard::class);
 
     $decisions = array_map(
         fn (int $i): BookingSendDecision => $guard->decide($request, (string) $request->phone_e164, now()->addDay()->toImmutable()),

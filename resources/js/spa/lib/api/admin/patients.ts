@@ -2,7 +2,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { t } from '../../i18n/t';
 import { toast } from '../../toast/toast';
-import type { PhoneCountryOption } from '../../phone';
 import { api } from '../client';
 import { axiosMessage } from '../errors';
 import { useApiMutation } from '../mutation';
@@ -11,46 +10,42 @@ import { unlinkBlockedReasons } from '../physio/patientProfile';
 import { useQueuePanelExport } from '../queuePanelExport';
 import { apiUrl } from '../url';
 import type { Created, Deleted, NumberedPageMeta, Updated } from '../types';
+import type {
+  AdminPatientDetailData,
+  AdminPatientRowData,
+  AdminPatientSearchData,
+  BookingCodeData,
+  PatientDeletionData,
+  PatientGuardianLinkData,
+  PatientPortalData,
+  PatientTherapistLinkData,
+  PhoneCountryData,
+  TherapistOptionData,
+} from '../generated/api';
 
 /**
  * Admin patients: /api/admin/patients/* (AdminPatientController; Resources in app/Http/Resources/Admin/Patients).
  * Every write refreshes the whole area: the directory and every patient detail.
  */
 
-export type AdminPatientRow = {
-  /** Encrypted patient record id; null when the person has no therapist relationship left. */
-  id: string | null;
-  name: string;
-  initials: string;
-  file_no: string;
-  email: string;
-  phone_display: string;
-  phone_kind: string | null;
-  case_status: string;
-  case_variant: 'warning' | 'neutral';
-  is_active: boolean;
-  relationship_count: number;
-  therapist: { id: string | null; name: string; type: string | null } | null;
-};
+/** `id`: the encrypted patient record, null when the person has no therapist relationship left. */
+export type AdminPatientRow = Omit<AdminPatientRowData, 'case_variant'> & { case_variant: 'warning' | 'neutral' };
 
 export type AdminPatientList = {
   data: AdminPatientRow[];
   meta: NumberedPageMeta;
   stats: { total: number; active: number; disabled: number; open: number; closed: number };
-  phone_countries: PhoneCountryOption[];
+  phone_countries: PhoneCountryData[];
 };
 
 export type AdminPatientFilters = { search: string; therapist: string; caseStatus: string; accountStatus: string; page: number };
 
 /** One active therapist of the add-patient combobox; the browser filters the list on name, email, phone and type. */
-export type AdminPatientTherapistOption = { id: string; name: string; type: string | null; email: string | null; phone: string | null };
+export type AdminPatientTherapistOption = TherapistOptionData;
 
 export type AdminPatientSearchCriteria = { phone: string; first_name: string; last_name: string; date_of_birth: string; email: string };
 
-export type AdminPatientSearchResult = {
-  state: 'results' | 'notfound';
-  results: Array<{ id: string; name: string; initials: string; phone: string | null; email: string | null; dob: string | null }>;
-};
+export type AdminPatientSearchResult = Omit<AdminPatientSearchData, 'state'> & { state: 'results' | 'toomany' | 'notfound' };
 
 export type CreateAdminPatientFields = {
   first_name: string;
@@ -76,13 +71,8 @@ export type CreateAdminPatientFields = {
   direct_create: boolean;
 };
 
-export type AdminPatientDeletion = {
-  lines: string[];
-  requires_guardian_ack: boolean;
-  summary: { relationship_count: number; guardian_of_others_count: number; sole_guardian_of_others_count: number };
-};
+export type AdminPatientDeletion = PatientDeletionData;
 
-/** The unlink answer: done, or refused with the reasons the blocked dialog lists. */
 export type AdminUnlinkResult = { unlinked: true } | { unlinked: false; reasons: string[] };
 
 export type AdminGuardianFields = { first_name: string; last_name: string; phone: string; relationship: string };
@@ -90,45 +80,14 @@ export type AdminGuardianFields = { first_name: string; last_name: string; phone
 /** The only `relationship` values the server accepts (StorePhysioPatientRules::GUARDIAN_RELATIONSHIPS, compared trimmed and lowercased). */
 export const GUARDIAN_RELATIONSHIPS: readonly string[] = ['mother', 'father', 'son', 'daughter', 'legal guardian', 'grandparent', 'sibling', 'other'];
 
-export type AdminGuardian = {
-  id: string;
-  name: string;
-  phone_display: string | null;
-  email: string | null;
-  relationship: string;
-  /** Other active patients this guardian also looks after, and whether they have logged in: the edit modal's notes. */
-  active_patient_count: number;
-  has_claimed_account: boolean;
-  edit: AdminGuardianFields;
-};
+/** `active_patient_count`: other active patients this guardian also looks after. */
+export type AdminGuardian = PatientGuardianLinkData;
 
-export type AdminPatientTherapist = {
-  id: string | null;
-  name: string;
-  type: string | null;
-  plan: string | null;
-  file_no: string;
-  first_visit: string | null;
-};
+export type AdminPatientTherapist = PatientTherapistLinkData;
 
-/** The account's booking code (one for every therapist). Admin and the patient only. */
-export type AdminPatientBookingCode = {
-  value: string | null;
-  /** False until the patient has activated the account. */
-  can_regenerate: boolean;
-};
+export type AdminPatientBookingCode = BookingCodeData;
 
-export type AdminPatientPortal = {
-  badge: 'active' | 'awaiting_first_login' | 'activation_pending' | 'not_activated';
-  can_send: boolean;
-  phone: string;
-  recipient_label: string;
-  uses_guardian_phone: boolean;
-  has_prior_send: boolean;
-  /** "2 hours ago" (server-formatted), null before the first send. */
-  last_sent: string | null;
-  guardian: { name: string; relationship: string | null; phone_display: string | null } | null;
-};
+export type AdminPatientPortal = Omit<PatientPortalData, 'badge'> & { badge: 'active' | 'awaiting_first_login' | 'activation_pending' | 'not_activated' };
 
 export type AdminPatientIdentityFields = {
   first_name: string;
@@ -143,42 +102,7 @@ export type AdminPatientIdentityFields = {
   address: string;
 };
 
-export type AdminPatientDetail = {
-  id: string;
-  /** First and last name: the header title. */
-  name: string;
-  /** First, middle and last name. */
-  full_name: string;
-  initials: string;
-  file_no: string;
-  is_active: boolean;
-  has_password: boolean;
-  date_of_birth: string | null;
-  /** "36 years". */
-  age: string | null;
-  gender: string | null;
-  phone_display: string;
-  email: string | null;
-  nationality: string;
-  blood_type: string;
-  address: string;
-  created_on: string | null;
-  last_login_at: string;
-  discipline: string | null;
-  /** The therapist of this record: "View in therapist panel". */
-  therapist: { id: string | null; name: string } | null;
-  account: { account_type: string; created_by: string | null };
-  /** Every therapist relationship of the person. */
-  therapists: AdminPatientTherapist[];
-  booking_code: AdminPatientBookingCode;
-  portal: AdminPatientPortal;
-  edit: AdminPatientIdentityFields;
-  guardians: AdminGuardian[];
-  guardians_need_phone: boolean;
-  phone_countries: PhoneCountryOption[];
-  nationalities: PhoneCountryOption[];
-  blood_types: string[];
-};
+export type AdminPatientDetail = Omit<AdminPatientDetailData, 'portal'> & { portal: AdminPatientPortal };
 
 const PATIENTS = '/admin/patients';
 const patientUrl = (id: string) => apiUrl(PATIENTS, id);

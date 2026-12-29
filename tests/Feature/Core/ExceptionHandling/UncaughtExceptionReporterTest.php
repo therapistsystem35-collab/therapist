@@ -8,6 +8,7 @@ use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Psy\Exception\BreakException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -131,7 +132,7 @@ it('never bubbles when system error recording itself throws', function () {
 it('records errors thrown from controller routes through the global exception handler', function () {
     $logs = listenForLogEntries();
 
-    Illuminate\Support\Facades\Route::get('/__test_throw', function (): void {
+    Route::get('/__test_throw', function (): void {
         throw new RuntimeException('route blew up');
     });
 

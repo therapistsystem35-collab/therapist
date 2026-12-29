@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { byRole, hasText, press } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
+import { AdminKitProvider } from '@/lib/kit/adminKit';
 import { CollapsibleCard } from './CollapsibleCard';
 
 afterEach(() => window.localStorage.clear());
@@ -20,6 +21,21 @@ describe('CollapsibleCard', () => {
     await press(toggle);
     expect(toggle?.getAttribute('aria-expanded')).toBe('true');
     expect(hasText(page.root, 'Knee surgery')).toBe(true);
+  });
+
+  it('takes the admin card title size (14px) on the admin panel, 15px elsewhere', async () => {
+    const title = async (admin: boolean) => {
+      const card = <CollapsibleCard title="More options"><p>Body</p></CollapsibleCard>;
+      const page = await renderPage(admin ? <AdminKitProvider>{card}</AdminKitProvider> : card, { panel: null });
+      const span = Array.from(page.root.querySelectorAll('span')).filter((el) => el.textContent === 'More options').pop();
+      const className = span?.className ?? '';
+      page.unmount();
+      return className;
+    };
+
+    expect(await title(true)).toContain('text-sm');
+    expect(await title(true)).not.toContain('text-[15px]');
+    expect(await title(false)).toContain('text-[15px]');
   });
 
   it('shows collapsedSubtitle while closed and subtitle while open', async () => {

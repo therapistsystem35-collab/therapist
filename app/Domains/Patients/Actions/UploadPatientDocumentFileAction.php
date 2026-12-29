@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Support\ByteFormatter;
 use App\Domains\Patients\DTO\UploadPatientDocumentData;
 use App\Domains\Patients\Models\Patient;
@@ -69,7 +70,7 @@ final class UploadPatientDocumentFileAction
                 sourceType: 'patient_document',
             ),
             new DocumentUploadAudit(
-                action: 'patient.document_uploaded',
+                action: AuditAction::PatientDocumentUploaded,
                 context: [
                     'patient_id' => $patientId,
                     'category' => $category !== '' ? $category : null,

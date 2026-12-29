@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Notifications\DTO\CreateNotificationData;
+use App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Events\NotificationInboxUpdated;
 use App\Domains\Notifications\Events\System\ExportReady;
@@ -239,7 +240,7 @@ it('redacts clinical copy from the realtime slim card', function (): void {
     $therapist = inboxRealtimeTherapist();
 
     app(NotificationService::class)->create(new CreateNotificationData(
-        type: \App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType::CASE_OPENED,
+        type: ClinicalNotificationType::CASE_OPENED,
         toUserId: (int) $therapist->id,
         fromUserId: (int) User::factory()->admin()->create()->id,
         title: 'Case: Sensitive patient name',

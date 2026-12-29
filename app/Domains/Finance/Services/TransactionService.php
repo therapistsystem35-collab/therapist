@@ -9,6 +9,7 @@ use App\Domains\Finance\DTO\IncomeStatementData;
 use App\Domains\Finance\DTO\UpdateTransactionData;
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Models\Transaction;
+use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Finance\Repositories\TransactionCategoryRepository;
 use App\Domains\Finance\Repositories\TransactionRepository;
 use Carbon\Carbon;
@@ -240,7 +241,7 @@ class TransactionService
 
     private function validateCategoryOwnershipAndType(int $categoryId, TransactionType $type, int $therapistId): void
     {
-        $category = \App\Domains\Finance\Models\TransactionCategory::find($categoryId);
+        $category = TransactionCategory::find($categoryId);
 
         if ($category === null) {
             throw ValidationException::withMessages([

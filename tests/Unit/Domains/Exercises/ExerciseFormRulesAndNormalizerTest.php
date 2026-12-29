@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Domains\Exercises\Exceptions\InvalidExerciseDataException;
 use App\Domains\Exercises\Requests\ExerciseFormRules;
+use App\Domains\Exercises\Support\ExerciseFieldGuard;
 use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use Illuminate\Support\Facades\Validator;
 
@@ -187,8 +189,8 @@ it('validates the video url the same way in the form rules and the field guard',
 
     $viaGuard = true;
     try {
-        \App\Domains\Exercises\Support\ExerciseFieldGuard::assertValid('X', null, null, $url);
-    } catch (\App\Domains\Exercises\Exceptions\InvalidExerciseDataException) {
+        ExerciseFieldGuard::assertValid('X', null, null, $url);
+    } catch (InvalidExerciseDataException) {
         $viaGuard = false;
     }
 
@@ -206,8 +208,8 @@ it('guards the same field limits as the form rules', function (string $field, in
     $args = ['name' => 'X', 'targetMuscle' => null, 'difficultyLevel' => null];
     $args[$field] = str_repeat('a', $over);
 
-    expect(fn () => \App\Domains\Exercises\Support\ExerciseFieldGuard::assertValid(...$args))
-        ->toThrow(\App\Domains\Exercises\Exceptions\InvalidExerciseDataException::class);
+    expect(fn () => ExerciseFieldGuard::assertValid(...$args))
+        ->toThrow(InvalidExerciseDataException::class);
 })->with([
     'name' => ['name', ExerciseFormRules::NAME_MAX + 1],
     'desc' => ['desc', ExerciseFormRules::DESC_MAX + 1],

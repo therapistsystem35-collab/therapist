@@ -1,12 +1,23 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { t } from '../../i18n/t';
-import type { PhoneCountryOption } from '../../phone';
 import { api } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { Created, Deleted, NamedOption, NumberedPageMeta } from '../types';
+import type {
+  PhoneCountryData,
+  PlanOptionData,
+  PlanOptionDiscountData,
+  TherapistActivityData,
+  AdminTherapistDetailData,
+  TherapistExportStatusViewData,
+  TherapistFormOptionsData,
+  TherapistQuotaData,
+  TherapistRowData,
+  TherapistSubscriptionsData,
+} from '../generated/api';
 
 /**
  * Admin therapist directory and therapist page: /api/admin/therapists/* (AdminTherapistController,
@@ -14,17 +25,10 @@ import type { Created, Deleted, NamedOption, NumberedPageMeta } from '../types';
  * Resources in app/Http/Resources/Admin/Therapists). Every write refreshes the whole area.
  */
 
-export type TherapistRow = {
-  id: string;
-  name: string;
-  initials: string;
-  type: string;
-  phone_display: string;
-  email: string;
+/** `plan_state.days`: time left, grace days left, or days since the end when read only. */
+export type TherapistRow = Omit<TherapistRowData, 'subscription' | 'plan_state'> & {
   subscription: { label: string; variant: 'success' | 'danger' | 'neutral' };
-  is_active: boolean;
-  /** `days`: time left, grace days left, or days since the end when read only. */
-  plan_state?: { state: 'active' | 'expiring' | 'grace' | 'read_only' | 'cancelled' | 'none'; days: number | null };
+  plan_state: { state: 'active' | 'expiring' | 'grace' | 'read_only' | 'cancelled' | 'none'; days: number | null };
 };
 
 export type TherapistList = {
@@ -32,32 +36,19 @@ export type TherapistList = {
   meta: NumberedPageMeta;
   stats: { total: number; active: number; expiring_soon: number; states?: Record<string, number> };
   plans: NamedOption[];
-  phone_countries: PhoneCountryOption[];
+  phone_countries: PhoneCountryData[];
 };
 
 export type TherapistFilters = { search: string; status: string; planId: string; ending: string; page: number; planState?: string };
 
 /** An active plan in the create and assign-plan pickers. */
-export type PlanOption = {
-  id: string;
-  name: string;
-  price: number;
-  durations: number[];
-  duration_days: number | null;
-  allows_custom: boolean;
-  discount: { type: 'percentage' | 'fixed'; value: number; label: string; desc: string; durations: number[]; durations_label: string } | null;
+export type PlanOption = Omit<PlanOptionData, 'discount'> & {
+  discount: (Omit<PlanOptionDiscountData, 'type'> & { type: 'percentage' | 'fixed' }) | null;
 };
 
-export type TherapistFormOptions = { plans: PlanOption[]; phone_countries: PhoneCountryOption[] };
+export type TherapistFormOptions = Omit<TherapistFormOptionsData, 'plans'> & { plans: PlanOption[] };
 
-export type ExportStatus = {
-  status: string | null;
-  progress_percent: number | null;
-  current_step: string | null;
-  patients_processed: number | null;
-  total_patients: number | null;
-  eta_seconds: number | null;
-};
+export type ExportStatus = TherapistExportStatusViewData;
 
 export type TherapistEdit = {
   first_name: string;
@@ -71,42 +62,8 @@ export type TherapistEdit = {
   clinic_address: string;
 };
 
-export type TherapistDetail = {
-  id: string;
-  name: string;
-  email: string;
-  initials: string;
-  is_active: boolean;
-  /** Admin switch: the therapist may change filled identity fields of patients only they follow. */
-  can_edit_patient_identity: boolean;
-  can_resend_activation: boolean;
-  has_known_password: boolean;
-  account_status: string;
-  subscription_plan: string;
-  subscription_status: string;
-  total_patients: number;
-  patient_limit_breakdown: string;
-  extra_patients: number;
-  plan_max_patients: number | null;
-  plan_max_patients_unlimited: boolean;
-  max_patients: number | null;
-  specialty: string;
-  registration_date: string;
-  last_login_at: string;
-  phone: string;
-  phone_display: string;
-  reminder_mode: string;
-  reminder_mode_label: string;
-  reminder_time_label: string;
-  renewal_date: string;
-  subscription_ends_at: string;
-  subscription_ends_at_human: string;
-  subscription_days_remaining: number | null;
-  subscription_ends_state: string;
-  edit: TherapistEdit;
-  export: ExportStatus;
-  storage: { used_label: string; quota_label: string; status: string; used_percent: number; file_count: number; remaining_label: string };
-};
+/** `can_edit_patient_identity`: the therapist may change filled identity fields of patients only they follow. */
+export type TherapistDetail = Omit<AdminTherapistDetailData, 'edit'> & { edit: TherapistEdit };
 
 /** SubscriptionTableRowFormatter::formatHistoryRow; `plan_name`, `discount` and `notes` may be `{text, title}`. */
 export type SubscriptionHistoryRow = {
@@ -126,33 +83,17 @@ export type ValidityDayRow = { id: string; days: string; notes: { text: string; 
 
 export type EndDateChangeRow = { changed_at: string | null; old_ends_at: string | null; new_ends_at: string | null; reason: string; by: string | null; reference: string | null };
 
-export type TherapistSubscriptions = {
-  plan: string;
-  status: string;
-  renewal_date: string;
-  ends_at: string;
-  ends_at_human: string;
-  days_remaining: number | null;
-  ends_state: string;
-  end_date_changes?: EndDateChangeRow[];
+export type TherapistSubscriptions = Omit<TherapistSubscriptionsData, 'end_date_changes' | 'history' | 'validity_days'> & {
+  end_date_changes: EndDateChangeRow[];
   history: { data: SubscriptionHistoryRow[]; meta: NumberedPageMeta };
   validity_days: { data: ValidityDayRow[]; meta: NumberedPageMeta };
 };
 
 export type QuotaRow = { id: string; type_label: string; amount: string; note: { text: string; title: string }; created_at: string };
 
-export type TherapistQuota = {
-  total_patients: number;
-  max_patients: number | null;
-  plan_max_patients: number | null;
-  plan_max_patients_unlimited: boolean;
-  extra_patients: number;
-  patient_limit_breakdown: string;
-  remaining_patients_label: string;
-  limits: { data: QuotaRow[]; meta: NumberedPageMeta };
-};
+export type TherapistQuota = Omit<TherapistQuotaData, 'limits'> & { limits: { data: QuotaRow[]; meta: NumberedPageMeta } };
 
-export type TherapistActivity = { activation: number; reminders: number; total: number; period_label: string };
+export type TherapistActivity = TherapistActivityData;
 
 export type CreateTherapistFields = TherapistEdit & {
   password: string;

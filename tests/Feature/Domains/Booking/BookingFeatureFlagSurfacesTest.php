@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Domains\Booking\Jobs\ExpireBookingRequestsJob;
 use App\Domains\Booking\Jobs\PurgeBookingRequestDataJob;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Booking\Services\BookingTokenService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -19,8 +21,8 @@ it('answers 404 on every named booking route', function (): void {
     [$therapist, [$location]] = acceptSetUp();
     $request = acceptPending($therapist, $location);
     config()->set('booking.enabled', false);
-    $slug = App\Domains\Booking\Models\BookingSettings::query()->where('therapist_id', $therapist->id)->value('slug');
-    $token = app(App\Domains\Booking\Services\BookingTokenService::class)->forRequest($request->uuid);
+    $slug = BookingSettings::query()->where('therapist_id', $therapist->id)->value('slug');
+    $token = app(BookingTokenService::class)->forRequest($request->uuid);
     $seen = 0;
 
     foreach (Route::getRoutes() as $route) {

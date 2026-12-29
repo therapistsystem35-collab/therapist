@@ -47,25 +47,53 @@ final class AdminSessionAnalyticsRepository
     }
 
     /**
-     * Sessions by ISO weekday (1 = Monday) and practice wall-clock hour, cancelled excluded.
+     * When sessions happen, cancelled excluded, in one statement (the rows are read once):
+     *  - cells: sessions by ISO weekday (1 = Monday) and practice wall-clock start hour;
+     *  - slots: session minutes inside each half hour of the practice day (0 = 00:00-00:29 …
+     *    47 = 23:30-23:59; slots without sessions omitted). A session counts in every slot
+     *    it runs through (start time plus duration), cut at 24:00.
      *
-     * @return list<array{dow: int, hour: int, total: int}>
+     * @return array{cells: list<array{dow: int, hour: int, total: int}>, slots: array<int, int>}
      */
-    public function heatmapCells(AnalyticsPeriod $period): array
+    public function sessionTimeProfile(AnalyticsPeriod $period): array
     {
-        return $this->appointments($period)
-            ->where('status', '!=', 'cancelled')
-            ->selectRaw('EXTRACT(ISODOW FROM appointment_schedules.date)::int AS dow')
-            ->selectRaw('EXTRACT(HOUR FROM appointment_schedules.time)::int AS hour')
-            ->selectRaw('COUNT(*) AS total')
-            ->groupBy('dow', 'hour')
-            ->get()
-            ->map(static fn (object $row): array => [
-                'dow' => (int) $row->dow,
-                'hour' => (int) $row->hour,
-                'total' => (int) $row->total,
-            ])
-            ->all();
+        $sessions = $this->appointments($period)
+            ->where('appointment_schedules.status', '!=', 'cancelled')
+            ->select('appointment_schedules.date AS session_date', 'appointment_schedules.time AS session_time', 'appointment_schedules.duration');
+
+        $rows = DB::select(<<<SQL
+            WITH sessions AS ({$sessions->toSql()}),
+            timed AS (
+                SELECT
+                    EXTRACT(ISODOW FROM session_date)::int AS dow,
+                    EXTRACT(HOUR FROM session_time)::int AS hour,
+                    FLOOR(EXTRACT(EPOCH FROM session_time) / 60)::int AS start_min,
+                    LEAST(FLOOR(EXTRACT(EPOCH FROM session_time) / 60)::int + GREATEST(COALESCE(duration, 0), 0), 1440) AS end_min
+                FROM sessions
+            )
+            SELECT 'cell'::text AS kind, dow AS a, hour AS b, COUNT(*) AS value
+            FROM timed
+            GROUP BY dow, hour
+            UNION ALL
+            SELECT 'slot'::text, slots.slot, NULL::int, SUM(LEAST(timed.end_min, (slots.slot + 1) * 30) - GREATEST(timed.start_min, slots.slot * 30))
+            FROM timed
+            CROSS JOIN LATERAL generate_series(timed.start_min / 30, (timed.end_min - 1) / 30) AS slots(slot)
+            WHERE timed.end_min > timed.start_min
+            GROUP BY slots.slot
+            SQL, $sessions->getBindings());
+
+        $cells = [];
+        $slots = [];
+
+        foreach ($rows as $row) {
+            if ($row->kind === 'cell') {
+                $cells[] = ['dow' => (int) $row->a, 'hour' => (int) $row->b, 'total' => (int) $row->value];
+            } else {
+                $slots[(int) $row->a] = (int) $row->value;
+            }
+        }
+
+        return ['cells' => $cells, 'slots' => $slots];
     }
 
     /** @return array<int, int> therapist user id => completed sessions in the period */

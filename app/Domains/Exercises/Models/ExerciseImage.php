@@ -27,6 +27,7 @@ class ExerciseImage extends Model
         ];
     }
 
+    /** @return BelongsTo<Exercise, $this> */
     public function exercise(): BelongsTo
     {
         return $this->belongsTo(Exercise::class, 'exercise_id');

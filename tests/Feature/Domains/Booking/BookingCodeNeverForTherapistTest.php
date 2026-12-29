@@ -2,15 +2,23 @@
 
 declare(strict_types=1);
 
+use App\Core\Pdf\PdfRenderer;
+use App\Core\Render\DTO\RenderedMail;
+use App\Core\Render\DTO\RenderedPage;
+use App\Core\Render\DTO\RendererHealth;
 use App\Core\Render\Interface\IRenderer;
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Actions\ExportCaseReportAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Models\User;
+use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
@@ -28,7 +36,7 @@ require_once __DIR__.'/Support/AcceptTestHelpers.php';
 /**
  * A therapist with a patient who has an appointment, a case and a waiting request from the same phone.
  *
- * @return array{0: App\Domains\Users\Models\User, 1: Patient, 2: App\Domains\Booking\Models\BookingRequest}
+ * @return array{0: User, 1: Patient, 2: BookingRequest}
  */
 function neverSetUp(): array
 {
@@ -58,7 +66,7 @@ function assertNoBookingCode(string $content, Patient $patient, string $where): 
  *
  * @return array<string, int>
  */
-function sweepPhysioGets(Illuminate\Foundation\Testing\TestCase $test, Patient $patient): array
+function sweepPhysioGets(TestCase $test, Patient $patient): array
 {
     $id = rawurlencode(EncryptedId::encode((int) $patient->id));
     $swept = [];
@@ -75,7 +83,7 @@ function sweepPhysioGets(Illuminate\Foundation\Testing\TestCase $test, Patient $
         $response = $test->getJson('/'.str_replace('{patient}', $id, $uri));
         $status = $response->baseResponse->getStatusCode();
         // Downloads (CSV, PDF links) stream their body.
-        $body = $response->baseResponse instanceof Symfony\Component\HttpFoundation\StreamedResponse ? $response->streamedContent() : (string) $response->getContent();
+        $body = $response->baseResponse instanceof StreamedResponse ? $response->streamedContent() : (string) $response->getContent();
         expect($status)->toBeLessThan(500, $uri);
         assertNoBookingCode($body, $patient, $uri);
         $swept[$uri] = $status;
@@ -129,12 +137,12 @@ it('never puts the code in the patient record or the case report PDF', function 
         /** @var array<string, array<string, mixed>> */
         public array $props = [];
 
-        public function page(string $template, array $props, string $locale): App\Core\Render\DTO\RenderedPage
+        public function page(string $template, array $props, string $locale): RenderedPage
         {
             throw new LogicException('not used');
         }
 
-        public function mail(string $template, array $props, string $locale): App\Core\Render\DTO\RenderedMail
+        public function mail(string $template, array $props, string $locale): RenderedMail
         {
             throw new LogicException('not used');
         }
@@ -151,13 +159,13 @@ it('never puts the code in the patient record or the case report PDF', function 
             return [];
         }
 
-        public function health(): App\Core\Render\DTO\RendererHealth
+        public function health(): RendererHealth
         {
             throw new LogicException('not used');
         }
     };
     app()->instance(IRenderer::class, $renderer);
-    app()->forgetInstance(App\Core\Pdf\PdfRenderer::class);
+    app()->forgetInstance(PdfRenderer::class);
 
     $sections = ['personal_info', 'referral', 'medications', 'medical_history', 'surgical_history', 'rehabilitation', 'cases', 'notes'];
     app(ExportPatientRecordAction::class)->execute($patient, $sections, 'Dr. Test');

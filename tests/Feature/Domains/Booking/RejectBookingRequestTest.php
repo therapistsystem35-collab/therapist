@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Models\AuditLog;
+use App\Domains\Booking\Actions\ExpireBookingRequestsAction;
 use App\Domains\Booking\Actions\RejectBookingRequestAction;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\DTO\RejectBookingRequestData;
+use App\Domains\Booking\DTO\RejectBookingRequestResult;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingRequest;
+use App\Domains\Booking\Support\BookingText;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
-function reject(array $ids, string $code = 'time_unavailable', ?string $text = null): App\Domains\Booking\DTO\RejectBookingRequestResult
+function reject(array $ids, string $code = 'time_unavailable', ?string $text = null): RejectBookingRequestResult
 {
     return app(RejectBookingRequestAction::class)->execute(new RejectBookingRequestData($ids, $code, $text));
 }
@@ -91,7 +96,7 @@ it('masks a phone number in the audit copy but keeps a date readable (Part C, PB
 });
 
 it('masks phone-like numbers only: 7 or more digits, with spaces, dashes or a plus', function (string $text, string $masked): void {
-    expect(App\Domains\Booking\Support\BookingText::masked($text))->toBe($masked);
+    expect(BookingText::masked($text))->toBe($masked);
 })->with([
     'a dashed date' => ['On 2026-11-04 at 10', 'On 2026-11-04 at 10'],
     'a day first date' => ['On 04-11-2026', 'On 04-11-2026'],
@@ -174,7 +179,7 @@ it('requires a signed in physiotherapist', function (): void {
     $request = acceptPending($therapist, $location);
     auth()->logout();
 
-    expect(fn () => reject([$request->id]))->toThrow(Illuminate\Auth\Access\AuthorizationException::class);
+    expect(fn () => reject([$request->id]))->toThrow(AuthorizationException::class);
 });
 
 // ─── Past its expiry, not swept yet (A5) ───────────────────────────────────
@@ -200,7 +205,7 @@ it('expires a request past its expiry instead of rejecting it, with the sweep au
         ->and($log->user_id)->toBeNull()
         ->and($log->new_values['status'])->toBe('expired')
         ->and(AuditLog::query()->where('action', 'booking_request.rejected')->count())->toBe(0)
-        ->and(app(App\Domains\Booking\Actions\ExpireBookingRequestsAction::class)->execute()['expired'])->toBe(0);
+        ->and(app(ExpireBookingRequestsAction::class)->execute()['expired'])->toBe(0);
 });
 
 it('rejects the live ones and expires the ones that ran out in one bulk reject', function (): void {
@@ -223,7 +228,7 @@ it('still rejects a request one minute before its expiry', function (): void {
     [$therapist, [$location]] = acceptSetUp(['response_window_hours' => 2]);
     $request = acceptPending($therapist, $location);
 
-    $this->travelTo(Carbon\CarbonImmutable::instance($request->expires_at)->subMinute());
+    $this->travelTo(CarbonImmutable::instance($request->expires_at)->subMinute());
 
     expect(reject([$request->id])->rejectedIds)->toBe([$request->id])
         ->and($request->refresh()->status)->toBe(BookingRequestStatus::Rejected);

@@ -3,22 +3,31 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
 use App\Domains\Booking\DTO\AcceptBookingRequestData;
 use App\Domains\Booking\DTO\AcceptBookingRequestResult as Accept;
+use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Jobs\SendBookingOtpJob;
 use App\Domains\Booking\Mail\BookingConfirmedMail;
 use App\Domains\Booking\Mail\BookingRequestMail;
+use App\Domains\Booking\Models\BookingOtp;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingPhoneService;
 use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Booking\Support\BookingRateLimits;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\AccountBookingCodeService;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
@@ -45,7 +54,7 @@ function fileFlowToDetails(string $slug): void
     publicFlowPickSlot($slug, 'returning');
 }
 
-function fileFlowSubmit(string $slug): Illuminate\Testing\TestResponse
+function fileFlowSubmit(string $slug): TestResponse
 {
     return test()->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '']);
 }
@@ -111,7 +120,7 @@ it('asks who the booking is for when the phone reaches more than one file, with 
     // The review is out of reach until a file is chosen.
     $this->get("/book/{$slug}/review")->assertRedirect(route('booking.public.patient', ['slug' => $slug]));
 
-    $this->post("/book/{$slug}/patient", ['patient' => App\Core\Support\EncryptedId::encode((int) $child->id)])
+    $this->post("/book/{$slug}/patient", ['patient' => EncryptedId::encode((int) $child->id)])
         ->assertRedirect(route('booking.public.review', ['slug' => $slug]));
     assertBookingScreen($this->get("/book/{$slug}/review"), 'review', 'Li***a N.');
     fileFlowSubmit($slug)->assertRedirect(route('booking.public.done', ['slug' => $slug]));
@@ -125,10 +134,10 @@ it('skips the choice when only one file is reachable: a guardian with no own fil
     // The guardian has a file at another therapist only; here only the dependent exists.
     $guardianFile = createRequestPatient($other, '71 123 456', 'Ahmad', 'Nasser');
     $child = Patient::factory()->create([
-        'user_id' => App\Domains\Users\Models\User::factory()->patient()->create(['first_name' => 'Lina', 'last_name' => 'Nasser', 'phone' => null])->id,
+        'user_id' => User::factory()->patient()->create(['first_name' => 'Lina', 'last_name' => 'Nasser', 'phone' => null])->id,
         'therapist_id' => $therapist->id,
     ]);
-    App\Domains\Patients\Models\GuardianPatient::factory()->create(['guardian_user_id' => $guardianFile->user_id, 'patient_id' => $child->id, 'relationship' => 'mother']);
+    GuardianPatient::factory()->create(['guardian_user_id' => $guardianFile->user_id, 'patient_id' => $child->id, 'relationship' => 'mother']);
     fileFlowToDetails($slug);
 
     publicFlowReturningVerified($slug, bookingCodeFor($guardianFile));
@@ -148,7 +157,7 @@ it('treats a tampered, foreign or unreachable patient id as one neutral miss and
 
     $value = match ($case) {
         'garbage' => 'not-an-id',
-        'foreign file' => App\Core\Support\EncryptedId::encode((int) $foreign->id),
+        'foreign file' => EncryptedId::encode((int) $foreign->id),
         'raw numeric id' => (string) $parent->id,
         'missing' => '',
     };
@@ -158,7 +167,7 @@ it('treats a tampered, foreign or unreachable patient id as one neutral miss and
         ->assertRedirect(route('booking.public.details', ['slug' => $slug]))
         ->assertSessionHas('booking_details', 'no_match');
 
-    expect(Illuminate\Support\Facades\RateLimiter::attempts($key))->toBe(1)
+    expect(RateLimiter::attempts($key))->toBe(1)
         ->and(BookingRequest::query()->count())->toBe(0);
     // The match is gone: the choice screen and the review are out of reach.
     $this->get("/book/{$slug}/review")->assertRedirect(route('booking.public.details', ['slug' => $slug]));
@@ -170,7 +179,7 @@ it('rejects the submit when the code was regenerated after the details step', fu
     fileFlowToDetails($slug);
 
     publicFlowReturningVerified($slug, bookingCodeFor($patient));
-    app(App\Domains\Patients\Services\AccountBookingCodeService::class)->regenerate($patient->user->fresh());
+    app(AccountBookingCodeService::class)->regenerate($patient->user->fresh());
 
     fileFlowSubmit($slug);
 
@@ -189,11 +198,11 @@ it('books at a second therapist with the same code once that therapist has a fil
     $secondFile = Patient::factory()->create(['user_id' => $first->user_id, 'therapist_id' => $second->id]);
 
     expect(bookingCodeFor($secondFile))->toBe($code)
-        ->and(App\Domains\Users\Models\User::query()->whereNotNull('booking_code_hash')->count())->toBe(1);
+        ->and(User::query()->whereNotNull('booking_code_hash')->count())->toBe(1);
 
     foreach ([[$therapist, $location, $first], [$second, $secondLocation, $secondFile]] as [$owner, $place, $file]) {
         createRequestPhone($owner, '71 123 456');
-        $result = createRequestSubmit($owner, $place, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'bookingCode' => $code, 'fullName' => null]);
+        $result = createRequestSubmit($owner, $place, ['patientType' => BookingPatientType::Returning, 'bookingCode' => $code, 'fullName' => null]);
 
         expect($result->status)->toBe('confirmed');
         expect(AppointmentSchedule::query()->where('therapist_id', $owner->id)->sole()->patient_id)->toBe($file->id);
@@ -280,7 +289,7 @@ it('locks the option for an IP after ten misses across phones, and leaves anothe
 });
 
 it('counts a phone\'s misses across all therapists, and counts only misses', function (): void {
-    $hits = fn (string $phone): int => Illuminate\Support\Facades\RateLimiter::attempts(
+    $hits = fn (string $phone): int => RateLimiter::attempts(
         BookingRateLimits::fileMatchPhoneKey(app(BookingPhoneService::class)->parse($phone)->hash),
     );
     [$therapist, , $slug] = publicFlowSetUp();
@@ -319,7 +328,7 @@ it('lets two new patients request the same time; both wait, and accepting one bl
         ->and(AppointmentSchedule::query()->count())->toBe(1)
         // Spec v1.7: only the accepted new patient gets booking_confirmed; the blocked one gets nothing.
         ->and($this->channel->sent)->toHaveCount(1)
-        ->and($this->channel->sent[0]->template?->template)->toBe(App\Domains\Automation\Enums\WhatsAppTemplate::BookingConfirmed)
+        ->and($this->channel->sent[0]->template?->template)->toBe(WhatsAppTemplate::BookingConfirmed)
         ->and($this->channel->sent[0]->to)->toBe('+96171100001');
 });
 
@@ -332,7 +341,7 @@ it('blocks the accept and shows a conflict when the time filled meanwhile (edge 
         'a direct confirm' => (function () use ($therapist, $location): void {
             $patient = createRequestPatient($therapist, '71 222 222');
             createRequestPhone($therapist, '71 222 222');
-            expect(createRequestSubmit($therapist, $location, ['patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null])->status)->toBe('confirmed');
+            expect(createRequestSubmit($therapist, $location, ['patientType' => BookingPatientType::Returning, 'bookingCode' => bookingCodeFor($patient), 'fullName' => null])->status)->toBe('confirmed');
         })(),
     };
 
@@ -381,7 +390,7 @@ it('with codes off, has no code step and no code sent for a new patient', functi
     $this->get("/book/{$slug}/code")->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 
     Queue::assertNothingPushed();
-    expect(App\Domains\Booking\Models\BookingOtp::query()->count())->toBe(0);
+    expect(BookingOtp::query()->count())->toBe(0);
 });
 
 it('with codes on, takes a new patient through the code and saves a verified pending request', function (): void {
@@ -429,7 +438,7 @@ it('refuses the file number field: only the booking code is read, and the code n
     publicFlowDetails($slug, ['file_number' => $patient->file_no, 'phone' => '71 123 456'])
         ->assertRedirect(route('booking.public.details', ['slug' => $slug]))
         ->assertSessionHasErrors('booking_code');
-    expect(Illuminate\Support\Facades\RateLimiter::attempts(
+    expect(RateLimiter::attempts(
         BookingRateLimits::fileMatchPhoneKey(app(BookingPhoneService::class)->parse('71 123 456')->hash),
     ))->toBe(0);
 
@@ -451,7 +460,7 @@ it('refuses the file number field: only the booking code is read, and the code n
 it('shows the file number in the patient portal booking page', function (): void {
     [$therapist] = createRequestSetUp();
     $patient = createRequestPatient($therapist, '71 123 456', 'Ahmad', 'Nasser');
-    $this->actingAs(App\Domains\Users\Models\User::query()->findOrFail($patient->user_id))
+    $this->actingAs(User::query()->findOrFail($patient->user_id))
         ->getJson('/api/patient/booking/options')
         ->assertOk()
         ->assertJsonFragment(['fileNo' => $patient->file_no]);

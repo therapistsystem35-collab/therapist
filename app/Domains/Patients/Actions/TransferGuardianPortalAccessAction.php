@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\PatientPortal\Services\AccountActivationService;
@@ -74,7 +75,7 @@ final class TransferGuardianPortalAccessAction
             $link->fresh(['patient', 'guardianUser']) ?? $link,
             $data->actorUserId,
             RevokeGuardianAccessAction::REASON_PHONE_TRANSFER,
-            'patient.guardian_portal_access_transferred',
+            AuditAction::PatientGuardianPortalAccessTransferred,
             extraNewValues: [
                 'patient_phone' => LogRedactor::maskPhone($phone),
                 'guardian_phone' => LogRedactor::maskPhone((string) ($guardianUser->phone ?? '')),

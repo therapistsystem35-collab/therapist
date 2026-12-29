@@ -60,7 +60,7 @@ it('matches the target tier matrix', function (): void {
     expect($trial['analytics_metrics'])->toEqualCanonicalizing($all)
         ->and($trial['automation_enabled'])->toBeTrue()
         ->and($trial['analytics_exports_enabled'])->toBeFalse()
-        ->and($trial['document_exports_enabled'])->toBeTrue()
+        ->and($trial['document_exports_enabled'])->toBeFalse()
         ->and($starter['analytics_metrics'])->toEqualCanonicalizing([
             'stat_cards', 'case_completion_rate', 'unbooked_patients_list', 'session_busiest_days',
         ])

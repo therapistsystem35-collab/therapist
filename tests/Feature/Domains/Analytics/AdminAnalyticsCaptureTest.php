@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Analytics\Admin\Actions\RecordUserDailyActivityAction;
+use App\Domains\Analytics\Admin\Interface\Repositories\IUserDailyActivityRepository;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Services\SubscriptionExpiryService;
@@ -10,6 +11,7 @@ use App\Domains\Subscriptions\Services\TherapistSubscriptionAssignmentService;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -43,9 +45,9 @@ it('records therapist activity at most once per Beirut day', function (): void {
 
 it('never lets a daily activity write failure break the request', function (): void {
     Cache::flush();
-    app()->instance(\App\Domains\Analytics\Admin\Interface\Repositories\IUserDailyActivityRepository::class, new class implements \App\Domains\Analytics\Admin\Interface\Repositories\IUserDailyActivityRepository
+    app()->instance(IUserDailyActivityRepository::class, new class implements IUserDailyActivityRepository
     {
-        public function record(int $userId, string $activityDate, \Carbon\CarbonImmutable $seenAt): void
+        public function record(int $userId, string $activityDate, CarbonImmutable $seenAt): void
         {
             throw new RuntimeException('activity table is down');
         }

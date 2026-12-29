@@ -16,7 +16,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\MessageBag;
 use Illuminate\Support\Str;
+use Illuminate\Support\ViewErrorBag;
 
 /*
 | SitePage: server-rendered site pages in the `site`
@@ -303,11 +305,11 @@ it('never stores the contact page after a post: flash, errors or old input', fun
     expect(app(SiteStaleStore::class)->get('marketing.contact', 'en', '/en/_test-contact'))->toBeNull();
 
     $this->flushSession();
-    $this->withSession(['errors' => new Illuminate\Support\ViewErrorBag])->get('/en/_test-contact')->assertOk();
+    $this->withSession(['errors' => new ViewErrorBag])->get('/en/_test-contact')->assertOk();
     expect(app(SiteStaleStore::class)->get('marketing.contact', 'en', '/en/_test-contact'))->not->toBeNull();
 
     $this->flushSession();
-    $bag = (new Illuminate\Support\ViewErrorBag)->put('default', new Illuminate\Support\MessageBag(['name' => ['Required']]));
+    $bag = (new ViewErrorBag)->put('default', new MessageBag(['name' => ['Required']]));
     Cache::flush();
     $this->withSession(['errors' => $bag])->get('/en/_test-contact')->assertOk();
     expect(app(SiteStaleStore::class)->get('marketing.contact', 'en', '/en/_test-contact'))->toBeNull();
@@ -323,7 +325,7 @@ it('answers the prerendered 503 for a contact request with flash, errors or old 
     $this->flushSession();
     $this->withSession(['_old_input' => ['name' => 'Sam']])->get('/en/_test-contact')->assertStatus(503);
     $this->flushSession();
-    $this->withSession(['errors' => (new Illuminate\Support\ViewErrorBag)->put('default', new Illuminate\Support\MessageBag(['name' => ['Required']]))])
+    $this->withSession(['errors' => (new ViewErrorBag)->put('default', new MessageBag(['name' => ['Required']]))])
         ->get('/en/_test-contact')->assertStatus(503);
     $this->flushSession();
     $this->get('/en/_test-contact')->assertOk();

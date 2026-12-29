@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
@@ -38,7 +39,7 @@ final class AutoDeclineStalePendingReportsAccessAction
         foreach ($staleIds as $patientId) {
             $auditRows[] = [
                 'user_id' => null,
-                'action' => 'patient.reports_access_auto_declined',
+                'action' => AuditAction::PatientReportsAccessAutoDeclined->value,
                 'entity_type' => $entityType,
                 'entity_id' => $patientId,
                 'old_values' => json_encode(['reports_access_status' => $oldStatus], JSON_THROW_ON_ERROR),

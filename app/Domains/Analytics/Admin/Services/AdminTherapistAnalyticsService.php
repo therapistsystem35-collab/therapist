@@ -13,6 +13,7 @@ use App\Domains\Analytics\Admin\Repositories\AdminTherapistAnalyticsRepository;
 use App\Domains\Analytics\Admin\Repositories\AdminUsageAnalyticsRepository;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsDefinitions as Rules;
 use App\Domains\Analytics\Admin\Support\AdminAnalyticsTime;
+use Carbon\CarbonImmutable;
 
 /** Funnel, engagement, distributions, top therapists and the needs-attention list. */
 final class AdminTherapistAnalyticsService
@@ -215,7 +216,7 @@ final class AdminTherapistAnalyticsService
     }
 
     /** Subscribed and created at least ATTENTION_TRIAL_NO_PATIENT_DAYS ago. */
-    private function oldEnough(mixed $subscribed, ?\Carbon\CarbonImmutable $created, \Carbon\CarbonImmutable $now): bool
+    private function oldEnough(mixed $subscribed, ?CarbonImmutable $created, CarbonImmutable $now): bool
     {
         return (bool) $subscribed && $created !== null && $created->lessThanOrEqualTo($now->subDays(Rules::ATTENTION_TRIAL_NO_PATIENT_DAYS));
     }

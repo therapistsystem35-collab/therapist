@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Support\CalendarRealtime;
@@ -21,7 +22,7 @@ use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingConfirmationService;
 use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingManageLinkService;
-use App\Domains\Booking\Services\BookingOpenGate;
+use App\Domains\Booking\Services\BookingOpenState;
 use App\Domains\Booking\Services\BookingPatientResolver;
 use App\Domains\Booking\Services\BookingPhoneStanding;
 use App\Domains\Booking\Services\BookingRequestExpiry;
@@ -44,7 +45,7 @@ final class AnswerTimeProposalAction
         private readonly BookingPhoneStanding $standing,
         private readonly BookingRequestExpiry $expiry,
         private readonly AuditLogService $audit,
-        private readonly BookingOpenGate $gate,
+        private readonly BookingOpenState $openState,
     ) {}
 
     /**
@@ -111,7 +112,7 @@ final class AnswerTimeProposalAction
         $this->requests->save($request);
 
         $this->audit->log(
-            action: 'booking_request.proposal_declined',
+            action: AuditAction::BookingRequestProposalDeclined,
             newValues: [
                 'status' => BookingRequestStatus::Declined->value,
                 'proposed_date' => $request->proposed_date?->toDateString(),
@@ -135,7 +136,7 @@ final class AnswerTimeProposalAction
         $request->status->assertTransitionTo(BookingRequestStatus::Accepted);
 
         // Subscription lockout: the clinic is closed to online bookings, which is not "the time is gone".
-        if ($this->gate->readOnly((int) $request->therapist_id)) {
+        if ($this->openState->readOnly((int) $request->therapist_id)) {
             return new R(R::CLOSED);
         }
 
@@ -181,7 +182,7 @@ final class AnswerTimeProposalAction
 
         // The patient just confirmed on the page, which stays on their manage link: no WhatsApp for it.
         $this->audit->log(
-            action: 'booking_request.proposal_confirmed',
+            action: AuditAction::BookingRequestProposalConfirmed,
             newValues: [
                 'status' => BookingRequestStatus::Accepted->value,
                 'date' => $request->date->toDateString(),

@@ -8,63 +8,43 @@ import { isSessionError } from '../errorPolicy';
 import { axiosMessage } from '../errors';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
+import type {
+  ExerciseDocumentLinkData,
+  PainProgressionData,
+  PainProgressionPointData,
+  PatientCaseDetailData,
+  PatientSessionExercisesData,
+  PortalCaseSessionData,
+  PortalCaseSummaryData,
+  PortalSessionExerciseData,
+} from '../generated/api';
 
 /**
  * Patient case page: /api/patient/cases/{injury}/*, /api/patient/exports/* (PatientCaseController,
- * PatientExportsController; Resources in app/Http/Resources/Patient/Cases). Only the viewer's own cases
+ * PatientExportsController; shapes in app/Http/Data/Patient/Portal, types generated). Only the viewer's own cases
  * (or a ward's) with reports access approved; anything else is 403 / 404. Read only: the PDF exports
  * are queued and arrive as a Download notification.
  */
 
-export type PainChartPoint = { label: string; ordinal: number; before: number | null; after: number | null; progression: string | null };
-export type PainChart = { hasChart: boolean; points: PainChartPoint[]; totalSessions: number; sessionsWithPainData: number };
+export type PainChartPoint = PainProgressionPointData;
+export type PainChart = PainProgressionData;
 
-export type CaseSessionRow = {
-  encryptedId: string;
-  ordinal: number;
-  date: string;
-  dateIso: string | null;
-  durationMinutes: number | null;
-  exercises: string[];
-  paid: boolean;
-  painDot: 'neutral' | 'red' | 'amber' | 'green';
-  viewPath: string;
-};
+export type CaseSessionRow = Omit<PortalCaseSessionData, 'painDot'> & { painDot: 'neutral' | 'red' | 'amber' | 'green' };
 
 /** CaseStatus. Only a closed case has a case report. */
 export type PatientCaseStatus = 'active' | 'on_hold' | 'closed';
 
-/** PatientCaseDetailResource. */
-export type PatientCaseDetail = {
-  patientName?: string;
-  /** Day labels are the API's English `M j, Y`; the `*Iso` twin (`Y-m-d`) is what Arabic reprints. */
-  case: { title: string | null; status: PatientCaseStatus; injuryDate: string | null; injuryDateIso: string | null; endDate: string | null; endDateIso: string | null };
-  therapist: { name: string | null; encryptedPatientId: string };
-  totalSessions: number;
-  shownSessions: number;
-  capped: boolean;
-  latestSession: string | null;
-  latestSessionIso: string | null;
+/** Day labels are the API's English `M j, Y`; the `*Iso` twin (`Y-m-d`) is what Arabic reprints. */
+export type PatientCaseDetail = Omit<PatientCaseDetailData, 'case' | 'sessions'> & {
+  case: Omit<PortalCaseSummaryData, 'status'> & { status: PatientCaseStatus };
   sessions: CaseSessionRow[];
-  pain: PainChart;
 };
 
-export type ExerciseDocument = { id: string; name: string | null; isImage: boolean };
+export type ExerciseDocument = ExerciseDocumentLinkData;
 
-export type SessionExercise = {
-  name: string | null;
-  sets: number | null;
-  reps: number | null;
-  durationSeconds: number | null;
-  weight: string | null;
-  equipment: string | null;
-  notes: string | null;
-  videoUrl: string | null;
-  documents: ExerciseDocument[];
-};
+export type SessionExercise = PortalSessionExerciseData;
 
-/** PatientSessionExercisesResource. */
-export type SessionExercises = { date: string; dateIso: string | null; notes: string | null; feedback: string | null; treatment: string | null; exercises: SessionExercise[] };
+export type SessionExercises = PatientSessionExercisesData;
 
 const caseUrl = (injuryId: string) => apiUrl('/patient/cases', injuryId);
 const exercisesUrl = (injuryId: string, sessionId: string) => apiUrl(caseUrl(injuryId), 'sessions', sessionId, 'exercises');

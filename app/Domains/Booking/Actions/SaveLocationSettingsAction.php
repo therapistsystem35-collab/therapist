@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Repositories\LocationSettingsRepository;
@@ -128,7 +129,7 @@ final class SaveLocationSettingsAction
 
             $this->audit(
                 $this->audit,
-                'booking_settings.updated',
+                AuditAction::BookingSettingsUpdated,
                 $therapist,
                 'booking_settings',
                 null,

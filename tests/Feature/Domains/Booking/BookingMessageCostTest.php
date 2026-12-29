@@ -10,6 +10,7 @@ declare(strict_types=1);
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentService;
+use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Booking\Actions\AcceptBookingRequestAction;
 use App\Domains\Booking\Actions\CancelAppointmentByPatientAction;
@@ -29,6 +30,7 @@ use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Presentation\BookingPortalCopy;
 use App\Domains\Booking\Services\BookingPortalService;
+use App\Domains\Booking\Services\BookingTherapistNotifier;
 use App\Domains\Booking\Services\BookingUntoldPatients;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Settings\Services\AdminSettingService;
@@ -151,7 +153,7 @@ it('no message and no template for an expired request', function (): void {
 
     expect($request->refresh()->status->value)->toBe('expired')
         ->and(costTemplates($channel))->toBe([])
-        ->and(array_map(static fn ($c) => $c->name, App\Domains\Automation\Enums\WhatsAppTemplate::cases()))->not->toContain('BookingExpired');
+        ->and(array_map(static fn ($c) => $c->name, WhatsAppTemplate::cases()))->not->toContain('BookingExpired');
 });
 
 it('changes wait 5 minutes and only the final time is sent', function (): void {
@@ -519,7 +521,7 @@ it('S56 when the mail transport throws the in-app notice is still created', func
     Mail::shouldReceive('to')->andThrow(new RuntimeException('smtp down'));
 
     app(CancelAppointmentByPatientAction::class)->execute($token);
-    app(\App\Domains\Booking\Services\BookingTherapistNotifier::class)->appointmentCancelledByPatient(BookingRequest::query()->latest('id')->value('id'));
+    app(BookingTherapistNotifier::class)->appointmentCancelledByPatient(BookingRequest::query()->latest('id')->value('id'));
 
     expect(Notification::query()->where('to_user_id', $therapist->id)->count())->toBeGreaterThan($before);
 });

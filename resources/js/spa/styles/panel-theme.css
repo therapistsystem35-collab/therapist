@@ -77,7 +77,8 @@
  * --signout-bg / --signout-fg are read at the portal root, before the colored sidebar remaps --background and
  * --muted-foreground, so the sign-out button stays a white button with grey text.
  */
-[data-portal="physio"] {
+[data-portal="physio"],
+[data-portal="admin"] {
     --signout-bg: var(--background);
     --signout-fg: var(--muted-foreground);
     /* Case briefs meter (shells/physio/BriefUsageMeter.tsx): plain text on the white and dark rails. */
@@ -86,7 +87,8 @@
     --brief-meter-track: color-mix(in srgb, var(--sidebar-foreground) 16%, transparent);
 }
 
-[data-portal="physio"][data-theme="colored"] {
+[data-portal="physio"][data-theme="colored"],
+[data-portal="admin"][data-theme="colored"] {
     --sidebar-accent: color-mix(in srgb, var(--brand-rail) 42%, transparent);
     /* Case briefs meter (shells/physio/BriefUsageMeter.tsx): a white card on the brand rail. */
     --brief-meter-card: #ffffff;
@@ -96,12 +98,14 @@
     --brief-meter-fill: #4caf93;
 }
 
-[data-portal="physio"][data-theme="white"] {
+[data-portal="physio"][data-theme="white"],
+[data-portal="admin"][data-theme="white"] {
     --sidebar-accent: var(--brand-soft);
     --sidebar-accent-foreground: var(--brand-deep);
 }
 
-[data-portal="physio"][data-theme="dark"] {
+[data-portal="physio"][data-theme="dark"],
+[data-portal="admin"][data-theme="dark"] {
     --sidebar-accent: color-mix(in srgb, var(--dark-primary-physio) 24%, transparent);
     --sidebar-accent-foreground: #f8fafc;
 }

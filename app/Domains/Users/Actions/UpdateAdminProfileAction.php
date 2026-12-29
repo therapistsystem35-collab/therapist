@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Users\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Users\DTO\UpdateAdminProfileDTO;
 use App\Domains\Users\Models\User;
@@ -47,7 +48,7 @@ final class UpdateAdminProfileAction
             }
 
             $this->auditLogService->log(
-                'admin.profile_updated',
+                AuditAction::AdminProfileUpdated,
                 $user,
                 (int) $user->id,
                 $changedOldValues,

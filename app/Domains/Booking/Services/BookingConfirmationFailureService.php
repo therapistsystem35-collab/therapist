@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Enums\AppointmentStatus;
@@ -48,7 +49,7 @@ final class BookingConfirmationFailureService
         }
 
         $this->audit->log(
-            action: 'booking_request.confirmation_whatsapp_failed',
+            action: AuditAction::BookingRequestConfirmationWhatsappFailed,
             newValues: array_filter([
                 'channel' => 'whatsapp',
                 'stage' => $stage,

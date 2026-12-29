@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Exports\DTO\RequestAdminExportData;
 use App\Domains\Exports\Enums\TherapistExportStatus;
@@ -45,7 +46,7 @@ final class RequestAdminExportAction
         GenerateAdminExportJob::dispatch($request->id)->afterCommit();
 
         $this->auditLogService->log(
-            'admin.export_requested',
+            AuditAction::AdminExportRequested,
             $request,
             $data->requestedBy,
             [],

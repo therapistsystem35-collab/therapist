@@ -78,7 +78,7 @@ const catalog = {
   defaults: { automation_enabled: false, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: [] },
   constraints: { name_min: 3, name_max: 120, desc_max: 1000, price_min: 0, price_lt: 5000, max_patients_lt: 5000, max_storage_gb_max: 100, duration_days_min: 1, duration_days_max: 1000 },
 };
-const edit = { name: 'Pro', price: '30', max_patients: 1500, max_storage_gb: 10, desc: 'For clinics.', is_active: true, has_1_month: true, has_12_month: false, duration_days: null, features: { automation_enabled: false, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: [] } };
+const edit = { name: 'Pro', price: '30', max_patients: 1500, max_storage_gb: 10, desc: 'For clinics.', is_active: true, has_1_month: true, has_12_month: false, duration_days: null, is_free_trial: false, features: { automation_enabled: false, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: [] } };
 const card = { id: 'pl1', name: 'Pro', is_active: true, price_label: '$30 / month', desc: 'For clinics.', storage_label: '10 GB', max_patients: 1500, has_1_month: true, has_12_month: false, edit };
 const addonRow = { id: 'ad1', name: 'AI chat', price: '9', price_label: '$9', is_active: true, addon_key: 'ai_chat' };
 const full = { data: [card], meta: { has_any: true, feature_catalog: catalog }, addons: [addonRow] };
@@ -148,6 +148,28 @@ describe('admin subscription plans: cards', () => {
     expect(hasText(dialog, 'no reminders are sent')).toBe(false);
     await press(byRole(dialog, 'checkbox', 'WhatsApp reminders sent'));
     expect(hasText(dialog, 'no reminders are sent')).toBe(true);
+  });
+
+  it('makes a free pilot: price 0, day duration, no month billing, and badges its card', async () => {
+    const pilotEdit = { ...edit, name: 'Free Trial', price: '0', has_1_month: false, duration_days: 14, is_free_trial: true };
+    const page = await openFull({
+      [LIST]: { ...full, data: [card, { ...card, id: 'pl2', name: 'Free Trial', desc: 'Pilot', edit: pilotEdit }] },
+      'POST /admin/subscription-plans': { data: { id: 'new' } },
+    });
+    expect(hasText(page.root, 'Free pilot')).toBe(true);
+
+    await press(byRole(page.root, 'button', 'Add plan'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Add subscription plan'), 'the add dialog');
+    await typeInto(byLabel(dialog, /^Plan name/), 'Clinic Pilot');
+    await typeInto(byLabel(dialog, /^Price/), '10');
+    await press(dialog.querySelector('[id$="-is_free_trial"]'));
+    expect((byLabel(dialog, /^Price/) as HTMLInputElement).value).toBe('0');
+    expect((dialog.querySelector('[id$="-has_1_month"]') as HTMLButtonElement).disabled).toBe(true);
+    await press(byRole(dialog, 'button', 'Create plan'));
+    await waitFor(() => page.api.last('POST /admin/subscription-plans'), 'the create request');
+    expect(bodyOf(page.api.last('POST /admin/subscription-plans'))).toMatchObject({
+      name: 'Clinic Pilot', price: '0', has_1_month: false, has_12_month: false, duration_days: 14, is_free_trial: true,
+    });
   });
 
   it('edits a plan from its saved values', async () => {

@@ -7,6 +7,12 @@ use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingSlugHistory;
+use App\Domains\Booking\Models\BookingWorkingHours;
+use App\Domains\Booking\Services\BookingTokenService;
+use App\Domains\Booking\Support\BookingFlowState;
+use App\Domains\Therapists\Models\TherapistLocation;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 
@@ -120,7 +126,7 @@ it('skips the location step and auto selects when there is one location', functi
 
 it('lists locations with the next available day and disables one with no slots', function (): void {
     [$therapist, [$a, $b], $slug] = publicFlowSetUp(capacities: [1, 1]);
-    App\Domains\Booking\Models\BookingWorkingHours::query()->where('therapist_location_id', $b->id)->delete();
+    BookingWorkingHours::query()->where('therapist_location_id', $b->id)->delete();
 
     $this->get("/book/{$slug}");
     $this->post("/book/{$slug}/type", ['patient_type' => 'new'])->assertRedirect(route('booking.public.location', ['slug' => $slug]));
@@ -166,7 +172,7 @@ it('clears the date and time when the location changes (spec 7.2 step 2.4)', fun
 
 it('lists days with slots grouped by part of day, shows the session length and zone, and disables empty days', function (): void {
     [$therapist, [$location], $slug] = publicFlowSetUp(['horizon_days' => 10]);
-    App\Domains\Booking\Models\BookingWorkingHours::query()->where('weekday', 3)->delete(); // Wednesday closed
+    BookingWorkingHours::query()->where('weekday', 3)->delete(); // Wednesday closed
 
     $this->get("/book/{$slug}");
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
@@ -279,7 +285,7 @@ it('fails the bot check without storing anything', function (): void {
     publicFlowDetails($slug, ['full_name' => 'Rami Khoury', 'phone' => '71 123 456', 'cf-turnstile-response' => ''])
         ->assertSessionHasErrors('turnstile');
 
-    expect(App\Domains\Booking\Support\BookingFlowState::for($therapist->id)->phone())->toBeNull();
+    expect(BookingFlowState::for($therapist->id)->phone())->toBeNull();
 });
 
 it('shows a bot that fills the honeypot the normal request sent screen and stores nothing', function (): void {
@@ -289,7 +295,7 @@ it('shows a bot that fills the honeypot the normal request sent screen and store
     publicFlowDetails($slug, ['full_name' => 'Rami Khoury', 'phone' => '71 123 456', 'website' => 'http://spam'])
         ->assertRedirect(route('booking.public.done', ['slug' => $slug]));
 
-    expect(App\Domains\Booking\Support\BookingFlowState::for($therapist->id)->phone())->toBeNull()
+    expect(BookingFlowState::for($therapist->id)->phone())->toBeNull()
         ->and(BookingRequest::query()->count())->toBe(0);
 
     // The screen of a real pending request, manage link box included. The link opens nothing (B1).
@@ -309,7 +315,7 @@ it('continues as a new patient after a miss and re-validates the slot for the lo
     [$therapist, , $slug] = publicFlowSetUp(['new_duration_min' => 60, 'returning_duration_min' => 30, 'slot_step_min' => 30]);
     publicFlowPickSlot($slug, 'returning', '2026-11-04', '10:30');
     // 10:30 to 11:30 for a new patient is blocked by an existing appointment, the returning slot (30 min) is not.
-    availabilityAppointment($therapist, App\Domains\Therapists\Models\TherapistLocation::query()->first(), '2026-11-04', '11:00', 30);
+    availabilityAppointment($therapist, TherapistLocation::query()->first(), '2026-11-04', '11:00', 30);
 
     publicFlowReturningDetails($slug, 'P-0001', '71 555 000')->assertRedirect(route('booking.public.details', ['slug' => $slug]));
     expect(bookingProps(assertBookingScreen($this->get("/book/{$slug}/details"), 'details'))['noMatch'])->toBeTrue();
@@ -341,7 +347,7 @@ function publicFlowToReview(string $slug, string $name = 'Rami Khoury', string $
     publicFlowNewDetails($slug, $name, $phone)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 }
 
-function publicFlowSubmit(string $slug, array $extra = []): Illuminate\Testing\TestResponse
+function publicFlowSubmit(string $slug, array $extra = []): TestResponse
 {
     return test()->post("/book/{$slug}/review", array_merge(['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => ''], $extra));
 }
@@ -419,7 +425,7 @@ it('shows the same done screen on a double submit and creates nothing twice', fu
 /**
  * The manage link the done screen shows, or null.
  */
-function publicFlowDoneManageUrl(Illuminate\Testing\TestResponse $done): ?string
+function publicFlowDoneManageUrl(TestResponse $done): ?string
 {
     $url = bookingProps($done)['manageUrl'] ?? null;
 
@@ -452,7 +458,7 @@ it('rebuilds the done screen with the same manage link when a second submit reac
     $done = assertBookingScreen($this->get("/book/{$slug}/done")->assertOk(), 'done');
 
     $request = BookingRequest::query()->sole();
-    $token = app(App\Domains\Booking\Services\BookingTokenService::class)->forRequest($request->uuid);
+    $token = app(BookingTokenService::class)->forRequest($request->uuid);
 
     expect($first)->not->toBeNull()
         ->and(publicFlowDoneManageUrl($done))->toBe($first)
@@ -472,7 +478,7 @@ it('rebuilds the done screen with the same manage link when a second submit reac
 
 it('never hands a replay another request token: the key is scoped to the therapist, the phone and the browser', function (): void {
     [$therapist, [$location]] = createRequestSetUp(capacities: [3]);
-    $key = (string) Illuminate\Support\Str::uuid();
+    $key = (string) Str::uuid();
 
     createRequestPhone($therapist, '71 111 111');
     $first = createRequestSubmit($therapist, $location, ['idempotencyKey' => $key]);
@@ -496,7 +502,7 @@ it('never hands a replay another request token: the key is scoped to the therapi
 
 it('shows no link on a replay once the token key was rotated, rather than a dead one', function (): void {
     [$therapist, [$location]] = createRequestSetUp();
-    $key = (string) Illuminate\Support\Str::uuid();
+    $key = (string) Str::uuid();
     createRequestPhone($therapist, '71 111 111');
     createRequestSubmit($therapist, $location, ['idempotencyKey' => $key]);
 

@@ -30,18 +30,20 @@ use App\Domains\Booking\Enums\BookingAcceptResolution;
 use App\Domains\Booking\Presentation\AppointmentCalendarFeed;
 use App\Domains\Booking\Requests\BookingRequestDecisionRules;
 use App\Domains\Booking\Services\BookingCapacityProbeService;
+use App\Domains\Booking\Services\BookingLockService;
 use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Booking\Services\BookingUntoldPatients;
 use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Http\Controllers\Api\Physio\Support\PhysioAppointments;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\Appointments\BookingFormOptionsData;
+use App\Http\Data\Physio\Appointments\BookingRequestSheetData;
+use App\Http\Data\Physio\Appointments\CalendarFeedData;
+use App\Http\Data\Physio\Appointments\CalendarPatientSearchData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Appointments\BookingFormOptionsResource;
-use App\Http\Resources\Physio\Appointments\BookingRequestSheetResource;
-use App\Http\Resources\Physio\Appointments\CalendarFeedResource;
-use App\Http\Resources\Physio\Appointments\CalendarPatientSearchResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -59,6 +61,7 @@ final class PhysioCalendarController
         private readonly AppointmentService $appointmentService,
         private readonly CreateAppointmentAction $create,
         private readonly BookingCapacityProbeService $capacity,
+        private readonly BookingLockService $bookingLock,
         private readonly PhysioAppointments $booking,
         private readonly PhysioRecords $records,
         private readonly PhysioPatientListRepository $patientSearch,
@@ -68,13 +71,13 @@ final class PhysioCalendarController
         private readonly EditBookingRequestDetailsAction $editDetails,
     ) {}
 
-    public function show(Request $request, AppointmentClock $clock): JsonResponse
+    public function show(Request $request, AppointmentClock $clock): CalendarFeedData
     {
         $validated = $request->validate(PhysioAppointmentRules::feed());
         $therapistId = (int) auth()->id();
         $patientId = $this->ownedPatientId($validated['patient'] ?? null);
 
-        return (new CalendarFeedResource(
+        return CalendarFeedData::forRange(
             events: $this->feed->events(
                 therapistId: $therapistId,
                 rangeStart: (string) $validated['start'],
@@ -89,22 +92,22 @@ final class PhysioCalendarController
             stats: $this->stats->execute($therapistId),
             bookingEnabled: (bool) config('booking.enabled'),
             options: $this->bookingOptions(),
-        ))->response();
+        )->wrap('data');
     }
 
-    public function searchPatients(Request $request): JsonResponse
+    public function searchPatients(Request $request): CalendarPatientSearchData
     {
         $therapistId = (int) auth()->id();
         $term = trim((string) $request->query('q', ''));
 
         if (mb_strlen($term) < 2) {
-            return (new CalendarPatientSearchResource(collect(), []))->response();
+            return CalendarPatientSearchData::forMatches(collect(), [])->wrap('data');
         }
 
-        return (new CalendarPatientSearchResource(
+        return CalendarPatientSearchData::forMatches(
             $this->patientSearch->searchForTherapist($therapistId, $term, 8),
             $this->appointments->searchGuestNames($therapistId, $term, 5),
-        ))->response();
+        )->wrap('data');
     }
 
     public function store(Request $request): JsonResponse
@@ -118,27 +121,33 @@ final class PhysioCalendarController
         $time = (string) $request->input('newTime').':00';
         $duration = (int) $request->input('newDuration');
 
-        if (! $request->boolean('confirm_capacity') && $locationType === AppointmentLocationType::Clinic) {
-            $this->assertWithinCapacity($therapistId, $locationId, (string) $request->input('newDate'), $time, $duration, null);
-        }
+        // The capacity check and the write run under the therapist's booking lock, the same one patient
+        // bookings take, so a patient request cannot fill the slot between the check and the insert.
+        DB::transaction(function () use ($request, $therapistId, $patientId, $locationType, $locationId, $time, $duration): void {
+            $this->bookingLock->acquireForTherapist($therapistId);
 
-        try {
-            $this->create->execute(new CreateAppointmentData(
-                therapistId: $therapistId,
-                patientId: $patientId,
-                guestPatientName: $patientId === null ? trim((string) $request->input('newPatient')) : null,
-                date: (string) $request->input('newDate'),
-                time: $time,
-                duration: $duration,
-                type: AppointmentType::from((string) $request->input('newType')),
-                injuryId: null,
-                notes: $request->input('newNotes'),
-                locationType: $locationType,
-                therapistLocationId: $locationId,
-            ));
-        } catch (InvalidAppointmentDataException $exception) {
-            throw ValidationException::withMessages(['newDate' => $exception->getMessage()]);
-        }
+            if (! $request->boolean('confirm_capacity') && $locationType === AppointmentLocationType::Clinic) {
+                $this->assertWithinCapacity($therapistId, $locationId, (string) $request->input('newDate'), $time, $duration, null);
+            }
+
+            try {
+                $this->create->execute(new CreateAppointmentData(
+                    therapistId: $therapistId,
+                    patientId: $patientId,
+                    guestPatientName: $patientId === null ? trim((string) $request->input('newPatient')) : null,
+                    date: (string) $request->input('newDate'),
+                    time: $time,
+                    duration: $duration,
+                    type: AppointmentType::from((string) $request->input('newType')),
+                    injuryId: null,
+                    notes: $request->input('newNotes'),
+                    locationType: $locationType,
+                    therapistLocationId: $locationId,
+                ));
+            } catch (InvalidAppointmentDataException $exception) {
+                throw ValidationException::withMessages(['newDate' => $exception->getMessage()]);
+            }
+        });
 
         GetTherapistAppointmentStatsAction::forgetCache($therapistId);
 
@@ -175,28 +184,32 @@ final class PhysioCalendarController
             || $row->location_type !== $locationType
             || ($row->therapist_location_id !== null ? (int) $row->therapist_location_id : null) !== $locationId;
 
-        if ($slotChanged && ! $request->boolean('confirm_capacity') && $locationType === AppointmentLocationType::Clinic) {
-            $this->assertWithinCapacity($therapistId, $locationId, $date, $time, $duration, (int) $row->id);
-        }
+        DB::transaction(function () use ($request, $row, $therapistId, $patientId, $locationType, $locationId, $date, $time, $duration, $slotChanged): void {
+            $this->bookingLock->acquireForTherapist($therapistId);
 
-        try {
-            $this->appointmentService->update(new UpdateAppointmentData(
-                appointmentId: (int) $row->id,
-                date: $date,
-                time: $time,
-                duration: $duration,
-                type: AppointmentType::from((string) $request->input('newType')),
-                injuryId: $row->injury_id !== null ? (int) $row->injury_id : null,
-                notes: $request->input('newNotes'),
-                locationType: $locationType,
-                therapistLocationId: $locationId,
-                updatePatient: true,
-                patientId: $patientId,
-                guestPatientName: $patientId === null ? trim((string) $request->input('newPatient')) : null,
-            ), $therapistId);
-        } catch (InvalidAppointmentDataException $exception) {
-            throw ValidationException::withMessages(['newDate' => $exception->getMessage()]);
-        }
+            if ($slotChanged && ! $request->boolean('confirm_capacity') && $locationType === AppointmentLocationType::Clinic) {
+                $this->assertWithinCapacity($therapistId, $locationId, $date, $time, $duration, (int) $row->id);
+            }
+
+            try {
+                $this->appointmentService->update(new UpdateAppointmentData(
+                    appointmentId: (int) $row->id,
+                    date: $date,
+                    time: $time,
+                    duration: $duration,
+                    type: AppointmentType::from((string) $request->input('newType')),
+                    injuryId: $row->injury_id !== null ? (int) $row->injury_id : null,
+                    notes: $request->input('newNotes'),
+                    locationType: $locationType,
+                    therapistLocationId: $locationId,
+                    updatePatient: true,
+                    patientId: $patientId,
+                    guestPatientName: $patientId === null ? trim((string) $request->input('newPatient')) : null,
+                ), $therapistId);
+            } catch (InvalidAppointmentDataException $exception) {
+                throw ValidationException::withMessages(['newDate' => $exception->getMessage()]);
+            }
+        });
 
         GetTherapistAppointmentStatsAction::forgetCache($therapistId);
 
@@ -213,21 +226,26 @@ final class PhysioCalendarController
         $duration = isset($validated['duration']) ? (int) $validated['duration'] : (int) $row->duration;
         $locationId = $row->therapist_location_id !== null ? (int) $row->therapist_location_id : null;
 
-        if (! $request->boolean('confirm_capacity') && $row->location_type === AppointmentLocationType::Clinic) {
-            $this->assertWithinCapacity($therapistId, $locationId, (string) $validated['date'], $time, $duration, (int) $row->id);
-        }
+        // Same lock as store(): the capacity check and the move are one decision.
+        DB::transaction(function () use ($request, $row, $validated, $therapistId, $time, $duration, $locationId): void {
+            $this->bookingLock->acquireForTherapist($therapistId);
 
-        $this->appointmentService->update(new UpdateAppointmentData(
-            appointmentId: (int) $row->id,
-            date: (string) $validated['date'],
-            time: $time,
-            duration: $duration,
-            type: $row->type,
-            injuryId: $row->injury_id !== null ? (int) $row->injury_id : null,
-            notes: $row->notes,
-            locationType: $row->location_type,
-            therapistLocationId: $locationId,
-        ), $therapistId);
+            if (! $request->boolean('confirm_capacity') && $row->location_type === AppointmentLocationType::Clinic) {
+                $this->assertWithinCapacity($therapistId, $locationId, (string) $validated['date'], $time, $duration, (int) $row->id);
+            }
+
+            $this->appointmentService->update(new UpdateAppointmentData(
+                appointmentId: (int) $row->id,
+                date: (string) $validated['date'],
+                time: $time,
+                duration: $duration,
+                type: $row->type,
+                injuryId: $row->injury_id !== null ? (int) $row->injury_id : null,
+                notes: $row->notes,
+                locationType: $row->location_type,
+                therapistLocationId: $locationId,
+            ), $therapistId);
+        });
         GetTherapistAppointmentStatsAction::forgetCache($therapistId);
 
         return MutationResultResource::of(['saved' => true]);
@@ -250,11 +268,11 @@ final class PhysioCalendarController
         return MutationResultResource::of(['saved' => true]);
     }
 
-    public function requests(): JsonResponse
+    public function requests(): BookingRequestSheetData
     {
         $therapistId = (int) auth()->id();
 
-        return (new BookingRequestSheetResource($this->requests->rows($therapistId), $this->requests->recentlyBooked($therapistId), app(BookingUntoldPatients::class)->rows($therapistId)))->response();
+        return BookingRequestSheetData::forSheet($this->requests->rows($therapistId), $this->requests->recentlyBooked($therapistId), app(BookingUntoldPatients::class)->rows($therapistId))->wrap('data');
     }
 
     /** "Message on WhatsApp" was pressed for a returning patient: they are no longer "not told". */
@@ -343,9 +361,9 @@ final class PhysioCalendarController
         ]);
     }
 
-    private function bookingOptions(): BookingFormOptionsResource
+    private function bookingOptions(): BookingFormOptionsData
     {
-        return new BookingFormOptionsResource($this->booking->clinicLocations(), $this->booking->requiresClinicLocation());
+        return BookingFormOptionsData::forLocations($this->booking->clinicLocations(), $this->booking->requiresClinicLocation());
     }
 
     /**

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domains\Templates\Models\FormAnswer;
+use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Repositories\TemplateRepository;
 use App\Domains\Users\Models\User;
@@ -271,7 +273,7 @@ it('returns only template ids that have answered data', function (): void {
         'order_indx' => 1,
     ]);
 
-    $entry = \App\Domains\Templates\Models\FormEntry::query()->create([
+    $entry = FormEntry::query()->create([
         'template_id' => $usedTemplate->id,
         'therapist_id' => $therapist->user_id,
         'patient_user_id' => $patient->user_id,
@@ -279,7 +281,7 @@ it('returns only template ids that have answered data', function (): void {
         'filled_at' => now(),
     ]);
 
-    \App\Domains\Templates\Models\FormAnswer::query()->create([
+    FormAnswer::query()->create([
         'form_entry_id' => $entry->id,
         'template_field_id' => $field->id,
         'value' => 'Filled value',

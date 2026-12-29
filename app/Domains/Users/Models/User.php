@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Users\Models;
 
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Auth\Models\DeviceFingerprint;
 use App\Core\Auth\Models\Session;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
@@ -31,7 +32,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
 
     protected static function newFactory(): UserFactory
@@ -197,93 +198,111 @@ class User extends Authenticatable
         return ($fn.$ln) !== '' ? ($fn.$ln) : '?';
     }
 
+    /** @return HasOne<TherapistProfile, $this> */
     public function therapistProfile(): HasOne
     {
         return $this->hasOne(TherapistProfile::class);
     }
 
+    /** @return HasOne<Patient, $this> */
     public function patient(): HasOne
     {
         return $this->hasOne(Patient::class);
     }
 
+    /** @return HasMany<Patient, $this> */
     public function patients(): HasMany
     {
         return $this->hasMany(Patient::class);
     }
 
+    /** @return HasMany<GuardianPatient, $this> */
     public function dependentLinks(): HasMany
     {
         return $this->hasMany(GuardianPatient::class, 'guardian_user_id');
     }
 
+    /** @return HasMany<Notification, $this> */
     public function sentNotifications(): HasMany
     {
         return $this->hasMany(Notification::class, 'from_user_id');
     }
 
+    /** @return HasMany<Notification, $this> */
     public function receivedNotifications(): HasMany
     {
         return $this->hasMany(Notification::class, 'to_user_id');
     }
 
+    /** @return HasMany<PatientDocument, $this> */
     public function uploadedPatientDocuments(): HasMany
     {
         return $this->hasMany(PatientDocument::class, 'uploaded_by');
     }
 
+    /** @return HasMany<Template, $this> */
     public function templates(): HasMany
     {
         return $this->hasMany(Template::class, 'user_id');
     }
 
+    /** @return HasMany<Injury, $this> */
     public function injuries(): HasMany
     {
         return $this->hasMany(Injury::class, 'therapist_id');
     }
 
+    /** @return HasMany<Injury, $this> */
     public function patientInjuries(): HasMany
     {
         return $this->hasMany(Injury::class, 'user_id');
     }
 
+    /** @return HasMany<WorkoutSession, $this> */
     public function workoutSessions(): HasMany
     {
         return $this->hasMany(WorkoutSession::class, 'therapist_id');
     }
 
+    /** @return HasMany<SessionDocument, $this> */
     public function uploadedSessionDocuments(): HasMany
     {
         return $this->hasMany(SessionDocument::class, 'uploaded_by');
     }
 
+    /** @return HasMany<InjuryDocument, $this> */
     public function uploadedInjuryDocuments(): HasMany
     {
         return $this->hasMany(InjuryDocument::class, 'uploaded_by');
     }
 
+    /** @return HasMany<AuditLog, $this> */
     public function auditLogs(): HasMany
     {
         return $this->hasMany(AuditLog::class);
     }
 
+    /** @return HasMany<Reminder, $this> */
     public function reminders(): HasMany
     {
         return $this->hasMany(Reminder::class);
     }
 
+    /** @return HasMany<Subscription, $this> */
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class, 'therapist_id');
     }
 
+    /** @return HasMany<Session, $this> */
     public function sessions(): HasMany
     {
         return $this->hasMany(Session::class);
     }
 
+    /** @return HasMany<DeviceFingerprint, $this> */
     public function deviceFingerprints(): HasMany
     {
-        return $this->hasMany(\App\Core\Auth\Models\DeviceFingerprint::class);
+        return $this->hasMany(DeviceFingerprint::class);
     }
 }

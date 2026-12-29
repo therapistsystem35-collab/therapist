@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
@@ -21,8 +22,6 @@ use App\Domains\Therapists\Models\TherapistProfile;
  */
 final class CancelTherapistUpcomingRemindersAction
 {
-    public const string ACTION_PLAN_CHANGE_CANCELLED = 'reminder.plan_change_cancelled';
-
     public function __construct(
         private readonly AppointmentReminderRepository $reminderRepository,
         private readonly CloseReminderMessageAction $closeMessage,
@@ -61,7 +60,7 @@ final class CancelTherapistUpcomingRemindersAction
 
         if ($cancelled > 0) {
             $this->auditLogService->log(
-                self::ACTION_PLAN_CHANGE_CANCELLED,
+                AuditAction::ReminderPlanChangeCancelled,
                 TherapistProfile::query()->where('user_id', $therapistUserId)->first(),
                 null,
                 [],

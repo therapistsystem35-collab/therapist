@@ -128,7 +128,15 @@ export interface StatCardProps {
   children?: ReactNode;
 }
 
-const CARD_CONTROL = 'absolute inset-0 rounded-lg outline-none transition-colors hover:bg-primary/5 focus-visible:shadow-focus';
+/**
+ * The control stretched over a clickable compact card. It draws only the keyboard focus ring, on the card's own corners;
+ * hover and the selected state are drawn by the card (CARD_INTERACTIVE, CARD_PRESSED), so nothing is laid over the numbers.
+ */
+const CARD_CONTROL = 'absolute inset-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+/** A clickable card: the border takes a primary tint on hover. */
+const CARD_INTERACTIVE = 'transition-[border-color,background-color,box-shadow] duration-150 group-hover/stat:border-primary/45';
+/** A filter card that is on: a primary border (2px, from the 1px border plus a 1px ring on the same corners) and a faint primary wash. */
+const CARD_PRESSED = 'border-primary bg-primary/[0.04] shadow-[0_0_0_1px_var(--primary)] group-hover/stat:border-primary dark:bg-primary/10';
 
 function FooterMark() {
   return <span className="size-1.5 shrink-0 rounded-full border border-dashed border-border" aria-hidden="true" />;
@@ -165,8 +173,13 @@ export function StatCard({
     const hasEmpty = emptyText !== undefined && emptyText !== null && emptyText !== '';
     const valueTitle = typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
 
+    const control = !loading && (to !== undefined || onClick !== undefined);
+    const radius = dense ? 'rounded-xl' : 'rounded-lg';
     const card = (
-      <UiCard className={dense ? 'h-full min-w-0 gap-0 rounded-xl px-3 py-3 shadow-card sm:px-4' : 'h-full gap-0 p-3 shadow-card sm:p-4'} aria-busy={loading ? true : undefined}>
+      <UiCard
+        className={cn(dense ? 'h-full min-w-0 gap-0 rounded-xl px-3 py-3 shadow-card sm:px-4' : 'h-full gap-0 p-3 shadow-card sm:p-4', control && CARD_INTERACTIVE, pressed === true && CARD_PRESSED)}
+        aria-busy={loading ? true : undefined}
+      >
         {loading ? (
           <>
             <span className="sr-only">{label}</span>
@@ -200,19 +213,17 @@ export function StatCard({
       </UiCard>
     );
 
-    const control = !loading && (to !== undefined || onClick !== undefined);
-
     if (!control && pressed === undefined) {
       return card;
     }
 
     return (
-      <div className={pressed ? 'relative h-full rounded-lg ring-2 ring-primary' : pressed === false ? 'relative h-full rounded-lg' : 'relative h-full'} data-slot="stat-card-link">
+      <div className={cn('group/stat relative h-full', radius)} data-slot="stat-card-link" data-pressed={pressed === true ? '' : undefined}>
         {card}
         {!control ? null : to !== undefined ? (
-          <PanelLink to={to} aria-label={actionLabel} className={CARD_CONTROL} />
+          <PanelLink to={to} aria-label={actionLabel} className={cn(CARD_CONTROL, radius)} />
         ) : (
-          <button type="button" aria-label={actionLabel} aria-pressed={pressed} onClick={onClick} className={pressed === undefined ? CARD_CONTROL : `${CARD_CONTROL} cursor-pointer`} />
+          <button type="button" aria-label={actionLabel} aria-pressed={pressed} onClick={onClick} className={cn(CARD_CONTROL, radius)} />
         )}
       </div>
     );

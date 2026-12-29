@@ -16,6 +16,7 @@ use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
 use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
 use App\Domains\Users\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -332,7 +333,7 @@ it('D10 keeps the payment pending while Whish is down or answers badly', functio
     'server error' => [fn () => Http::response('down', 500)],
     'malformed' => [fn () => Http::response('<html>nope', 200)],
     'empty json' => [fn () => Http::response([], 200)],
-    'timeout' => [fn () => fn () => throw new Illuminate\Http\Client\ConnectionException('timed out')],
+    'timeout' => [fn () => fn () => throw new ConnectionException('timed out')],
 ]);
 
 it('D10 refuses checkout with a clear message when Whish cannot make a link', function (): void {

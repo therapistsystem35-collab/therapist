@@ -2,12 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
 
 if (! function_exists('aaPlan')) {
     function aaPlan(bool $trial = false, string $name = 'Plan'): SubscriptionPlan
@@ -64,18 +69,18 @@ if (! function_exists('aaTherapist')) {
 if (! function_exists('aaFreezeNow')) {
     function aaFreezeNow(string $local = '2026-10-12 12:00:00'): CarbonInterface
     {
-        $now = \Carbon\Carbon::parse($local, 'Asia/Beirut');
-        \Carbon\Carbon::setTestNow($now);
+        $now = Carbon::parse($local, 'Asia/Beirut');
+        Carbon::setTestNow($now);
 
         return $now;
     }
 }
 
 if (! function_exists('aaAppointment')) {
-    function aaAppointment(User $therapist, string $date, string $time = '10:00:00', string $status = 'completed', string $source = 'therapist'): \App\Domains\Appointments\Models\AppointmentSchedule
+    function aaAppointment(User $therapist, string $date, string $time = '10:00:00', string $status = 'completed', string $source = 'therapist'): AppointmentSchedule
     {
         $patient = aaPatient($therapist);
-        $appointment = \App\Domains\Appointments\Models\AppointmentSchedule::factory()->create([
+        $appointment = AppointmentSchedule::factory()->create([
             'therapist_id' => $therapist->id,
             'patient_id' => $patient->id,
             'date' => $date,
@@ -83,7 +88,7 @@ if (! function_exists('aaAppointment')) {
             'status' => $status,
         ]);
         if ($status === 'completed' && $source !== 'none') {
-            \Illuminate\Support\Facades\DB::table('appointment_status_events')->insert([
+            DB::table('appointment_status_events')->insert([
                 'appointment_schedule_id' => $appointment->id,
                 'therapist_id' => $therapist->id,
                 'from_status' => 'scheduled',
@@ -102,7 +107,7 @@ if (! function_exists('aaSection')) {
     /** @return array<string, mixed> */
     function aaSection(string $key, string $preset = '30_days', array $filters = []): array
     {
-        $service = app(\App\Domains\Analytics\Admin\Services\AdminAnalyticsService::class);
+        $service = app(AdminAnalyticsService::class);
         $period = $service->buildFilter($preset, $filters['from'] ?? '', $filters['to'] ?? '', $filters['compare'] ?? true, $filters['plan'] ?? null, $filters['therapist'] ?? null);
 
         return $service->section($key, $period)['view'];
@@ -114,12 +119,12 @@ if (! function_exists('aaPatient')) {
      * Links a patient account to a therapist without PatientFactory, whose
      * definition creates an extra therapist profile on every call.
      */
-    function aaPatient(User $therapist, ?CarbonInterface $createdAt = null, ?User $account = null): \App\Domains\Patients\Models\Patient
+    function aaPatient(User $therapist, ?CarbonInterface $createdAt = null, ?User $account = null): Patient
     {
         $account ??= User::factory()->patient()->create(['phone' => '+9617'.random_int(1000000, 9999999)]);
         $stamp = $createdAt ?? now();
 
-        $id = \Illuminate\Support\Facades\DB::table('patients')->insertGetId([
+        $id = DB::table('patients')->insertGetId([
             'user_id' => $account->id,
             'therapist_id' => $therapist->id,
             'file_no' => 'P-'.uniqid(),
@@ -127,6 +132,6 @@ if (! function_exists('aaPatient')) {
             'updated_at' => $stamp,
         ]);
 
-        return \App\Domains\Patients\Models\Patient::query()->findOrFail($id);
+        return Patient::query()->findOrFail($id);
     }
 }

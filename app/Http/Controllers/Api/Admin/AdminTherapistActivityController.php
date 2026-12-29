@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Domains\Analytics\Admin\Services\TherapistWhatsAppUsageService;
 use App\Domains\Therapists\Requests\AdminTherapistRules;
 use App\Http\Controllers\Api\Admin\Support\AdminTherapistLocator;
-use App\Http\Resources\Admin\Therapists\TherapistActivityResource;
+use App\Http\Data\Admin\Therapists\TherapistActivityData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -28,6 +28,6 @@ final class AdminTherapistActivityController
             $validated['to'] ?? null,
         );
 
-        return (new TherapistActivityResource($row))->response();
+        return new JsonResponse(['data' => TherapistActivityData::forUsage($row)]);
     }
 }

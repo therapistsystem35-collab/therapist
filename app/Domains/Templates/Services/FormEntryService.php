@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseMutationGuard;
@@ -35,11 +36,17 @@ class FormEntryService
         private readonly AuditLogService $auditLogService,
     ) {}
 
+    /**
+     * @return Collection<int, FormEntry>
+     */
     public function listForCase(int $injuryId): Collection
     {
         return $this->formEntryRepository->listForCase($injuryId);
     }
 
+    /**
+     * @return Collection<int, FormEntry>
+     */
     public function listForSession(int $sessionId): Collection
     {
         return $this->formEntryRepository->listForSession($sessionId);
@@ -420,7 +427,7 @@ class FormEntryService
         }
 
         $this->auditLogService->log(
-            'template.answer.deleted',
+            AuditAction::TemplateAnswerDeleted,
             $entry,
             $therapistUserId,
             [
@@ -445,7 +452,7 @@ class FormEntryService
         $oldValues = $this->assignmentAuditValues($entry);
 
         $this->auditLogService->log(
-            'template.response.deleted',
+            AuditAction::TemplateResponseDeleted,
             $entry,
             $therapistUserId,
             $oldValues,
@@ -674,7 +681,7 @@ class FormEntryService
         $updated = $this->formEntryRepository->setActive($entry, $active);
 
         $this->auditLogService->log(
-            $active ? 'template.assignment.reactivated' : 'template.assignment.unassigned',
+            $active ? AuditAction::TemplateAssignmentReactivated : AuditAction::TemplateAssignmentUnassigned,
             $updated,
             $therapistId,
             $oldValues,

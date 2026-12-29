@@ -6,8 +6,12 @@ use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\DTO\ManageLinkView;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
+use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingManageLinkService;
+use App\Domains\Booking\Support\BookingRateLimits;
+use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
@@ -49,7 +53,7 @@ if (! function_exists('lookupPending')) {
     /**
      * @return array{0: string, 1: BookingRequest}
      */
-    function lookupPending(App\Domains\Users\Models\User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, string $phone = '71 123 456', string $time = '10:00'): array
+    function lookupPending(User $therapist, TherapistLocation $location, string $phone = '71 123 456', string $time = '10:00'): array
     {
         createRequestPhone($therapist, $phone);
         $result = createRequestSubmit($therapist, $location, ['startTime' => $time]);
@@ -103,7 +107,7 @@ it('treats every way a link runs out like an unknown token', function (Closure $
     'expired' => [fn (BookingRequest $r) => BookingRequest::query()->whereKey($r->id)->update(['status' => BookingRequestStatus::Expired->value, 'decided_at' => now()->subDays(8)])],
     'cancelled by the patient' => [fn (BookingRequest $r) => BookingRequest::query()->whereKey($r->id)->update(['status' => BookingRequestStatus::CancelledByPatient->value, 'decided_at' => now()->subDays(8)])],
     'void' => [fn (BookingRequest $r) => BookingRequest::query()->whereKey($r->id)->update(['status' => BookingRequestStatus::Void->value, 'decided_at' => now()->subDays(8)])],
-    'therapist gone' => [fn (BookingRequest $r) => App\Domains\Users\Models\User::query()->whereKey($r->therapist_id)->delete()],
+    'therapist gone' => [fn (BookingRequest $r) => User::query()->whereKey($r->therapist_id)->delete()],
 ]);
 
 it('treats a confirmed appointment past its days like an unknown token', function (): void {
@@ -154,14 +158,14 @@ it('keeps the private headers on redirects and the limit page', function (): voi
     lookupPrivateHeaders($this->post("/booking/{$token}/cancel/request")->assertRedirect(route('booking.manage.show', ['token' => $token])));
 
     config()->set('booking.manage_per_ip_per_minute', 1);
-    App\Domains\Booking\Support\BookingRateLimits::attemptManage(App\Domains\Booking\Support\BookingRateLimits::ipHash('127.0.0.1'));
+    BookingRateLimits::attemptManage(BookingRateLimits::ipHash('127.0.0.1'));
     lookupPrivateHeaders($this->get("/booking/{$token}")->assertStatus(429));
     lookupPrivateHeaders($this->get("/booking/{$token}/cancel/request")->assertStatus(429));
 });
 
 it('keeps the private headers on a server error', function (): void {
     createRequestSetUp();
-    $this->mock(App\Domains\Booking\Interface\IBookingRequestRepository::class)->shouldReceive('findByTokenHash')->andThrow(new RuntimeException('boom'));
+    $this->mock(IBookingRequestRepository::class)->shouldReceive('findByTokenHash')->andThrow(new RuntimeException('boom'));
 
     lookupPrivateHeaders($this->get('/booking/'.str_repeat('Q', 48))->assertStatus(500));
 });

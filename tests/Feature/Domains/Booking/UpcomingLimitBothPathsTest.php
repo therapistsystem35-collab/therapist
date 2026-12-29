@@ -1,5 +1,8 @@
 <?php
 
+use App\Domains\Appointments\Enums\AppointmentSource;
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Actions\CreateBookingRequestAction;
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
 use App\Domains\Booking\Enums\BookingPatientType;
@@ -7,6 +10,7 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Collection;
 
 require_once __DIR__.'/Support/CreateRequestTestHelpers.php';
 
@@ -81,12 +85,12 @@ it('counts public link and portal bookings of the same patient together', functi
 });
 
 /** Books $patient twice on the portal (the limit is 2), and returns the appointments created. */
-function limitFill(User $therapist, TherapistLocation $location, Patient $patient, User $viewer): \Illuminate\Support\Collection
+function limitFill(User $therapist, TherapistLocation $location, Patient $patient, User $viewer): Collection
 {
     limitPortal($therapist, $location, $patient, $viewer, '10:00');
     limitPortal($therapist, $location, $patient, $viewer, '12:00');
 
-    return \App\Domains\Appointments\Models\AppointmentSchedule::query()->where('patient_id', $patient->id)->get();
+    return AppointmentSchedule::query()->where('patient_id', $patient->id)->get();
 }
 
 it('does not count a cancelled appointment', function (): void {
@@ -95,7 +99,7 @@ it('does not count a cancelled appointment', function (): void {
     $viewer = User::query()->findOrFail($patient->user_id);
 
     limitFill($therapist, $location, $patient, $viewer)->first()
-        ->update(['status' => \App\Domains\Appointments\Enums\AppointmentStatus::Cancelled->value]);
+        ->update(['status' => AppointmentStatus::Cancelled->value]);
 
     expect(limitPortal($therapist, $location, $patient, $viewer, '14:00'))->toBe(R::CONFIRMED);
 });
@@ -116,7 +120,7 @@ it('does not count a manual appointment', function (): void {
     $viewer = User::query()->findOrFail($patient->user_id);
 
     limitFill($therapist, $location, $patient, $viewer)->first()
-        ->update(['source' => \App\Domains\Appointments\Enums\AppointmentSource::Manual->value]);
+        ->update(['source' => AppointmentSource::Manual->value]);
 
     expect(limitPortal($therapist, $location, $patient, $viewer, '14:00'))->toBe(R::CONFIRMED);
 });

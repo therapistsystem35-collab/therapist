@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Booking\Services\BookingTokenService;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Testing\TestResponse;
@@ -63,7 +64,7 @@ it('enforces the strict policy on every step of the public booking flow', functi
     $this->post("/book/{$slug}/type", ['patient_type' => 'new']);
     assertStrictCsp($this->get("/book/{$slug}/location")->assertOk());
 
-    $this->post("/book/{$slug}/location", ['location_id' => App\Domains\Therapists\Models\TherapistLocation::query()->value('id')]);
+    $this->post("/book/{$slug}/location", ['location_id' => TherapistLocation::query()->value('id')]);
     assertStrictCsp($this->get("/book/{$slug}/time")->assertOk());
 
     $this->post("/book/{$slug}/time", ['date' => '2026-11-04', 'time' => '10:00']);

@@ -9,6 +9,8 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Http\Resources\Site\Marketing\MarketingSeo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -35,7 +37,7 @@ function notFoundRenderer(): FakeRenderer
 }
 
 /** A Physical Therapist on the basic plan whose subscription ends at $endsAt (default: in 30 days). */
-function notFoundTherapist(?Illuminate\Support\Carbon $endsAt = null): User
+function notFoundTherapist(?Carbon $endsAt = null): User
 {
     $user = User::factory()->therapist()->create(['is_active' => true]);
     TherapistProfile::factory()->physicalTherapist()->create([
@@ -58,7 +60,7 @@ function expectNotFoundProps(bool $isGuest, string $homeUrl): void
         && $props['isGuest'] === $isGuest
         && $props['homeUrl'] === $homeUrl
         && $props['stretchSeconds'] === 20
-        && $props['icons'] === \App\Http\Resources\Site\Marketing\MarketingSeo::icons()
+        && $props['icons'] === MarketingSeo::icons()
         && $props['game'] === ['displacedCount' => 6, 'snapDistance' => 9, 'keyStep' => 4, 'idleHintSeconds' => 4], 'page');
 }
 

@@ -57,7 +57,11 @@ class InjuryRepository
         return $this->patientCases($patientUserId, $therapistUserId)->select(self::CASE_LIST_COLUMNS)->get();
     }
 
-    /** Every column, for the profile's case table and its edit modal (diagnosis, notes, discharge summary). */
+    /**
+     * Every column, for the profile's case table and its edit modal (diagnosis, notes, discharge summary).
+     *
+     * @return Collection<int, Injury>
+     */
     public function listForPatientProfile(int $patientUserId, int $therapistUserId): Collection
     {
         return $this->patientCases($patientUserId, $therapistUserId)->get();

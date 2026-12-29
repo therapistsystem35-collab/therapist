@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsSectionCache;
 use App\Domains\Analytics\Admin\Services\AdminAnalyticsService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -64,5 +65,5 @@ it('keeps the sparkline and ai series inside today', function (): void {
 
     expect(collect($cards)->firstWhere('key', 'ai_requests')['value'])->toBe(0)
         ->and(aaSection('usage')['ai']['empty'])->toBeTrue();
-    \Carbon\Carbon::setTestNow();
+    Carbon::setTestNow();
 });

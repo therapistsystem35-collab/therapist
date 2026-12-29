@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Physio;
 use App\Domains\Therapists\Actions\GetDailyBriefingAction;
 use App\Domains\Therapists\Services\DailyBriefingSeenStore;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
-use App\Http\Resources\Physio\Shell\DailyBriefingResource;
+use App\Http\Data\Physio\Shell\DailyBriefingViewData;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -24,6 +24,6 @@ final class DailyBriefingController
         $data = $action->execute($user->loadMissing('therapistProfile'));
         $seenStore->markSeenToday((int) $user->id);
 
-        return (new DailyBriefingResource($data))->response();
+        return new JsonResponse(['data' => DailyBriefingViewData::forBriefing($data)]);
     }
 }

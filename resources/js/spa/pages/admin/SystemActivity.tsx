@@ -58,6 +58,17 @@ type IconType = IconComponent;
  * Ops activity feed. Custom From/To do not filter until Apply.
  * Actor and row ids from the API are EncryptedId strings.
  */
+type ActivityChange = ActivityRow['changes'][number];
+
+/** The event's field changes, in the admin table like every other admin table. */
+function changeColumns(): DataTableColumn<ActivityChange>[] {
+  return [
+    { key: 'label', header: t('admin.system_activity.field'), primary: true },
+    { key: 'before', header: t('admin.system_activity.before'), wrap: true },
+    { key: 'after', header: t('admin.system_activity.after'), wrap: true },
+  ];
+}
+
 export function SystemActivityPage() {
   usePageMeta({ title: t('admin.system_activity.system_activity'), breadcrumbs: [{ url: null, label: t('admin.system_activity.system_activity') }] });
 
@@ -326,14 +337,12 @@ export function SystemActivityPage() {
               {viewing.changes.length > 0 ? (
                 <div className="flex flex-col gap-2">
                   <h3>{t('admin.system_activity.changes')}</h3>
-                  <table>
-                    <thead><tr><th scope="col">{t('admin.system_activity.field')}</th><th scope="col">{t('admin.system_activity.before')}</th><th scope="col">{t('admin.system_activity.after')}</th></tr></thead>
-                    <tbody>
-                      {viewing.changes.map((change) => (
-                        <tr key={change.label}><th scope="row">{change.label}</th><td>{change.before}</td><td>{change.after}</td></tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <DataTable
+                    appearance="admin"
+                    columns={changeColumns()}
+                    rows={viewing.changes}
+                    rowKey={(change) => change.label}
+                  />
                 </div>
               ) : null}
               <Disclosure summary={t('admin.system_activity.developer_details')}>

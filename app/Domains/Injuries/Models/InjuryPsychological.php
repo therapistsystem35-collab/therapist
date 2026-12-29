@@ -33,6 +33,7 @@ class InjuryPsychological extends Model
         ];
     }
 
+    /** @return BelongsTo<Injury, $this> */
     public function injury(): BelongsTo
     {
         return $this->belongsTo(Injury::class);

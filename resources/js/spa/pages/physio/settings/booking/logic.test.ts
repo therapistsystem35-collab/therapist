@@ -135,7 +135,7 @@ describe("needsAttention", () => {
         offered = true,
     ): BookingDraft => ({
         form: {} as BookingDraft["form"],
-        locations: [{ id: "a", name: "A", address: "", offered, capacity: 1 }],
+        locations: [{ id: "a", name: "A", address: "", offered, capacity: 1, new_duration_min: null, returning_duration_min: null, min_notice_hours: null, daily_cap: null }],
         hours,
     });
 
@@ -155,7 +155,7 @@ describe("needsAttention", () => {
 describe("snapshot", () => {
     const draft = (id: string, hours: BookingDraft["hours"]): BookingDraft => ({
         form: { enabled: true } as BookingDraft["form"],
-        locations: [{ id, name: "A", address: "", offered: true, capacity: 1 }],
+        locations: [{ id, name: "A", address: "", offered: true, capacity: 1, new_duration_min: null, returning_duration_min: null, min_notice_hours: null, daily_cap: null }],
         hours,
     });
 

@@ -18,6 +18,7 @@ use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingRequestSheetService;
+use App\Domains\Settings\Services\AdminSettingService;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
@@ -62,7 +63,7 @@ it('M14 M15 M16 the reminder is armed on accept, moves with a change and is drop
     [$therapist, [$location]] = createRequestSetUp();
     Mail::fake();
     assignTherapistBasicAutomationPlan($therapist);
-    app(App\Domains\Settings\Services\AdminSettingService::class)->getOrCreate()->update(['whatsapp_reminders_enabled' => true]);
+    app(AdminSettingService::class)->getOrCreate()->update(['whatsapp_reminders_enabled' => true]);
     test()->actingAs($therapist);
     createRequestPhone($therapist, '71 123 456');
     $appointment = remainingAccept(BookingRequest::query()->findOrFail(createRequestSubmit($therapist, $location)->request->id));

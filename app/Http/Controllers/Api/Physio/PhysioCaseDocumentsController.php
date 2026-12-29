@@ -19,8 +19,8 @@ use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Storage\Models\FileUsage;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
-use App\Http\Resources\Physio\Cases\CaseDocumentsResource;
-use App\Http\Resources\Physio\Cases\DocumentUrlResource;
+use App\Http\Data\Physio\Cases\CaseDocumentsData;
+use App\Http\Data\Shared\DocumentUrlData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -43,7 +43,7 @@ final class PhysioCaseDocumentsController
 
     public function show(string $patient, string $case): JsonResponse
     {
-        return $this->list($this->records->case($patient, $case))->response();
+        return $this->list($this->records->case($patient, $case));
     }
 
     public function store(Request $request, string $patient, string $case): JsonResponse
@@ -69,7 +69,7 @@ final class PhysioCaseDocumentsController
 
         $record->unsetRelation('documents');
 
-        return $this->list($record)->response();
+        return $this->list($record);
     }
 
     public function destroy(string $patient, string $case, string $document): JsonResponse
@@ -95,7 +95,7 @@ final class PhysioCaseDocumentsController
 
         $record->unsetRelation('documents');
 
-        return $this->list($record)->response();
+        return $this->list($record);
     }
 
     /** `?inline=1` returns a link the browser shows in the tab (View) instead of saving (Download). */
@@ -110,14 +110,14 @@ final class PhysioCaseDocumentsController
             abort(404);
         }
 
-        return (new DocumentUrlResource($url))->response();
+        return new JsonResponse(['data' => new DocumentUrlData($url)]);
     }
 
-    private function list(Injury $case): CaseDocumentsResource
+    private function list(Injury $case): JsonResponse
     {
         $case->loadMissing('documents');
 
-        return new CaseDocumentsResource($case, $this->guard->isCaseClosed($case));
+        return new JsonResponse(['data' => CaseDocumentsData::forCase($case, $this->guard->isCaseClosed($case))]);
     }
 
     private function document(Injury $case, string $encrypted): InjuryDocument

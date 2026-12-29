@@ -14,8 +14,9 @@ use App\Domains\Users\Requests\ChangeOwnPasswordRules;
 use App\Domains\Users\Services\UserService;
 use App\Domains\Users\Support\PasswordChangeGuard;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\Settings\SettingsDeviceData;
+use App\Http\Data\Physio\Settings\SettingsDevicesData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Settings\SettingsDevicesResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -59,6 +60,6 @@ final class PhysioSecuritySettingsController
             throw ValidationException::withMessages(['device' => $e->getMessage()]);
         }
 
-        return (new SettingsDevicesResource($devices->listForUser((int) $user->id, $sessionId)))->response();
+        return new JsonResponse(['data' => new SettingsDevicesData(array_map(SettingsDeviceData::forDevice(...), $devices->listForUser((int) $user->id, $sessionId)))]);
     }
 }

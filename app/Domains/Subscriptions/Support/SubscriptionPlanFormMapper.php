@@ -58,6 +58,7 @@ final class SubscriptionPlanFormMapper
             'has_1_month' => (bool) $plan->has_1_month,
             'has_12_month' => (bool) $plan->has_12_month,
             'duration_days' => $plan->duration_days !== null ? (int) $plan->duration_days : null,
+            'is_free_trial' => (bool) $plan->is_free_trial,
             'features' => self::featuresToEditFormData($plan->features),
         ];
     }
@@ -80,6 +81,7 @@ final class SubscriptionPlanFormMapper
             'has_1_month' => $data['has_1_month'],
             'has_12_month' => $data['has_12_month'],
             'duration_days' => $data['duration_days'],
+            'is_free_trial' => $data['is_free_trial'],
             'features' => $data['features'],
         ];
     }

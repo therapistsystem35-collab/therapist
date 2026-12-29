@@ -42,12 +42,17 @@ it('returns the booking landing as JSON and keeps the html host', function (): v
         ->assertJsonStructure(['props' => ['header']]);
 });
 
-it('returns the next booking step as JSON instead of following the redirect', function (): void {
+it('answers a booking step with the next screen and its address, in one round trip', function (): void {
     [, , $slug] = publicFlowSetUp();
 
     $this->postJson("/book/{$slug}/type", ['patient_type' => 'new'])
         ->assertOk()
-        ->assertJsonPath('redirect', "/book/{$slug}/time");
+        ->assertJsonPath('screen', 'time')
+        ->assertJsonPath('url', "/book/{$slug}/time")
+        ->assertJsonMissingPath('redirect');
+
+    // A browser still follows a normal redirect.
+    $this->post("/book/{$slug}/type", ['patient_type' => 'new'])->assertRedirect("/book/{$slug}/time");
 });
 
 it('serves the appointment link hosts on their real URLs', function (): void {

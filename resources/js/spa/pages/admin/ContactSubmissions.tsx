@@ -167,7 +167,7 @@ export function ContactSubmissionsPage() {
       />
 
       <StatGrid columns="auto">
-        <AdminStatCard label={t('admin.contact_submissions.submissions_stat')} value={formatCount(total)} loading={list.isPending} />
+        <AdminStatCard tone="primary" icon={<Icon icon={InboxIcon} />} label={t('admin.contact_submissions.submissions_stat')} value={formatCount(total)} loading={list.isPending} />
       </StatGrid>
 
       <FilterBar

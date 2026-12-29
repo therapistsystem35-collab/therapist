@@ -5,8 +5,9 @@ declare(strict_types=1);
 use App\Domains\Finance\DTO\IncomeStatementPeriodCriteria;
 use App\Domains\Finance\Support\IncomeStatementPeriodResolver;
 use Illuminate\Support\Carbon;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class);
+uses(TestCase::class);
 
 beforeEach(function (): void {
     Carbon::setTestNow(Carbon::parse('2026-05-13 15:30:00')); // Wednesday

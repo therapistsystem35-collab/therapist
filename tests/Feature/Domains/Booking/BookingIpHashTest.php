@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Booking\DTO\CreateBookingRequestResult as R;
+use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Support\BookingRateLimits;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
@@ -50,7 +51,7 @@ it('stores the HMAC on a pending request and on a direct confirm', function (): 
 
     createRequestPhone($therapist, '71 777 888');
     $direct = createRequestSubmit($therapist, $location, [
-        'ip' => '203.0.113.78', 'patientType' => App\Domains\Booking\Enums\BookingPatientType::Returning,
+        'ip' => '203.0.113.78', 'patientType' => BookingPatientType::Returning,
         'bookingCode' => bookingCodeFor($patient), 'fullName' => null, 'startTime' => '14:00',
     ]);
 

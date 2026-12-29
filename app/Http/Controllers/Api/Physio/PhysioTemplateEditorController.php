@@ -16,8 +16,7 @@ use App\Domains\Templates\Requests\SaveCustomTemplateRules;
 use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Support\TemplateBuilderFields;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
-use App\Http\Resources\Physio\Templates\TemplateEditorResource;
-use App\Http\Resources\Physio\Templates\TemplatePreviewResource;
+use App\Http\Data\Physio\Templates\TemplateEditorData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -44,14 +43,14 @@ final class PhysioTemplateEditorController
         if (! is_string($encoded) || $encoded === '') {
             Gate::authorize('create', Template::class);
 
-            return (new TemplateEditorResource($this->editor->draft(null, $userId)))->response();
+            return new JsonResponse(['data' => TemplateEditorData::forDraft($this->editor->draft(null, $userId))]);
         }
 
         $template = $this->templates->findVisibleToTherapist(EncryptedId::decode($encoded), $userId);
         abort_if($template === null, 404);
         Gate::authorize('view', $template);
 
-        return (new TemplateEditorResource($this->editor->draft($template, $userId)))->response();
+        return new JsonResponse(['data' => TemplateEditorData::forDraft($this->editor->draft($template, $userId))]);
     }
 
     /**
@@ -66,7 +65,8 @@ final class PhysioTemplateEditorController
         /** @var array<int, mixed> $rows */
         $rows = $validated['newTemplate_fields'];
 
-        return (new TemplatePreviewResource($this->editor->preview($rows, (string) ($validated['newTemplate_name'] ?? ''))))->response();
+        // A SurveyJS schema, passed through as the mapper builds it.
+        return new JsonResponse(['data' => $this->editor->preview($rows, (string) ($validated['newTemplate_name'] ?? ''))]);
     }
 
     public function store(Request $request): JsonResponse
@@ -131,8 +131,6 @@ final class PhysioTemplateEditorController
             throw ValidationException::withMessages(['template' => $message !== '' ? $message : 'Template could not be saved.']);
         }
 
-        return (new TemplateEditorResource($this->editor->draft($template, $userId)))
-            ->response()
-            ->setStatusCode($existing === null ? 201 : 200);
+        return new JsonResponse(['data' => TemplateEditorData::forDraft($this->editor->draft($template, $userId))], $existing === null ? 201 : 200);
     }
 }

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Core\Seeds\Actions\RunCatalogSeederAction;
 use App\Core\Seeds\Enums\CatalogSeederKey;
 use App\Core\Seeds\Requests\RunCatalogSeederRules;
-use App\Http\Resources\Admin\System\CatalogSeederResource;
+use App\Http\Data\Admin\System\CatalogSeederData;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,7 +33,7 @@ final class AdminSeedsController
     {
         Gate::authorize('runCatalogSeeder');
 
-        return CatalogSeederResource::collection(collect(CatalogSeederKey::cases()))->response();
+        return new JsonResponse(['data' => array_map(CatalogSeederData::forKey(...), CatalogSeederKey::cases())]);
     }
 
     public function store(Request $request, RunCatalogSeederAction $action): JsonResponse

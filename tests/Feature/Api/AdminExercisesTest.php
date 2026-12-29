@@ -5,6 +5,9 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\AdminExerciseLibraryStatsCache;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 
@@ -343,9 +346,9 @@ it('keeps the filtered therapist token in the usage filter options so the select
     TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
     $patient = User::factory()->patient()->create();
     $exercise = Exercise::query()->create(['user_id' => $admin->id, 'name' => 'Stable', 'is_default' => true, 'is_active' => true]);
-    $injury = \App\Domains\Injuries\Models\Injury::query()->create(['user_id' => $patient->id, 'therapist_id' => $therapist->id, 'title' => 'Case']);
-    $session = \App\Domains\Sessions\Models\WorkoutSession::query()->create(['injury_id' => $injury->id, 'therapist_id' => $therapist->id, 'session_date' => '2026-05-01']);
-    \App\Domains\Sessions\Models\SessionExercise::query()->create(['session_id' => $session->id, 'exercise_id' => $exercise->id, 'sets' => 3, 'reps' => 10]);
+    $injury = Injury::query()->create(['user_id' => $patient->id, 'therapist_id' => $therapist->id, 'title' => 'Case']);
+    $session = WorkoutSession::query()->create(['injury_id' => $injury->id, 'therapist_id' => $therapist->id, 'session_date' => '2026-05-01']);
+    SessionExercise::query()->create(['session_id' => $session->id, 'exercise_id' => $exercise->id, 'sets' => 3, 'reps' => 10]);
     $url = '/api/admin/exercises/'.rawurlencode(EncryptedId::encode((int) $exercise->id)).'/usage';
 
     $first = $this->actingAs($admin)->getJson($url)->assertOk();

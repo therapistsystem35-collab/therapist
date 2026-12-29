@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Services\PainProgressionService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 // ---------------------------------------------------------------------------
@@ -16,8 +17,8 @@ function makeSession(array $attributes = []): WorkoutSession
     $session = new WorkoutSession;
     $session->id = $attributes['id'] ?? 1;
     $session->session_date = isset($attributes['session_date'])
-        ? \Illuminate\Support\Carbon::parse($attributes['session_date'])
-        : \Illuminate\Support\Carbon::parse('2026-01-01');
+        ? Carbon::parse($attributes['session_date'])
+        : Carbon::parse('2026-01-01');
     $session->pain_level_before = $attributes['pain_level_before'] ?? null;
     $session->pain_level_after = $attributes['pain_level_after'] ?? null;
     $session->progression_evaluation = $attributes['progression_evaluation'] ?? null;

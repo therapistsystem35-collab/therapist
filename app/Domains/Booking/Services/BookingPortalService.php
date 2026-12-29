@@ -26,7 +26,7 @@ use App\Domains\Users\Models\User;
 final class BookingPortalService
 {
     public function __construct(
-        private readonly BookingOpenGate $gate,
+        private readonly BookingOpenState $openState,
         private readonly BookingPublicPageService $pages,
         private readonly BookingPhoneService $phones,
         private readonly BookingManageLinkService $links,
@@ -45,7 +45,7 @@ final class BookingPortalService
         foreach ($patients as $therapistId => $files) {
             $therapistId = (int) $therapistId;
 
-            $settings = $this->gate->openSettingsFor($therapistId);
+            $settings = $this->openState->openSettings($therapistId);
             if ($settings === null) {
                 continue;
             }
@@ -129,7 +129,7 @@ final class BookingPortalService
                 'view' => $view,
                 'userId' => $patient?->user_id,
                 'patientName' => $patient !== null ? trim((string) $patient->user?->fullName()) : null,
-                'readOnly' => $this->gate->readOnly((int) $request->therapist_id),
+                'readOnly' => $this->openState->readOnly((int) $request->therapist_id),
             ];
         }
 

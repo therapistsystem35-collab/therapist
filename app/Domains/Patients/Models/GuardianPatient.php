@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Models;
 
 use App\Domains\Users\Models\User;
+use Database\Factories\GuardianPatientFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,12 +14,12 @@ use Illuminate\Support\Carbon;
 
 class GuardianPatient extends Model
 {
-    /** @use HasFactory<\Database\Factories\GuardianPatientFactory> */
+    /** @use HasFactory<GuardianPatientFactory> */
     use HasFactory;
 
-    protected static function newFactory(): \Database\Factories\GuardianPatientFactory
+    protected static function newFactory(): GuardianPatientFactory
     {
-        return \Database\Factories\GuardianPatientFactory::new();
+        return GuardianPatientFactory::new();
     }
 
     protected $fillable = [
@@ -60,16 +61,19 @@ class GuardianPatient extends Model
         ])->save();
     }
 
+    /** @return BelongsTo<Patient, $this> */
     public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class, 'patient_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function guardianUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'guardian_user_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function revokedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'revoked_by_user_id');

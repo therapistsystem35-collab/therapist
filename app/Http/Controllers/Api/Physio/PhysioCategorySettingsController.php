@@ -11,7 +11,7 @@ use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Finance\Requests\TransactionCategoryRules;
 use App\Domains\Finance\Services\TransactionCategoryService;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
-use App\Http\Resources\Physio\Settings\TransactionCategoriesResource;
+use App\Http\Data\Physio\Settings\TransactionCategoriesData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -85,6 +85,6 @@ final class PhysioCategorySettingsController
 
     private function rows(int $therapistId, TransactionType $type): JsonResponse
     {
-        return (new TransactionCategoriesResource($type, $this->categories->getCategoriesForManagement($therapistId, $type)))->response();
+        return new JsonResponse(['data' => TransactionCategoriesData::forRows($type, $this->categories->getCategoriesForManagement($therapistId, $type))]);
     }
 }

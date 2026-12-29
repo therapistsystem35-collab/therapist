@@ -14,9 +14,9 @@ use App\Core\AgenticAi\Services\CaseAgentBriefSheetQuery;
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\Cases\BriefDiffData;
+use App\Http\Data\Physio\Cases\BriefHistoryEntryData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Cases\CaseBriefDiffResource;
-use App\Http\Resources\Physio\Cases\CaseBriefHistoryEntryResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -40,7 +40,7 @@ final class PhysioCaseBriefHistoryController
         $row = $this->historyBrief($record, $brief);
         Gate::authorize('view', $row);
 
-        return (new CaseBriefHistoryEntryResource($row, $this->sheet->historyCards($row)))->response();
+        return new JsonResponse(['data' => BriefHistoryEntryData::forBrief($row, $this->sheet->historyCards($row))]);
     }
 
     public function destroy(string $patient, string $case, string $brief): JsonResponse
@@ -61,14 +61,14 @@ final class PhysioCaseBriefHistoryController
         $brief = $this->briefs->findOwnedRequestContext((int) $record->id, $therapistId);
 
         if (! $brief instanceof CaseAgentBrief) {
-            return CaseBriefDiffResource::empty()->response();
+            return new JsonResponse(['data' => BriefDiffData::none()]);
         }
 
         Gate::authorize('view', $brief);
         $snapshot = is_array($brief->request_context) ? $brief->request_context : [];
 
         if ($snapshot === []) {
-            return CaseBriefDiffResource::empty()->response();
+            return new JsonResponse(['data' => BriefDiffData::none()]);
         }
 
         try {
@@ -81,7 +81,7 @@ final class PhysioCaseBriefHistoryController
             throw ValidationException::withMessages(['brief' => 'The case could not be loaded for comparison.']);
         }
 
-        return (new CaseBriefDiffResource($result->hasSnapshot, $result->groups))->response();
+        return new JsonResponse(['data' => BriefDiffData::forGroups($result->hasSnapshot, $result->groups)]);
     }
 
     private function historyBrief(Injury $case, string $brief): CaseAgentBrief

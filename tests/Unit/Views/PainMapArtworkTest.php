@@ -1,8 +1,9 @@
 <?php
 
 declare(strict_types=1);
+use Tests\TestCase;
 
-uses(Tests\TestCase::class);
+uses(TestCase::class);
 
 it('ships compressed avif and webp artwork with a png fallback', function (): void {
     $png = public_path('Images/pain_image.png');

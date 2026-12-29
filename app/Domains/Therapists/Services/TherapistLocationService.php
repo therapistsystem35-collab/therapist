@@ -34,6 +34,9 @@ class TherapistLocationService
         return $this->locationRepository->find($id);
     }
 
+    /**
+     * @return Collection<int, TherapistLocation>
+     */
     public function locationsForTherapistUser(User $therapistUser): Collection
     {
         $therapistUser->loadMissing('therapistProfile.locations');

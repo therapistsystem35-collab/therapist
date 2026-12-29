@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 
 // Scenarios A01-A09: end date 20 Dec 2026 18:00, grace ends 23 Dec 2026 18:00.
@@ -46,10 +50,10 @@ it('counts 30 days a month across month ends, leap years and daylight saving (A0
 
 it('sends the exact new end date of each period, and keeps them keyed by months', function (): void {
     Carbon::setTestNow('2026-12-13 18:00:00');
-    $user = App\Domains\Users\Models\User::factory()->therapist()->create();
-    App\Domains\Therapists\Models\TherapistProfile::factory()->physicalTherapist()->for($user)->create(['subscription_ends_at' => '2026-12-12 18:00:00']);
-    $plan = App\Domains\Subscriptions\Models\SubscriptionPlan::factory()->create(['price' => 20, 'is_active' => true, 'has_1_month' => true, 'has_12_month' => true]);
-    App\Domains\Subscriptions\Models\Subscription::factory()->create(['therapist_id' => $user->id, 'plan_id' => $plan->id]);
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create(['subscription_ends_at' => '2026-12-12 18:00:00']);
+    $plan = SubscriptionPlan::factory()->create(['price' => 20, 'is_active' => true, 'has_1_month' => true, 'has_12_month' => true]);
+    Subscription::factory()->create(['therapist_id' => $user->id, 'plan_id' => $plan->id]);
 
     $sent = $this->actingAs($user)->getJson('/api/physio/subscription')->assertOk()->json('data.plans.0');
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Booking\Repositories\BlockedPhoneRepository;
@@ -38,7 +39,7 @@ final class UnblockBookingPhoneAction
             $this->blocked->remove($row);
 
             $this->audit->log(
-                action: 'booking_blocklist.removed',
+                action: AuditAction::BookingBlocklistRemoved,
                 actorId: (int) $admin->id,
                 newValues: ['source' => 'admin', 'scope' => $therapistId === null ? 'all' : 'therapist', 'therapist_id' => $therapistId],
                 entityType: 'booking_blocked_phone',

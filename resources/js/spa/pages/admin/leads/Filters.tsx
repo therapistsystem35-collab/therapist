@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDownIcon, FunnelIcon, SearchIcon, SlidersHorizontalIcon, XIcon } from '@/components/common/icons';
+import { Button } from '@/components/common/Button';
+import { FilterChips } from '@/components/common/FilterChips';
+import { FunnelIcon, Icon, SearchIcon, SlidersHorizontalIcon } from '@/components/common/icons';
 import type { LeadList } from '@/lib/api/admin/leads';
 import type { Option } from '@/lib/api/types';
 
@@ -92,20 +94,21 @@ export function Filters({ values, options, onChange, onClear }: { values: Filter
           />
         </div>
 
-        <button type="button" className="leads-page__toggle leads-page__toggle--panel" onClick={() => setPanelOpen(!panelOpen)} aria-expanded={panelOpen} aria-controls="leads-filter-panel">
-          <FunnelIcon className="leads-page__toggle-icon" aria-hidden="true" />
-          <span>Filters{panel > 0 ? ` (${panel})` : ''}</span>
-        </button>
+        <span className="leads-page__toggle--panel">
+          <Button variant="secondary" icon={<Icon icon={FunnelIcon} />} onClick={() => setPanelOpen(!panelOpen)} aria-expanded={panelOpen} aria-controls="leads-filter-panel">
+            Filters{panel > 0 ? ` (${panel})` : ''}
+          </Button>
+        </span>
 
         <div className="leads-page__filter-panel" id="leads-filter-panel">
           <div className="leads-page__filter-primary">
             {select('status', 'leads-status', 'Status', 'All statuses', options?.status_options)}
             {select('source', 'leads-source', 'Source', 'All sources', options?.source_options)}
-            <button type="button" className="leads-page__toggle leads-page__toggle--more" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen} aria-controls="leads-more-filters">
-              <SlidersHorizontalIcon className="leads-page__toggle-icon" aria-hidden="true" />
-              <span>More filters{more > 0 ? ` (${more})` : ''}</span>
-              <ChevronDownIcon className="leads-page__toggle-chevron" aria-hidden="true" />
-            </button>
+            <span className="leads-page__toggle--more">
+              <Button variant="secondary" icon={<Icon icon={SlidersHorizontalIcon} />} onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen} aria-controls="leads-more-filters">
+                More filters{more > 0 ? ` (${more})` : ''}
+              </Button>
+            </span>
           </div>
 
           <div id="leads-more-filters" className={`leads-page__more-filters${moreOpen ? ' leads-page__more-filters--open' : ''}`}>
@@ -125,19 +128,13 @@ export function Filters({ values, options, onChange, onClear }: { values: Filter
       </div>
 
       {chips.length > 0 ? (
-        <ul className="leads-page__chips" aria-label="Active filters">
-          {chips.map((chip) => (
-            <li key={chip.key}>
-              <button type="button" className="leads-page__chip" onClick={() => onChange({ [chip.key]: NO_FILTERS[chip.key] })} aria-label={`Remove filter ${chip.label}`}>
-                <span className="leads-page__chip-label">{chip.label}</span>
-                <XIcon className="leads-page__chip-icon" aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-          <li>
-            <button type="button" className="leads-page__chip-clear" onClick={onClear}>Clear all</button>
-          </li>
-        </ul>
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterChips
+            label="Active filters"
+            chips={chips.map((chip) => ({ key: chip.key, label: chip.label, removeLabel: `Remove filter ${chip.label}`, onRemove: () => onChange({ [chip.key]: NO_FILTERS[chip.key] }) }))}
+          />
+          <Button variant="ghost" size="sm" onClick={onClear}>Clear all</Button>
+        </div>
       ) : null}
     </div>
   );

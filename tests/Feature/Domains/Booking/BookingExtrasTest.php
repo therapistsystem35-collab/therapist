@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domains\Booking\Models\BookingSettings;
+use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Booking\Support\BookingCalendarEvent;
 use App\Domains\Booking\Support\BookingCodeInput;
 use App\Domains\Booking\Support\BookingContactLinks;
@@ -59,7 +61,7 @@ it('shows the next available day and time on the landing page', function (): voi
 
 it('shows no next available line when nothing is free', function (): void {
     [$therapist, , $slug] = publicFlowSetUp();
-    App\Domains\Booking\Models\BookingWorkingHours::query()->where('therapist_id', $therapist->id)->delete();
+    BookingWorkingHours::query()->where('therapist_id', $therapist->id)->delete();
 
     expect(bookingProps($this->get("/book/{$slug}"))['nextAvailable'] ?? null)->toBeNull();
 });
@@ -79,7 +81,7 @@ it('shows Call and WhatsApp the clinic wherever the clinic phone shows', functio
     [$therapist, [$location], $slug] = publicFlowSetUp();
     $therapist->update(['phone' => '+96171999888']);
     $location->update(['phone' => null]);
-    App\Domains\Booking\Models\BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
+    BookingSettings::query()->where('therapist_id', $therapist->id)->update(['enabled' => false]);
 
     expect(bookingProps($this->get("/book/{$slug}"))['clinicLinks'])
         ->toMatchArray(['call' => 'tel:+96171999888', 'whatsApp' => 'https://wa.me/96171999888']);

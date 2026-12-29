@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Support\ByteFormatter;
+use App\Domains\Analytics\Admin\Services\AdminDashboardService;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Events\System\StorageThresholdReached;
 use App\Domains\Notifications\Services\NotificationService;
@@ -91,14 +93,14 @@ final class StorageService
 
         cache()->forget("therapist:{$data->therapistProfileId}:storage_used_bytes");
         cache()->forget(self::ADMIN_STATS_CACHE_KEY);
-        \App\Domains\Analytics\Admin\Services\AdminDashboardService::forgetCaches();
+        AdminDashboardService::forgetCaches();
 
         if ($oldQuotaMb !== $data->quotaMb) {
             $profile = TherapistProfile::query()->find($data->therapistProfileId);
 
             if ($profile !== null) {
                 $this->auditLogService->log(
-                    'therapist.storage_quota_changed',
+                    AuditAction::TherapistStorageQuotaChanged,
                     $profile,
                     null,
                     ['quota_mb' => $oldQuotaMb],

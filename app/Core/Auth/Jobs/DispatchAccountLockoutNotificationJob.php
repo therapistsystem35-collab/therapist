@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Jobs;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Automation\DTO\MessageContext;
@@ -101,7 +102,7 @@ final class DispatchAccountLockoutNotificationJob implements ShouldQueue
         ]);
 
         $auditLogService->log(
-            'user.account_lockout_notified',
+            AuditAction::UserAccountLockoutNotified,
             $user,
             null,
             [],

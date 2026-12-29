@@ -10,6 +10,7 @@ use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Relations\PatientInjuriesRelation;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Database\Factories\PatientFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,12 +19,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Patient extends Model
 {
-    /** @use HasFactory<\Database\Factories\PatientFactory> */
+    /** @use HasFactory<PatientFactory> */
     use HasFactory, SoftDeletes;
 
-    protected static function newFactory(): \Database\Factories\PatientFactory
+    protected static function newFactory(): PatientFactory
     {
-        return \Database\Factories\PatientFactory::new();
+        return PatientFactory::new();
     }
 
     protected $fillable = [
@@ -99,6 +100,7 @@ class Patient extends Model
         ];
     }
 
+    /** @return HasMany<GuardianPatient, $this> */
     public function guardianLinks(): HasMany
     {
         return $this->hasMany(GuardianPatient::class, 'patient_id');
@@ -124,46 +126,55 @@ class Patient extends Model
         return $this->user?->phone;
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
     }
 
+    /** @return HasMany<AppointmentSchedule, $this> */
     public function appointments(): HasMany
     {
         return $this->hasMany(AppointmentSchedule::class, 'patient_id');
     }
 
+    /** @return HasMany<MedicalHistory, $this> */
     public function medicalHistory(): HasMany
     {
         return $this->hasMany(MedicalHistory::class, 'user_id', 'user_id');
     }
 
+    /** @return HasMany<MedicationHistory, $this> */
     public function medicationHistory(): HasMany
     {
         return $this->hasMany(MedicationHistory::class, 'user_id', 'user_id');
     }
 
+    /** @return HasMany<SurgicalHistory, $this> */
     public function surgicalHistory(): HasMany
     {
         return $this->hasMany(SurgicalHistory::class, 'user_id', 'user_id');
     }
 
+    /** @return HasMany<PreviousRehabilation, $this> */
     public function previousRehabilation(): HasMany
     {
         return $this->hasMany(PreviousRehabilation::class, 'user_id', 'user_id');
     }
 
+    /** @return HasMany<PatientDocument, $this> */
     public function documents(): HasMany
     {
         return $this->hasMany(PatientDocument::class, 'user_id', 'user_id');
     }
 
+    /** @return HasMany<Injury, $this> */
     public function injuries(): HasMany
     {
         /** @var PatientInjuriesRelation $relation */

@@ -48,6 +48,9 @@ class PatientDocumentRepository
             ->get();
     }
 
+    /**
+     * @return Collection<int, PatientDocument>
+     */
     public function listForPatientAndTherapist(int $patientUserId, int $therapistUserId): Collection
     {
         // `patient_document` has no FK to a specific `patients` row, so a join

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 // Shared by the subscription payment and money rule tests.
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Subscriptions\History\EndDateChangeReason;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
@@ -12,6 +14,7 @@ use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 
 /** Whish stand-in: a new link per create call; the status of each external id comes from `$statuses`. */
@@ -41,8 +44,8 @@ function payingTherapist(string $endsAt = '2026-07-09 12:00:00', ?string $locale
 {
     $user = User::factory()->therapist()->create(['locale' => $locale]);
     // Like every real therapist, the first end date has a stated reason (money rule 1).
-    $profile = App\Domains\Subscriptions\History\EndDateChangeReason::because(
-        App\Domains\Subscriptions\History\EndDateChangeReason::ADMIN_NEW_THERAPIST,
+    $profile = EndDateChangeReason::because(
+        EndDateChangeReason::ADMIN_NEW_THERAPIST,
         fn () => TherapistProfile::factory()->physicalTherapist()->for($user)->create(['subscription_ends_at' => $endsAt]),
     );
     $plan = payablePlan(25.0);
@@ -59,7 +62,7 @@ function payablePlan(float $price): SubscriptionPlan
 function checkout(User $user, SubscriptionPlan $plan, int $months = 1)
 {
     return test()->actingAs($user)->postJson('/api/physio/subscription', [
-        'plan_id' => App\Core\Support\EncryptedId::encode((int) $plan->id),
+        'plan_id' => EncryptedId::encode((int) $plan->id),
         'duration_months' => $months,
     ]);
 }
@@ -89,7 +92,7 @@ function endsAt(TherapistProfile $profile): ?string
     return $profile->refresh()->subscription_ends_at?->toDateTimeString();
 }
 
-function noticesFor(User $user): Illuminate\Support\Collection
+function noticesFor(User $user): Collection
 {
     return Notification::query()->where('to_user_id', $user->id)->orderBy('id')->get();
 }

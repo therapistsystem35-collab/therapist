@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
@@ -133,7 +134,7 @@ final class BookingConfirmationService
         // Step 8. No phone, file number, booking code or name in the payload (spec 21.3). The method says how the
         // patient proved the file.
         $this->audit->log(
-            action: 'booking_request.confirmed_direct',
+            action: AuditAction::BookingRequestConfirmedDirect,
             actorId: $input->actorUserId,
             newValues: array_filter([
                 'verification' => $input->verificationMethod,
@@ -211,7 +212,7 @@ final class BookingConfirmationService
         // The therapist's choice is recorded with the accept (restore, new file, link, dependent, book a
         // file, or auto when there was nothing to choose). Ids and the choice only, never a name or phone.
         $this->audit->log(
-            action: 'booking_request.accepted',
+            action: AuditAction::BookingRequestAccepted,
             actorId: $input->actorUserId,
             newValues: [
                 'status' => BookingRequestStatus::Accepted->value,

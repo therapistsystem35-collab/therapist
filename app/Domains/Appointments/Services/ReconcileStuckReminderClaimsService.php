@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Models\AuditLog;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Enums\AppointmentStatus;
@@ -12,12 +13,6 @@ use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 
 final class ReconcileStuckReminderClaimsService
 {
-    public const ACTION_MARK_FAILED_AFTER_DELIVERY = 'reminder.mark_failed_after_delivery';
-
-    public const ACTION_RESOLVED_BY_SWEEP = 'reminder.stuck_claim_resolved_by_sweep';
-
-    public const ACTION_FORCE_CLEARED_BY_SWEEP = 'reminder.stuck_claim_force_cleared_by_sweep';
-
     public function __construct(
         private readonly AppointmentReminderRepository $repository,
         private readonly AuditLogService $auditLogService,
@@ -52,7 +47,7 @@ final class ReconcileStuckReminderClaimsService
             if ($this->repository->markSentIfCurrent($appointmentId, $claimToken, $this->clock->storageNow())) {
                 $resolved++;
                 $this->auditLogService->log(
-                    self::ACTION_RESOLVED_BY_SWEEP,
+                    AuditAction::ReminderStuckClaimResolvedBySweep,
                     $appointment,
                     null,
                     [],
@@ -69,7 +64,7 @@ final class ReconcileStuckReminderClaimsService
             $this->repository->clearJobIdIfMatches($appointmentId, $claimToken);
             $forceCleared++;
             $this->auditLogService->log(
-                self::ACTION_FORCE_CLEARED_BY_SWEEP,
+                AuditAction::ReminderStuckClaimForceClearedBySweep,
                 $appointment,
                 null,
                 [],
@@ -97,7 +92,7 @@ final class ReconcileStuckReminderClaimsService
         $seenAppointments = [];
 
         $audits = AuditLog::query()
-            ->where('action', self::ACTION_MARK_FAILED_AFTER_DELIVERY)
+            ->where('action', AuditAction::ReminderMarkFailedAfterDelivery)
             ->where('entity_type', (new AppointmentSchedule)->getMorphClass())
             ->orderByDesc('id')
             ->get();

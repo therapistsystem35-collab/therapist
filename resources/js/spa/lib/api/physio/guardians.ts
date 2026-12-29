@@ -5,9 +5,10 @@ import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { physioPatientUrl } from '../url';
 import type { PhoneCountryOption } from '../../phone';
+import type { PatientGuardianData } from '../generated/api';
 
 /** A patient's active guardians (PhysioPatientGuardiansController). `phone_display` is the phone grouped for reading. */
-export type PatientGuardian = { id: string; name: string; first_name: string; last_name: string; phone: string; phone_display: string; relationship: string };
+export type PatientGuardian = PatientGuardianData;
 
 /** The guardians and the dial codes for the add form's phone picker. */
 export type PatientGuardianList = { guardians: PatientGuardian[]; phoneCountries: PhoneCountryOption[] };

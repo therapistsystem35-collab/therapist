@@ -128,7 +128,7 @@ export function editBookingFields(d: CalendarAppointmentDetail): CalendarBooking
     newType: d.type,
     newLocationType: d.locationType === 'private' ? 'private' : 'clinic',
     newTherapistLocationId: d.therapistLocationId,
-    newNotes: d.notes ?? '',
+    newNotes: d.notes,
     selectedPatientId: d.isGuest ? '' : (d.patientKey ?? ''),
     newPatient: d.patientName,
   };

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
@@ -50,7 +51,7 @@ final class TherapistSubscriptionCancellationService
         $this->subscriptionRepository->markCancelled($subscription, $cancelledAt);
 
         $this->auditLogService->log(
-            'therapist.subscription_cancelled',
+            AuditAction::TherapistSubscriptionCancelled,
             $profile,
             null,
             [],

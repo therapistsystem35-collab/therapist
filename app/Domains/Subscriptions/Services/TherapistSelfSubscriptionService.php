@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Support\PaymentMutationDedupGuard;
 use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
@@ -228,7 +229,7 @@ final class TherapistSelfSubscriptionService
         });
 
         $this->auditLogService->log(
-            'therapist.subscription_subscribed_demo',
+            AuditAction::TherapistSubscriptionSubscribedDemo,
             $profile,
             null,
             [],

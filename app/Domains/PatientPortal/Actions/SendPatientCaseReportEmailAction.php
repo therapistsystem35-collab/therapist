@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Mail\PatientCaseReportMail;
@@ -94,7 +95,7 @@ final class SendPatientCaseReportEmailAction
             return;
         }
 
-        $this->safeAudit('patient.case_report_emailed', $injury, [
+        $this->safeAudit(AuditAction::PatientCaseReportEmailed, $injury, [
             'channel' => 'email',
             'recipient_kind' => $recipient->kind,
             'recipient_user_id' => $recipient->userId,
@@ -116,7 +117,7 @@ final class SendPatientCaseReportEmailAction
 
         $values = ['reason' => $reason];
 
-        $this->safeAudit('patient.case_report_email_skipped', $injury, $values);
+        $this->safeAudit(AuditAction::PatientCaseReportEmailSkipped, $injury, $values);
     }
 
     private function clearDelivery(int $injuryId, string $deliveryToken): void
@@ -131,7 +132,7 @@ final class SendPatientCaseReportEmailAction
     }
 
     /** @param array<string, mixed> $values */
-    private function safeAudit(string $action, Injury $injury, array $values): void
+    private function safeAudit(AuditAction $action, Injury $injury, array $values): void
     {
         try {
             $this->auditLogService->log($action, $injury, null, [], $values);

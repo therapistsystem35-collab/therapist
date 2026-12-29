@@ -40,9 +40,9 @@ use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Storage\Models\FileUsage;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\PatientRecord\MedicalHistoryData;
+use App\Http\Data\Shared\DocumentUrlData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Cases\DocumentUrlResource;
-use App\Http\Resources\Physio\PatientRecord\MedicalHistoryResource;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -75,14 +75,14 @@ final class PhysioMedicalHistoryController
         $recent->record((int) auth()->id(), (int) $record->id);
         $userId = (int) $record->user_id;
 
-        return (new MedicalHistoryResource(
+        return new JsonResponse(['data' => MedicalHistoryData::forPatient(
             $record,
             history: $this->history->listForPatient($userId),
             rehab: $this->rehab->listForPatient($userId),
             surgical: $this->surgical->listForPatient($userId),
             medications: $this->medications->listForPatient($userId),
             documents: $this->documents->listForPatientAndTherapist($userId, (int) auth()->id()),
-        ))->response();
+        )]);
     }
 
     public function storeChronic(Request $request, string $patient): JsonResponse
@@ -438,7 +438,7 @@ final class PhysioMedicalHistoryController
         $record = $this->patient($patient);
         $row = $this->ownedDocument($record, $document);
 
-        return (new DocumentUrlResource($this->documents->temporaryDownloadUrl($row, inline: $request->boolean('inline'))))->response();
+        return new JsonResponse(['data' => new DocumentUrlData($this->documents->temporaryDownloadUrl($row, inline: $request->boolean('inline')))]);
     }
 
     private function patient(string $encrypted, bool $update = false): Patient

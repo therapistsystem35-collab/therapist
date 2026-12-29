@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Devices\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Domains\Therapists\Devices\Exceptions\DeviceSessionNotRevocableException;
@@ -47,7 +48,7 @@ final class RevokeDeviceSessionAction
         }
 
         $this->auditLogService->log(
-            'device.session_revoked',
+            AuditAction::DeviceSessionRevoked,
             $actingUser,
             (int) $actingUser->id,
             [

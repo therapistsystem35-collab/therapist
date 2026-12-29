@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Backup\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Backup\Services\DatabaseDumpService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -44,7 +45,7 @@ final class GenerateManualDatabaseBackupAction
                     }
 
                     $auditLogService->log(
-                        'system.backup_manual_downloaded',
+                        AuditAction::SystemBackupManualDownloaded,
                         null,
                         $adminUserId,
                         [],

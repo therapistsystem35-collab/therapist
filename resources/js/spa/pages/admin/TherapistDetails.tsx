@@ -133,7 +133,6 @@ export function TherapistDetailsPage() {
               <KeyFacts therapist={therapist} />
 
               <Tabs
-                appearance="record"
                 label={t('admin.therapist_details.therapist_detail_sections')}
                 value={tab}
                 onChange={openTab}

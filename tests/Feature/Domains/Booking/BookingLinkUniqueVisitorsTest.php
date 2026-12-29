@@ -10,8 +10,10 @@ use App\Domains\Booking\Repositories\BookingLinkVisitorRepository;
 use App\Domains\Booking\Services\BookingLinkStatsService;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 
@@ -42,7 +44,7 @@ function uvHmac(string $value): string
  * One request with its own cookie and headers (the test case keeps both between calls).
  *
  * @param  array<string, string>  $headers
- * @return Illuminate\Testing\TestResponse
+ * @return TestResponse
  */
 function uvVisit(string $slug, ?string $id = null, string $query = '', string $agent = UV_HUMAN, string $method = 'GET', array $headers = [])
 {
@@ -64,7 +66,7 @@ function uvSlot(int $n): array
     return ['date' => '2026-11-0'.(4 + intdiv($n, 11)), 'startTime' => sprintf('%02d:00', 8 + $n % 11)];
 }
 
-function uvRows(User $therapist): Illuminate\Support\Collection
+function uvRows(User $therapist): Collection
 {
     return DB::table('booking_link_visitors')->where('therapist_id', $therapist->id)->orderBy('id')->get();
 }

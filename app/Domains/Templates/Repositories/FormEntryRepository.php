@@ -22,6 +22,9 @@ class FormEntryRepository
      */
     public const int TEMPLATE_USAGE_LIST_MAX = 50;
 
+    /**
+     * @return Collection<int, FormEntry>
+     */
     public function listForCase(int $injuryId): Collection
     {
         return FormEntry::query()
@@ -35,6 +38,9 @@ class FormEntryRepository
             ->get();
     }
 
+    /**
+     * @return Collection<int, FormEntry>
+     */
     public function listForSession(int $sessionId): Collection
     {
         return FormEntry::query()

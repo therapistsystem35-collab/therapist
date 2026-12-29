@@ -17,6 +17,7 @@ use App\Domains\Booking\Services\BookingPatientResolver;
 use App\Domains\Booking\Services\BookingRequestSheetService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -25,7 +26,7 @@ use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
-function someoneElsePending(User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, array $overrides = []): BookingRequest
+function someoneElsePending(User $therapist, TherapistLocation $location, array $overrides = []): BookingRequest
 {
     return acceptPending($therapist, $location, '71 123 456', 'Lina Fares', ['bookingFor' => 'child', 'bookerName' => 'Nada Fares', ...$overrides]);
 }

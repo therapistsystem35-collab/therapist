@@ -9,7 +9,10 @@ use App\Domains\Automation\DTO\MessageContext;
 use App\Domains\Automation\Interface\Repositories\IOutboundMessageRepository;
 use App\Domains\Automation\Jobs\ProcessMetaWhatsAppWebhookJob;
 use App\Domains\Automation\Models\OutboundMessage;
+use App\Domains\Notifications\Enums\System\SystemNotificationType;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Client\Request;
@@ -17,6 +20,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 
 const WEBHOOK_PHONE_NUMBER_ID = '1448175831706017';
 
@@ -52,7 +56,7 @@ function webhookBody(array $value, string $phoneNumberId = WEBHOOK_PHONE_NUMBER_
     ]);
 }
 
-function webhookPost(string $body, ?string $signature = null): Illuminate\Testing\TestResponse
+function webhookPost(string $body, ?string $signature = null): TestResponse
 {
     $signature ??= 'sha256='.hash_hmac('sha256', $body, 'app-secret');
 
@@ -269,9 +273,9 @@ function webhookAccountBody(string $field, array $value, string $wabaId = WEBHOO
     ]);
 }
 
-function webhookAlerts(\App\Domains\Notifications\Enums\System\SystemNotificationType $type): int
+function webhookAlerts(SystemNotificationType $type): int
 {
-    return \App\Domains\Notifications\Models\Notification::query()->where('type', $type->value)->count();
+    return Notification::query()->where('type', $type->value)->count();
 }
 
 describe('account events', function (): void {
@@ -288,8 +292,8 @@ describe('account events', function (): void {
             'current_limit' => 'TIER_2K',
         ]))->assertOk();
 
-        $settings = app(\App\Domains\Settings\Services\AdminSettingService::class);
-        $type = \App\Domains\Notifications\Enums\System\SystemNotificationType::WHATSAPP_LIMIT_CHANGED;
+        $settings = app(AdminSettingService::class);
+        $type = SystemNotificationType::WHATSAPP_LIMIT_CHANGED;
 
         expect($settings->whatsAppMessagingLimit())->toBe(2000)
             ->and($settings->whatsAppQualityRating())->toBe('GREEN')
@@ -306,18 +310,18 @@ describe('account events', function (): void {
         expect($settings->whatsAppMessagingLimit())->toBe(250)
             ->and(webhookAlerts($type))->toBe(2);
 
-        $message = \App\Domains\Notifications\Models\Notification::query()->where('type', $type->value)->latest('id')->first()->message;
+        $message = Notification::query()->where('type', $type->value)->latest('id')->first()->message;
         expect($message)->toContain('2000')->toContain('250')->not->toContain('17576000073');
     });
 
     it('alerts on every account_update, once per event within the hour', function (): void {
-        $type = \App\Domains\Notifications\Enums\System\SystemNotificationType::WHATSAPP_ACCOUNT_UPDATE;
+        $type = SystemNotificationType::WHATSAPP_ACCOUNT_UPDATE;
 
         webhookPost(webhookAccountBody('account_update', ['phone_number' => '17576000073', 'event' => 'ACCOUNT_VIOLATION']))->assertOk();
         webhookPost(webhookAccountBody('account_update', ['phone_number' => '17576000073', 'event' => 'ACCOUNT_VIOLATION']))->assertOk();
         webhookPost(webhookAccountBody('account_update', ['event' => 'DISABLED_UPDATE']))->assertOk();
 
-        $messages = \App\Domains\Notifications\Models\Notification::query()->where('type', $type->value)->pluck('message');
+        $messages = Notification::query()->where('type', $type->value)->pluck('message');
 
         expect($messages)->toHaveCount(2)
             ->and($messages->implode(' '))->toContain('ACCOUNT_VIOLATION')->toContain('DISABLED_UPDATE')->not->toContain('17576000073');

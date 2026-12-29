@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -39,7 +40,7 @@ return new class extends Migration
                 ->value('subscription_ends_at');
 
             $isExpired = $profileEndsAt !== null
-                && now()->greaterThan(\Illuminate\Support\Carbon::parse((string) $profileEndsAt));
+                && now()->greaterThan(Carbon::parse((string) $profileEndsAt));
 
             DB::table('subscriptions')
                 ->where('therapist_id', $therapistUserId)

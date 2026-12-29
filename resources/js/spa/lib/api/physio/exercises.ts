@@ -1,3 +1,4 @@
+import type { ExerciseCatalogData, PhysioExerciseCardData, PhysioExerciseDetailData, PhysioExerciseUsageData, PhysioExerciseUsageRowData } from '../generated/api';
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData, type QueryKey } from '@tanstack/react-query';
 import { t, tChoice } from '../../i18n/t';
 import { toast } from '../../toast/toast';
@@ -6,36 +7,22 @@ import { mutationFailure, useApiMutation } from '../mutation';
 import { toFormData } from '../formData';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { LabeledOption, PageMeta } from '../types';
+import type { PageMeta } from '../types';
 import type {
-  ExerciseAttachment,
-  ExerciseCardBase,
-  ExerciseChoiceOptions,
   ExerciseDetailValues,
   ExerciseLegacyChoices,
-  ExerciseUsagePagination,
 } from '../shared/exercises';
 
 /**
  * Physio exercise library, form, pins and visibility (/api/physio/exercises; PhysioExerciseController). One
- * exercise, its usage and delete are in lib/api/shared/exercises.ts. Resources in
- * app/Http/Resources/Physio/Exercises and app/Http/Resources/Exercises.
+ * exercise, its usage and delete are in lib/api/shared/exercises.ts. Shapes in
+ * app/Http/Data/Physio/Exercises and app/Http/Data/Shared/Exercises (types generated).
  * Every write refreshes the whole area. A refused pin or visibility change fails with the reason as `message`.
  */
 
-export type PhysioExerciseCard = ExerciseCardBase & {
-  is_own: boolean;
-  can_toggle_active: boolean;
-  can_edit: boolean;
-  can_pin: boolean;
-  can_delete: boolean;
-  is_pinned: boolean;
-  library_label: string | null;
-  library_label_text: string | null;
-};
+export type PhysioExerciseCard = PhysioExerciseCardData;
 
-/** PhysioExerciseDetailResource::catalog(). */
-export type PhysioExerciseCatalog = ExerciseChoiceOptions & { legacy: ExerciseLegacyChoices; not_specified: string };
+export type PhysioExerciseCatalog = Omit<ExerciseCatalogData, 'legacy'> & { legacy: ExerciseLegacyChoices };
 
 export type PhysioExerciseList = {
   data: PhysioExerciseCard[];
@@ -65,42 +52,11 @@ export type PhysioExerciseMatch = Omit<PhysioExerciseFilters, 'sort' | 'withStat
 /** The physio exercise form; the field names are the 422 keys. */
 export type PhysioExerciseFields = ExerciseDetailValues & { is_active: boolean };
 
-export type PhysioExerciseDetail = PhysioExerciseCard & {
-  desc: string;
-  instructions: string;
-  body_area_label: string | null;
-  difficulty_label: string | null;
-  target_muscle_label: string | null;
-  instruction_steps: string[];
-  documents: ExerciseAttachment[];
-  legacy: ExerciseLegacyChoices;
-  catalog: PhysioExerciseCatalog;
-  edit: PhysioExerciseFields;
-};
+export type PhysioExerciseDetail = Omit<PhysioExerciseDetailData, 'legacy' | 'catalog'> & { legacy: ExerciseLegacyChoices; catalog: PhysioExerciseCatalog };
 
-export type PhysioExerciseUsageRow = {
-  id: string;
-  patient_name: string;
-  date: string | null;
-  date_iso: string | null;
-  injury_title: string | null;
-  injury_body_area: string | null;
-  sets: number | null;
-  reps: number | null;
-  weight: number | null;
-  weight_label: string;
-  duration_seconds: number | null;
-  duration_label: string;
-  notes: string | null;
-};
+export type PhysioExerciseUsageRow = PhysioExerciseUsageRowData;
 
-export type PhysioExerciseUsage = {
-  rows: PhysioExerciseUsageRow[];
-  pagination: ExerciseUsagePagination;
-  stats: { total: number; unique_patients: number; unique_sessions: number; date_from: string | null; date_to: string | null };
-  patient_filter_options: LabeledOption[];
-  injury_filter_options: LabeledOption[];
-};
+export type PhysioExerciseUsage = PhysioExerciseUsageData;
 
 export type PhysioExerciseUsageFilters = { page: number; search: string; patientId: string; injuryId: string; preset: string; from: string; to: string };
 

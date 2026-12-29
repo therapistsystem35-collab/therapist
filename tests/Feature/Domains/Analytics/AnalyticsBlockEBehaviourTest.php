@@ -109,14 +109,23 @@ it('refuses the document exports when a plan switches them off', function (strin
     'income statement' => '/physio-dashboard/exports/income-statement',
 ]);
 
-it('keeps document exports open for every seeded tier', function (string $tier): void {
+it('keeps document exports open for every seeded paid tier', function (string $tier): void {
     Queue::fake();
     $therapist = blockETherapist(SubscriptionPlanFeatureCatalog::seededPlanFeaturesByName()[$tier]);
 
     $this->actingAs($therapist)
         ->post('/physio-dashboard/exports/income-statement')
         ->assertRedirect();
-})->with(['Free Trial', 'Starter', 'Basic']);
+})->with(['Starter', 'Basic']);
+
+it('locks document exports on the seeded Free Trial (the pilot keeps them as the paid lever)', function (): void {
+    Queue::fake();
+    $therapist = blockETherapist(SubscriptionPlanFeatureCatalog::seededPlanFeaturesByName()['Free Trial']);
+
+    $this->actingAs($therapist)
+        ->post('/physio-dashboard/exports/income-statement')
+        ->assertForbidden();
+});
 
 it('keeps document exports open when no catalogue plan resolves', function (): void {
     $therapist = User::factory()->therapist()->create();

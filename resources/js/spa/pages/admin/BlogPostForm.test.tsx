@@ -12,9 +12,9 @@ const POST = `${POSTS}/bp1`;
 
 const options: BlogPostOptions = {
   arabic_enabled: true,
-  categories: [{ id: 'c1', name: 'Knee' }, { id: 'c2', name: 'Back' }],
+  categories: [{ id: 'c1', name: 'Knee', slug: 'knee' }, { id: 'c2', name: 'Back', slug: 'back' }],
   authors: [{ id: 'a1', name: 'Maya Haddad, PT' }],
-  related_posts: [{ id: 'bp2', name: 'Back pain at the desk' }],
+  related_posts: [{ id: 'bp2', name: 'Back pain at the desk', url: null }],
   checklist: [
     { key: 'title', label: 'Title' },
     { key: 'body', label: 'Body' },

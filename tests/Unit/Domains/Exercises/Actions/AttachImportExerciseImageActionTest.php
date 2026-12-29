@@ -5,12 +5,15 @@ declare(strict_types=1);
 use App\Domains\Exercises\Actions\AttachImportExerciseImageAction;
 use App\Domains\Exercises\Actions\BackfillExerciseLibraryImagesAction;
 use App\Domains\Exercises\DTO\BackfillExerciseLibraryImagesData;
+use App\Domains\Exercises\Exceptions\ExerciseLibraryBatchAlreadyRunning;
 use App\Domains\Exercises\Jobs\BackfillExerciseLibraryImagesChunkJob;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 it('attaches a missing import image and skips when an image already exists', function (): void {
     Storage::fake('r2');
@@ -148,8 +151,8 @@ it('rejects backfill while an unfinished library batch exists', function (): voi
         'is_default' => true,
     ]);
 
-    \Illuminate\Support\Facades\DB::table('job_batches')->insert([
-        'id' => (string) \Illuminate\Support\Str::uuid(),
+    DB::table('job_batches')->insert([
+        'id' => (string) Str::uuid(),
         'name' => 'exercise-library-import-'.$admin->id,
         'total_jobs' => 1,
         'pending_jobs' => 1,
@@ -163,7 +166,7 @@ it('rejects backfill while an unfinished library batch exists', function (): voi
 
     expect(fn () => app(BackfillExerciseLibraryImagesAction::class)->execute(new BackfillExerciseLibraryImagesData(
         adminUserId: (int) $admin->getKey(),
-    )))->toThrow(\App\Domains\Exercises\Exceptions\ExerciseLibraryBatchAlreadyRunning::class);
+    )))->toThrow(ExerciseLibraryBatchAlreadyRunning::class);
 
     Bus::assertNothingBatched();
 });

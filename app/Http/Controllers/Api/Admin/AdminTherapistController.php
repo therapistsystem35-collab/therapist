@@ -13,8 +13,8 @@ use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
 use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Exports\Services\TherapistExportStatusService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Storage\Services\StorageService;
+use App\Domains\Subscriptions\Exceptions\FreeTrialAlreadyUsedException;
 use App\Domains\Subscriptions\Exceptions\PlanTermsException;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
@@ -38,10 +38,11 @@ use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Http\Controllers\Api\Admin\Support\AdminTherapistLocator;
-use App\Http\Resources\Admin\Therapists\TherapistDetailResource;
-use App\Http\Resources\Admin\Therapists\TherapistExportStatusResource;
-use App\Http\Resources\Admin\Therapists\TherapistFormOptionsResource;
-use App\Http\Resources\Admin\Therapists\TherapistRowResource;
+use App\Http\Data\Admin\Therapists\AdminTherapistDetailData;
+use App\Http\Data\Admin\Therapists\TherapistExportStatusViewData;
+use App\Http\Data\Admin\Therapists\TherapistFormOptionsData;
+use App\Http\Data\Admin\Therapists\TherapistRowData;
+use App\Http\Data\Shared\PhoneCountryData;
 use App\Http\Resources\MutationResultResource;
 use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -82,14 +83,13 @@ final class AdminTherapistController
 
         $rows = collect($page->items())->filter(static fn (TherapistProfile $profile): bool => $profile->user !== null)->values();
 
-        return TherapistRowResource::collection($rows)
-            ->additional([
-                'meta' => NumberedPageMeta::of($page),
-                'stats' => $therapists->stats(),
-                'plans' => TherapistFormOptionsResource::filterOptions($plans->listAll(isActive: true)),
-                'phone_countries' => PhoneCountryHelper::options(),
-            ])
-            ->response();
+        return new JsonResponse([
+            'data' => $rows->map(static fn (TherapistProfile $profile): TherapistRowData => TherapistRowData::forProfile($profile))->all(),
+            'meta' => NumberedPageMeta::of($page),
+            'stats' => $therapists->stats(),
+            'plans' => TherapistFormOptionsData::filterOptions($plans->listAll(isActive: true)),
+            'phone_countries' => PhoneCountryData::options(),
+        ]);
     }
 
     public function options(
@@ -101,7 +101,7 @@ final class AdminTherapistController
         $rows = $plans->listAll(isActive: true);
         $discountByPlan = $discounts->findActiveForPlanIds($rows->map(fn ($plan): int => (int) $plan->id)->all());
 
-        return (new TherapistFormOptionsResource($rows, $discountByPlan))->response();
+        return new JsonResponse(['data' => TherapistFormOptionsData::forPlans($rows, $discountByPlan)]);
     }
 
     public function store(
@@ -183,10 +183,13 @@ final class AdminTherapistController
 
         try {
             $action->execute((int) $profile->id, UpdateTherapistDTO::fromArray($data));
+        } catch (FreeTrialAlreadyUsedException $exception) {
+            throw ValidationException::withMessages(['plan_id' => $exception->getMessage()]);
         } catch (InvalidTherapistDataException $exception) {
             throw ValidationException::withMessages(['email' => $exception->getMessage()]);
         } catch (UniqueConstraintViolationException $exception) {
-            throw ValidationException::withMessages($this->duplicate($exception));
+            $duplicate = TherapistDuplicateAccount::from($exception);
+            throw ValidationException::withMessages([$duplicate['field'] => $duplicate['message']]);
         }
 
         $password = trim((string) ($data['password'] ?? ''));
@@ -279,23 +282,23 @@ final class AdminTherapistController
         try {
             $action->execute($detail->therapistUserId, (int) auth()->id());
         } catch (TherapistExportAlreadyInProgressException $exception) {
-            return (new TherapistExportStatusResource($status->execute($detail->therapistUserId)))
-                ->additional(['message' => $exception->getMessage()])
-                ->response()
-                ->setStatusCode(409);
+            return new JsonResponse([
+                'data' => TherapistExportStatusViewData::forStatus($status->execute($detail->therapistUserId)),
+                'message' => $exception->getMessage(),
+            ], 409);
         } catch (Throwable) {
             throw ValidationException::withMessages(['export' => 'Could not start the export. Please try again.']);
         }
 
-        return (new TherapistExportStatusResource($status->execute($detail->therapistUserId)))->response()->setStatusCode(202);
+        return new JsonResponse(['data' => TherapistExportStatusViewData::forStatus($status->execute($detail->therapistUserId))], 202);
     }
 
     private function detailResponse(TherapistAdminDetailData $detail, TherapistExportStatusService $exports, StorageService $storage): JsonResponse
     {
-        return (new TherapistDetailResource(
+        return new JsonResponse(['data' => AdminTherapistDetailData::forDetail(
             $detail,
             $exports->execute($detail->therapistUserId),
             $storage->getStats($detail->therapistProfileId),
-        ))->response();
+        )]);
     }
 }

@@ -1,6 +1,6 @@
 import { AdminListHistory, AdminScrollPosition } from '@/lib/admin/listState';
 import { useLocation } from 'react-router-dom';
-import { lazy, type MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import { Alert } from '@/components/common/Alert';
 import { OUTLINE_ICONS } from '@/components/common/icons/registry';
 import { Text } from '@/components/common/Text';
@@ -12,8 +12,6 @@ import type { ShellData } from '../lib/shell/types';
 import { AppShell } from './shared/AppShell';
 import { ShellFrame } from './shared/ShellFrame';
 import { ShellLink } from './shared/ShellLink';
-
-const AdminSearch = lazy(() => import('../pages/admin/AdminSearch'));
 
 /** Admin chrome: no top bar, so pages start at the top. The theme (Colored / White / Dark) is picked on the settings page. */
 export function AdminShell() {
@@ -33,12 +31,15 @@ export function AdminShell() {
 function AdminChrome({ shell }: { shell: ShellData }) {
   const { theme } = useTheme('admin');
   const compact = useCompactAdmin();
+  // Every admin page fills the space beside the sidebar. WhatsApp Messages (frozen) keeps its 80rem column.
+  const { pathname } = useLocation();
+  const capped = /\/whatsapp-messages\/?$/i.test(pathname);
 
   return (
     <>
       <SkipLink />
       {compact && <AdminScrollPosition />}
-      <AppShell shell={shell} sidebarSearch={compact ? AdminSearch : undefined} width={compact ? 'full' : 'default'} header="none" theme={theme} mobile="more" tabletRail notice={shell.maintenance_mode === true ? <MaintenanceBanner settingsUrl={shell.urls.settings} /> : null} />
+      <AppShell shell={shell} width={capped ? 'default' : 'full'} header="none" theme={theme} mobile="more" tabletRail notice={shell.maintenance_mode === true ? <MaintenanceBanner settingsUrl={shell.urls.settings} /> : null} />
     </>
   );
 }

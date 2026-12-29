@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Services;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\DTO\GuardianResolutionData;
 use App\Domains\Patients\Exceptions\GuardianPhoneRefusedException;
@@ -51,7 +52,7 @@ class GuardianService
             $link = $this->linkGuardianToPatient($resolution->userId, (int) $patient->id, $relationship);
 
             if ($link->wasRecentlyCreated) {
-                $this->audit->log('patient.guardian_linked', $patient, $actorUserId, [], [
+                $this->audit->log(AuditAction::PatientGuardianLinked, $patient, $actorUserId, [], [
                     'patient_id' => (int) $patient->id,
                     'guardian_user_id' => $resolution->userId,
                     'relationship' => $relationship,
@@ -71,7 +72,7 @@ class GuardianService
     {
         DB::transaction(function () use ($link, $patient, $actorUserId): void {
             $link->markRevoked($actorUserId, 'removed_by_therapist');
-            $this->audit->log('patient.guardian_relationship_removed', $patient, $actorUserId, [
+            $this->audit->log(AuditAction::PatientGuardianRelationshipRemoved, $patient, $actorUserId, [
                 'guardian_user_id' => (int) $link->guardian_user_id,
                 'patient_id' => (int) $patient->id,
                 'relationship' => $link->relationship,

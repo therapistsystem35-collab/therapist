@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Appointments\Services\AppointmentClock;
@@ -149,7 +150,7 @@ final class ProposeBookingTimeAction
             $this->requests->save($request);
 
             $this->audit->log(
-                action: 'booking_request.time_proposed',
+                action: AuditAction::BookingRequestTimeProposed,
                 actorId: $therapistId,
                 newValues: [
                     'status' => BookingRequestStatus::TimeProposed->value,

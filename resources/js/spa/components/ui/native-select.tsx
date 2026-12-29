@@ -25,7 +25,9 @@ function NativeSelect({
           "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
           "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
           className,
-          admin && ADMIN_TOUCH_HEIGHT
+          // app: on the admin panel a select takes the text input's type size (16px on phones, 14px from md) and no hover fill
+          admin && ADMIN_TOUCH_HEIGHT,
+          admin && "text-base md:text-sm dark:hover:bg-input/30"
         )}
         {...props}
       />

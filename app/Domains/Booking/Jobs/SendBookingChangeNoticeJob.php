@@ -9,9 +9,9 @@ use App\Domains\Automation\Enums\WhatsAppSendClass;
 use App\Domains\Booking\DTO\BookingSendDecision;
 use App\Domains\Booking\Enums\BookingPatientMessage;
 use App\Domains\Booking\Enums\BookingPatientType;
-use App\Domains\Booking\Interface\Services\IBookingSendGuard;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingPatientMessages;
+use App\Domains\Booking\Services\BookingSendGuard;
 use App\Domains\Booking\Support\BookingKnownState;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -57,7 +57,7 @@ final class SendBookingChangeNoticeJob implements ShouldQueue
         if (! $news) {
             // Moved and moved back: the patient knows this time already, so nothing goes out. Said in the log.
             if ($request->patient_type !== BookingPatientType::Returning && trim((string) $request->phone_e164) !== '') {
-                app(IBookingSendGuard::class)->logNotSent($request, BookingPatientMessage::Changed->template()->metaName(), BookingSendDecision::SUPPRESSED_CHANGED_BACK, (string) $request->phone_e164);
+                app(BookingSendGuard::class)->logNotSent($request, BookingPatientMessage::Changed->template()->metaName(), BookingSendDecision::SUPPRESSED_CHANGED_BACK, (string) $request->phone_e164);
             }
 
             return;

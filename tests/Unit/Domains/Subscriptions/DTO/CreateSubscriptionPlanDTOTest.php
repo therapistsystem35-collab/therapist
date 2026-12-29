@@ -54,6 +54,7 @@ it('produces a persistable flat array', function () {
         'has_1_month' => true,
         'has_12_month' => false,
         'duration_days' => null,
+        'is_free_trial' => false,
     ]);
 });
 

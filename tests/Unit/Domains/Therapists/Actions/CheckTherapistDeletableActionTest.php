@@ -8,6 +8,7 @@ use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Actions\CheckTherapistDeletableAction;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -25,7 +26,7 @@ it('blocks deletion when therapist has active patient records', function () {
     $profile = TherapistProfile::factory()->create();
     $patientUser = User::factory()->patient()->create();
 
-    \App\Domains\Patients\Models\Patient::factory()->create([
+    Patient::factory()->create([
         'user_id' => $patientUser->id,
         'therapist_id' => (int) $profile->user_id,
     ]);
@@ -40,7 +41,7 @@ it('blocks deletion when only soft-deleted patient relationships remain', functi
     $profile = TherapistProfile::factory()->create();
     $patientUser = User::factory()->patient()->create();
 
-    $patient = \App\Domains\Patients\Models\Patient::factory()->create([
+    $patient = Patient::factory()->create([
         'user_id' => $patientUser->id,
         'therapist_id' => (int) $profile->user_id,
     ]);

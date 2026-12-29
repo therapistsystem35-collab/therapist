@@ -4,7 +4,9 @@ use App\Domains\Blog\Enums\BlogImageRole;
 use App\Domains\Blog\Enums\BlogPostStatus;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
+use App\Domains\Blog\Services\BlogContentRenderer;
 use App\Domains\Blog\Services\BlogImageService;
+use App\Domains\Blog\Services\BlogPostService;
 use App\Domains\Users\Models\User;
 use Database\Seeders\BlogDemoSeeder;
 use Illuminate\Http\UploadedFile;
@@ -29,9 +31,9 @@ it('refuses to seed outside local before writing anything', function (): void {
     User::factory()->admin()->create();
 
     expect(fn () => app(BlogDemoSeeder::class)->run(
-        app(\App\Domains\Blog\Services\BlogPostService::class),
+        app(BlogPostService::class),
         app(BlogImageService::class),
-        app(\App\Domains\Blog\Services\BlogContentRenderer::class),
+        app(BlogContentRenderer::class),
     ))->toThrow(RuntimeException::class, 'local-only');
 
     expect(BlogPost::query()->count())->toBe(0)->and(BlogCategory::query()->count())->toBe(0);

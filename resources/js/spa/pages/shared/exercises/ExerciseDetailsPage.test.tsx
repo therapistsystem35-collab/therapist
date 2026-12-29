@@ -211,6 +211,20 @@ describe('ExerciseDetailsPage (admin)', () => {
     expect(hasText(page.root, '(max 5,000 displayed)')).toBe(true);
   });
 
+  it('pages the usage with the admin footer pager, like every admin table', async () => {
+    const page = await renderPage(<ExerciseDetailsPage panel="admin" />, {
+      path: '/admin-dashboard/exercise-details?exercise=a1',
+      panel: 'admin',
+      routes: { 'GET /admin/exercises/a1': { data: adminDetail }, 'GET /admin/exercises/a1/usage': usageOf(1, false, 2) },
+    });
+
+    const next = await waitFor(() => byRole(page.root, 'button', 'Next'));
+    expect(byRole(page.root, 'button', 'Previous')?.hasAttribute('disabled')).toBe(true);
+    expect(page.root.querySelector('nav [aria-current="page"]')).toBeNull();
+    await press(next);
+    await waitFor(() => String(page.api.last('GET /admin/exercises/a1/usage')?.params?.page) === '2');
+  });
+
   it('confirms a delete with the Filament copy and the session-link hint', async () => {
     const page = await renderPage(<ExerciseDetailsPage panel="admin" />, {
       path: '/admin-dashboard/exercise-details?exercise=a1',

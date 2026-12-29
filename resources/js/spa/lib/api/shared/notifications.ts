@@ -7,10 +7,11 @@ import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { Deleted, NumberedPageMeta, Updated } from '../types';
+import type { NotificationDetailData, NotificationInboxData, NotificationRowData } from '../generated/api';
 
 /**
- * Notifications, every panel: the shared inbox /api/me/notifications/* (MeNotificationsController; Resources in
- * app/Http/Resources/Shared/Notifications), the sidebar unread badge /api/{panel}/notifications/unread-count and the
+ * Notifications, every panel: the shared inbox /api/me/notifications/* (MeNotificationsController; shapes in
+ * app/Http/Data/Shared/Notifications, types generated), the sidebar unread badge /api/{panel}/notifications/unread-count and the
  * export auto-download URL. Every write refreshes the inbox and the unread badge.
  */
 
@@ -23,37 +24,13 @@ export type NotificationRange = 'today' | 'this_week' | 'this_month' | 'all_time
 
 export type NotificationFilters = { tab: NotificationTab; range: NotificationRange; from: string; to: string; search: string; page: number };
 
-/** NotificationRowResource. */
-export type NotificationRow = {
-  id: string;
-  title: string;
-  preview: string;
-  from: string;
-  type: string;
-  unread: boolean;
-  createdAt: string;
-  dateLabel: string;
-  fullDate: string;
-  group: 'TODAY' | 'THIS WEEK' | 'EARLIER';
-  exportReady: boolean;
-  exportFailed: boolean;
-};
+export type NotificationRow = Omit<NotificationRowData, 'group'> & { group: 'TODAY' | 'THIS WEEK' | 'EARLIER' };
 
-/** NotificationInboxResource; `meta` is the page actually answered (a page past the end answers the last one). */
-export type NotificationInbox = {
-  rows: NotificationRow[];
-  counts: { total: number; unread: number; system: number; activity: number };
-  globalUnread: number;
-  meta: NumberedPageMeta;
-};
+/** `meta` is the page actually answered (a page past the end answers the last one). */
+export type NotificationInbox = Omit<NotificationInboxData, 'rows'> & { rows: NotificationRow[]; meta: NumberedPageMeta };
 
-/** NotificationDetailResource; `downloadUrl` is set for an export that can still be downloaded. */
-export type NotificationDetail = {
-  notification: { id: string; title: string; body: string; subtitle: string; type: string };
-  downloadUrl: string | null;
-  actionUrl: string | null;
-  actionExpired: boolean;
-};
+/** `downloadUrl` is set for an export that can still be downloaded. */
+export type NotificationDetail = NotificationDetailData;
 
 /** What a bulk read or delete acts on: the picked rows, or every notification matching the filters. */
 export type NotificationSelection = { all: true; filters: NotificationFilters } | { all: false; ids: string[] };

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Console\Commands\SendMonthlyNeglectedCasesReportCommand;
 use App\Console\Commands\SendSubscriptionExpiryWhatsAppCommand;
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
 use App\Domains\Appointments\Actions\QueueFixedTimeAppointmentRemindersAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
@@ -19,6 +20,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentReminderService;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Appointments\Support\AppointmentReminderClaimToken;
+use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Services\NotificationDispatcher;
 use App\Domains\Injuries\Models\Injury;
@@ -26,6 +28,7 @@ use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
@@ -95,7 +98,7 @@ function gatingTherapistWithPlan(array $features): array
     return [$user, $profile];
 }
 
-function gatingPatient(User $therapist): \App\Domains\Patients\Models\Patient
+function gatingPatient(User $therapist): Patient
 {
     $user = User::factory()->patient()->create([
         'first_name' => 'Rana',
@@ -104,13 +107,13 @@ function gatingPatient(User $therapist): \App\Domains\Patients\Models\Patient
         'phone' => '+96170111111',
     ]);
 
-    return \App\Domains\Patients\Models\Patient::factory()->create([
+    return Patient::factory()->create([
         'user_id' => $user->id,
         'therapist_id' => $therapist->id,
     ]);
 }
 
-function gatingCreateData(User $therapist, \App\Domains\Patients\Models\Patient $patient): CreateAppointmentData
+function gatingCreateData(User $therapist, Patient $patient): CreateAppointmentData
 {
     return new CreateAppointmentData(
         therapistId: (int) $therapist->id,
@@ -268,7 +271,7 @@ describe('subscription expiry WhatsApp batch', function (): void {
         {
             public function __construct(private array &$sent) {}
 
-            public function send(\App\Domains\Automation\DTO\MessageData $data): void
+            public function send(MessageData $data): void
             {
                 $this->sent[] = $data;
             }
@@ -331,7 +334,7 @@ describe('OTP and activation paths remain ungated', function (): void {
         $this->mock(IMessageChannel::class)->shouldReceive('send')->once();
 
         (new DispatchPasswordResetOtpJob((int) $therapist->id, '123456', 'whatsapp', '+96170333333'))
-            ->handle(app(IMessageChannel::class), app(\App\Core\Audit\Services\AuditLogService::class));
+            ->handle(app(IMessageChannel::class), app(AuditLogService::class));
     });
 
     it('still sends manual patient activation for a Starter-plan therapist', function (): void {
@@ -439,7 +442,7 @@ function planChangeThrough(string $path, User $therapist, SubscriptionPlan $plan
     };
 }
 
-function planChangeAppointment(User $therapist, \App\Domains\Patients\Models\Patient $patient, array $overrides = []): AppointmentSchedule
+function planChangeAppointment(User $therapist, Patient $patient, array $overrides = []): AppointmentSchedule
 {
     return AppointmentSchedule::factory()->create(array_merge([
         'therapist_id' => $therapist->id,

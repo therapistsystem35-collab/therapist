@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\Users\Actions\CreateAdminUserAction;
 use App\Domains\Users\Actions\UpdateAdminUserAction;
 use App\Domains\Users\DTO\CreateAdminUserData;
@@ -17,7 +16,8 @@ use App\Domains\Users\Repositories\AdminUserRepository;
 use App\Domains\Users\Requests\AdminUserListRules;
 use App\Domains\Users\Requests\StoreAdminUserRules;
 use App\Domains\Users\Requests\UpdateAdminUserRules;
-use App\Http\Resources\AdminUserResource;
+use App\Http\Data\Admin\Admins\AdminUserData;
+use App\Http\Data\Shared\PhoneCountryData;
 use App\Http\Resources\NumberedPageMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,12 +41,11 @@ final class AdminUserController
 
         $paginator = $users->paginateAdmins((int) ($validated['page'] ?? 1));
 
-        return AdminUserResource::collection(collect($paginator->items()))
-            ->additional([
-                'meta' => NumberedPageMeta::of($paginator),
-                'phone_countries' => PhoneCountryHelper::options(),
-            ])
-            ->response();
+        return new JsonResponse([
+            'data' => array_map(AdminUserData::forUser(...), array_values($paginator->items())),
+            'meta' => NumberedPageMeta::of($paginator),
+            'phone_countries' => PhoneCountryData::options(),
+        ]);
     }
 
     public function store(Request $request, CreateAdminUserAction $action): JsonResponse
@@ -69,7 +68,7 @@ final class AdminUserController
             ]);
         }
 
-        return (new AdminUserResource($user))->response()->setStatusCode(201);
+        return new JsonResponse(['data' => AdminUserData::forUser($user)], 201);
     }
 
     public function update(Request $request, string $admin, AdminUserRepository $users, UpdateAdminUserAction $action): JsonResponse
@@ -104,7 +103,7 @@ final class AdminUserController
             ]);
         }
 
-        return (new AdminUserResource($user))->response();
+        return new JsonResponse(['data' => AdminUserData::forUser($user)]);
     }
 
     private function credentialField(string $message): string

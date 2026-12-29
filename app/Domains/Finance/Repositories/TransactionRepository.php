@@ -7,6 +7,7 @@ namespace App\Domains\Finance\Repositories;
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Models\Transaction;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Collection;
@@ -194,7 +195,7 @@ class TransactionRepository
             ->whereIn('session_date', $sessionDates)
             ->distinct()
             ->pluck('session_date')
-            ->map(static fn ($date): string => $date instanceof \Carbon\CarbonInterface
+            ->map(static fn ($date): string => $date instanceof CarbonInterface
                 ? $date->toDateString()
                 : (string) $date)
             ->all();

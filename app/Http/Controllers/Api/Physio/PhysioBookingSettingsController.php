@@ -14,6 +14,7 @@ use App\Domains\Booking\Actions\SaveWorkingHoursAction;
 use App\Domains\Booking\Actions\UpdateBookingSettingsAction;
 use App\Domains\Booking\DTO\CreateBookingBlockData;
 use App\Domains\Booking\DTO\UpdateBookingSettingsData;
+use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingLocationSettings;
 use App\Domains\Booking\Presentation\BookingSettingsTab;
 use App\Domains\Booking\Requests\BookingSettingsRules;
@@ -21,11 +22,13 @@ use App\Domains\Booking\Services\BookingBlockImpactService;
 use App\Domains\Booking\Services\BookingSetupService;
 use App\Domains\Booking\Support\BookingLinkBuilder;
 use App\Domains\Booking\Support\BookingQrCode;
+use App\Domains\Users\Models\User;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\Settings\BookingBlockData;
+use App\Http\Data\Physio\Settings\BookingBlockImpactData;
+use App\Http\Data\Physio\Settings\BookingBlocksData;
+use App\Http\Data\Physio\Settings\BookingSettingsData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Settings\BookingBlockImpactResource;
-use App\Http\Resources\Physio\Settings\BookingBlocksResource;
-use App\Http\Resources\Physio\Settings\BookingSettingsResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,7 +46,7 @@ final class PhysioBookingSettingsController
 
     public function show(): JsonResponse
     {
-        return (new BookingSettingsResource($this->tab->for(PhysioRecords::therapist(requireActive: true))))->response();
+        return new JsonResponse(['data' => BookingSettingsData::forTab($this->tab->for(PhysioRecords::therapist(requireActive: true)))]);
     }
 
     public function update(
@@ -89,7 +92,7 @@ final class PhysioBookingSettingsController
             ));
         });
 
-        return (new BookingSettingsResource($this->tab->for($user)))->response();
+        return new JsonResponse(['data' => BookingSettingsData::forTab($this->tab->for($user))]);
     }
 
     public function storeBlock(Request $request, CreateBookingBlockAction $action): JsonResponse
@@ -97,14 +100,14 @@ final class PhysioBookingSettingsController
         $user = PhysioRecords::therapist(requireActive: true);
         $action->execute($this->blockData($request));
 
-        return (new BookingBlocksResource($this->tab->blocks($user)))->response()->setStatusCode(201);
+        return $this->blocks($user, 201);
     }
 
     public function previewBlock(Request $request, BookingBlockImpactService $impact): JsonResponse
     {
         $user = PhysioRecords::therapist(requireActive: true);
 
-        return (new BookingBlockImpactResource($impact->preview($user, $this->blockData($request))))->response();
+        return new JsonResponse(['data' => BookingBlockImpactData::forPreview($impact->preview($user, $this->blockData($request)))]);
     }
 
     /** Answers how many waiting requests were rejected: `{rejected}` (201). */
@@ -121,7 +124,7 @@ final class PhysioBookingSettingsController
         $user = PhysioRecords::therapist(requireActive: true);
         $action->execute(EncryptedId::decode($block));
 
-        return (new BookingBlocksResource($this->tab->blocks($user)))->response();
+        return $this->blocks($user);
     }
 
     public function qr(Request $request, BookingSetupService $setup, BookingLinkBuilder $links): StreamedResponse
@@ -151,5 +154,11 @@ final class PhysioBookingSettingsController
             locationId: empty($data['location_id']) ? null : EncryptedId::decode((string) $data['location_id']),
             label: ($data['label'] ?? '') === '' ? null : (string) $data['label'],
         );
+    }
+
+    /** The upcoming time-off blocks, after one is added (201) or removed. */
+    private function blocks(User $user, int $status = 200): JsonResponse
+    {
+        return new JsonResponse(['data' => new BookingBlocksData($this->tab->blocks($user)->map(static fn (BookingBlock $block): BookingBlockData => BookingBlockData::forBlock($block))->values()->all())], $status);
     }
 }

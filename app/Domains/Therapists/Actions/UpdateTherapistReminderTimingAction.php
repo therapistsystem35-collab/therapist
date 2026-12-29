@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;
@@ -57,7 +58,7 @@ final class UpdateTherapistReminderTimingAction
             $updated = $profile->fresh() ?? $profile;
 
             $this->auditLogService->log(
-                'therapist.reminder_timing_updated',
+                AuditAction::TherapistReminderTimingUpdated,
                 $updated,
                 actorId: $data->therapistUserId,
                 oldValues: [

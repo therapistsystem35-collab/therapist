@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 use App\Domains\Appointments\Enums\AppointmentLocationType;
+use App\Domains\Booking\DTO\SlotData;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Interface\Services\IAvailabilityService;
 use App\Domains\Booking\Models\BookingBlock;
+use App\Domains\Booking\Models\BookingWorkingHours;
+use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +25,7 @@ beforeEach(function (): void {
  * A busy Wednesday: two ranges, a partial block, an appointment elsewhere, a
  * hold and an appointment here at capacity 2, 15 minute steps and a buffer.
  *
- * @return array{0: \App\Domains\Users\Models\User, 1: \App\Domains\Therapists\Models\TherapistLocation}
+ * @return array{0: User, 1: TherapistLocation}
  */
 function availabilityBusyDay(): array
 {
@@ -68,7 +72,7 @@ it('accepts a start time with seconds in isSlotAvailable', function (): void {
 // ─── nearestSlots, availableDates, firstSlotByType ─────────────────────────
 
 /**
- * @param  list<App\Domains\Booking\DTO\SlotData>  $slots
+ * @param  list<SlotData>  $slots
  * @return list<string> "Y-m-d H:i"
  */
 function availabilityStarts(array $slots): array
@@ -105,8 +109,8 @@ it('goes on to the next days in order when the day has nothing else free', funct
         ->toBe(['2026-11-05 09:00', '2026-11-05 10:00', '2026-11-11 09:00']);
 
     // Nothing left in the horizon: nothing to offer.
-    App\Domains\Booking\Models\BookingWorkingHours::query()->where('weekday', 4)->delete();
-    App\Domains\Booking\Models\BookingWorkingHours::query()->where('weekday', 3)->delete();
+    BookingWorkingHours::query()->where('weekday', 4)->delete();
+    BookingWorkingHours::query()->where('weekday', 3)->delete();
     expect($service->nearestSlots(availabilityQuery($user, $loc, '2026-11-04'), '10:00'))->toBe([]);
 });
 

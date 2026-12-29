@@ -13,6 +13,8 @@ use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\TherapistSelfSubscriptionService;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Therapists\Enums\QuotaLimitType;
+use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
@@ -114,7 +116,7 @@ it('rejects self-subscribe for admin-only free trial plans', function (): void {
     $service = app(TherapistSelfSubscriptionService::class);
 
     expect(fn () => $service->subscribeViaDemoPayment(selfSubscribeData($profile, $plan)))
-        ->toThrow(\DomainException::class, 'Selected plan is not available for self-service checkout.');
+        ->toThrow(DomainException::class, 'Selected plan is not available for self-service checkout.');
 });
 
 it('rejects self-subscribe when patient count exceeds plan max_patients', function (): void {
@@ -135,7 +137,7 @@ it('rejects self-subscribe when patient count exceeds plan max_patients', functi
     $service = app(TherapistSelfSubscriptionService::class);
 
     expect(fn () => $service->subscribe(selfSubscribeData($profile, $plan)))
-        ->toThrow(\DomainException::class, 'This plan allows up to 2 patients, but you already have 3.');
+        ->toThrow(DomainException::class, 'This plan allows up to 2 patients, but you already have 3.');
 
     expect(Subscription::query()->where('therapist_id', $user->id)->count())->toBe(0)
         ->and(Payment::query()->count())->toBe(0);
@@ -155,9 +157,9 @@ it('allows self-subscribe when plan alone is below usage but extras cover it and
         'has_1_month' => true,
     ]);
 
-    \App\Domains\Therapists\Models\QuotaLimit::factory()->create([
+    QuotaLimit::factory()->create([
         'therapist_id' => $user->id,
-        'type' => \App\Domains\Therapists\Enums\QuotaLimitType::Patients->value,
+        'type' => QuotaLimitType::Patients->value,
         'number' => 3,
     ]);
 
@@ -195,7 +197,7 @@ it('rejects self-subscribe when storage usage exceeds plan max_storage_mb', func
     $service = app(TherapistSelfSubscriptionService::class);
 
     expect(fn () => $service->subscribe(selfSubscribeData($profile, $plan)))
-        ->toThrow(\DomainException::class, 'This plan allows 10 MB of storage, but you already use 11 MB.');
+        ->toThrow(DomainException::class, 'This plan allows 10 MB of storage, but you already use 11 MB.');
 
     expect(Subscription::query()->where('therapist_id', $user->id)->count())->toBe(0);
 });
@@ -259,7 +261,7 @@ it('rejects self-subscribe when profile limits are unlimited but plan caps are b
     $service = app(TherapistSelfSubscriptionService::class);
 
     expect(fn () => $service->subscribe(selfSubscribeData($profile, $plan)))
-        ->toThrow(\DomainException::class, 'you already have 3');
+        ->toThrow(DomainException::class, 'you already have 3');
 });
 
 it('allows self-subscribe with unlimited plan limits and writes -1 to profile', function (): void {

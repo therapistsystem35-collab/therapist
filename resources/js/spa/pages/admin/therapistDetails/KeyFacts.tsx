@@ -1,7 +1,8 @@
 import { BanknoteIcon, CalendarIcon, DatabaseIcon, Icon, UsersIcon } from '@/components/common/icons';
 import { Badge } from '@/components/common/Badge';
 import { Meter } from '@/components/common/Meter';
-import { PeopleFact, PeopleSummary } from '@/components/common/admin/PeopleSummary';
+import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
+import { StatGrid } from '@/components/common/StatCard';
 import type { TherapistDetail } from '../../../lib/api/admin/therapists';
 import { formatCount } from '@/lib/admin/format';
 import { t } from '@/lib/i18n/t';
@@ -22,32 +23,31 @@ export function KeyFacts({ therapist }: { therapist: TherapistDetail }) {
 
   return (
     <section aria-label={t('admin.therapist_details.key_facts')}>
-      <PeopleSummary columns={4}>
-        <PeopleFact tone="primary" icon={<Icon icon={UsersIcon} />} label={t('admin.therapist_details.total_patients')} value={formatCount(therapist.total_patients)} hint={limit} />
-        <PeopleFact
+      <StatGrid columns="auto">
+        <AdminStatCard tone="primary" icon={<Icon icon={UsersIcon} />} label={t('admin.therapist_details.total_patients')} value={formatCount(therapist.total_patients)} helper={limit} />
+        <AdminStatCard
           tone="primary"
           icon={<Icon icon={BanknoteIcon} />}
           label={t('admin.therapist_details.current_plan')}
           value={hasPlan ? therapist.subscription_plan : <AdminMutedValue>{t('admin.therapist_details.no_plan')}</AdminMutedValue>}
-          hint={hasStatus ? <Badge tone={subTone(therapist.subscription_status)}>{therapist.subscription_status}</Badge> : undefined}
+          helper={hasStatus ? <Badge tone={subTone(therapist.subscription_status)}>{therapist.subscription_status}</Badge> : undefined}
         />
-        <PeopleFact
+        <AdminStatCard
           tone={ends === 'none' ? 'neutral' : endsTone(ends)}
           icon={<Icon icon={CalendarIcon} />}
           label={t('admin.therapist_details.subscription_ends')}
           value={ends === 'none' ? <AdminMutedValue>{t('admin.therapist_details.no_active_subscription')}</AdminMutedValue> : dayOf(therapist.renewal_date)}
-          hint={showEndsBadge ? <Badge tone={endsTone(ends)}>{endsLabel}</Badge> : undefined}
+          helper={showEndsBadge ? <Badge tone={endsTone(ends)}>{endsLabel}</Badge> : undefined}
         />
-        <PeopleFact
+        <AdminStatCard
           tone={statTone(storage.status)}
           icon={<Icon icon={DatabaseIcon} />}
           label={t('admin.therapist_details.storage_used')}
           value={`${storage.used_percent}%`}
-          hint={storage.used_label}
-        >
-          <Meter size="sm" value={storage.used_percent} tone={statTone(storage.status)} label={t('admin.therapist_details.storage_used')} valueText={storage.used_label} />
-        </PeopleFact>
-      </PeopleSummary>
+          helper={storage.used_label}
+          sparkline={<Meter size="sm" value={storage.used_percent} tone={statTone(storage.status)} label={t('admin.therapist_details.storage_used')} valueText={storage.used_label} />}
+        />
+      </StatGrid>
     </section>
   );
 }

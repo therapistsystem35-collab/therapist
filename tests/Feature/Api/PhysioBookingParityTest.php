@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Enums\BookingRequestStatus;
 use App\Domains\Booking\Models\BookingBlock;
 use App\Domains\Booking\Models\BookingStrike;
@@ -13,7 +14,7 @@ require_once __DIR__.'/../Domains/Booking/Support/AcceptTestHelpers.php';
 
 function strikeRow(User $therapist, string $hash): void
 {
-    $appointment = App\Domains\Appointments\Models\AppointmentSchedule::factory()->create(['therapist_id' => $therapist->id, 'guest_patient_name' => 'Walk In', 'patient_id' => null, 'injury_id' => null]);
+    $appointment = AppointmentSchedule::factory()->create(['therapist_id' => $therapist->id, 'guest_patient_name' => 'Walk In', 'patient_id' => null, 'injury_id' => null]);
     BookingStrike::query()->create([
         'therapist_id' => $therapist->id,
         'phone_hash' => $hash,

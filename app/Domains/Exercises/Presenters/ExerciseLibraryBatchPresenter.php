@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Presenters;
 
+use App\Domains\Exercises\Support\ExerciseLibraryBatchGuard;
+
 /**
  * The admin library import page's batch progress bar and the answer of a queued import, backfill or wipe.
  */
 final class ExerciseLibraryBatchPresenter
 {
     /**
-     * @param  object|null  $batch  a `job_batches` row ({@see \App\Domains\Exercises\Support\ExerciseLibraryBatchGuard::latestUnfinishedBatchForAdmin()})
+     * @param  object|null  $batch  a `job_batches` row ({@see ExerciseLibraryBatchGuard::latestUnfinishedBatchForAdmin()})
      * @return array{active: bool, percent: int, processed: int, total: int, label: string, kind: string}
      */
     public static function progress(?object $batch): array

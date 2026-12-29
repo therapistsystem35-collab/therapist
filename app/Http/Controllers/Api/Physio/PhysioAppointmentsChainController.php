@@ -17,9 +17,9 @@ use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Http\Controllers\Api\Physio\Support\PhysioAppointments;
 use App\Http\Controllers\Api\Physio\Support\PhysioRecords;
+use App\Http\Data\Physio\Appointments\BookingFormOptionsData;
+use App\Http\Data\Physio\Appointments\PatientAppointmentsData;
 use App\Http\Resources\MutationResultResource;
-use App\Http\Resources\Physio\Appointments\BookingFormOptionsResource;
-use App\Http\Resources\Physio\Appointments\PatientAppointmentsResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -39,17 +39,17 @@ final class PhysioAppointmentsChainController
         private readonly CreateAppointmentAction $create,
     ) {}
 
-    public function show(string $patient): JsonResponse
+    public function show(string $patient): PatientAppointmentsData
     {
         $record = $this->records->patient($patient);
         $profile = auth()->user()?->therapistProfile;
 
-        return (new PatientAppointmentsResource(
+        return PatientAppointmentsData::forPatient(
             $record,
             $this->appointments->listForPatient((int) auth()->id(), (int) $record->id),
             $profile !== null ? TherapistTimezone::current($profile) : TherapistTimezone::DEFAULT,
-            new BookingFormOptionsResource($this->booking->clinicLocations(), $this->booking->requiresClinicLocation()),
-        ))->response();
+            BookingFormOptionsData::forLocations($this->booking->clinicLocations(), $this->booking->requiresClinicLocation()),
+        )->wrap('data');
     }
 
     public function store(Request $request, string $patient): JsonResponse

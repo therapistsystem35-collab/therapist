@@ -6,6 +6,7 @@ use App\Core\Support\RequestMemo;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Services\InjuryService;
 use App\Domains\Patients\Services\PatientService;
+use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 
 it('memoizes findForTherapist within the same request', function (): void {
@@ -32,7 +33,7 @@ it('memoizes findForTherapist within the same request', function (): void {
 
 it('memoizes findForPatient without listing every case', function (): void {
     $therapist = makeTherapistProfile();
-    $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
+    $user = User::query()->findOrFail($therapist->user_id);
     $patient = makePatient((int) $therapist->user_id);
 
     Injury::factory()->forPatient($patient)->count(3)->create();

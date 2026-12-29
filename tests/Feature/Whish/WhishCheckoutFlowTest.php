@@ -166,7 +166,7 @@ it('records create payment errors on the intent', function (): void {
         currency: 'USD',
         invoice: 'Admin $1',
         initiatedByUserId: (int) $admin->id,
-    )))->toThrow(\DomainException::class);
+    )))->toThrow(DomainException::class);
 
     $intent = WhishPaymentIntent::query()->latest('id')->first();
 

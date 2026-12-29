@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Jobs;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Enums\AuditActorType;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\ExceptionHandling\SystemErrorReporter;
@@ -23,10 +24,10 @@ use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Jobs\Concerns\DefersWhatsAppSends;
 use App\Domains\Booking\DTO\BookingSendDecision;
 use App\Domains\Booking\Enums\BookingPatientType;
-use App\Domains\Booking\Interface\Services\IBookingSendGuard;
 use App\Domains\Booking\Jobs\Concerns\GuardsBookingSends;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingConfirmationFailureService;
+use App\Domains\Booking\Services\BookingSendGuard;
 use App\Domains\Settings\Services\AdminSettingService;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
@@ -81,7 +82,7 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
         AdminSettingService $adminSettingService,
         AuditLogService $auditLogService,
     ): void {
-        $guard = app(IBookingSendGuard::class);
+        $guard = app(BookingSendGuard::class);
         $clock = app(AppointmentClock::class);
         $request = BookingRequest::query()->find($this->bookingRequestId);
         $appointment = AppointmentSchedule::query()
@@ -171,7 +172,7 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
         try {
             // Sent by the queue on its own, never by whoever happens to be signed in (spec 21.1).
             $auditLogService->log(
-                'booking_request.confirmation_whatsapp_sent',
+                AuditAction::BookingRequestConfirmationWhatsappSent,
                 $request,
                 null,
                 [],

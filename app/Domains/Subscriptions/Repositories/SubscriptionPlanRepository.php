@@ -51,6 +51,9 @@ class SubscriptionPlanRepository
         return SubscriptionPlan::query()->where('name', $name)->exists();
     }
 
+    /**
+     * @return Collection<int, SubscriptionPlan>
+     */
     public function listAll(?bool $isActive = null): Collection
     {
         $query = SubscriptionPlan::query()
@@ -79,6 +82,9 @@ class SubscriptionPlanRepository
             ->get();
     }
 
+    /**
+     * @return Collection<int, SubscriptionPlan>
+     */
     public function listFiltered(ListSubscriptionPlansData $data): Collection
     {
         $query = SubscriptionPlan::query()

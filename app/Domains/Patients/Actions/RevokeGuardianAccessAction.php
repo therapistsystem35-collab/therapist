@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions;
 
+use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -28,7 +29,7 @@ final class RevokeGuardianAccessAction
         User $patientUser,
         int $actorUserId,
         string $reason = self::REASON_ACCOUNT_CLAIMED,
-        string $auditAction = 'patient.guardian_access_ended_on_claim',
+        AuditAction $auditAction = AuditAction::PatientGuardianAccessEndedOnClaim,
         ?Carbon $revokedAt = null,
     ): int {
         $patientIds = Patient::query()
@@ -57,7 +58,7 @@ final class RevokeGuardianAccessAction
         GuardianPatient $link,
         int $actorUserId,
         string $reason,
-        string $auditAction,
+        AuditAction $auditAction,
         ?Carbon $revokedAt = null,
         array $extraNewValues = [],
     ): int {
@@ -78,7 +79,7 @@ final class RevokeGuardianAccessAction
         Collection $links,
         int $actorUserId,
         string $reason,
-        string $auditAction,
+        AuditAction $auditAction,
         ?Carbon $revokedAt,
         ?Model $auditTarget = null,
     ): int {
@@ -95,7 +96,7 @@ final class RevokeGuardianAccessAction
         GuardianPatient $link,
         int $actorUserId,
         string $reason,
-        string $auditAction,
+        AuditAction $auditAction,
         ?Carbon $revokedAt,
         array $extraNewValues = [],
         ?Model $auditTarget = null,

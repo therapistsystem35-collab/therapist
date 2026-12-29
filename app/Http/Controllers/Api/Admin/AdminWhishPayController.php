@@ -10,7 +10,7 @@ use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Repositories\WhishPaymentIntentRepository;
 use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
 use App\Http\Controllers\Api\Admin\Support\AdminRecords;
-use App\Http\Resources\Admin\Billing\WhishPayPageResource;
+use App\Http\Data\Admin\Billing\WhishPayPageData;
 use App\Http\Resources\MutationResultResource;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -39,7 +39,7 @@ final class AdminWhishPayController
 
         $selected = $requested !== '' ? $intents->findByExternalId($requested) : $intents->latest();
 
-        return (new WhishPayPageResource($intents->recent(self::RECENT_INTENTS), $selected, $flash, $intents->needingReview()))->response();
+        return new JsonResponse(['data' => WhishPayPageData::forPage($intents->recent(self::RECENT_INTENTS), $selected, $flash, $intents->needingReview())]);
     }
 
     /**

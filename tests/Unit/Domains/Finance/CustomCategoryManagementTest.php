@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
 use App\Domains\Finance\Models\Transaction;
@@ -10,12 +11,13 @@ use App\Domains\Finance\Services\TransactionCategoryService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 
-uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
-    (new \App\Domains\Finance\Database\Seeders\TransactionCategorySeeder)->run();
+    (new TransactionCategorySeeder)->run();
 });
 
 function customCatTherapist(string $email = 'custom-cat@example.com'): TherapistProfile

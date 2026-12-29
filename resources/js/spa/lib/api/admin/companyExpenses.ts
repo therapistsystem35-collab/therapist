@@ -7,35 +7,18 @@ import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
 import type { Created, Deleted, NumberedPageMeta, Updated } from '../types';
+import type { CompanyExpenseData, CompanyExpenseListData, ExpenseCategoryData } from '../generated/api';
 
 /**
  * Admin company expenses and their categories: /api/admin/company-expenses/* (AdminCompanyExpenseController;
  * Resources in app/Http/Resources/Admin/CompanyExpenses). Every write refreshes the whole area.
  */
 
-export type ExpenseCategory = { id: string; name: string; is_active: boolean };
+export type ExpenseCategory = ExpenseCategoryData;
 
-export type Expense = {
-  id: string;
-  category_id: string;
-  category_name: string;
-  payee: string;
-  description: string | null;
-  description_short: string | null;
-  amount: string;
-  amount_label: string;
-  paid_at: string;
-  paid_at_label: string;
-};
+export type Expense = CompanyExpenseData;
 
-export type ExpenseList = {
-  data: {
-    expenses: Expense[];
-    categories: ExpenseCategory[];
-    filters: { category: string; preset: string; date_from: string; date_to: string; has_active_filters: boolean };
-  };
-  meta: NumberedPageMeta;
-};
+export type ExpenseList = { data: CompanyExpenseListData; meta: NumberedPageMeta };
 
 export type ExpenseFilters = { category: string; preset: string; dateFrom: string; dateTo: string; page: number };
 

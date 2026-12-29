@@ -5,26 +5,15 @@ import { toFormData } from '../formData';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
-import type { Created, Deleted, NamedOption, RangePageMeta, Updated } from '../types';
+import type { Created, Deleted, RangePageMeta, Updated } from '../types';
+import type { BlogAuthorData, BlogCategoryData, BlogPostFormOptionsData, BlogPostRowData, KeyLabelData } from '../generated/api';
 
 /**
  * Admin blog: /api/admin/blog-categories/*, /api/admin/blog-posts/* and /api/admin/blog-authors/* (AdminBlogCategoryController,
  * AdminBlogPostController, AdminBlogAuthorController; Resources in app/Http/Resources/Admin/Blog). Every write refreshes the whole area.
  */
 
-export type BlogCategory = {
-  id: string;
-  name_en: string;
-  name_ar: string;
-  slug: string;
-  description_en: string | null;
-  description_ar: string | null;
-  meta_title: string | null;
-  meta_description: string | null;
-  is_active: boolean;
-  sort_order: number;
-  posts_count: number;
-};
+export type BlogCategory = BlogCategoryData;
 
 export type BlogCategoryList = { data: BlogCategory[]; meta: { arabic_enabled: boolean } };
 
@@ -45,19 +34,7 @@ export type BlogCategoryFields = {
 };
 
 /** A public blog author (BlogAuthorResource): the expert posts are credited to. */
-export type BlogAuthor = {
-  id: string;
-  name: string;
-  slug: string;
-  job_title: string | null;
-  credentials: string | null;
-  bio_en: string | null;
-  bio_ar: string | null;
-  linkedin_url: string | null;
-  is_active: boolean;
-  photo_url: string | null;
-  posts_count: number;
-};
+export type BlogAuthor = BlogAuthorData;
 
 export type BlogAuthorList = { data: BlogAuthor[]; meta: { arabic_enabled: boolean } };
 
@@ -77,22 +54,9 @@ export type BlogAuthorFields = {
   remove_photo: boolean;
 };
 
-export type BlogPostRow = {
-  id: string;
-  title: string;
-  locale: string;
-  category: string;
-  status: string;
-  trashed: boolean;
-  published_at: string | null;
-  updated_at: string | null;
-  updated_exact: string | null;
-  thumbnail: string | null;
-  view_url: string | null;
-  preview_url: string;
-};
+export type BlogPostRow = BlogPostRowData;
 
-export type BlogChecklistItem = { key: string; label: string };
+export type BlogChecklistItem = KeyLabelData;
 
 /** The limits the editor's counters show; the server sends them with the options. */
 export type BlogPostLimits = {
@@ -105,17 +69,8 @@ export type BlogPostLimits = {
   meta_description: { max: number; max_length: number };
 };
 
-export type BlogPostOptions = {
-  arabic_enabled: boolean;
-  categories: (NamedOption & { slug?: string })[];
-  authors: NamedOption[];
-  /** `url` is the public address of a published post (null for a draft), for resolving internal links. */
-  related_posts: (NamedOption & { url?: string | null })[];
-  checklist: BlogChecklistItem[];
-  host: string;
-  limits: BlogPostLimits;
-  media_template: string;
-};
+/** `related_posts[].url` is the public address of a published post (null for a draft), for resolving internal links. */
+export type BlogPostOptions = Omit<BlogPostFormOptionsData, 'limits'> & { limits: BlogPostLimits };
 
 export type BlogPostList = { data: BlogPostRow[]; meta: RangePageMeta; blog_url: string; options: BlogPostOptions };
 

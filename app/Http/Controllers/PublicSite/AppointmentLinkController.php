@@ -9,6 +9,7 @@ use App\Domains\Appointments\Actions\ResolveAppointmentContactLinkAction;
 use App\Domains\Appointments\Actions\ResolveAppointmentMapLinkAction;
 use App\Domains\Appointments\DTO\AppointmentLinkTarget;
 use App\Domains\Appointments\Enums\AppointmentLinkPurpose;
+use App\Http\Controllers\Spa\SpaController;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -53,7 +54,7 @@ final class AppointmentLinkController
             return redirect()->away($target->redirectUrl);
         }
 
-        return app(\App\Http\Controllers\Spa\SpaController::class)
+        return app(SpaController::class)
             ->appointmentLink()
             ->setStatusCode($target->found ? 200 : 404);
     }

@@ -7,6 +7,7 @@ declare(strict_types=1);
  * job runs, not the page language it was queued from. A therapist who never chose gets the app locale.
  */
 
+use App\Core\Render\Interface\IRenderer;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Jobs\NotifyTherapistOfBookingRequestJob;
 use App\Domains\Booking\Jobs\SendBookingTherapistChangeMailJob;
@@ -48,7 +49,7 @@ it('writes the booked email in the language the therapist has when the job runs,
     Mail::assertQueued(BookingConfirmedMail::class, 1);
     $mail = Mail::queued(BookingConfirmedMail::class)->first();
     $mail->render();
-    [$rendered] = array_slice(app(App\Core\Render\Interface\IRenderer::class)->rendered(), -1);
+    [$rendered] = array_slice(app(IRenderer::class)->rendered(), -1);
 
     expect($mail->locale)->toBe('ar')
         ->and($mail->envelope()->subject)->toBe(__('booking_mail.confirmed.subject', ['patient' => 'Ahmad Nasser', 'date' => $mail->dateLabel, 'time' => $mail->timeLabel], 'ar'))

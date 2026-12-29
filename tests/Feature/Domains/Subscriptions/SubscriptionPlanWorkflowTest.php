@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
+use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Exceptions\SubscriptionPlanCannotBeDeleted;
@@ -120,7 +121,8 @@ it('updates an existing plan in place', function () {
 it('writes an audit log row when a subscription plan is updated', function () {
     $existing = SubscriptionPlan::factory()->create([
         'name' => 'Audit Before',
-        'price' => 10.0,
+        // A free pilot plan is priced 0 (SubscriptionPlanFieldGuard).
+        'price' => 0.0,
         'has_1_month' => false,
         'has_12_month' => false,
         'duration_days' => 3,
@@ -129,7 +131,7 @@ it('writes an audit log row when a subscription plan is updated', function () {
 
     app(SubscriptionPlanService::class)->updatePlan($existing->id, new UpdateSubscriptionPlanDTO(
         name: 'Audit After',
-        price: 11.0,
+        price: 0.0,
         maxPatients: 15,
         maxStorageMb: 640,
         desc: 'audit update',
@@ -211,9 +213,9 @@ it('filters listFiltered by billing period at the query level', function () {
 
     $repository = app(SubscriptionPlanRepository::class);
 
-    expect($repository->listFiltered(new \App\Domains\Subscriptions\DTO\ListSubscriptionPlansData(billingMonths: 1)))
+    expect($repository->listFiltered(new ListSubscriptionPlansData(billingMonths: 1)))
         ->toHaveCount(1)
-        ->and($repository->listFiltered(new \App\Domains\Subscriptions\DTO\ListSubscriptionPlansData(billingMonths: 1))->first()?->name)
+        ->and($repository->listFiltered(new ListSubscriptionPlansData(billingMonths: 1))->first()?->name)
         ->toBe('Monthly');
 });
 

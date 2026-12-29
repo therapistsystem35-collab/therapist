@@ -8,6 +8,7 @@ use App\Core\Render\DTO\RenderedMail;
 use App\Core\Render\Interface\IRenderer;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Message;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -60,7 +61,7 @@ abstract class ReactMailable extends Mailable
     }
 
     /**
-     * @param  \Illuminate\Mail\Message  $message
+     * @param  Message  $message
      * @return $this
      */
     protected function buildSubject($message)

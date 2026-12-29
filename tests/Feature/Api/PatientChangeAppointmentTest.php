@@ -9,6 +9,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -23,7 +24,7 @@ require_once __DIR__.'/../Domains/Booking/Support/CreateRequestTestHelpers.php';
  */
 
 /** Books through the account and answers the encoded ids. */
-function portalChangeBook(User $viewer, User $therapist, App\Domains\Therapists\Models\TherapistLocation $location, string $time = '10:00', ?Patient $for = null): void
+function portalChangeBook(User $viewer, User $therapist, TherapistLocation $location, string $time = '10:00', ?Patient $for = null): void
 {
     test()->actingAs($viewer)->postJson('/api/patient/booking', [
         'therapistId' => EncryptedId::encode((int) $therapist->id),
@@ -44,7 +45,7 @@ function portalChangeRow(User $viewer, BookingRequest $request): array
     return collect($rows)->first(fn (array $row): bool => EncryptedId::decode($row['requestId']) === (int) $request->id);
 }
 
-function portalChange(User $viewer, BookingRequest $request, App\Domains\Therapists\Models\TherapistLocation $location, string $time, string $date = '2026-11-04'): TestResponse
+function portalChange(User $viewer, BookingRequest $request, TherapistLocation $location, string $time, string $date = '2026-11-04'): TestResponse
 {
     return test()->actingAs($viewer)->postJson('/api/patient/booking/requests/'.rawurlencode(EncryptedId::encode((int) $request->id)).'/change', [
         'locationId' => EncryptedId::encode((int) $location->id),

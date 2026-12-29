@@ -21,8 +21,9 @@ function takeEmbedded(): BookingPayload | null {
 
 /**
  * The booking screen for the current URL, and the actions its screens use. The first screen comes
- * embedded in the page; every later one is the same URL as JSON. A POST answers with a redirect (the
- * next step), a screen (shown in place, the URL stays), or 422 field errors (added to this screen). When no
+ * embedded in the page; every later one is the same URL as JSON. A POST answers with the next step's screen
+ * and its `url` (the address moves there without a second request), a screen without `url` (shown in place,
+ * the URL stays), a redirect (outside the flow), or 422 field errors (added to this screen). When no
  * answer comes at all (offline), `offline` carries a retry for the screen to show a "No connection" card;
  * nothing reloads the page.
  */
@@ -30,6 +31,8 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
   const location = useLocation();
   const navigate = useNavigate();
   const url = location.pathname + location.search;
+  const currentUrl = useRef(url);
+  currentUrl.current = url;
   const [payload, setPayload] = useState<BookingPayload | null>(takeEmbedded);
   const [pending, setPending] = useState(false);
   const timesRequest = useRef(0);
@@ -38,6 +41,8 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
   const submitRef = useRef<((target: string, body: Record<string, unknown>) => Promise<void>) | null>(null);
   const inFlight = useRef(false);
   const shownKey = useRef<string | null>(payload ? location.key : null);
+  // The screen a post already answered for the address it moves to: shown there without asking again.
+  const handedOver = useRef<{ url: string; payload: BookingPayload } | null>(null);
 
   const go = useCallback(
     (target: string) => {
@@ -61,6 +66,12 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
 
       switch (answer.kind) {
         case 'screen':
+          if (answer.url !== undefined && answer.url !== currentUrl.current) {
+            handedOver.current = { url: answer.url, payload: answer.payload };
+            navigate(answer.url);
+            return;
+          }
+
           setPayload(answer.payload);
           window.scrollTo(0, 0);
           return;
@@ -89,6 +100,17 @@ export function useBookingPayload(): { payload: BookingPayload | null; actions: 
     shownKey.current = location.key;
     timesRequest.current++;
     setTimesLoading(false);
+
+    const handed = handedOver.current;
+    handedOver.current = null;
+
+    if (handed !== null && handed.url === url) {
+      setOffline(null);
+      setPayload(handed.payload);
+      window.scrollTo(0, 0);
+      return;
+    }
+
     let cancelled = false;
 
     const show = (): void => {

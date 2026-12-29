@@ -254,7 +254,7 @@ function AppShellLayout(props: {
           )}
 
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <div data-shell-body className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', compactAdmin ? 'bg-subtle dark:bg-background' : 'bg-(--shell-body-bg)', physio ? 'pb-[calc(var(--shell-bottom-nav-h)+env(safe-area-inset-bottom))]' : 'pb-16', 'md:pb-0', fill && 'lg:flex lg:flex-col', BODY_WIDTH[width])}>
+            <div data-shell-body className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', compactAdmin ? 'bg-subtle dark:bg-background' : 'bg-(--shell-body-bg)', shell.panel === 'admin' && '[scrollbar-gutter:stable]', physio ? 'pb-[calc(var(--shell-bottom-nav-h)+env(safe-area-inset-bottom))]' : 'pb-16', 'md:pb-0', fill && 'lg:flex lg:flex-col', BODY_WIDTH[width])}>
               <div className={`box-border w-full min-w-0 ${physio ? 'px-(--shell-page-pad-x) pt-(--shell-page-pad-top) pb-(--shell-page-pad-bottom)' : 'px-page-gutter py-4'}${fill ? ` lg:flex lg:flex-1 lg:flex-col${physio ? '' : ' lg:pt-3'}` : ''}`}>
                 {notice}
                 {header === 'none' ? <PageBreadcrumb /> : null}

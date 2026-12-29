@@ -6,6 +6,9 @@ use App\Core\Audit\Models\AuditLog;
 use App\Domains\PublicIntake\TherapistLeads\Actions\ImportTherapistLeadsAction;
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportData;
 use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportDuplicateData;
+use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportPreviewData;
+use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportRawRowData;
+use App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportResultData;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadSource;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadStatus;
 use App\Domains\PublicIntake\TherapistLeads\Enums\TherapistLeadType;
@@ -13,11 +16,15 @@ use App\Domains\PublicIntake\TherapistLeads\Exceptions\TherapistLeadImportExcept
 use App\Domains\PublicIntake\TherapistLeads\Models\TherapistLead;
 use App\Domains\PublicIntake\TherapistLeads\Services\TherapistLeadImportService;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadImportBatch;
+use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadInstagramHandle;
+use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadPhoneList;
 use App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadRowNormalizer;
 use App\Domains\Users\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 uses(RefreshDatabase::class);
@@ -83,7 +90,7 @@ function tlWorkbook(array $rows, ?array $headers = null, string $leadSheet = 'Ne
  * @param  list<string>  $headers
  * @param  list<array<string, mixed>>  $rows
  */
-function tlFillSheet(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, array $headers, array $rows): void
+function tlFillSheet(Worksheet $sheet, array $headers, array $rows): void
 {
     foreach ($headers as $index => $header) {
         $sheet->setCellValue([$index + 1, 1], $header);
@@ -95,10 +102,10 @@ function tlFillSheet(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, array
             $coordinate = [$index + 1, $offset + 2];
 
             if (is_array($value)) {
-                $sheet->setCellValueExplicit($coordinate, $value['text'], \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit($coordinate, $value['text'], DataType::TYPE_STRING);
                 $sheet->getCell($coordinate)->getHyperlink()->setUrl($value['link']);
             } elseif ($value !== null) {
-                $sheet->setCellValueExplicit($coordinate, (string) $value, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit($coordinate, (string) $value, DataType::TYPE_STRING);
             }
         }
     }
@@ -148,12 +155,12 @@ function tlSave(Spreadsheet $book): string
     return $path;
 }
 
-function tlImport(string $path, string $fileName = 'theralink_leads_2026-11-15.xlsx', ?int $actorId = null): \App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportResultData
+function tlImport(string $path, string $fileName = 'theralink_leads_2026-11-15.xlsx', ?int $actorId = null): TherapistLeadImportResultData
 {
     return app(ImportTherapistLeadsAction::class)->execute(new TherapistLeadImportData($path, $fileName, $actorId));
 }
 
-function tlPreview(string $path, string $fileName = 'theralink_leads_2026-11-15.xlsx'): \App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportPreviewData
+function tlPreview(string $path, string $fileName = 'theralink_leads_2026-11-15.xlsx'): TherapistLeadImportPreviewData
 {
     return app(TherapistLeadImportService::class)->preview($path, $fileName);
 }
@@ -602,7 +609,7 @@ it('derives the batch from the file name', function (string $fileName, string $b
 ]);
 
 it('parses Instagram handles from the shapes the file uses', function (?string $input, ?string $expected): void {
-    expect(\App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadInstagramHandle::normalize($input))->toBe($expected);
+    expect(TherapistLeadInstagramHandle::normalize($input))->toBe($expected);
 })->with([
     ['@Some.Clinic', 'some.clinic'],
     ['some_clinic', 'some_clinic'],
@@ -768,7 +775,7 @@ it('imports the directory layout with city, region, notes, Directory source and 
 });
 
 it('splits a phone cell into primary, other and fax numbers', function (string $cell, ?string $primary, array $others, array $fax, bool $faxUsed): void {
-    $list = app(\App\Domains\PublicIntake\TherapistLeads\Support\TherapistLeadPhoneList::class)->parse($cell);
+    $list = app(TherapistLeadPhoneList::class)->parse($cell);
 
     expect([$list->primary, $list->others, $list->fax, $list->faxUsedAsPrimary])->toBe([$primary, $others, $fax, $faxUsed]);
 })->with([
@@ -786,7 +793,7 @@ it('splits a phone cell into primary, other and fax numbers', function (string $
 
 it('moves a MOF registration from the name to the notes', function (string $name, string $expectedName, ?string $expectedNotes): void {
     $row = app(TherapistLeadRowNormalizer::class)->normalize(
-        new \App\Domains\PublicIntake\TherapistLeads\DTO\TherapistLeadImportRawRowData(2, ['name' => $name, 'phone' => '71/923523']),
+        new TherapistLeadImportRawRowData(2, ['name' => $name, 'phone' => '71/923523']),
     );
 
     expect($row->name)->toBe($expectedName)

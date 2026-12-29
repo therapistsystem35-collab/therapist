@@ -6,6 +6,7 @@ namespace App\Domains\Subscriptions\Addons\Repositories;
 
 use App\Domains\Subscriptions\Addons\Enums\AddonStatus;
 use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
+use Illuminate\Support\Facades\DB;
 
 final class TherapistAddonRepository
 {
@@ -19,6 +20,28 @@ final class TherapistAddonRepository
         $addon->update($data);
 
         return $addon->refresh();
+    }
+
+    /**
+     * Per therapist mutex for add-on purchases, released when the caller's transaction ends. A first
+     * purchase has no row to lock yet, so this is a transaction level advisory lock (the same pattern
+     * as BookingLockService). The key is built in SQL with the id bound.
+     */
+    public function lockPurchasesForTherapist(int $therapistUserId): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            return;
+        }
+
+        DB::statement("SELECT pg_advisory_xact_lock(hashtext('addon_purchase:' || ?::text))", [$therapistUserId]);
+    }
+
+    /**
+     * Must be called inside a transaction; the row stays locked until it ends.
+     */
+    public function lockById(int $id): ?TherapistAddon
+    {
+        return TherapistAddon::query()->whereKey($id)->lockForUpdate()->with('catalog')->first();
     }
 
     public function findActiveForTherapistAndKey(int $therapistUserId, string $addonKey): ?TherapistAddon
@@ -37,7 +60,7 @@ final class TherapistAddonRepository
         return TherapistAddon::query()
             ->where('status', AddonStatus::Active)
             ->where('current_period_ends_at', '<=', now())
-            ->with(['catalog', 'payments'])
+            ->with('catalog')
             ->orderBy('id')
             ->cursor();
     }

@@ -7,6 +7,7 @@ use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Models\BookingSettings;
 use App\Domains\Booking\Models\BookingWorkingHours;
 use App\Domains\Booking\Services\AvailabilityService;
+use Illuminate\Testing\TestResponse;
 
 require_once __DIR__.'/Support/PublicFlowTestHelpers.php';
 
@@ -23,7 +24,7 @@ function refusalToReview(string $slug): void
     publicFlowNewDetails($slug)->assertRedirect(route('booking.public.review', ['slug' => $slug]));
 }
 
-function refusalSubmit(string $slug): Illuminate\Testing\TestResponse
+function refusalSubmit(string $slug): TestResponse
 {
     return test()->post("/book/{$slug}/review", ['consent' => '1', 'cf-turnstile-response' => 'tok', 'website' => '']);
 }

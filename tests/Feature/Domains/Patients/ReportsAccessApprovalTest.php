@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Audit\Models\AuditLog;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
@@ -13,6 +14,8 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -256,7 +259,7 @@ describe('PatientPortalService::approveReportsAccess', function (): void {
         ]);
 
         expect(fn () => app(PatientPortalService::class)->approveReportsAccess((int) $patient->id, (int) $otherUser->id))
-            ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+            ->toThrow(HttpException::class);
     });
 
     it('passes the ownership check for a linked guardian', function (): void {
@@ -442,7 +445,7 @@ describe('declined status isolation', function (): void {
             ->and($patient->deleted_at)->toBeNull();
 
         // The raw is_active column on the row is still true — declining touches nothing else.
-        $rawIsActive = \Illuminate\Support\Facades\DB::table('patients')
+        $rawIsActive = DB::table('patients')
             ->where('id', $patient->id)
             ->value('is_active');
         expect((bool) $rawIsActive)->toBeTrue();
@@ -471,7 +474,7 @@ describe('PatientPortalService::resendReportsAccessRequest', function (): void {
             ->and($patient->reports_access_status)->toBe(PatientReportsAccessStatus::Pending)
             ->and($patient->pending_since)->not->toBeNull();
 
-        expect(\App\Domains\Notifications\Models\Notification::query()
+        expect(Notification::query()
             ->where('to_user_id', $patientUser->id)
             ->where('type', 'reports_access_request')
             ->exists()

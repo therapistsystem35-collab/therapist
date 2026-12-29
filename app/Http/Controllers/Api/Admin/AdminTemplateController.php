@@ -13,8 +13,8 @@ use App\Domains\Templates\Services\TemplateService;
 use App\Domains\Templates\Support\TemplateBuilderFields;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Domains\Users\Models\User;
-use App\Http\Resources\Admin\Templates\AdminTemplateCardResource;
-use App\Http\Resources\Admin\Templates\AdminTemplateOptionsResource;
+use App\Http\Data\Admin\Templates\AdminTemplateCardData;
+use App\Http\Data\Admin\Templates\AdminTemplateOptionsData;
 use App\Http\Resources\MutationResultResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,17 +35,17 @@ final class AdminTemplateController
     {
         Gate::authorize('viewAny', Template::class);
 
-        return AdminTemplateCardResource::collection($this->templates->listAllForAdmin()->values())->response();
+        return new JsonResponse(['data' => $this->templates->listAllForAdmin()->map(static fn (Template $template): AdminTemplateCardData => AdminTemplateCardData::forTemplate($template))->values()->all()]);
     }
 
     public function options(): JsonResponse
     {
         Gate::authorize('viewAny', Template::class);
 
-        return (new AdminTemplateOptionsResource(
+        return new JsonResponse(['data' => AdminTemplateOptionsData::forTherapists(
             $this->therapists->activeTherapistsForAdminSelectOrderedByLabel(),
             TemplateBuilderFields::emptyRow(),
-        ))->response();
+        )]);
     }
 
     public function store(Request $request): JsonResponse

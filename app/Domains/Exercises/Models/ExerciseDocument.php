@@ -26,11 +26,13 @@ class ExerciseDocument extends Model
         return ['exercise_id' => 'integer', 'file_size' => 'integer', 'uploaded_by' => 'integer'];
     }
 
+    /** @return BelongsTo<Exercise, $this> */
     public function exercise(): BelongsTo
     {
         return $this->belongsTo(Exercise::class, 'exercise_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Booking\Services\BookingRequestSheetService;
+use Illuminate\Support\Arr;
 
 require_once __DIR__.'/Support/AcceptTestHelpers.php';
 
@@ -75,7 +76,7 @@ function therapistUiEnglishPhrases(): array
     ];
 
     foreach (['sheet', 'settings', 'accept', 'capacity', 'physio_calendar'] as $group) {
-        foreach (Illuminate\Support\Arr::dot(trans('booking.'.$group, [], 'en')) as $value) {
+        foreach (Arr::dot(trans('booking.'.$group, [], 'en')) as $value) {
             foreach (explode('|', (string) $value) as $part) {
                 $part = (string) preg_replace('/^(\{\d+\}|\[[\d,*]+\])\s*/', '', $part);
                 $fixed = preg_split('/:[a-z_]+/', $part) ?: [];

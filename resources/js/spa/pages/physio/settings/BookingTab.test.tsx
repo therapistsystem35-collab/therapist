@@ -501,6 +501,10 @@ describe("BookingPanel", () => {
                 address: "Hamra Street",
                 offered: true,
                 capacity: 1,
+                new_duration_min: null,
+                returning_duration_min: null,
+                min_notice_hours: null,
+                daily_cap: null,
             },
         ]);
         expect(body.hours.loc1).toEqual({
@@ -822,6 +826,7 @@ describe("BookingPanel", () => {
             end_date: "2026-12-01",
             start_time: null,
             end_time: null,
+            location_id: null,
         };
         page.api.on(`GET ${BOOKING}`, {
             data: bookingSettings({ blocks: [block] }),
@@ -1020,6 +1025,7 @@ describe("BookingPanel", () => {
             end_date: "2026-08-15",
             start_time: null,
             end_time: null,
+            location_id: null,
         };
         const page = await loaded(
             await open(bookingSettings({ blocks: [block] }), {
@@ -1235,6 +1241,10 @@ describe("BookingPanel", () => {
                 address: "Main road",
                 offered: false,
                 capacity: 1,
+                new_duration_min: null,
+                returning_duration_min: null,
+                min_notice_hours: null,
+                daily_cap: null,
             },
         ];
         const page = await loaded(
@@ -1287,6 +1297,10 @@ describe("BookingPanel", () => {
                 address: "Main road",
                 offered: true,
                 capacity: 1,
+                new_duration_min: null,
+                returning_duration_min: null,
+                min_notice_hours: null,
+                daily_cap: null,
             },
         ];
         const hours = {
@@ -1431,8 +1445,8 @@ describe("BookingPanel: per-location daily limit and blocked numbers (Flow 1, HU
     const twoPlaces = () =>
         bookingSettings({
             locations: [
-                { id: "loc1", name: "Hamra Clinic", address: "Hamra Street", offered: true, capacity: 1 },
-                { id: "loc2", name: "Verdun Clinic", address: "Verdun Street", offered: true, capacity: 1 },
+                { id: "loc1", name: "Hamra Clinic", address: "Hamra Street", offered: true, capacity: 1, new_duration_min: null, returning_duration_min: null, min_notice_hours: null, daily_cap: null },
+                { id: "loc2", name: "Verdun Clinic", address: "Verdun Street", offered: true, capacity: 1, new_duration_min: null, returning_duration_min: null, min_notice_hours: null, daily_cap: null },
             ],
             hours: { loc1: { "1": [{ start: "10:00", end: "14:00" }] }, loc2: { "2": [{ start: "10:00", end: "14:00" }] } },
         });
@@ -1461,7 +1475,7 @@ describe("BookingPanel: per-location daily limit and blocked numbers (Flow 1, HU
                 bookingSettings({
                     blocked_numbers: [
                         { id: "b1", hint: "456", blocked_on: "Dec 12, 2026", everyone: true },
-                        { id: "b2", hint: "789", blocked_on: "Dec 14, 2026" },
+                        { id: "b2", hint: "789", blocked_on: "Dec 14, 2026", everyone: false },
                     ],
                 }),
             ),
