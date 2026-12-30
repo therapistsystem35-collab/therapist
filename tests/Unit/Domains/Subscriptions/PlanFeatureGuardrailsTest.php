@@ -57,8 +57,9 @@ it('matches the target tier matrix', function (): void {
     $basic = SubscriptionPlanFeatureCatalog::basicFeatures();
     $all = SubscriptionPlanFeatureCatalog::analyticsMetricKeys();
 
-    expect($trial['analytics_metrics'])->toEqualCanonicalizing($all)
-        ->and($trial['automation_enabled'])->toBeTrue()
+    expect($trial['analytics_metrics'])->toEqualCanonicalizing(array_values(array_diff($all, ['reminders_sent'])))
+        ->and($trial['automation_enabled'])->toBeFalse()
+        ->and($trial['online_booking_enabled'])->toBeFalse()
         ->and($trial['analytics_exports_enabled'])->toBeFalse()
         ->and($trial['document_exports_enabled'])->toBeFalse()
         ->and($starter['analytics_metrics'])->toEqualCanonicalizing([

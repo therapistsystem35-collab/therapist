@@ -98,7 +98,7 @@ it('lets an admin edit keep a therapist on the trial they are on', function (): 
     expect(true)->toBeTrue();
 });
 
-it('defines the pilot with 100 patients, 1 GB and both exports locked', function (): void {
+it('defines the pilot with 100 patients, 1 GB, no WhatsApp automation, no online booking and both exports locked', function (): void {
     $definition = SubscriptionPlanSeeder::freeTrialPlanDefinition();
 
     expect($definition['price'])->toBe(0.00)
@@ -108,8 +108,10 @@ it('defines the pilot with 100 patients, 1 GB and both exports locked', function
         ->and($definition['is_free_trial'])->toBeTrue()
         ->and($definition['features']['analytics_exports_enabled'])->toBeFalse()
         ->and($definition['features']['document_exports_enabled'])->toBeFalse()
-        ->and($definition['features']['automation_enabled'])->toBeTrue()
-        ->and($definition['features']['analytics_metrics'])->toEqualCanonicalizing(SubscriptionPlanFeatureCatalog::analyticsMetricKeys());
+        ->and($definition['features']['automation_enabled'])->toBeFalse()
+        ->and($definition['features']['online_booking_enabled'])->toBeFalse()
+        ->and($definition['features']['analytics_metrics'])->not->toContain('reminders_sent')
+        ->and($definition['features']['analytics_metrics'])->toEqualCanonicalizing(array_values(array_diff(SubscriptionPlanFeatureCatalog::analyticsMetricKeys(), ['reminders_sent'])));
 });
 
 it('creates the free trial plan when it is missing', function (): void {

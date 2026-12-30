@@ -26,6 +26,9 @@ enum BookingOpenStatus: string
 
     case SubscriptionEnded = 'subscription_ended';
 
+    /** The therapist's plan does not include online booking. */
+    case NotOnPlan = 'not_on_plan';
+
     /** Switched on, but no location is offered. */
     case NoLocation = 'no_location';
 
@@ -42,7 +45,7 @@ enum BookingOpenStatus: string
     {
         return match ($this) {
             self::Live => null,
-            self::Inactive, self::SwitchedOff, self::SubscriptionEnded => 'off',
+            self::Inactive, self::SwitchedOff, self::SubscriptionEnded, self::NotOnPlan => 'off',
             self::PlatformPaused => 'paused',
             self::FlagOff, self::NoLocation, self::NoHours => 'unavailable',
         };

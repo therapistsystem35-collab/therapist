@@ -15,6 +15,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
+// These are booking flow tests: the therapist's plan includes online booking.
+beforeEach(fn () => allowOnlineBookingOnEveryPlan());
+
 require_once __DIR__.'/../Domains/Booking/Support/CreateRequestTestHelpers.php';
 
 /*

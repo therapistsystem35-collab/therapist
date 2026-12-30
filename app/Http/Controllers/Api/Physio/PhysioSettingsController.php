@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Physio;
 
 use App\Domains\Booking\Services\BookingOpenState;
+use App\Domains\Booking\Services\BookingPlanEntitlement;
 use App\Domains\Exercises\Services\ExerciseVisibilityService;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
@@ -31,6 +32,7 @@ final class PhysioSettingsController
         ExerciseVisibilityService $library,
         FeatureAccessService $features,
         BookingOpenState $openState,
+        BookingPlanEntitlement $bookingPlan,
     ): JsonResponse {
         $user = PhysioRecords::therapist(requireActive: true);
         $profile = $user->therapistProfile;
@@ -44,7 +46,7 @@ final class PhysioSettingsController
             devices: $devices->listForUser((int) $user->id, $request->hasSession() ? (string) $request->session()->getId() : ''),
             libraryEnabled: $library->isDefaultLibraryEnabled((int) $user->id),
             remindersEnabled: $features->hasAutomation((int) $user->id),
-            bookingEnabled: (bool) config('booking.enabled') && $user->isPhysioTherapist(),
+            bookingEnabled: (bool) config('booking.enabled') && $user->isPhysioTherapist() && $bookingPlan->allows((int) $user->id),
             bookingPaused: $openState->platformPaused(),
         )]);
     }

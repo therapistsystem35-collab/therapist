@@ -2242,6 +2242,7 @@ export type PlanEditFeaturesData = {
 automation_enabled: boolean,
 analytics_exports_enabled: boolean,
 document_exports_enabled: boolean,
+online_booking_enabled: boolean,
 analytics_metrics: string[],
 };
 export type PlanFeatureCatalogData = {

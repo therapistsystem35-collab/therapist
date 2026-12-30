@@ -12,6 +12,9 @@ use App\Domains\Users\Models\User;
 
 require_once __DIR__.'/../Domains/Booking/Support/AcceptTestHelpers.php';
 
+// Online booking is a plan lever; these tests exercise the booking flows, so the plan includes it.
+beforeEach(fn () => allowOnlineBookingOnEveryPlan());
+
 function strikeRow(User $therapist, string $hash): void
 {
     $appointment = AppointmentSchedule::factory()->create(['therapist_id' => $therapist->id, 'guest_patient_name' => 'Walk In', 'patient_id' => null, 'injury_id' => null]);

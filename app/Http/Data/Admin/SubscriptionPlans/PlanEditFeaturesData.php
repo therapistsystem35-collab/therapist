@@ -19,6 +19,7 @@ final class PlanEditFeaturesData extends Data
         public bool $automationEnabled,
         public bool $analyticsExportsEnabled,
         public bool $documentExportsEnabled,
+        public bool $onlineBookingEnabled,
         public array $analyticsMetrics,
     ) {}
 }

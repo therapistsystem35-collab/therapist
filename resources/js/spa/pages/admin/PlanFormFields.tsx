@@ -10,7 +10,7 @@ import type { PlanEdit, PlanFeatureCatalog, PlanFeatures } from '@/lib/api/admin
 import { t } from '@/lib/i18n/t';
 import { formatCount } from './analyticsFormat';
 
-const FEATURE_TOGGLES = ['automation_enabled', 'analytics_exports_enabled', 'document_exports_enabled'] as const;
+const FEATURE_TOGGLES = ['automation_enabled', 'analytics_exports_enabled', 'document_exports_enabled', 'online_booking_enabled'] as const;
 
 /** Combinations that save fine but leave the therapist with something broken-looking (SubscriptionPlanFeatureCatalog::coherenceWarnings). */
 function featureWarnings(features: PlanFeatures, catalog: PlanFeatureCatalog): string[] {
@@ -52,6 +52,7 @@ export function PlanFormFields({ prefix, fields, errors, set, catalog }: {
     automation_enabled: t('admin.subscription_plans.automation_enabled'),
     analytics_exports_enabled: t('admin.subscription_plans.analytics_exports_enabled'),
     document_exports_enabled: t('admin.subscription_plans.document_exports_enabled'),
+    online_booking_enabled: t('admin.subscription_plans.online_booking_enabled'),
   };
 
   return (

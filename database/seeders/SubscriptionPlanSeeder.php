@@ -23,7 +23,8 @@ class SubscriptionPlanSeeder extends Seeder
     /**
      * Admin-assigned pilot plan: visible in admin assignment UI only. Small
      * patient cap, 1 GB (the admin form edits storage in whole GB), and the
-     * export locks in {@see SubscriptionPlanFeatureCatalog::freeTrialFeatures()}.
+     * locks in {@see SubscriptionPlanFeatureCatalog::freeTrialFeatures()} (no
+     * WhatsApp automation, online booking or exports).
      *
      * @return array<string, mixed>
      */

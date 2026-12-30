@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
 /**
  * The one place that decides whether a therapist's online booking is open (spec 6.1.1, 15.3.4), and why not.
  * The rules, in order: feature flag (BOOKING_ENABLED), platform pause (admin settings), therapist account
- * active, booking switched on, subscription not locked out (the post expiry grace window still counts as
+ * active, plan includes online booking, booking switched on, subscription not locked out (the post expiry grace window still counts as
  * open), then the saved locations and hours. Everything is read on every call, never cached in the instance:
  * queue workers live long.
  *
@@ -32,6 +32,7 @@ final class BookingOpenState
         private readonly BookingSetupService $setup,
         private readonly AdminSettingService $adminSettings,
         private readonly IBookingRequestRepository $requests,
+        private readonly BookingPlanEntitlement $plan,
     ) {}
 
     /** Why the therapist's booking page is open or closed. The physio Booking settings page shows it. */
@@ -142,6 +143,10 @@ final class BookingOpenState
     {
         if (! $therapist->is_active) {
             return Status::Inactive;
+        }
+
+        if (! $this->plan->allows((int) $therapist->id)) {
+            return Status::NotOnPlan;
         }
 
         if ($checkSwitch) {

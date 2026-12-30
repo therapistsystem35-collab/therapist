@@ -34,6 +34,8 @@ final class SubscriptionPlanFormMapper
      * @return array{
      *     automation_enabled: bool,
      *     analytics_exports_enabled: bool,
+     *     document_exports_enabled: bool,
+     *     online_booking_enabled: bool,
      *     analytics_metrics: list<string>,
      * }
      */

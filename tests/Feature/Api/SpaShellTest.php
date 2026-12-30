@@ -86,23 +86,20 @@ it('describes the physio shell like shell-open.blade.php does', function (): voi
         ->and($items['Dashboard']['url'])->toBe('/physio-dashboard');
 });
 
-it('marks WhatsApp reminders as plan-locked when the therapist plan lacks automation', function (): void {
+it('hides WhatsApp reminders from the sidebar when the therapist plan lacks automation', function (): void {
     $locked = shellPhysio();
     assignTherapistStarterPlan($locked);
     $unlocked = shellPhysio();
     assignTherapistBasicAutomationPlan($unlocked);
 
-    $lockedItem = collect($this->actingAs($locked)->getJson('/api/physio/shell')->assertOk()->json('data.navigation'))
-        ->flatMap(fn (array $group): array => $group['items'])
-        ->firstWhere('label', 'WhatsApp reminders');
+    $lockedLabels = shellNavLabels($this->actingAs($locked)->getJson('/api/physio/shell')->assertOk()->json('data.navigation'));
     $unlockedItem = collect($this->actingAs($unlocked)->getJson('/api/physio/shell')->assertOk()->json('data.navigation'))
         ->flatMap(fn (array $group): array => $group['items'])
         ->firstWhere('label', 'WhatsApp reminders');
 
-    expect($lockedItem['plan_lock'])->toMatchArray(['upgrade_url' => '/physio-dashboard/subscription'])
-        ->and($lockedItem['plan_lock']['title'])->toBeString()->not->toBeEmpty()
-        ->and($lockedItem['plan_lock']['body'])->toBeString()->not->toBeEmpty()
-        ->and($lockedItem['plan_lock']['chip'])->toBeString()->not->toBeEmpty()
+    expect($lockedLabels)->not->toContain('WhatsApp reminders')
+        ->and($lockedLabels)->toContain('Notifications', 'Settings')
+        ->and($unlockedItem)->not->toBeNull()
         ->and($unlockedItem['plan_lock'])->toBeNull();
 });
 

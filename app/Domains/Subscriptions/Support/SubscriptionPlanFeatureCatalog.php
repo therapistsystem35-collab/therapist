@@ -9,9 +9,9 @@ namespace App\Domains\Subscriptions\Support;
  * seeded tiers.
  *
  * Tier intent:
- * - Free Trial (the pilot) demonstrates the whole product for fourteen days —
- *   every metric and automation on — but no analytics or document exports:
- *   what a pilot could take away and keep using stays the paid lever.
+ * - Free Trial (the pilot) demonstrates the product for fourteen days with
+ *   every metric except WhatsApp reminders sent, but no WhatsApp automation
+ *   (each message costs us money) and no analytics or document exports.
  * - Starter is useful on its own: headline numbers plus the two panels behind
  *   the key insight (they ship together; the insight needs both).
  * - Basic grants everything.
@@ -20,10 +20,14 @@ namespace App\Domains\Subscriptions\Support;
  * appointment schedules) are granted to every paid tier and locked on the
  * Free Trial.
  *
+ * Online booking is a lever that is off on every plan for now. Absent means
+ * off, so plans saved before the key existed have no online booking either.
+ *
  * @phpstan-type PlanFeatures array{
  *     automation_enabled: bool,
  *     analytics_exports_enabled: bool,
  *     document_exports_enabled: bool,
+ *     online_booking_enabled: bool,
  *     analytics_metrics: list<string>,
  * }
  */
@@ -52,10 +56,11 @@ final class SubscriptionPlanFeatureCatalog
     public static function freeTrialFeatures(): array
     {
         return [
-            'automation_enabled' => true,
+            'automation_enabled' => false,
             'analytics_exports_enabled' => false,
             'document_exports_enabled' => false,
-            'analytics_metrics' => self::analyticsMetricKeys(),
+            'online_booking_enabled' => false,
+            'analytics_metrics' => array_values(array_diff(self::analyticsMetricKeys(), ['reminders_sent'])),
         ];
     }
 
@@ -68,6 +73,7 @@ final class SubscriptionPlanFeatureCatalog
             'automation_enabled' => false,
             'analytics_exports_enabled' => false,
             'document_exports_enabled' => true,
+            'online_booking_enabled' => false,
             'analytics_metrics' => [
                 'stat_cards',
                 'case_completion_rate',
@@ -86,6 +92,7 @@ final class SubscriptionPlanFeatureCatalog
             'automation_enabled' => true,
             'analytics_exports_enabled' => true,
             'document_exports_enabled' => true,
+            'online_booking_enabled' => false,
             'analytics_metrics' => self::analyticsMetricKeys(),
         ];
     }
@@ -140,6 +147,7 @@ final class SubscriptionPlanFeatureCatalog
             'automation_enabled' => false,
             'analytics_exports_enabled' => false,
             'document_exports_enabled' => true,
+            'online_booking_enabled' => false,
             'analytics_metrics' => [],
         ];
     }
@@ -192,6 +200,7 @@ final class SubscriptionPlanFeatureCatalog
             // Absent means granted: plans saved before the lever existed kept
             // these exports, and nothing is taken away by this release.
             'document_exports_enabled' => (bool) ($features['document_exports_enabled'] ?? true),
+            'online_booking_enabled' => (bool) ($features['online_booking_enabled'] ?? false),
             'analytics_metrics' => $metrics,
         ];
     }

@@ -69,6 +69,12 @@ class SubscriptionPlan extends Model
         return (bool) (($this->features ?? [])['document_exports_enabled'] ?? true);
     }
 
+    /** Online booking. Absent means off: no plan had it before the lever existed. */
+    public function onlineBookingEnabled(): bool
+    {
+        return (bool) (($this->features ?? [])['online_booking_enabled'] ?? false);
+    }
+
     /**
      * Default-deny on a malformed list. A features JSON where
      * analytics_metrics is a scalar rather than an array used to raise a

@@ -156,6 +156,12 @@ final class SpaShellBuilder
             $items = [];
 
             foreach ($rows as $row) {
+                // A page the plan does not include is left out of the sidebar (and search), not shown
+                // with an upsell: pilots should not see WhatsApp reminders at all.
+                if ($this->planLockPayload($row['plan_feature'] ?? null) !== null) {
+                    continue;
+                }
+
                 $path = $row['path'];
                 $trimmed = trim($path, '/');
                 $active = $row['active'] !== [] ? $row['active'] : [$path];

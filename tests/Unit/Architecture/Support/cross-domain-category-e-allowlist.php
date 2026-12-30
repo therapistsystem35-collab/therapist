@@ -31,6 +31,8 @@ return [
     'Appointments|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Appointments/Support/AppointmentReminderEligibility.php',
     'Appointments|App\\Domains\\Therapists\\Services\\TherapistLocationService|Appointments/Services/AppointmentReminderService.php',
     // booking T3: the availability engine reads appointment instants through the clock port (spec 6.3.1).
+    // Online booking is a plan lever: the one Booking seam that asks the plan (like the reminder gates in Appointments).
+    'Booking|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Booking/Services/BookingPlanEntitlement.php',
     'Booking|App\\Domains\\Appointments\\Services\\AppointmentClock|Booking/Services/AvailabilityService.php',
     // booking T6: direct confirm creates the appointment through the normal service (spec 11.1 step 5),
     // reads the practice clock for the hold expiry, and the matcher reads Patient and

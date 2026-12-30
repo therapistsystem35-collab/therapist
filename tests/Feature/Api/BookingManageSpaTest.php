@@ -9,6 +9,9 @@ declare(strict_types=1);
 require_once __DIR__.'/../Domains/Booking/Support/CreateRequestTestHelpers.php';
 require_once __DIR__.'/../Domains/Booking/Support/BookingScreenTestHelpers.php';
 
+// Online booking is a plan lever; these tests exercise the booking flows, so the plan includes it.
+beforeEach(fn () => allowOnlineBookingOnEveryPlan());
+
 beforeEach(function (): void {
     $this->withoutVite();
     config(['theralink.react_preview' => true]);

@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Event;
 
 require_once __DIR__.'/../Domains/Booking/Support/AcceptTestHelpers.php';
 
+// Online booking is a plan lever; these tests exercise the booking flows, so the plan includes it.
+beforeEach(fn () => allowOnlineBookingOnEveryPlan());
+
 function calendarTherapist(): User
 {
     $therapist = User::factory()->therapist()->create();

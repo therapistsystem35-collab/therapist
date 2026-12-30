@@ -85,6 +85,12 @@ final class FeatureAccessService
         return $this->resolveCatalogPlan($therapistUserId)?->documentExportsEnabled() ?? true;
     }
 
+    /** Default-deny like automation: no resolvable catalog plan, no online booking. */
+    public function onlineBookingEnabled(int $therapistUserId): bool
+    {
+        return $this->resolveCatalogPlan($therapistUserId)?->onlineBookingEnabled() ?? false;
+    }
+
     public function hasAnalyticsMetric(int $therapistUserId, string $key): bool
     {
         return $this->resolveCatalogPlan($therapistUserId)?->hasAnalyticsMetric($key) ?? false;

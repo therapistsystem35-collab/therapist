@@ -2027,6 +2027,7 @@ RULES
         'automation_enabled' => 'Automation enabled',
         'analytics_exports_enabled' => 'Analytics exports enabled',
         'document_exports_enabled' => 'Document exports enabled',
+        'online_booking_enabled' => 'Online booking',
         'analytics_metrics' => 'Analytics metrics',
         'analytics_metrics_hint' => 'Select which analytics widgets subscribers can access.',
         'warning_reminders_without_automation' => 'WhatsApp reminders sent is granted but automation is off, so no reminders are sent and the card and chart will always show zero.',

@@ -11,6 +11,9 @@ use Illuminate\Testing\TestResponse;
 require_once __DIR__.'/../Domains/Booking/Support/PublicFlowTestHelpers.php';
 require_once __DIR__.'/../Domains/Booking/Support/AcceptTestHelpers.php';
 
+// Online booking is a plan lever; these tests exercise the booking flows, so the plan includes it.
+beforeEach(fn () => allowOnlineBookingOnEveryPlan());
+
 /**
  * B9: the booking, manage link, /map and /contact pages send an enforced strict CSP, every script tag
  * they emit carries the nonce, and nothing loads from a tracker or any host but the app and Turnstile.

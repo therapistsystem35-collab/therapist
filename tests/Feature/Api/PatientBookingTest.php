@@ -6,6 +6,9 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Str;
 
+// These are booking flow tests: the therapist's plan includes online booking.
+beforeEach(fn () => allowOnlineBookingOnEveryPlan());
+
 require_once __DIR__.'/../Domains/Booking/Support/CreateRequestTestHelpers.php';
 
 describe('patient booking API', function (): void {

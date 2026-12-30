@@ -75,10 +75,10 @@ describe('admin plan details: a failed load', () => {
 const catalog = {
   metrics: [{ key: 'stat_cards', label: 'Stat cards' }, { key: 'reminders_sent', label: 'WhatsApp reminders sent' }],
   dependency_pairs: [],
-  defaults: { automation_enabled: false, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: [] },
+  defaults: { automation_enabled: false, analytics_exports_enabled: false, document_exports_enabled: true, online_booking_enabled: false, analytics_metrics: [] },
   constraints: { name_min: 3, name_max: 120, desc_max: 1000, price_min: 0, price_lt: 5000, max_patients_lt: 5000, max_storage_gb_max: 100, duration_days_min: 1, duration_days_max: 1000 },
 };
-const edit = { name: 'Pro', price: '30', max_patients: 1500, max_storage_gb: 10, desc: 'For clinics.', is_active: true, has_1_month: true, has_12_month: false, duration_days: null, is_free_trial: false, features: { automation_enabled: false, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: [] } };
+const edit = { name: 'Pro', price: '30', max_patients: 1500, max_storage_gb: 10, desc: 'For clinics.', is_active: true, has_1_month: true, has_12_month: false, duration_days: null, is_free_trial: false, features: { automation_enabled: false, analytics_exports_enabled: false, document_exports_enabled: true, online_booking_enabled: false, analytics_metrics: [] } };
 const card = { id: 'pl1', name: 'Pro', is_active: true, price_label: '$30 / month', desc: 'For clinics.', storage_label: '10 GB', max_patients: 1500, has_1_month: true, has_12_month: false, edit };
 const addonRow = { id: 'ad1', name: 'AI chat', price: '9', price_label: '$9', is_active: true, addon_key: 'ai_chat' };
 const full = { data: [card], meta: { has_any: true, feature_catalog: catalog }, addons: [addonRow] };
@@ -136,8 +136,22 @@ describe('admin subscription plans: cards', () => {
       price: '10',
       has_1_month: false,
       has_12_month: false,
-      features: { automation_enabled: true, analytics_exports_enabled: false, document_exports_enabled: true, analytics_metrics: [] },
+      features: { automation_enabled: true, analytics_exports_enabled: false, document_exports_enabled: true, online_booking_enabled: false, analytics_metrics: [] },
     });
+  });
+
+  it('offers online booking as a plan switch, off for a new plan', async () => {
+    const page = await openFull({ 'POST /admin/subscription-plans': { data: { id: 'new' } } });
+
+    await press(byRole(page.root, 'button', 'Add plan'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', 'Add subscription plan'), 'the add dialog');
+    expect(hasText(dialog, 'Online booking')).toBe(true);
+    await typeInto(byLabel(dialog, /^Plan name/), 'Clinic');
+    await typeInto(byLabel(dialog, /^Price/), '20');
+    await press(dialog.querySelector('[id$="-online_booking_enabled"]'));
+    await press(byRole(dialog, 'button', 'Create plan'));
+    await waitFor(() => page.api.last('POST /admin/subscription-plans'), 'the create request');
+    expect(bodyOf(page.api.last('POST /admin/subscription-plans'))).toMatchObject({ features: { online_booking_enabled: true } });
   });
 
   it('warns when reminders are granted without automation, and still saves', async () => {

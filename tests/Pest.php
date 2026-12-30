@@ -1,6 +1,8 @@
 <?php
 
 use App\Core\Audit\Models\SystemError;
+use App\Domains\Booking\Services\BookingPlanEntitlement;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
@@ -119,6 +121,7 @@ pest()->extend(TestCase::class)
 // output, so Vite is faked here. WhatsApp sends go to the no-op channel bound in TestCase.
 pest()->beforeEach(function (): void {
     $this->withoutVite();
+    allowOnlineBookingOnEveryPlan();
 })->in('Feature/Domains/Booking');
 
 require_once __DIR__.'/Unit/Domains/Support/helpers.php';
@@ -126,6 +129,21 @@ require_once __DIR__.'/Feature/Domains/Appointments/Support/AppointmentReminderT
 require_once __DIR__.'/Unit/Core/AgenticAi/Support/case-agent-brief-http.php';
 require_once __DIR__.'/Support/SpaDocument.php';
 require_once __DIR__.'/Feature/Domains/Booking/Support/BookingCodeTestHelpers.php';
+
+/**
+ * Online booking is a plan lever that is off by default. Booking tests are about the flows, not the
+ * plan, so they treat every therapist's plan as including it; tests of the lever itself do not call this.
+ */
+function allowOnlineBookingOnEveryPlan(): void
+{
+    app()->instance(BookingPlanEntitlement::class, new class(app(FeatureAccessService::class)) extends BookingPlanEntitlement
+    {
+        public function allows(int $therapistId): bool
+        {
+            return true;
+        }
+    });
+}
 
 /*
 |--------------------------------------------------------------------------
