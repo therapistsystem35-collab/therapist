@@ -21,7 +21,7 @@ import { usePageMeta } from '@/lib/shell/pageMeta';
 
 const BASE = '/physio-dashboard/library';
 
-/** The page URL of a folder (the first tab without one). */
+/** The page URL of a folder, by its stable key (the first tab without one). */
 export function libraryUrl(categoryId: string): string {
   return categoryId === '' ? BASE : `${BASE}?category=${encodeURIComponent(categoryId)}`;
 }
@@ -53,11 +53,11 @@ export function PhysioLibraryPage() {
   const categories = useLibraryCategories();
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
   const asked = params.get('category') ?? '';
-  const current: Node | undefined = asked === '' ? tree.roots[0] : tree.byId.get(asked);
-  const trail = current === undefined ? [] : categoryTrail(tree, current.category.id);
-  const root = trail[0]?.id ?? '';
+  const current: Node | undefined = asked === '' ? tree.roots[0] : tree.byKey.get(asked);
+  const trail = current === undefined ? [] : categoryTrail(tree, current.category.key);
+  const root = trail[0]?.key ?? '';
 
-  const documents = useLibraryDocuments({ category: query === '' ? (current?.category.id ?? '') : '', search: query });
+  const documents = useLibraryDocuments({ category: query === '' ? (current?.category.id ?? '') : '', categoryKey: current?.category.key ?? '', search: query });
   const link = useLibraryDocumentUrl();
 
   const go = (categoryId: string) => {
@@ -87,8 +87,8 @@ export function PhysioLibraryPage() {
           appearance="underline"
           standalone
           label={t('physio.library_page.categories')}
-          tabs={tree.roots.map((node) => ({ id: node.category.id, label: node.category.name, hint: node.totalFiles }))}
-          value={root === '' ? tree.roots[0].category.id : root}
+          tabs={tree.roots.map((node) => ({ id: node.category.key, label: node.category.name, hint: node.totalFiles }))}
+          value={root === '' ? tree.roots[0].category.key : root}
           onChange={go}
         >
           {current === undefined ? (
@@ -126,7 +126,7 @@ function FolderView({
   onOpen: OpenDocument;
   opening: boolean;
 }) {
-  const trail = categoryTrail(tree, current.category.id);
+  const trail = categoryTrail(tree, current.category.key);
   const nested = trail.length > 1;
   const files = documents.data ?? [];
   const folders = current.children;
@@ -137,12 +137,12 @@ function FolderView({
         <FolderToolbar
           trail={
             <>
-              <Button variant="ghost" size="sm" icon={<Icon icon={ArrowLeftIcon} />} onClick={() => onGo(current.category.parent_id ?? '')}>
+              <Button variant="ghost" size="sm" icon={<Icon icon={ArrowLeftIcon} />} onClick={() => onGo(current.category.parent_key ?? '')}>
                 {t('physio.library_page.back')}
               </Button>
               <Breadcrumb
                 truncate
-                items={trail.map((category, index) => ({ label: category.name, url: index === trail.length - 1 ? null : libraryUrl(category.id) }))}
+                items={trail.map((category, index) => ({ label: category.name, url: index === trail.length - 1 ? null : libraryUrl(category.key) }))}
               />
             </>
           }
@@ -154,7 +154,7 @@ function FolderView({
           <FolderSectionLabel>{t('physio.library_page.subcategories')}</FolderSectionLabel>
           <FolderCardGrid label={t('physio.library_page.subcategories')}>
             {folders.map((node) => (
-              <FolderCard key={node.category.id} title={node.category.name} meta={folderContents(node)} onOpen={() => onGo(node.category.id)} />
+              <FolderCard key={node.category.key} title={node.category.name} meta={folderContents(node)} onOpen={() => onGo(node.category.key)} />
             ))}
           </FolderCardGrid>
         </Stack>

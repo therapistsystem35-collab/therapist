@@ -463,8 +463,10 @@ day_paid_total_label: string | null,
 };
 export type AssessmentCategoryNodeData = {
 id: string,
+key: string,
 name: string,
 parent_id: string | null,
+parent_key: string | null,
 sort_order: number,
 files_count: number,
 children_count: number,
@@ -472,6 +474,7 @@ children_count: number,
 export type AssessmentDocumentData = {
 id: string,
 category_id: string,
+category_key: string,
 category_path: string[],
 title: string,
 description: string | null,

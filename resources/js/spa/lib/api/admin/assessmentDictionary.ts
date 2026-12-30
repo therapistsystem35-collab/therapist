@@ -11,7 +11,7 @@ import type { AssessmentCategoryNodeData, AssessmentDocumentData, AssessmentUplo
 
 /**
  * Admin assessment dictionary: /api/admin/assessment-dictionary/* (AdminAssessmentDictionaryController). Categories
- * arrive flat (the page builds the tree from `parent_id`); documents a page at a time. Every write refreshes the whole
+ * arrive flat (the page builds the tree from `key` / `parent_key`; `id`s are for requests only); documents a page at a time. Every write refreshes the whole
  * area. A category that still holds subcategories or files answers 422 on `category`.
  */
 
@@ -55,12 +55,12 @@ export function useAssessmentDocuments(filters: { search: string; category: stri
   });
 }
 
-/** One folder's own documents (the explorer's file list). */
-export function useAssessmentFolderFiles(id: string) {
+/** One folder's own documents (the explorer's file list): asked for by its EncryptedId, cached by its stable key. */
+export function useAssessmentFolderFiles(folder: { id: string; key: string } | null) {
   return useQuery({
-    queryKey: queryKeys.admin.assessmentFolder(id),
-    enabled: id !== '',
-    queryFn: async () => (await api.get<{ data: AssessmentDocument[] }>(apiUrl(CATEGORIES, id, 'files'))).data.data,
+    queryKey: queryKeys.admin.assessmentFolder(folder?.key ?? ''),
+    enabled: folder !== null,
+    queryFn: async () => (await api.get<{ data: AssessmentDocument[] }>(apiUrl(CATEGORIES, folder?.id ?? '', 'files'))).data.data,
   });
 }
 

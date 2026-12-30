@@ -60,7 +60,9 @@ import { usePageMeta } from '@/lib/shell/pageMeta';
 type Node = CategoryNode<AssessmentCategory>;
 type Tree = CategoryTree<AssessmentCategory>;
 
-type CategoryDraft = { id: string | null; name: string; parent: string };
+/** `id` is the EncryptedId to save to; `key` and `parent` (a parent's key, '' for the top level) are stable keys. */
+type CategoryDraft = { id: string | null; key: string | null; name: string; parent: string };
+/** `category` is the chosen category's stable key. */
 type DocumentDraft = { id: string | null; category: string; title: string; description: string; order: number; file: File | null; fileName: string };
 
 const NO_LIMITS: AssessmentUploadLimits = { extensions: [], max_bytes: 0 };
@@ -98,12 +100,12 @@ export function AssessmentDictionaryPage() {
   const tree = useMemo(() => buildCategoryTree(categories.data?.data ?? []), [categories.data]);
   const limits = categories.data?.meta ?? NO_LIMITS;
   const asked = params.get('category') ?? '';
-  const current: Node | undefined = asked === '' ? tree.roots[0] : tree.byId.get(asked);
-  const root = current === undefined ? '' : (categoryTrail(tree, current.category.id)[0]?.id ?? '');
+  const current: Node | undefined = asked === '' ? tree.roots[0] : tree.byKey.get(asked);
+  const root = current === undefined ? '' : (categoryTrail(tree, current.category.key)[0]?.key ?? '');
   const searching = search.trim() !== '';
 
   const documents = useAssessmentDocuments({ search: search.trim(), category: '', page });
-  const folderFiles = useAssessmentFolderFiles(searching ? '' : (current?.category.id ?? ''));
+  const folderFiles = useAssessmentFolderFiles(searching || current === undefined ? null : { id: current.category.id, key: current.category.key });
   const reorder = useReorderAssessmentCategories();
   const link = useAssessmentDocumentUrl();
 
@@ -115,28 +117,28 @@ export function AssessmentDictionaryPage() {
   const removeCategory = useDeleteAssessmentCategory();
   const removeDocument = useDeleteAssessmentDocument();
 
-  const options = useMemo(() => flattenTree(tree).map((node) => ({ value: node.category.id, label: pathLabel(tree, node.category.id) })), [tree]);
+  const options = useMemo(() => flattenTree(tree).map((node) => ({ value: node.category.key, id: node.category.id, label: pathLabel(tree, node.category.key) })), [tree]);
   const rows = documents.data?.data ?? [];
   const meta = documents.data?.meta;
 
   const go = (id: string) => setParams(id === '' ? {} : { category: id });
   const siblingsOf = (node: Node) => {
-    const parent = node.category.parent_id === null ? undefined : tree.byId.get(node.category.parent_id);
+    const parent = node.category.parent_key === null ? undefined : tree.byKey.get(node.category.parent_key);
     return parent === undefined ? tree.roots : parent.children;
   };
   const move = (node: Node, direction: -1 | 1) => {
-    const siblings = siblingsOf(node).map((sibling) => sibling.category.id);
-    const index = siblings.indexOf(node.category.id);
+    const siblings = siblingsOf(node).slice();
+    const index = siblings.indexOf(node);
     const target = index + direction;
     if (index < 0 || target < 0 || target >= siblings.length) return;
     siblings.splice(index, 1);
-    siblings.splice(target, 0, node.category.id);
-    reorder.mutate(siblings);
+    siblings.splice(target, 0, node);
+    reorder.mutate(siblings.map((sibling) => sibling.category.id));
   };
-  const newCategory = (parent: string) => setCategoryDraft({ id: null, name: '', parent });
-  const editCategory = (node: Node) => setCategoryDraft({ id: node.category.id, name: node.category.name, parent: node.category.parent_id ?? '' });
+  const newCategory = (parent: string) => setCategoryDraft({ id: null, key: null, name: '', parent });
+  const editCategory = (node: Node) => setCategoryDraft({ id: node.category.id, key: node.category.key, name: node.category.name, parent: node.category.parent_key ?? '' });
   const newDocument = (inCategory: string) => setDocumentDraft({ id: null, category: inCategory, title: '', description: '', order: 0, file: null, fileName: '' });
-  const editDocument = (row: AssessmentDocument) => setDocumentDraft({ id: row.id, category: row.category_id, title: row.title, description: row.description ?? '', order: row.sort_order, file: null, fileName: row.file_name });
+  const editDocument = (row: AssessmentDocument) => setDocumentDraft({ id: row.id, category: row.category_key, title: row.title, description: row.description ?? '', order: row.sort_order, file: null, fileName: row.file_name });
   const open = (row: AssessmentDocument, inline: boolean) => link.mutate({ id: row.id, inline }, { onSuccess: (url) => (inline ? viewFromUrl(url) : saveFromUrl(url)) });
 
   /** The ⋯ menu of a folder: on its card, and for the open folder in the toolbar. */
@@ -144,9 +146,9 @@ export function AssessmentDictionaryPage() {
     const siblings = siblingsOf(node);
     const index = siblings.indexOf(node);
     return [
-      ...(withOpen ? [{ label: t('admin.assessment_dictionary.open'), icon: <Icon icon={FolderOpenIcon} />, onSelect: () => go(node.category.id) }] : []),
-      { label: t('admin.assessment_dictionary.add_subcategory'), icon: <Icon icon={PlusIcon} />, onSelect: () => newCategory(node.category.id) },
-      { label: t('admin.assessment_dictionary.upload_here'), icon: <Icon icon={UploadIcon} />, onSelect: () => newDocument(node.category.id) },
+      ...(withOpen ? [{ label: t('admin.assessment_dictionary.open'), icon: <Icon icon={FolderOpenIcon} />, onSelect: () => go(node.category.key) }] : []),
+      { label: t('admin.assessment_dictionary.add_subcategory'), icon: <Icon icon={PlusIcon} />, onSelect: () => newCategory(node.category.key) },
+      { label: t('admin.assessment_dictionary.upload_here'), icon: <Icon icon={UploadIcon} />, onSelect: () => newDocument(node.category.key) },
       { label: t('admin.assessment_dictionary.rename_or_move'), icon: <Icon icon={PencilIcon} />, onSelect: () => editCategory(node) },
       { label: t('admin.assessment_dictionary.move_earlier'), icon: <Icon icon={ChevronUpIcon} />, disabled: index <= 0 || reorder.isPending, onSelect: () => move(node, -1) },
       { label: t('admin.assessment_dictionary.move_later'), icon: <Icon icon={ChevronDownIcon} />, disabled: index === siblings.length - 1 || reorder.isPending, onSelect: () => move(node, 1) },
@@ -174,7 +176,7 @@ export function AssessmentDictionaryPage() {
     { key: 'actions', header: <span className="sr-only">{t('admin.assessment_dictionary.actions')}</span>, align: 'end', sticky: 'end', render: actionsFor },
   ];
 
-  const trail = current === undefined ? [] : categoryTrail(tree, current.category.id);
+  const trail = current === undefined ? [] : categoryTrail(tree, current.category.key);
   const files = folderFiles.data ?? [];
 
   return (
@@ -226,8 +228,8 @@ export function AssessmentDictionaryPage() {
           appearance="underline"
           standalone
           label={t('admin.assessment_dictionary.categories')}
-          tabs={tree.roots.map((node) => ({ id: node.category.id, label: node.category.name, hint: node.totalFiles }))}
-          value={root === '' ? tree.roots[0].category.id : root}
+          tabs={tree.roots.map((node) => ({ id: node.category.key, label: node.category.name, hint: node.totalFiles }))}
+          value={root === '' ? tree.roots[0].category.key : root}
           onChange={go}
         >
           {current === undefined ? (
@@ -243,15 +245,15 @@ export function AssessmentDictionaryPage() {
                 trail={
                   <>
                     {trail.length > 1 ? (
-                      <Button variant="ghost" size="sm" icon={<Icon icon={ArrowLeftIcon} />} onClick={() => go(current.category.parent_id ?? '')}>{t('admin.assessment_dictionary.back')}</Button>
+                      <Button variant="ghost" size="sm" icon={<Icon icon={ArrowLeftIcon} />} onClick={() => go(current.category.parent_key ?? '')}>{t('admin.assessment_dictionary.back')}</Button>
                     ) : null}
-                    <Breadcrumb truncate items={trail.map((category, index) => ({ label: category.name, url: index === trail.length - 1 ? null : folderUrl(category.id) }))} />
+                    <Breadcrumb truncate items={trail.map((category, index) => ({ label: category.name, url: index === trail.length - 1 ? null : folderUrl(category.key) }))} />
                   </>
                 }
                 actions={
                   <>
-                    <Button variant="secondary" size="sm" icon={<Icon icon={PlusIcon} />} onClick={() => newCategory(current.category.id)}>{t('admin.assessment_dictionary.add_subcategory')}</Button>
-                    <Button variant="primary" size="sm" icon={<Icon icon={UploadIcon} />} onClick={() => newDocument(current.category.id)}>{t('admin.assessment_dictionary.upload_here')}</Button>
+                    <Button variant="secondary" size="sm" icon={<Icon icon={PlusIcon} />} onClick={() => newCategory(current.category.key)}>{t('admin.assessment_dictionary.add_subcategory')}</Button>
+                    <Button variant="primary" size="sm" icon={<Icon icon={UploadIcon} />} onClick={() => newDocument(current.category.key)}>{t('admin.assessment_dictionary.upload_here')}</Button>
                     <RowActions appearance="admin" label={current.category.name} items={folderMenu(current, false).slice(2)} />
                   </>
                 }
@@ -263,10 +265,10 @@ export function AssessmentDictionaryPage() {
                   <FolderCardGrid label={t('admin.assessment_dictionary.folders')}>
                     {current.children.map((node) => (
                       <FolderCard
-                        key={node.category.id}
+                        key={node.category.key}
                         title={node.category.name}
                         meta={folderContents(node)}
-                        onOpen={() => go(node.category.id)}
+                        onOpen={() => go(node.category.key)}
                         actions={<RowActions appearance="admin" label={node.category.name} items={folderMenu(node, true)} />}
                       />
                     ))}
@@ -316,7 +318,7 @@ export function AssessmentDictionaryPage() {
           if (pendingCategoryDelete === null) return;
           const deleting = pendingCategoryDelete;
           removeCategory.mutate(deleting.id, {
-            onSuccess: () => { if (current?.category.id === deleting.id) go(deleting.parent_id ?? ''); },
+            onSuccess: () => { if (current?.category.key === deleting.key) go(deleting.parent_key ?? ''); },
             onSettled: () => setPendingCategoryDelete(null),
           });
         }}
@@ -376,16 +378,17 @@ function CategoryModal({ draft, tree, onClose }: { draft: CategoryDraft | null; 
   const { reset } = save;
   useEffect(() => reset(), [draft, reset]);
 
-  const editingId = form?.id ?? null;
-  const blocked = editingId === null ? new Set<string>() : subtreeIds(tree, editingId);
-  const parents = flattenTree(tree).filter((node) => !blocked.has(node.category.id));
+  const editingKey = form?.key ?? null;
+  const blocked = editingKey === null ? new Set<string>() : subtreeIds(tree, editingKey);
+  const parents = flattenTree(tree).filter((node) => !blocked.has(node.category.key));
   const errors = save.fieldErrors;
   const formId = 'dictionary-category-form';
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (form === null || !(event.currentTarget as HTMLFormElement).reportValidity()) return;
-    save.mutate({ id: form.id, fields: { name: form.name.trim(), parent_id: form.parent === '' ? null : form.parent } }, { onSuccess: onClose });
+    const parentId = form.parent === '' ? null : (tree.byKey.get(form.parent)?.category.id ?? null);
+    save.mutate({ id: form.id, fields: { name: form.name.trim(), parent_id: parentId } }, { onSuccess: onClose });
   };
 
   return (
@@ -410,7 +413,7 @@ function CategoryModal({ draft, tree, onClose }: { draft: CategoryDraft | null; 
             <Select id="dictionary-category-parent" invalid={Boolean(errors.parent_id)} value={form.parent} onChange={(event) => setForm({ ...form, parent: event.target.value })}>
               <option value="">{t('admin.assessment_dictionary.top_level')}</option>
               {parents.map((node) => (
-                <option key={node.category.id} value={node.category.id}>{pathLabel(tree, node.category.id)}</option>
+                <option key={node.category.key} value={node.category.key}>{pathLabel(tree, node.category.key)}</option>
               ))}
             </Select>
           </Field>
@@ -433,7 +436,8 @@ function DocumentModal({
   onClose,
 }: {
   draft: DocumentDraft | null;
-  options: { value: string; label: string }[];
+  /** `value` is the stable key shown in the select; `id` the EncryptedId the save sends. */
+  options: { value: string; id: string; label: string }[];
   limits: AssessmentUploadLimits;
   onClose: () => void;
 }) {
@@ -490,7 +494,7 @@ function DocumentModal({
     }
     setProgress(0);
     save.mutate(
-      { id: form.id, fields: { category_id: form.category, title: form.title.trim(), description: form.description, sort_order: form.order, file: form.file }, onProgress: setProgress },
+      { id: form.id, fields: { category_id: options.find((option) => option.value === form.category)?.id ?? '', title: form.title.trim(), description: form.description, sort_order: form.order, file: form.file }, onProgress: setProgress },
       { onSuccess: onClose },
     );
   };

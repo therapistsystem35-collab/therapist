@@ -1,9 +1,12 @@
 /**
  * The assessment dictionary's categories arrive flat, in sibling order (sort order, then name). This builds the tree
  * once: each node with its children, its depth and its file count including every subcategory.
+ *
+ * Nodes are linked and looked up by the stable `key` / `parent_key`, never by `id`: an `id` is an EncryptedId, a
+ * different string on every encoding, so a `parent_id` never equals its parent's `id` and a refetch renews them all.
  */
 
-export type FlatCategory = { id: string; name: string; parent_id: string | null; files_count: number };
+export type FlatCategory = { key: string; name: string; parent_key: string | null; files_count: number };
 
 export interface CategoryNode<T extends FlatCategory> {
   category: T;
@@ -15,7 +18,8 @@ export interface CategoryNode<T extends FlatCategory> {
 
 export interface CategoryTree<T extends FlatCategory> {
   roots: CategoryNode<T>[];
-  byId: Map<string, CategoryNode<T>>;
+  /** By `key`. */
+  byKey: Map<string, CategoryNode<T>>;
 }
 
 /**
@@ -23,18 +27,18 @@ export interface CategoryTree<T extends FlatCategory> {
  * parent link would close a loop with the rows already attached starts a top-level branch instead.
  */
 export function buildCategoryTree<T extends FlatCategory>(rows: readonly T[]): CategoryTree<T> {
-  const byId = new Map<string, CategoryNode<T>>();
-  rows.forEach((category) => byId.set(category.id, { category, children: [], depth: 0, totalFiles: 0 }));
+  const byKey = new Map<string, CategoryNode<T>>();
+  rows.forEach((category) => byKey.set(category.key, { category, children: [], depth: 0, totalFiles: 0 }));
 
   const attached = new Map<string, string>();
   const roots: CategoryNode<T>[] = [];
   rows.forEach((category) => {
-    const node = byId.get(category.id)!;
-    const parent = category.parent_id === null ? undefined : byId.get(category.parent_id);
-    if (parent === undefined || closesLoop(attached, parent.category.id, category.id)) {
+    const node = byKey.get(category.key)!;
+    const parent = category.parent_key === null ? undefined : byKey.get(category.parent_key);
+    if (parent === undefined || closesLoop(attached, parent.category.key, category.key)) {
       roots.push(node);
     } else {
-      attached.set(category.id, parent.category.id);
+      attached.set(category.key, parent.category.key);
       parent.children.push(node);
     }
   });
@@ -46,7 +50,7 @@ export function buildCategoryTree<T extends FlatCategory>(rows: readonly T[]): C
   };
   roots.forEach((root) => settle(root, 0));
 
-  return { roots, byId };
+  return { roots, byKey };
 }
 
 /** True when walking up the attached links from `from` meets `id` (so hanging `id` under `from` would loop). */
@@ -65,11 +69,11 @@ function closesLoop(attached: Map<string, string>, from: string, id: string): bo
 export function categoryTrail<T extends FlatCategory>(tree: CategoryTree<T>, id: string): T[] {
   const trail: T[] = [];
   const seen = new Set<string>();
-  let current = tree.byId.get(id);
-  while (current !== undefined && !seen.has(current.category.id)) {
-    seen.add(current.category.id);
+  let current = tree.byKey.get(id);
+  while (current !== undefined && !seen.has(current.category.key)) {
+    seen.add(current.category.key);
     trail.unshift(current.category);
-    current = current.category.parent_id === null ? undefined : tree.byId.get(current.category.parent_id);
+    current = current.category.parent_key === null ? undefined : tree.byKey.get(current.category.parent_key);
   }
   return trail;
 }
@@ -78,10 +82,10 @@ export function categoryTrail<T extends FlatCategory>(tree: CategoryTree<T>, id:
 export function subtreeIds<T extends FlatCategory>(tree: CategoryTree<T>, id: string): Set<string> {
   const ids = new Set<string>();
   const walk = (node: CategoryNode<T>) => {
-    ids.add(node.category.id);
+    ids.add(node.category.key);
     node.children.forEach(walk);
   };
-  const start = tree.byId.get(id);
+  const start = tree.byKey.get(id);
   if (start !== undefined) walk(start);
   return ids;
 }

@@ -8,7 +8,7 @@ import type { AssessmentCategoryNodeData, AssessmentDocumentData } from '../gene
 
 /**
  * The physio Library, read-only: /api/physio/library/* (PhysioLibraryController). The category tree arrives flat
- * (build it from `parent_id`); documents load per category, or as a search across every category.
+ * (build it from `key` / `parent_key`); documents load per category, or as a search across every category.
  */
 
 export type LibraryCategory = AssessmentCategoryNodeData;
@@ -21,10 +21,13 @@ export function useLibraryCategories() {
   });
 }
 
-/** A category's own documents (`category`), or a search across every category (`search` wins). */
-export function useLibraryDocuments(params: { category: string; search: string }) {
+/**
+ * A folder's own documents, or a search across every category (`search` wins). The folder is asked for by its
+ * EncryptedId (`category`) and cached by its stable `categoryKey`, so a refetch of the tree (new ids) keeps the cache.
+ */
+export function useLibraryDocuments(params: { category: string; categoryKey: string; search: string }) {
   return useQuery({
-    queryKey: queryKeys.physio.libraryFiles(params),
+    queryKey: queryKeys.physio.libraryFiles({ category: params.categoryKey, search: params.search }),
     enabled: params.category !== '' || params.search !== '',
     queryFn: async () => (await api.get<{ data: LibraryDocument[] }>('/physio/library/files', {
       params: params.search !== '' ? { search: params.search } : { category: params.category },

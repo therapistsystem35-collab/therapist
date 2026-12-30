@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { bodyOf } from '@/test/api';
-import { allByRole, byLabel, byRole, flush, hasText, key, press, typeInto, waitFor } from '@/test/dom';
+import { allByRole, byLabel, byRole, choose, flush, hasText, key, press, typeInto, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { AssessmentDictionaryPage } from './AssessmentDictionary';
 
@@ -10,10 +10,16 @@ const CATEGORIES = 'GET /admin/assessment-dictionary/categories';
 const FILES = 'GET /admin/assessment-dictionary/files';
 const FOLDER = 'GET /admin/assessment-dictionary/categories/:id/files';
 
-const category = (id: string, name: string, parent: string | null, files = 0, children = 0, order = 0) => ({
-  id,
+/*
+ * Like the real API: `id` / `parent_id` are EncryptedIds, a different string on every encoding (so a `parent_id`
+ * never equals its parent's `id`); the page must link and address folders by the stable `key` / `parent_key`.
+ */
+const category = (key: string, name: string, parent: string | null, files = 0, children = 0, order = 0) => ({
+  id: `enc-${key}-1`,
+  key,
   name,
-  parent_id: parent,
+  parent_id: parent === null ? null : `enc-${parent}-2`,
+  parent_key: parent,
   sort_order: order,
   files_count: files,
   children_count: children,
@@ -27,7 +33,8 @@ const TREE = {
 
 const FILE_ROW = {
   id: 'f1',
-  category_id: 'spine',
+  category_id: 'enc-spine-3',
+  category_key: 'spine',
   category_path: ['Neuro', 'Spine'],
   title: 'ASIA chart',
   description: null,
@@ -69,7 +76,7 @@ describe('admin assessment dictionary', () => {
     expect(byRole(page.root, 'button', /^Spine/)).not.toBeNull();
     expect(hasText(page.root, '1 file')).toBe(true);
     await waitFor(() => page.api.calls(FOLDER).length > 0, 'the folder files');
-    expect(page.api.last(FOLDER)?.url).toBe('/admin/assessment-dictionary/categories/neuro/files');
+    expect(page.api.last(FOLDER)?.url).toBe('/admin/assessment-dictionary/categories/enc-neuro-1/files');
     expect(page.api.unmatched).toEqual([]);
   });
 
@@ -80,7 +87,7 @@ describe('admin assessment dictionary', () => {
     await waitFor(() => page.location().search === '?category=spine', 'the folder URL');
     await waitFor(() => hasText(page.root, 'ASIA chart'), 'the folder\'s file');
 
-    expect(page.api.last(FOLDER)?.url).toBe('/admin/assessment-dictionary/categories/spine/files');
+    expect(page.api.last(FOLDER)?.url).toBe('/admin/assessment-dictionary/categories/enc-spine-1/files');
     expect(byRole(page.root, 'link', 'Neuro')).not.toBeNull();
     expect(byRole(page.root, 'button', /^Edit/)).not.toBeNull();
 
@@ -97,7 +104,7 @@ describe('admin assessment dictionary', () => {
     await press(byRole(dialog, 'button', 'Create'));
 
     await waitFor(() => page.api.calls('POST /admin/assessment-dictionary/categories').length > 0, 'the create request');
-    expect(bodyOf(page.api.last('POST /admin/assessment-dictionary/categories'))).toEqual({ name: 'ASIA', parent_id: 'spine' });
+    expect(bodyOf(page.api.last('POST /admin/assessment-dictionary/categories'))).toEqual({ name: 'ASIA', parent_id: 'enc-spine-1' });
   });
 
   it('does not offer a folder or its subfolders as its own new parent', async () => {
@@ -108,6 +115,38 @@ describe('admin assessment dictionary', () => {
     const parent = byLabel(dialog, /^Parent category/) as HTMLSelectElement;
 
     expect(Array.from(parent.options).map((option) => option.textContent)).toEqual(['None (top level)', 'Ortho']);
+  });
+
+  it('moves a folder under another parent: the form starts on its current parent and sends the new parent\'s id', async () => {
+    const page = await open(`${URL}?category=spine`, { 'PUT /admin/assessment-dictionary/categories/:id': { data: { updated: true } } });
+
+    await menu(page, 'Spine', 'Rename or move');
+    const dialog = await waitFor(() => byRole(document.body, 'dialog'), 'the category dialog');
+    const parent = byLabel(dialog, /^Parent category/) as HTMLSelectElement;
+    expect(parent.value).toBe('neuro');
+
+    await choose(parent, 'ortho');
+    await press(byRole(dialog, 'button', 'Save changes'));
+    await waitFor(() => page.api.calls('PUT /admin/assessment-dictionary/categories/:id').length > 0, 'the save request');
+
+    expect(page.api.last('PUT /admin/assessment-dictionary/categories/:id')?.url).toBe('/admin/assessment-dictionary/categories/enc-spine-1');
+    expect(bodyOf(page.api.last('PUT /admin/assessment-dictionary/categories/:id'))).toEqual({ name: 'Spine', parent_id: 'enc-ortho-1' });
+  });
+
+  it('reorders top-level categories by their ids', async () => {
+    const page = await open(URL, { 'POST /admin/assessment-dictionary/categories/reorder': { data: { updated: true } } });
+
+    await menu(page, 'Neuro', 'Move later');
+    await waitFor(() => page.api.calls('POST /admin/assessment-dictionary/categories/reorder').length > 0, 'the reorder request');
+    expect(bodyOf(page.api.last('POST /admin/assessment-dictionary/categories/reorder'))).toEqual({ ids: ['enc-ortho-1', 'enc-neuro-1'] });
+  });
+
+  it('starts a file\'s edit form on its own category', async () => {
+    const page = await open(`${URL}?category=spine`, { [FOLDER]: { data: [FILE_ROW] } });
+
+    await press(await waitFor(() => byRole(page.root, 'button', /^Edit/), 'the edit button'));
+    const dialog = await waitFor(() => byRole(document.body, 'dialog'), 'the file dialog');
+    expect((byLabel(dialog, /^Category/) as HTMLSelectElement).value).toBe('spine');
   });
 
   it('blocks deleting a folder that still holds a file', async () => {

@@ -338,3 +338,29 @@ it('lists one folder\'s own files for the admin explorer, to admins only', funct
     $this->actingAs(dictionaryPhysio())->getJson(DICTIONARY.'/categories/'.dictionaryId($neuro).'/files')->assertForbidden();
     $this->actingAs(User::factory()->patient()->create())->getJson(DICTIONARY.'/categories/'.dictionaryId($neuro).'/files')->assertForbidden();
 });
+
+it('gives every category a stable key that links children to parents across requests', function (): void {
+    $admin = User::factory()->admin()->create();
+    $neuro = dictionaryCategory('Neuro');
+    $spine = dictionaryCategory('Spine', $neuro);
+    dictionaryFile($spine, 'ASIA chart');
+
+    $first = $this->actingAs($admin)->getJson(DICTIONARY.'/categories')->assertOk()->json('data');
+    $second = $this->actingAs($admin)->getJson(DICTIONARY.'/categories')->assertOk()->json('data');
+    $byName = static fn (array $rows): array => collect($rows)->keyBy('name')->all();
+    [$a, $b] = [$byName($first), $byName($second)];
+
+    // Encrypted ids change on every encoding; keys do not, and a child's parent_key is its parent's key.
+    expect($a['Neuro']['id'])->not->toBe($b['Neuro']['id'])
+        ->and($a['Neuro']['key'])->toBe($b['Neuro']['key'])
+        ->and($a['Spine']['parent_key'])->toBe($a['Neuro']['key'])
+        ->and($a['Neuro']['parent_key'])->toBeNull()
+        ->and(EncryptedId::decode($a['Spine']['parent_id']))->toBe($neuro->id);
+
+    $this->actingAs($admin)->getJson(DICTIONARY.'/categories/'.dictionaryId($spine).'/files')
+        ->assertOk()
+        ->assertJsonPath('data.0.category_key', $a['Spine']['key']);
+    $this->actingAs(dictionaryPhysio())->getJson('/api/physio/library')
+        ->assertOk()
+        ->assertJsonPath('data.1.parent_key', $a['Neuro']['key']);
+});

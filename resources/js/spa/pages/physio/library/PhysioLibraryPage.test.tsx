@@ -9,10 +9,16 @@ const URL = '/physio-dashboard/library';
 const TREE = 'GET /physio/library';
 const FILES = 'GET /physio/library/files';
 
-const category = (id: string, name: string, parent: string | null, files = 0, children = 0) => ({
-  id,
+/*
+ * Like the real API: `id` / `parent_id` are EncryptedIds, a different string on every encoding (so a `parent_id`
+ * never equals its parent's `id`); the page must link and address folders by the stable `key` / `parent_key`.
+ */
+const category = (key: string, name: string, parent: string | null, files = 0, children = 0) => ({
+  id: `enc-${key}-1`,
+  key,
   name,
-  parent_id: parent,
+  parent_id: parent === null ? null : `enc-${parent}-2`,
+  parent_key: parent,
   sort_order: 0,
   files_count: files,
   children_count: children,
@@ -28,7 +34,8 @@ const CATEGORIES = [
 
 const document = (id: string, title: string, path: string[], extra: Record<string, unknown> = {}) => ({
   id,
-  category_id: 'neuro',
+  category_id: 'enc-neuro-3',
+  category_key: 'neuro',
   category_path: path,
   title,
   description: null,
@@ -67,7 +74,7 @@ describe('physio library', () => {
     expect(page.meta().title).toBe('Library');
     expect(allByRole(page.root, 'tab').map((tab) => tab.textContent)).toEqual(['Neuro 3', 'Ortho 0']);
     expect(byRole(page.root, 'tab', /^Neuro/)?.getAttribute('aria-selected')).toBe('true');
-    expect(page.api.last(FILES)?.params).toEqual({ category: 'neuro' });
+    expect(page.api.last(FILES)?.params).toEqual({ category: 'enc-neuro-1' });
     // The subfolder card says what it holds, files counted through its own subfolders.
     expect(hasText(page.root, '1 folder · 2 documents')).toBe(true);
     expect(hasText(page.root, 'Balance test')).toBe(true);
@@ -82,7 +89,7 @@ describe('physio library', () => {
 
     await press(await waitFor(() => byRole(page.root, 'button', /^Spinal cord/), 'the folder card'));
     await waitFor(() => page.location().search === '?category=spine', 'the folder URL');
-    expect(page.api.last(FILES)?.params).toEqual({ category: 'spine' });
+    expect(page.api.last(FILES)?.params).toEqual({ category: 'enc-spine-1' });
     expect(byRole(page.root, 'link', 'Neuro')).not.toBeNull();
     expect(byRole(page.root, 'tab', /^Neuro/)?.getAttribute('aria-selected')).toBe('true');
     expect(byRole(page.root, 'button', /^ASIA/)).not.toBeNull();
