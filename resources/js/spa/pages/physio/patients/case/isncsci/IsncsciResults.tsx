@@ -5,22 +5,29 @@ import { levelLabel, possibleValues, type Calculation, type IsncsciResults as Re
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.case_isncsci.${key}`, replace);
 
-const WORDS: Record<string, string> = { INT: 'intact', NA: 'not_applicable', ND: 'not_determinable', C: 'complete', I: 'incomplete' };
+/** How a result reads: a grade stays a letter (A-E), completeness spells C and I, a level spells INT, NA and ND. */
+export type ResultKind = 'grade' | 'completeness' | 'level';
 
-/** One value as read: INT, NA, ND, C and I spelled out, S4_5 as S4-5; a package `*` stays on the value. */
-function word(value: string): string {
+const WORDS: Record<ResultKind, Record<string, string>> = {
+  grade: {},
+  completeness: { C: 'complete', I: 'incomplete' },
+  level: { INT: 'intact', NA: 'not_applicable', ND: 'not_determinable' },
+};
+
+/** One value as read; a package `*` stays on the value. */
+function word(value: string, kind: ResultKind): string {
   const star = value.match(/\*+$/)?.[0] ?? '';
   const base = value.slice(0, value.length - star.length);
-  const key = WORDS[base];
+  const key = WORDS[kind][base];
   return (key ? text(key) : levelLabel(base)) + star;
 }
 
 /** A result as read. Several values (from NT scores) are listed as possible: none is picked. */
-export function resultText(value: string | undefined): string {
+export function resultText(value: string | undefined, kind: ResultKind = 'level'): string {
   const values = possibleValues(value ?? '');
   if (values.length === 0) return '—';
-  if (values.length === 1) return word(values[0] ?? '');
-  return text('possible', { values: values.map(word).join(', ') });
+  if (values.length === 1) return word(values[0] ?? '', kind);
+  return text('possible', { values: values.map((one) => word(one, kind)).join(', ') });
 }
 
 /** A total with its maximum ("68 / 112"); ND and other non-numbers read as words. */
@@ -50,9 +57,9 @@ export function IsncsciResultsView({ results }: { results: Results }) {
   return (
     <div className="grid gap-6">
       <div className="grid gap-3 md:grid-cols-3">
-        <IsncsciStat label={text('ais')} value={resultText(classification.ASIAImpairmentScale)} />
+        <IsncsciStat label={text('ais')} value={resultText(classification.ASIAImpairmentScale, 'grade')} />
         <IsncsciStat label={text('nli')} value={resultText(classification.neurologicalLevelOfInjury)} />
-        <IsncsciStat label={text('completeness')} value={resultText(classification.injuryComplete)} />
+        <IsncsciStat label={text('completeness')} value={resultText(classification.injuryComplete, 'completeness')} />
       </div>
       <div className="grid gap-6 md:grid-cols-2">
         <IsncsciTable title={text('neuro_levels')} columns={sides} rows={sidesRows(classification.neurologicalLevels)} />

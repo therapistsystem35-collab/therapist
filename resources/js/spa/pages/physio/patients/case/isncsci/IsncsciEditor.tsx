@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
-import { IsncsciBoard, IsncsciKey, IsncsciKeypad } from '@/components/common/casepage/IsncsciParts';
+import { IsncsciBoard, IsncsciKey, IsncsciKeypad, IsncsciKeypadControl, IsncsciKeypadDivider, IsncsciKeypadTitle } from '@/components/common/casepage/IsncsciParts';
 import { Field } from '@/components/common/Field';
 import { ArrowLeftIcon, Icon } from '@/components/common/icons';
 import { SegmentedChoice } from '@/components/common/SegmentedChoice';
@@ -15,7 +15,7 @@ import { useSaveIsncsciExam, type CaseIsncsci, type IsncsciExamPayload, type Isn
 import { useCaseUnsaved } from '../caseUnsaved';
 import { today } from '../caseForms';
 import { IsncsciBodyMap } from './IsncsciBodyMap';
-import { IsncsciGrid, cellKey, cellDescription } from './IsncsciGrid';
+import { IsncsciGrid, cellKey, kindLabel } from './IsncsciGrid';
 import { IsncsciCalculationView } from './IsncsciResults';
 import {
   BINARY,
@@ -27,6 +27,7 @@ import {
   formFromExam,
   formSignature,
   gradesOf,
+  levelLabel,
   levelsOf,
   newForm,
   setScore,
@@ -59,7 +60,7 @@ const MARKERS: { value: Marker; key: string }[] = [
 
 /**
  * Records or edits one ISNCSCI exam. Scores go in by typing on a cell (0-5, N for NT, * for a marker, Backspace to
- * clear; arrows and Tab move, a typed score steps down) or with the keypad in the board's sidebar. Nothing is
+ * clear; arrows and Tab move, a typed score steps down) or with the floating keypad under the board. Nothing is
  * prefilled. The exam date and examiner are the server's (set when the exam is created) and only shown here.
  * The classification is recalculated on every change, and only shown once every score is entered.
  */
@@ -225,33 +226,35 @@ export function IsncsciEditor({
   const keypad = readOnly ? null : (
     <IsncsciKeypad label={text('keypad_label')}>
       {active === null ? (
-        <Text size="sm" tone="muted">{text('no_cell')}</Text>
+        <Text as="span" size="sm" tone="muted">{text('no_cell')}</Text>
       ) : (
-        <div className="grid gap-2">
-          <Text size="sm" weight="medium">{cellDescription(active.side, active.kind, active.level, activeValue)}</Text>
-          <div className="flex flex-wrap gap-2">
-            {[...gradesOf(active.kind), 'NT'].map((grade) => (
-              <IsncsciKey key={grade} pressed={splitMarker(activeValue).base === grade} onClick={() => enter(active, grade)}>
-                {grade}
-              </IsncsciKey>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" size="md" touch onClick={() => { put(active, ''); focusCell(active); }}>{text('clear')}</Button>
-            <Button variant="tinted" size="md" touch title={text('fill_down_hint')} disabled={activeValue === ''} onClick={() => { setForm((current) => ({ ...current, scores: fillDown(current.scores, active.side, active.kind, active.level) })); focusCell(active); }}>
-              {text('fill_down')}
-            </Button>
-          </div>
-          <Field id="isncsci-marker" label={text('marker')}>
+        <>
+          <IsncsciKeypadTitle>
+            {text('bar_cell', { side: text(active.side), kind: kindLabel(active.kind), level: levelLabel(active.level) })}
+          </IsncsciKeypadTitle>
+          <IsncsciKeypadDivider />
+          {[...gradesOf(active.kind), 'NT'].map((grade) => (
+            <IsncsciKey key={grade} pressed={splitMarker(activeValue).base === grade} onClick={() => enter(active, grade)}>
+              {grade}
+            </IsncsciKey>
+          ))}
+          <IsncsciKeypadDivider />
+          <Button variant="ghost" size="md" touch onClick={() => { put(active, ''); focusCell(active); }}>{text('clear')}</Button>
+          <Button variant="tinted" size="md" touch title={text('fill_down_hint')} disabled={activeValue === ''} onClick={() => { setForm((current) => ({ ...current, scores: fillDown(current.scores, active.side, active.kind, active.level) })); focusCell(active); }}>
+            {text('fill_down')}
+          </Button>
+          <IsncsciKeypadControl>
             <Select
+              aria-label={text('marker')}
+              title={text('marker')}
               disabled={!canMark(active.kind, activeValue)}
               value={splitMarker(activeValue).marker}
               onChange={(event) => put(active, withMarker(active.kind, activeValue, event.target.value as Marker))}
             >
               {MARKERS.map((option) => <option key={option.key} value={option.value}>{text(option.key)}</option>)}
             </Select>
-          </Field>
-        </div>
+          </IsncsciKeypadControl>
+        </>
       )}
     </IsncsciKeypad>
   );
@@ -278,13 +281,9 @@ export function IsncsciEditor({
           <IsncsciBoard
             boardRef={board}
             start={grid('right')}
-            middle={(
-              <>
-                {keypad}
-                <IsncsciBodyMap scores={form.scores} onPick={pickFromMap} />
-              </>
-            )}
+            middle={<IsncsciBodyMap scores={form.scores} onPick={pickFromMap} />}
             end={grid('left')}
+            bar={keypad}
           />
         </div>
       </Card>

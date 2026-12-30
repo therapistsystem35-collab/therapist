@@ -25,17 +25,20 @@ const SWATCH: Record<string, string> = {
 };
 
 /**
- * The two score grids and a sidebar between them (the keypad and the body map): side by side from 1024px (the
- * patient's right on the viewer's left, whatever the reading direction), stacked below. From 1024px the sidebar stays
- * in view while the grids scroll, no taller than the screen (it scrolls inside itself). `boardRef` lets the page move
- * focus between cells.
+ * The two score grids with the body map between them: side by side from 1024px (the patient's right on the viewer's
+ * left, whatever the reading direction), stacked below; from 1024px the map stays in view while the grids scroll.
+ * `bar` floats centred at the bottom of the screen while the board is in view (it stays inside the board).
+ * `boardRef` lets the page move focus between cells.
  */
-export function IsncsciBoard({ boardRef, start, middle, end }: { boardRef: Ref<HTMLDivElement>; start: ReactNode; middle: ReactNode; end: ReactNode }) {
+export function IsncsciBoard({ boardRef, start, middle, end, bar }: { boardRef: Ref<HTMLDivElement>; start: ReactNode; middle: ReactNode; end: ReactNode; bar?: ReactNode }) {
   return (
-    <div ref={boardRef} dir="ltr" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-start">
-      <div className="min-w-0">{start}</div>
-      <div className="grid min-w-0 gap-4 lg:sticky lg:top-32 lg:max-h-[calc(100dvh-9rem)] lg:w-[280px] lg:overflow-y-auto lg:px-1 lg:pb-1">{middle}</div>
-      <div className="min-w-0">{end}</div>
+    <div ref={boardRef} dir="ltr">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-start">
+        <div className="min-w-0">{start}</div>
+        <div className="min-w-0 lg:sticky lg:top-32 lg:w-[260px]">{middle}</div>
+        <div className="min-w-0">{end}</div>
+      </div>
+      {bar ? <div className="pointer-events-none sticky bottom-4 z-20 mt-4 flex justify-center">{bar}</div> : null}
     </div>
   );
 }
@@ -180,22 +183,45 @@ export function IsncsciLegend({ title, items }: { title: string; items: { color:
   );
 }
 
-/** The keypad for the selected cell: a panel at the top of the board's sidebar. */
+/**
+ * The keypad for the selected cell: a floating pill (translucent, blurred) centred under the board. It wraps to a
+ * rounded box on a narrow screen. Its content follows the page's reading direction.
+ */
 export function IsncsciKeypad({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="group" aria-label={label} className="w-full rounded-lg border border-border bg-muted/40 p-3">
+    <div
+      role="group"
+      aria-label={label}
+      dir="auto"
+      className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-3xl border border-border/70 bg-card/60 px-4 py-2 shadow-lg backdrop-blur-md supports-[backdrop-filter]:bg-card/50 lg:rounded-full"
+    >
       {children}
     </div>
   );
 }
 
-/** A keypad key: 44px on touch, and marked while it is the cell's score. */
+/** A keypad key: round, 44px on touch, and marked while it is the cell's score. */
 export function IsncsciKey({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <Button variant="outlined" size="md" touch aria-pressed={pressed} faceClassName="min-w-11 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary" onClick={onClick}>
+    <Button variant="outlined" size="md" touch aria-pressed={pressed} faceClassName="min-w-10 rounded-full aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary" onClick={onClick}>
       {children}
     </Button>
   );
+}
+
+/** A thin divider between groups of keypad controls. */
+export function IsncsciKeypadDivider() {
+  return <span aria-hidden="true" className="hidden h-6 w-px bg-border sm:block" />;
+}
+
+/** The selected cell's name at the start of the keypad. */
+export function IsncsciKeypadTitle({ children }: { children: ReactNode }) {
+  return <span className="px-1 text-sm font-semibold whitespace-nowrap text-foreground">{children}</span>;
+}
+
+/** A compact control (the marker select) inside the keypad. */
+export function IsncsciKeypadControl({ children }: { children: ReactNode }) {
+  return <div className="w-52 max-w-full">{children}</div>;
 }
 
 /** A headline result: its label over the value. */

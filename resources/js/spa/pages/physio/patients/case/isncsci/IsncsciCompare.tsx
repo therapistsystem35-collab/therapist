@@ -48,7 +48,7 @@ export function IsncsciCompare({ exams }: { exams: IsncsciExamRecord[] }) {
 
   const from = completed[Math.min(fromIndex, completed.length - 1)];
   const to = completed[Math.min(toIndex, completed.length - 1)];
-  const label = (exam: IsncsciExamRecord) => `${formatServerDay(exam.exam_date, locale)} · ${resultText(exam.results?.classification.ASIAImpairmentScale)}`;
+  const label = (exam: IsncsciExamRecord) => `${formatServerDay(exam.exam_date, locale)} · ${resultText(exam.results?.classification.ASIAImpairmentScale, 'grade')}`;
   const picker = (id: string, title: string, value: number, onChange: (index: number) => void) => (
     <Field id={id} label={title}>
       <Select value={String(value)} onChange={(event) => onChange(Number(event.target.value))}>
@@ -68,7 +68,7 @@ export function IsncsciCompare({ exams }: { exams: IsncsciExamRecord[] }) {
           scroll
           columns={[from ? formatServerDay(from.exam_date, locale) : '', to ? formatServerDay(to.exam_date, locale) : '', text('change')]}
           rows={[
-            { key: 'ais', label: text('ais'), cells: [resultText(from?.results?.classification.ASIAImpairmentScale), resultText(to?.results?.classification.ASIAImpairmentScale), ''] },
+            { key: 'ais', label: text('ais'), cells: [resultText(from?.results?.classification.ASIAImpairmentScale, 'grade'), resultText(to?.results?.classification.ASIAImpairmentScale, 'grade'), ''] },
             { key: 'nli', label: text('nli'), cells: [resultText(from?.results?.classification.neurologicalLevelOfInjury), resultText(to?.results?.classification.neurologicalLevelOfInjury), ''] },
             ...TOTALS.map(([key, field, max]) => ({
               key,

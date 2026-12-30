@@ -146,6 +146,22 @@ describe('CaseIsncsciTab', () => {
     expect(document.activeElement).toBe(cell(page.root, 'right', 'light_touch', 'S4_5'));
   });
 
+  it('opens an exam from anywhere on its row, but Delete only asks to delete', async () => {
+    const page = await open({ [LIST]: payload(true, [exam('e2', '2026-12-20', 'C', '20', '90')]) });
+    const table = await waitFor(() => byRole(page.root, 'table', 'Exams'), 'the history');
+    // A grade of C stays the letter: "Complete" is only for the completeness result.
+    expect(hasText(table, /Complete(?!d)/)).toBe(false);
+
+    await press(byRole(table, 'button', /^Delete the exam of/));
+    const confirm = await waitFor(() => byRole(page.root, 'alertdialog', 'Delete this exam?') ?? byRole(page.root, 'dialog', 'Delete this exam?'), 'the confirm');
+    expect(byRole(page.root, 'button', 'Back to exams')).toBeNull();
+    await press(byRole(confirm, 'button', 'Cancel'));
+
+    const row = table.querySelector('tr[data-opens]');
+    await press(row?.querySelector('td'));
+    await waitFor(() => byRole(page.root, 'button', 'Back to exams'), 'the exam');
+  });
+
   it('lists exams newest first and compares two of them', async () => {
     const page = await open({ [LIST]: payload(false, [exam('e2', '2026-12-20', 'C', '20', '90'), exam('e1', '2026-11-01', 'A', '0', 'ND')]) });
     await waitFor(() => byRole(page.root, 'table', 'Exams'), 'the history');

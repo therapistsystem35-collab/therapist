@@ -125,12 +125,12 @@ export function CaseIsncsciTab({
         const results = exam.results;
         const date = formatServerDay(exam.exam_date, locale);
         return (
-          <RecordTableRow key={exam.id}>
+          <RecordTableRow key={exam.id} onOpen={() => open(exam)}>
             <RecordTableCell label={text('date')}>{date}</RecordTableCell>
             <RecordTableCell label={text('status')}>
               {exam.status === 'completed' ? <Badge tone="success">{text('completed')}</Badge> : <Badge tone="warning">{text('draft')}</Badge>}
             </RecordTableCell>
-            <RecordTableCell label={text('grade_short')}>{results ? resultText(results.classification.ASIAImpairmentScale) : '—'}</RecordTableCell>
+            <RecordTableCell label={text('grade_short')}>{results ? resultText(results.classification.ASIAImpairmentScale, 'grade') : '—'}</RecordTableCell>
             <RecordTableCell label={text('level_short')}>{results ? resultText(results.classification.neurologicalLevelOfInjury) : '—'}</RecordTableCell>
             <RecordTableCell label={text('totals')} tone={results ? 'default' : 'faint'}>
               {results

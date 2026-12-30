@@ -609,6 +609,7 @@ return [
         'cell_label' => ':side، :kind، :level: :value',
         'not_entered' => 'غير مُدخل',
         'keypad_label' => 'درجة الخلية المحددة',
+        'bar_cell' => ':side · :kind · :level',
         'no_cell' => 'اختر خلية لإدخال درجتها.',
         'clear' => 'مسح',
         'fill_down' => 'تعبئة للأسفل',

@@ -1,5 +1,5 @@
 import { useWriteLock } from '@/components/common/readOnly';
-import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { Table as TablePrimitive, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/cn';
@@ -248,10 +248,28 @@ export function RecordTable({
   );
 }
 
-export function RecordTableRow({ state = 'view', children }: { state?: RecordTableRowState; children?: ReactNode }) {
+/**
+ * `onOpen` makes the whole row open its record on a click or tap (it shows a pointer and a hover band). Clicks on the
+ * row's own controls (its buttons, links, fields) keep their own action. The row still needs an open button among its
+ * actions: that is the keyboard and screen reader way in.
+ */
+export function RecordTableRow({ state = 'view', onOpen, children }: { state?: RecordTableRowState; onOpen?: () => void; children?: ReactNode }) {
+  const open = onOpen
+    ? (event: MouseEvent<HTMLTableRowElement>) => {
+        if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea, label, [role="button"]')) return;
+        if (window.getSelection()?.toString()) return;
+        onOpen();
+      }
+    : undefined;
+
   return (
     <StateContext.Provider value={state}>
-      <TableRow data-state={state === 'view' ? undefined : state} className={cn('group/row lg:border-b-0 hover:bg-transparent', ROW_STATE[state], PHONE_ROW)}>
+      <TableRow
+        data-state={state === 'view' ? undefined : state}
+        data-opens={onOpen ? '' : undefined}
+        onClick={open}
+        className={cn('group/row lg:border-b-0 hover:bg-transparent', onOpen && 'cursor-pointer hover:bg-muted/50', ROW_STATE[state], PHONE_ROW)}
+      >
         {children}
       </TableRow>
     </StateContext.Provider>

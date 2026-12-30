@@ -608,6 +608,7 @@ return [
         'cell_label' => ':side, :kind, :level: :value',
         'not_entered' => 'not entered',
         'keypad_label' => 'Score for the selected cell',
+        'bar_cell' => ':side · :kind · :level',
         'no_cell' => 'Select a cell to enter its score.',
         'clear' => 'Clear',
         'fill_down' => 'Fill downward',
