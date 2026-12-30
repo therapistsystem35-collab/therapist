@@ -134,6 +134,18 @@ describe('CaseIcfTab', () => {
     expect(page.api.unmatched).toEqual([]);
   });
 
+  it('opens a box when the click lands on its canvas node, as a real mouse click does', async () => {
+    // Regression: the card's own button opened the box, but React Flow gives a node with no click handler
+    // pointer-events: none, so a real click reached the node layer and nothing opened.
+    const page = await open({ [LIST]: payload([chart('c1', '2026-11-01', 'Initial', 4)]) });
+    await press(await waitFor(() => byRole(page.root, 'button', /Open the chart of/), 'Open'));
+    const node = await waitFor(() => page.root.querySelector<HTMLElement>('.react-flow__node[data-id="participation"]'), 'the Participation node');
+
+    // The click alone: jsdom's synthetic mousedown has no `view`, which d3-zoom's pan handler cannot read.
+    await act(async () => node.click());
+    await waitFor(() => byRole(document.body, 'dialog', 'Participation'), 'the Participation sheet');
+  });
+
   it('keeps a closed case read-only', async () => {
     const page = await open({ [LIST]: payload([chart('c1', '2026-11-01', 'Initial', 4)], true) });
     await waitFor(() => byRole(page.root, 'table', 'ICF charts'), 'the history');

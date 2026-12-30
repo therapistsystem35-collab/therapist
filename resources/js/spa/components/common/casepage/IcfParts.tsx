@@ -42,8 +42,9 @@ export interface IcfNodeLine {
 
 /**
  * One box of the chart on the canvas: its name, how many items it holds, its first lines with their qualifiers, and
- * "+n more" for the rest. The whole card is one button that opens the box. `active` marks the open box; `warning`
- * (when set) says some items still need a qualifier.
+ * "+n more" for the rest. The whole card is one button; its click bubbles to the canvas node, which opens the box
+ * (IcfFlow's onNodeClick), so the card takes no handler. `active` marks the open box; `warning` (when set) says some
+ * items still need a qualifier.
  */
 export function IcfNodeCard({
   title,
@@ -54,7 +55,6 @@ export function IcfNodeCard({
   warning,
   active,
   openLabel,
-  onOpen,
 }: {
   title: string;
   count: string;
@@ -64,13 +64,11 @@ export function IcfNodeCard({
   warning: string | null;
   active: boolean;
   openLabel: string;
-  onOpen: () => void;
 }) {
   return (
     <button
       type="button"
       aria-label={openLabel}
-      onClick={onOpen}
       className={cn(
         'nodrag nopan grid h-[184px] w-[260px] cursor-pointer content-start gap-2 rounded-lg border bg-card p-3 text-start shadow-sm transition-[box-shadow,border-color] hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
         active ? 'border-primary ring-2 ring-primary/30' : 'border-border',

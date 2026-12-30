@@ -16,6 +16,7 @@ import '@xyflow/react/dist/base.css';
 import { IcfCanvasFrame, IcfContextNode, IcfNodeCard, type IcfNodeLine } from '@/components/common/casepage/IcfParts';
 import { RotateCcwIcon, ZoomInIcon, ZoomOutIcon } from '@/components/common/icons';
 import { ToolbarIconButton } from '@/components/common/ToolbarIconButton';
+import { icfFocusView } from './icfFocus';
 
 /** The six WHO boxes, as the case ICF tab names them (pages/physio/patients/case/icf/icfModel.ts). */
 export const ICF_FLOW_BOXES = ['health_condition', 'body', 'activities', 'participation', 'environmental', 'personal'] as const;
@@ -55,7 +56,7 @@ const SHEET_WIDTH = 512;
 
 type Side = 't' | 'b' | 'l' | 'r';
 
-type BoxNodeData = { card: IcfCardView; active: boolean; onOpen: () => void };
+type BoxNodeData = { card: IcfCardView; active: boolean };
 type ContextNodeData = { label: string };
 type BoxNode = Node<BoxNodeData, 'box'>;
 type ContextNode = Node<ContextNodeData, 'context'>;
@@ -79,7 +80,7 @@ function BoxNodeView({ data }: NodeProps<BoxNode>) {
   return (
     <>
       <Handles />
-      <IcfNodeCard {...data.card} active={data.active} onOpen={data.onOpen} />
+      <IcfNodeCard {...data.card} active={data.active} />
     </>
   );
 }
@@ -161,25 +162,27 @@ function Canvas({ cards, active, onOpen, rtl, labels }: IcfFlowProps) {
   const opening = useRef(false);
   const wasActive = useRef<IcfFlowBox | null>(active);
 
-  /** Zooms onto a box, its centre left of the sheet that will open on the right (from 640px). */
+  /** Zooms onto a box so it ends whole, in the part of the canvas left visible beside the sheet (icfFocusView). */
   const focus = useCallback(
     async (box: IcfFlowBox) => {
       const node = flow.getNode(box);
-      const rect = frame.current?.getBoundingClientRect();
-      if (node === undefined || rect === undefined) return;
-      const width = node.measured?.width ?? CARD.width;
-      const height = node.measured?.height ?? CARD.height;
-      const zoom = Math.min(1.5, Math.max(0.6, Math.min(rect.width / (width * 1.7), rect.height / (height * 2))));
-      let x = node.position.x + width / 2;
-      const y = node.position.y + height / 2;
-      const viewport = window.innerWidth;
-      if (viewport >= 640) {
-        const visibleEnd = Math.min(rect.right, viewport - Math.min(SHEET_WIDTH, viewport));
-        if (visibleEnd - rect.left > width * zoom + 32) {
-          const shift = rect.left + rect.width / 2 - (rect.left + visibleEnd) / 2;
-          x += shift / zoom;
-        }
+      const element = frame.current;
+      if (node === undefined || element === null) return;
+      let rect = element.getBoundingClientRect();
+      // A canvas mostly scrolled out of view is brought in first, so the zoom has room to land.
+      if (rect.top < 0 || rect.bottom > window.innerHeight) {
+        element.scrollIntoView({ block: 'nearest' });
+        rect = element.getBoundingClientRect();
       }
+      const viewport = { width: window.innerWidth, height: window.innerHeight };
+      // From 640px the sheet covers the right side (Drawer `lg`); below, it covers everything and nothing is aimed around it.
+      const sheet = viewport.width >= 640 ? Math.min(SHEET_WIDTH, viewport.width) : 0;
+      const { x, y, zoom } = icfFocusView(
+        { x: node.position.x, y: node.position.y, width: node.measured?.width ?? CARD.width, height: node.measured?.height ?? CARD.height },
+        rect,
+        viewport,
+        sheet,
+      );
       const duration = reducedMotion() ? 0 : ANIMATION_MS;
       await settle(flow.setCenter(x, y, { zoom, duration }), duration + 150);
     },
@@ -217,7 +220,7 @@ function Canvas({ cards, active, onOpen, rtl, labels }: IcfFlowProps) {
         draggable: false,
         selectable: false,
         connectable: false,
-        data: { card: cards[box], active: active === box, onOpen: () => open(box) },
+        data: { card: cards[box], active: active === box },
       })),
       {
         id: 'context',
@@ -232,7 +235,7 @@ function Canvas({ cards, active, onOpen, rtl, labels }: IcfFlowProps) {
         data: { label: labels.context },
       },
     ],
-    [cards, active, open, rtl, labels.context],
+    [cards, active, rtl, labels.context],
   );
   const edges = useMemo(() => buildEdges(rtl), [rtl]);
 
@@ -251,6 +254,11 @@ function Canvas({ cards, active, onOpen, rtl, labels }: IcfFlowProps) {
           nodes={nodes}
           edges={edges}
           nodeTypes={NODE_TYPES}
+          // Opening goes through React Flow: a node with no click handler gets pointer-events: none, and real clicks
+          // would fall through to the canvas. The card's button (Enter, Space) bubbles its click up to here too.
+          onNodeClick={(_event, node) => {
+            if ((ICF_FLOW_BOXES as readonly string[]).includes(node.id)) open(node.id as IcfFlowBox);
+          }}
           fitView
           fitViewOptions={{ padding: 0.12 }}
           minZoom={0.3}
