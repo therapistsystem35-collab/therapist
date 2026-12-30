@@ -198,6 +198,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::get('/assessment-dictionary/categories', [AdminAssessmentDictionaryController::class, 'categories'])->name('assessment-dictionary.categories.index');
             Route::post('/assessment-dictionary/categories', [AdminAssessmentDictionaryController::class, 'storeCategory'])->name('assessment-dictionary.categories.store');
             Route::post('/assessment-dictionary/categories/reorder', [AdminAssessmentDictionaryController::class, 'reorderCategories'])->name('assessment-dictionary.categories.reorder');
+            Route::get('/assessment-dictionary/categories/{category}/files', [AdminAssessmentDictionaryController::class, 'categoryFiles'])->name('assessment-dictionary.categories.files');
             Route::put('/assessment-dictionary/categories/{category}', [AdminAssessmentDictionaryController::class, 'updateCategory'])->name('assessment-dictionary.categories.update');
             Route::delete('/assessment-dictionary/categories/{category}', [AdminAssessmentDictionaryController::class, 'destroyCategory'])->name('assessment-dictionary.categories.destroy');
             Route::get('/assessment-dictionary/files', [AdminAssessmentDictionaryController::class, 'files'])->name('assessment-dictionary.files.index');

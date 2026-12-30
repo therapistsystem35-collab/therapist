@@ -5,24 +5,13 @@ import { Button } from '@/components/common/Button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { SearchInput } from '@/components/common/SearchInput';
+import { Tabs } from '@/components/common/Tabs';
 import { Text } from '@/components/common/Text';
 import { ArrowLeftIcon, BookOpenIcon, DownloadIcon, EyeIcon, FolderIcon, FolderOpenIcon, Icon, SearchIcon } from '@/components/common/icons';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Stack } from '@/components/common/layout/layout';
-import {
-  BelowLargeOnly,
-  CategoryTreeItem,
-  CategoryTreeList,
-  CategoryTreePanel,
-  CategoryTreeRow,
-  DocumentRow,
-  DocumentRowList,
-  FolderCard,
-  FolderCardGrid,
-  LibraryLayout,
-  LibrarySkeleton,
-} from '@/components/common/library/LibraryKit';
+import { DocumentRow, DocumentRowList, FolderCard, FolderCardGrid, FolderSectionLabel, FolderToolbar, LibrarySkeleton } from '@/components/common/library/LibraryKit';
 import { useLibraryCategories, useLibraryDocuments, useLibraryDocumentUrl, type LibraryCategory, type LibraryDocument } from '@/lib/api/physio/library';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t, tChoice } from '@/lib/i18n/t';
@@ -32,7 +21,7 @@ import { usePageMeta } from '@/lib/shell/pageMeta';
 
 const BASE = '/physio-dashboard/library';
 
-/** The page URL of a category (the top level without one). */
+/** The page URL of a folder (the first tab without one). */
 export function libraryUrl(categoryId: string): string {
   return categoryId === '' ? BASE : `${BASE}?category=${encodeURIComponent(categoryId)}`;
 }
@@ -40,44 +29,42 @@ export function libraryUrl(categoryId: string): string {
 type Node = CategoryNode<LibraryCategory>;
 type OpenDocument = (item: LibraryDocument, inline: boolean) => void;
 
+/** "2 folders · 5 documents": what a folder card holds (documents counted through every subfolder). */
+export function folderContents(node: Node): string {
+  return metaText([
+    node.children.length > 0 ? tChoice('physio.library_page.folder_count', node.children.length, { count: node.children.length }) : null,
+    tChoice('physio.library_page.document_count', node.totalFiles, { count: node.totalFiles }),
+  ]);
+}
+
 /**
- * The physio Library: the admins' assessment documents, read-only. On a large screen the category tree sits beside
- * the open category (its subcategories, then its documents); on a phone the tree is hidden and the page walks one
- * level at a time with a back button. The open category is in the URL (`?category=`), so Back and links work.
- * Searching looks at document titles across every category and shows where each one lives.
+ * The physio Library, read-only, laid out like a file explorer: the top-level categories are tabs; inside one, its
+ * subcategories are folder cards that open to show their own folders and documents, with a breadcrumb and a back
+ * button to climb out. The open folder is in the URL (`?category=`), so Back and links work. Searching looks across
+ * every category and shows where each document lives.
  */
 export function PhysioLibraryPage() {
   usePageMeta({ title: t('physio.library_page.library'), breadcrumbs: [{ url: null, label: t('physio.library_page.library') }] });
 
   const [params, setParams] = useSearchParams();
-  const selected = params.get('category') ?? '';
   const [search, setSearch] = useState('');
   const [query, settleNow] = useDebouncedValue(search.trim());
 
   const categories = useLibraryCategories();
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
-  const current = selected === '' ? undefined : tree.byId.get(selected);
-  const documents = useLibraryDocuments({ category: current?.category.id ?? '', search: query });
-  const link = useLibraryDocumentUrl();
+  const asked = params.get('category') ?? '';
+  const current: Node | undefined = asked === '' ? tree.roots[0] : tree.byId.get(asked);
+  const trail = current === undefined ? [] : categoryTrail(tree, current.category.id);
+  const root = trail[0]?.id ?? '';
 
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const [expandedFor, setExpandedFor] = useState('');
-  if (current !== undefined && expandedFor !== selected) {
-    setExpandedFor(selected);
-    setExpanded((open) => new Set([...open, ...categoryTrail(tree, selected).map((category) => category.id)]));
-  }
+  const documents = useLibraryDocuments({ category: query === '' ? (current?.category.id ?? '') : '', search: query });
+  const link = useLibraryDocumentUrl();
 
   const go = (categoryId: string) => {
     setSearch('');
     settleNow('');
     setParams(categoryId === '' ? {} : { category: categoryId });
   };
-  const toggle = (id: string) => setExpanded((open) => {
-    const next = new Set(open);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
-  });
   const openDocument: OpenDocument = (item, inline) => {
     link.mutate({ id: item.id, inline }, { onSuccess: (url) => (inline ? viewFromUrl(url) : saveFromUrl(url)) });
   };
@@ -90,80 +77,41 @@ export function PhysioLibraryPage() {
       {categories.isError && categories.data === undefined ? (
         <ErrorState onRetry={() => void categories.refetch()} retrying={categories.isFetching} />
       ) : categories.isPending ? (
-        <LibrarySkeleton tree />
+        <LibrarySkeleton />
       ) : tree.roots.length === 0 ? (
         <EmptyState appearance="physio" icon={BookOpenIcon} title={t('physio.library_page.empty_title')} description={t('physio.library_page.empty_description')} />
+      ) : query !== '' ? (
+        <SearchResults query={query} documents={documents} onOpen={openDocument} opening={link.isPending} />
       ) : (
-        <LibraryLayout>
-          <CategoryTreePanel sticky label={t('physio.library_page.categories')}>
-            <CategoryTreeRow label={t('physio.library_page.all_categories')} icon={BookOpenIcon} active={selected === '' && query === ''} onSelect={() => go('')} />
-            <CategoryBranch nodes={tree.roots} selected={query === '' ? selected : ''} expanded={expanded} onToggle={toggle} onSelect={go} />
-          </CategoryTreePanel>
-
-          <Stack>
-            {query !== '' ? (
-              <SearchResults query={query} documents={documents} onOpen={openDocument} opening={link.isPending} />
-            ) : selected !== '' && current === undefined ? (
-              <EmptyState
-                appearance="physio"
-                icon={FolderIcon}
-                title={t('physio.library_page.missing_title')}
-                description={t('physio.library_page.missing_description')}
-                action={<Button variant="secondary" onClick={() => go('')}>{t('physio.library_page.back_to_library')}</Button>}
-              />
-            ) : (
-              <CategoryView tree={tree} current={current} documents={documents} onGo={go} onOpen={openDocument} opening={link.isPending} />
-            )}
-          </Stack>
-        </LibraryLayout>
+        <Tabs
+          appearance="underline"
+          standalone
+          label={t('physio.library_page.categories')}
+          tabs={tree.roots.map((node) => ({ id: node.category.id, label: node.category.name, hint: node.totalFiles }))}
+          value={root === '' ? tree.roots[0].category.id : root}
+          onChange={go}
+        >
+          {current === undefined ? (
+            <EmptyState
+              appearance="physio"
+              icon={FolderIcon}
+              title={t('physio.library_page.missing_title')}
+              description={t('physio.library_page.missing_description')}
+              action={<Button variant="secondary" onClick={() => go('')}>{t('physio.library_page.back_to_library')}</Button>}
+            />
+          ) : (
+            <FolderView tree={tree} current={current} documents={documents} onGo={go} onOpen={openDocument} opening={link.isPending} />
+          )}
+        </Tabs>
       )}
     </Page>
   );
 }
 
-function CategoryBranch({
-  nodes,
-  nested = false,
-  selected,
-  expanded,
-  onToggle,
-  onSelect,
-}: {
-  nodes: Node[];
-  nested?: boolean;
-  selected: string;
-  expanded: ReadonlySet<string>;
-  onToggle: (id: string) => void;
-  onSelect: (id: string) => void;
-}) {
-  return (
-    <CategoryTreeList nested={nested}>
-      {nodes.map((node) => {
-        const { id, name } = node.category;
-        const open = expanded.has(id);
-        const hasChildren = node.children.length > 0;
-
-        return (
-          <CategoryTreeItem key={id}>
-            <CategoryTreeRow
-              label={name}
-              count={node.totalFiles}
-              icon={selected === id ? FolderOpenIcon : FolderIcon}
-              active={selected === id}
-              expander={hasChildren ? { open, label: open ? t('physio.library_page.collapse', { name }) : t('physio.library_page.expand', { name }), onToggle: () => onToggle(id) } : 'spacer'}
-              onSelect={() => onSelect(id)}
-            />
-            {hasChildren && open ? <CategoryBranch nested nodes={node.children} selected={selected} expanded={expanded} onToggle={onToggle} onSelect={onSelect} /> : null}
-          </CategoryTreeItem>
-        );
-      })}
-    </CategoryTreeList>
-  );
-}
-
 type DocumentsQuery = ReturnType<typeof useLibraryDocuments>;
 
-function CategoryView({
+/** One open folder: where it is, its subfolders as cards, then its own documents. */
+function FolderView({
   tree,
   current,
   documents,
@@ -172,57 +120,59 @@ function CategoryView({
   opening,
 }: {
   tree: CategoryTree<LibraryCategory>;
-  current: Node | undefined;
+  current: Node;
   documents: DocumentsQuery;
   onGo: (id: string) => void;
   onOpen: OpenDocument;
   opening: boolean;
 }) {
-  const folders = current === undefined ? tree.roots : current.children;
-  const trail = current === undefined ? [] : categoryTrail(tree, current.category.id);
-  const parentId = current?.category.parent_id ?? '';
-  const files = current === undefined ? [] : (documents.data ?? []);
+  const trail = categoryTrail(tree, current.category.id);
+  const nested = trail.length > 1;
+  const files = documents.data ?? [];
+  const folders = current.children;
 
   return (
-    <>
-      <Stack gap="2">
-        {current !== undefined ? (
-          <>
-            <BelowLargeOnly>
-              <Button variant="ghost" size="sm" icon={<Icon icon={ArrowLeftIcon} />} onClick={() => onGo(parentId)}>
-                {parentId === '' ? t('physio.library_page.back_to_library') : t('physio.library_page.back')}
+    <Stack>
+      {nested ? (
+        <FolderToolbar
+          trail={
+            <>
+              <Button variant="ghost" size="sm" icon={<Icon icon={ArrowLeftIcon} />} onClick={() => onGo(current.category.parent_id ?? '')}>
+                {t('physio.library_page.back')}
               </Button>
-            </BelowLargeOnly>
-            <Breadcrumb
-              truncate
-              items={[
-                { label: t('physio.library_page.library'), url: libraryUrl('') },
-                ...trail.map((category, index) => ({ label: category.name, url: index === trail.length - 1 ? null : libraryUrl(category.id) })),
-              ]}
-            />
-          </>
-        ) : null}
-        <Text as="h2" size="base" weight="semibold">{current === undefined ? t('physio.library_page.all_categories') : current.category.name}</Text>
-      </Stack>
-
-      {folders.length > 0 ? (
-        <FolderCardGrid label={t('physio.library_page.subcategories')}>
-          {folders.map((node) => (
-            <FolderCard key={node.category.id} title={node.category.name} meta={documentCount(node.totalFiles)} onOpen={() => onGo(node.category.id)} />
-          ))}
-        </FolderCardGrid>
+              <Breadcrumb
+                truncate
+                items={trail.map((category, index) => ({ label: category.name, url: index === trail.length - 1 ? null : libraryUrl(category.id) }))}
+              />
+            </>
+          }
+        />
       ) : null}
 
-      {current === undefined ? null : documents.isError && documents.data === undefined ? (
+      {folders.length > 0 ? (
+        <Stack gap="2">
+          <FolderSectionLabel>{t('physio.library_page.subcategories')}</FolderSectionLabel>
+          <FolderCardGrid label={t('physio.library_page.subcategories')}>
+            {folders.map((node) => (
+              <FolderCard key={node.category.id} title={node.category.name} meta={folderContents(node)} onOpen={() => onGo(node.category.id)} />
+            ))}
+          </FolderCardGrid>
+        </Stack>
+      ) : null}
+
+      {documents.isError && documents.data === undefined ? (
         <ErrorState size="compact" onRetry={() => void documents.refetch()} retrying={documents.isFetching} />
       ) : documents.isPending ? (
         <LibrarySkeleton />
       ) : files.length > 0 ? (
-        <DocumentList documents={files} onOpen={onOpen} opening={opening} />
+        <Stack gap="2">
+          <FolderSectionLabel>{t('physio.library_page.documents')}</FolderSectionLabel>
+          <DocumentList documents={files} onOpen={onOpen} opening={opening} />
+        </Stack>
       ) : folders.length === 0 ? (
         <EmptyState appearance="physio" size="compact" icon={FolderOpenIcon} title={t('physio.library_page.empty_category_title')} description={t('physio.library_page.empty_category_description')} />
       ) : null}
-    </>
+    </Stack>
   );
 }
 
@@ -230,7 +180,7 @@ function SearchResults({ query, documents, onOpen, opening }: { query: string; d
   const rows = documents.data ?? [];
 
   return (
-    <>
+    <Stack>
       <Text as="h2" size="base" weight="semibold">{t('physio.library_page.results_for', { query })}</Text>
       {documents.isError && documents.data === undefined ? (
         <ErrorState size="compact" onRetry={() => void documents.refetch()} retrying={documents.isFetching} />
@@ -241,7 +191,7 @@ function SearchResults({ query, documents, onOpen, opening }: { query: string; d
       ) : (
         <DocumentList documents={rows} onOpen={onOpen} opening={opening} showPath />
       )}
-    </>
+    </Stack>
   );
 }
 
@@ -267,8 +217,4 @@ function DocumentList({ documents, onOpen, opening, showPath = false }: { docume
       ))}
     </DocumentRowList>
   );
-}
-
-function documentCount(count: number): string {
-  return tChoice('physio.library_page.document_count', count, { count });
 }

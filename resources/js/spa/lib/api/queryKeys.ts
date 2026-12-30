@@ -132,6 +132,7 @@ export const queryKeys = {
     /** Prefix of every assessment dictionary key (lib/api/admin/assessmentDictionary.ts): every write invalidates it. */
     assessmentDictionaryRoot: ['admin', 'assessment-dictionary'] as const,
     assessmentCategories: ['admin', 'assessment-dictionary', 'categories'] as const,
+    assessmentFolder: (id: string) => ['admin', 'assessment-dictionary', 'folder', id] as const,
     assessmentFiles: (filters: { search: string; category: string; page: number }) =>
       ['admin', 'assessment-dictionary', 'files', filters] as const,
   },

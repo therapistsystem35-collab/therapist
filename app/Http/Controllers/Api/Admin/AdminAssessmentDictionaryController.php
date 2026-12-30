@@ -117,6 +117,22 @@ final class AdminAssessmentDictionaryController
         ]);
     }
 
+    /** One folder's own documents (not its subfolders'), in order: the explorer's file list. */
+    public function categoryFiles(string $category): JsonResponse
+    {
+        $record = $this->repository->findCategory(EncryptedId::decode($category));
+        Gate::authorize('view', $record);
+
+        $tree = $this->repository->tree();
+
+        return new JsonResponse([
+            'data' => $this->repository->filesInCategory((int) $record->id)
+                ->map(static fn (AssessmentFile $file): AssessmentDocumentData => AssessmentDocumentData::forFile($file, $tree))
+                ->values()
+                ->all(),
+        ]);
+    }
+
     public function storeFile(Request $request, SaveAssessmentFileAction $action): JsonResponse
     {
         Gate::authorize('create', AssessmentFile::class);

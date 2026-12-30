@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reply } from '@/test/api';
-import { byLabel, byRole, flush, hasText, press, typeInto, waitFor } from '@/test/dom';
+import { allByRole, byLabel, byRole, flush, hasText, press, typeInto, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { PhysioLibraryPage } from './PhysioLibraryPage';
 
@@ -18,7 +18,13 @@ const category = (id: string, name: string, parent: string | null, files = 0, ch
   children_count: children,
 });
 
-const CATEGORIES = [category('neuro', 'Neuro', null, 1, 1), category('spine', 'Spinal cord', 'neuro', 2), category('ortho', 'Ortho', null)];
+/* Neuro (1 file) › Spinal cord (2 files) › ASIA (0) ; Ortho (0) */
+const CATEGORIES = [
+  category('neuro', 'Neuro', null, 1, 1),
+  category('spine', 'Spinal cord', 'neuro', 2, 1),
+  category('asia', 'ASIA', 'spine', 0),
+  category('ortho', 'Ortho', null),
+];
 
 const document = (id: string, title: string, path: string[], extra: Record<string, unknown> = {}) => ({
   id,
@@ -38,7 +44,12 @@ const document = (id: string, title: string, path: string[], extra: Record<strin
 });
 
 async function open(path = URL, routes: Record<string, unknown> = {}) {
-  const page = await renderPage(<PhysioLibraryPage />, { path, route: URL, panel: 'physio', routes: { [TREE]: { data: CATEGORIES }, ...routes } as never });
+  const page = await renderPage(<PhysioLibraryPage />, {
+    path,
+    route: URL,
+    panel: 'physio',
+    routes: { [TREE]: { data: CATEGORIES }, [FILES]: { data: [] }, ...routes } as never,
+  });
   await waitFor(() => page.api.calls(TREE).length > 0);
   await flush();
   return page;
@@ -49,57 +60,59 @@ afterEach(() => {
 });
 
 describe('physio library', () => {
-  it('shows the top-level categories with their file counts, subfolders included', async () => {
-    const page = await open();
+  it('shows the top-level categories as tabs and opens the first one', async () => {
+    const page = await open(URL, { [FILES]: { data: [document('d1', 'Berg balance', ['Neuro'], { description: 'Balance test' })] } });
+    await waitFor(() => hasText(page.root, 'Berg balance'), 'the first tab\'s documents');
 
     expect(page.meta().title).toBe('Library');
-    expect(hasText(page.root, 'All categories')).toBe(true);
-    // Neuro holds 1 document itself and 2 in Spinal cord.
-    expect(hasText(page.root, '3 documents')).toBe(true);
-    expect(hasText(page.root, 'No documents')).toBe(true);
-    expect(page.api.calls(FILES)).toEqual([]);
+    expect(allByRole(page.root, 'tab').map((tab) => tab.textContent)).toEqual(['Neuro 3', 'Ortho 0']);
+    expect(byRole(page.root, 'tab', /^Neuro/)?.getAttribute('aria-selected')).toBe('true');
+    expect(page.api.last(FILES)?.params).toEqual({ category: 'neuro' });
+    // The subfolder card says what it holds, files counted through its own subfolders.
+    expect(hasText(page.root, '1 folder · 2 documents')).toBe(true);
+    expect(hasText(page.root, 'Balance test')).toBe(true);
+    expect(hasText(page.root, 'PDF · 2 KB')).toBe(true);
+    // At the top of a tab there is nowhere to go back to.
+    expect(byRole(page.root, 'button', 'Back')).toBeNull();
     expect(page.api.unmatched).toEqual([]);
   });
 
-  it('opens a category from the URL with its breadcrumb, subcategories and documents', async () => {
-    const page = await open(`${URL}?category=neuro`, {
-      [FILES]: { data: [document('d1', 'Berg balance', ['Neuro'], { description: 'Balance test' })] },
-    });
-    await waitFor(() => hasText(page.root, 'Berg balance'), 'the document');
+  it('opens a folder card, shows the breadcrumb inside the tab, and goes back one level', async () => {
+    const page = await open();
 
-    expect(page.api.last(FILES)?.params).toEqual({ category: 'neuro' });
-    expect(byRole(page.root, 'link', 'Library')).not.toBeNull();
-    expect(hasText(page.root, 'Spinal cord')).toBe(true);
-    expect(hasText(page.root, 'Balance test')).toBe(true);
-    expect(hasText(page.root, 'PDF · 2 KB')).toBe(true);
-    expect(byRole(page.root, 'button', 'Back to Library')).not.toBeNull();
-  });
-
-  it('walks into a subcategory and back one level at a time', async () => {
-    const page = await open(`${URL}?category=neuro`, { [FILES]: { data: [] } });
-
-    await press(await waitFor(() => byRole(page.root, 'button', /^Spinal cord/), 'the subcategory'));
-    await waitFor(() => page.location().search === '?category=spine', 'the subcategory URL');
+    await press(await waitFor(() => byRole(page.root, 'button', /^Spinal cord/), 'the folder card'));
+    await waitFor(() => page.location().search === '?category=spine', 'the folder URL');
     expect(page.api.last(FILES)?.params).toEqual({ category: 'spine' });
+    expect(byRole(page.root, 'link', 'Neuro')).not.toBeNull();
+    expect(byRole(page.root, 'tab', /^Neuro/)?.getAttribute('aria-selected')).toBe('true');
+    expect(byRole(page.root, 'button', /^ASIA/)).not.toBeNull();
 
     await press(byRole(page.root, 'button', 'Back'));
     await waitFor(() => page.location().search === '?category=neuro', 'the parent URL');
   });
 
+  it('switches to another top-level category from its tab', async () => {
+    const page = await open();
+
+    await press(byRole(page.root, 'tab', /^Ortho/));
+    await waitFor(() => page.location().search === '?category=ortho', 'the tab URL');
+    await waitFor(() => hasText(page.root, 'No documents here yet'), 'the empty folder');
+  });
+
   it('searches every category and shows where each result lives', async () => {
-    const page = await open(URL, { [FILES]: { data: [document('d2', 'ASIA chart', ['Neuro', 'Spinal cord'])] } });
+    const page = await open(URL, { [FILES]: (request: { params?: Record<string, unknown> }) => ({ data: request.params?.search ? [document('d2', 'ASIA chart', ['Neuro', 'Spinal cord'])] : [] }) });
 
     await typeInto(byLabel(page.root, 'Search documents in every category'), 'asia');
-    await waitFor(() => page.api.calls(FILES).length > 0, 'the search request');
     await waitFor(() => hasText(page.root, 'ASIA chart'), 'the result');
 
     expect(page.api.last(FILES)?.params).toEqual({ search: 'asia' });
     expect(hasText(page.root, 'Results for “asia”')).toBe(true);
     expect(hasText(page.root, 'Neuro / Spinal cord')).toBe(true);
+    expect(allByRole(page.root, 'tab')).toEqual([]);
   });
 
   it('says when a search finds nothing', async () => {
-    const page = await open(URL, { [FILES]: { data: [] } });
+    const page = await open();
 
     await typeInto(byLabel(page.root, 'Search documents in every category'), 'zzz');
     await waitFor(() => hasText(page.root, 'No documents found'), 'the no-results state');
@@ -109,7 +122,7 @@ describe('physio library', () => {
     const assign = vi.fn();
     vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign } as Location);
     const openTab = vi.spyOn(window, 'open').mockReturnValue(null);
-    const page = await open(`${URL}?category=neuro`, {
+    const page = await open(URL, {
       [FILES]: { data: [document('d1', 'Berg balance', ['Neuro'])] },
       'GET /physio/library/files/d1/url': { data: { url: 'https://files.example/berg' } },
     });
@@ -125,7 +138,7 @@ describe('physio library', () => {
     expect(page.api.last('GET /physio/library/files/d1/url')?.params).toEqual({ inline: 1 });
   });
 
-  it('shows the empty library, a missing category and a failed load', async () => {
+  it('shows the empty library, a missing folder and a failed load', async () => {
     const empty = await open(URL, { [TREE]: { data: [] } });
     expect(hasText(empty.root, 'The library is empty')).toBe(true);
     empty.unmount();

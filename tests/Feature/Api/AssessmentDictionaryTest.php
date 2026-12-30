@@ -317,3 +317,24 @@ it('lets a physio browse a category, search across categories and download with 
     $this->actingAs($physio)->getJson('/api/physio/library/files/'.dictionaryId($berg).'/url')->assertNotFound();
     $this->actingAs($physio)->getJson('/api/physio/library/files/'.dictionaryId(999_999).'/url')->assertNotFound();
 });
+
+it('lists one folder\'s own files for the admin explorer, to admins only', function (): void {
+    $admin = User::factory()->admin()->create();
+    $neuro = dictionaryCategory('Neuro');
+    $spine = dictionaryCategory('Spine', $neuro);
+    dictionaryFile($neuro, 'Berg balance', 'assessment-dictionary/2026/12/berg.pdf');
+    dictionaryFile($spine, 'ASIA chart', 'assessment-dictionary/2026/12/asia.pdf');
+
+    $this->actingAs($admin)->getJson(DICTIONARY.'/categories/'.dictionaryId($neuro).'/files')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.title', 'Berg balance')
+        ->assertJsonPath('data.0.category_path', ['Neuro']);
+    $this->actingAs($admin)->getJson(DICTIONARY.'/categories/'.dictionaryId($spine).'/files')
+        ->assertOk()
+        ->assertJsonPath('data.0.category_path', ['Neuro', 'Spine']);
+    $this->actingAs($admin)->getJson(DICTIONARY.'/categories/'.dictionaryId(999_999).'/files')->assertNotFound();
+
+    $this->actingAs(dictionaryPhysio())->getJson(DICTIONARY.'/categories/'.dictionaryId($neuro).'/files')->assertForbidden();
+    $this->actingAs(User::factory()->patient()->create())->getJson(DICTIONARY.'/categories/'.dictionaryId($neuro).'/files')->assertForbidden();
+});

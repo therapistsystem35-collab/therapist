@@ -55,6 +55,15 @@ export function useAssessmentDocuments(filters: { search: string; category: stri
   });
 }
 
+/** One folder's own documents (the explorer's file list). */
+export function useAssessmentFolderFiles(id: string) {
+  return useQuery({
+    queryKey: queryKeys.admin.assessmentFolder(id),
+    enabled: id !== '',
+    queryFn: async () => (await api.get<{ data: AssessmentDocument[] }>(apiUrl(CATEGORIES, id, 'files'))).data.data,
+  });
+}
+
 /** Creates a category, or renames / moves the category `id`. */
 export function useSaveAssessmentCategory() {
   return useApiMutation({

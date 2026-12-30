@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useListState } from '@/lib/admin/listState';
+import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { Button } from '@/components/common/Button';
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -7,16 +9,16 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { Field } from '@/components/common/Field';
 import { FileField } from '@/components/common/FileField';
 import { FilterBar } from '@/components/common/FilterBar';
-import { FilterSelect } from '@/components/common/FilterSelect';
-import { IconButton } from '@/components/common/IconButton';
 import { Input } from '@/components/common/Input';
 import { ListRow } from '@/components/common/List';
 import { RowActions } from '@/components/common/RowActions';
+import { type RowAction } from '@/components/common/rowActionTypes';
 import { Select } from '@/components/common/Select';
+import { Tabs } from '@/components/common/Tabs';
 import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';
 import {
-  BookOpenIcon,
+  ArrowLeftIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   DownloadIcon,
@@ -33,13 +35,14 @@ import {
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Stack } from '@/components/common/layout/layout';
-import { CategoryTreeItem, CategoryTreeList, CategoryTreePanel, CategoryTreeRow, DocumentCell, LibraryLayout, LibrarySkeleton } from '@/components/common/library/LibraryKit';
+import { DocumentCell, DocumentRow, DocumentRowList, FolderCard, FolderCardGrid, FolderSectionLabel, FolderToolbar, LibrarySkeleton } from '@/components/common/library/LibraryKit';
 import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { FormModal } from '@/components/common/modal/FormModal';
 import {
   useAssessmentCategories,
   useAssessmentDocumentUrl,
   useAssessmentDocuments,
+  useAssessmentFolderFiles,
   useDeleteAssessmentCategory,
   useDeleteAssessmentDocument,
   useReorderAssessmentCategories,
@@ -61,29 +64,46 @@ type CategoryDraft = { id: string | null; name: string; parent: string };
 type DocumentDraft = { id: string | null; category: string; title: string; description: string; order: number; file: File | null; fileName: string };
 
 const NO_LIMITS: AssessmentUploadLimits = { extensions: [], max_bytes: 0 };
+const BASE = '/admin-dashboard/assessment-dictionary';
+
+const folderUrl = (id: string) => (id === '' ? BASE : `${BASE}?category=${encodeURIComponent(id)}`);
 
 /** "Neuro / Spinal cord / ASIA", the way a category is named in a picker. */
 function pathLabel(tree: Tree, id: string): string {
   return pathText(categoryTrail(tree, id).map((category) => category.name));
 }
 
+/** "2 subcategories · 5 files": what a folder card holds (files counted through every subfolder). */
+function folderContents(node: Node): string {
+  return metaText([
+    node.children.length > 0 ? tChoice('admin.assessment_dictionary.subcategory_count', node.children.length, { count: node.children.length }) : null,
+    node.totalFiles > 0 ? tChoice('admin.assessment_dictionary.file_count', node.totalFiles, { count: node.totalFiles }) : t('admin.assessment_dictionary.empty'),
+  ]);
+}
+
 /**
- * Admin assessment dictionary: the category tree (create, rename, move, reorder, delete when empty) beside the
- * documents, which can be searched, filtered by a category (and everything under it), uploaded, edited, moved,
- * replaced and deleted. Physiotherapists read the same documents in their Library.
+ * Admin assessment dictionary, laid out like the physio Library's explorer: the top-level categories are tabs;
+ * inside one, subcategories are folder cards that open to show their own folders and files. Each folder can get a
+ * subcategory or a file, and be renamed, moved, reordered or deleted (when empty); each file can be viewed,
+ * downloaded, edited, moved, replaced or deleted. A search lists matching files from every category in a table.
  */
 export function AssessmentDictionaryPage() {
   usePageMeta({ title: t('admin.assessment_dictionary.title'), breadcrumbs: [{ url: null, label: t('admin.assessment_dictionary.title') }] });
 
+  const [params, setParams] = useSearchParams();
   const [search, setSearch] = useListState('search', '');
-  const [category, setCategory] = useListState('category', '');
   const [page, setPage] = useState(1);
 
   const categories = useAssessmentCategories();
   const tree = useMemo(() => buildCategoryTree(categories.data?.data ?? []), [categories.data]);
   const limits = categories.data?.meta ?? NO_LIMITS;
-  const filterCategory = category !== '' && tree.byId.has(category) ? category : '';
-  const documents = useAssessmentDocuments({ search: search.trim(), category: filterCategory, page });
+  const asked = params.get('category') ?? '';
+  const current: Node | undefined = asked === '' ? tree.roots[0] : tree.byId.get(asked);
+  const root = current === undefined ? '' : (categoryTrail(tree, current.category.id)[0]?.id ?? '');
+  const searching = search.trim() !== '';
+
+  const documents = useAssessmentDocuments({ search: search.trim(), category: '', page });
+  const folderFiles = useAssessmentFolderFiles(searching ? '' : (current?.category.id ?? ''));
   const reorder = useReorderAssessmentCategories();
   const link = useAssessmentDocumentUrl();
 
@@ -96,17 +116,16 @@ export function AssessmentDictionaryPage() {
   const removeDocument = useDeleteAssessmentDocument();
 
   const options = useMemo(() => flattenTree(tree).map((node) => ({ value: node.category.id, label: pathLabel(tree, node.category.id) })), [tree]);
-  const filtered = search.trim() !== '' || filterCategory !== '';
   const rows = documents.data?.data ?? [];
   const meta = documents.data?.meta;
 
-  const pickCategory = (id: string) => {
-    setCategory(id);
-    setPage(1);
+  const go = (id: string) => setParams(id === '' ? {} : { category: id });
+  const siblingsOf = (node: Node) => {
+    const parent = node.category.parent_id === null ? undefined : tree.byId.get(node.category.parent_id);
+    return parent === undefined ? tree.roots : parent.children;
   };
   const move = (node: Node, direction: -1 | 1) => {
-    const parent = node.category.parent_id === null ? undefined : tree.byId.get(node.category.parent_id);
-    const siblings = (parent === undefined ? tree.roots : parent.children).map((sibling) => sibling.category.id);
+    const siblings = siblingsOf(node).map((sibling) => sibling.category.id);
     const index = siblings.indexOf(node.category.id);
     const target = index + direction;
     if (index < 0 || target < 0 || target >= siblings.length) return;
@@ -114,9 +133,26 @@ export function AssessmentDictionaryPage() {
     siblings.splice(target, 0, node.category.id);
     reorder.mutate(siblings);
   };
+  const newCategory = (parent: string) => setCategoryDraft({ id: null, name: '', parent });
+  const editCategory = (node: Node) => setCategoryDraft({ id: node.category.id, name: node.category.name, parent: node.category.parent_id ?? '' });
   const newDocument = (inCategory: string) => setDocumentDraft({ id: null, category: inCategory, title: '', description: '', order: 0, file: null, fileName: '' });
   const editDocument = (row: AssessmentDocument) => setDocumentDraft({ id: row.id, category: row.category_id, title: row.title, description: row.description ?? '', order: row.sort_order, file: null, fileName: row.file_name });
   const open = (row: AssessmentDocument, inline: boolean) => link.mutate({ id: row.id, inline }, { onSuccess: (url) => (inline ? viewFromUrl(url) : saveFromUrl(url)) });
+
+  /** The ⋯ menu of a folder: on its card, and for the open folder in the toolbar. */
+  const folderMenu = (node: Node, withOpen: boolean): RowAction[] => {
+    const siblings = siblingsOf(node);
+    const index = siblings.indexOf(node);
+    return [
+      ...(withOpen ? [{ label: t('admin.assessment_dictionary.open'), icon: <Icon icon={FolderOpenIcon} />, onSelect: () => go(node.category.id) }] : []),
+      { label: t('admin.assessment_dictionary.add_subcategory'), icon: <Icon icon={PlusIcon} />, onSelect: () => newCategory(node.category.id) },
+      { label: t('admin.assessment_dictionary.upload_here'), icon: <Icon icon={UploadIcon} />, onSelect: () => newDocument(node.category.id) },
+      { label: t('admin.assessment_dictionary.rename_or_move'), icon: <Icon icon={PencilIcon} />, onSelect: () => editCategory(node) },
+      { label: t('admin.assessment_dictionary.move_earlier'), icon: <Icon icon={ChevronUpIcon} />, disabled: index <= 0 || reorder.isPending, onSelect: () => move(node, -1) },
+      { label: t('admin.assessment_dictionary.move_later'), icon: <Icon icon={ChevronDownIcon} />, disabled: index === siblings.length - 1 || reorder.isPending, onSelect: () => move(node, 1) },
+      { label: t('admin.assessment_dictionary.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => setPendingCategoryDelete(node.category) },
+    ];
+  };
 
   const actionsFor = (row: AssessmentDocument) => (
     <RowActions
@@ -132,18 +168,14 @@ export function AssessmentDictionaryPage() {
   );
 
   const columns: DataTableColumn<AssessmentDocument>[] = [
-    {
-      key: 'title',
-      primary: true,
-      header: t('admin.assessment_dictionary.document'),
-      render: (row) => (
-        <DocumentCell kind={documentKind(row.extension)} title={row.title} fileName={row.file_name} />
-      ),
-    },
+    { key: 'title', primary: true, header: t('admin.assessment_dictionary.document'), render: (row) => <DocumentCell kind={documentKind(row.extension)} title={row.title} fileName={row.file_name} /> },
     { key: 'category', header: t('admin.assessment_dictionary.category'), hideBelow: 'lg', render: (row) => pathText(row.category_path) },
     { key: 'size', header: t('admin.assessment_dictionary.size'), numeric: true, render: (row) => row.file_size_label },
     { key: 'actions', header: <span className="sr-only">{t('admin.assessment_dictionary.actions')}</span>, align: 'end', sticky: 'end', render: actionsFor },
   ];
+
+  const trail = current === undefined ? [] : categoryTrail(tree, current.category.id);
+  const files = folderFiles.data ?? [];
 
   return (
     <Page>
@@ -151,94 +183,124 @@ export function AssessmentDictionaryPage() {
         layout="admin"
         title={t('admin.assessment_dictionary.title')}
         subtitle={t('admin.assessment_dictionary.subtitle')}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" icon={<Icon icon={PlusIcon} />} onClick={() => setCategoryDraft({ id: null, name: '', parent: '' })}>{t('admin.assessment_dictionary.new_category')}</Button>
-            <Button variant="primary" icon={<Icon icon={UploadIcon} />} disabled={tree.roots.length === 0} title={tree.roots.length === 0 ? t('admin.assessment_dictionary.create_a_category_first') : undefined} onClick={() => newDocument(filterCategory)}>
-              {t('admin.assessment_dictionary.upload_file')}
-            </Button>
-          </div>
-        }
+        actions={<Button variant="secondary" icon={<Icon icon={PlusIcon} />} onClick={() => newCategory('')}>{t('admin.assessment_dictionary.new_top_category')}</Button>}
+      />
+      <FilterBar
+        appearance="admin"
+        activeCount={searching ? 1 : 0}
+        search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: t('admin.assessment_dictionary.search_files'), debounceMs: 300 }}
+        active={searching}
+        onClear={() => setSearch('')}
+        busy={documents.isFetching}
       />
 
-      <LibraryLayout wide>
-        <CategoryTreePanel label={t('admin.assessment_dictionary.categories')} heading={<Text as="h2" weight="semibold">{t('admin.assessment_dictionary.categories')}</Text>}>
-          {categories.isError && categories.data === undefined ? (
-            <ErrorState size="compact" onRetry={() => void categories.refetch()} retrying={categories.isFetching} />
-          ) : categories.isPending ? (
-            <LibrarySkeleton />
-          ) : tree.roots.length === 0 ? (
+      {categories.isError && categories.data === undefined ? (
+        <ErrorState onRetry={() => void categories.refetch()} retrying={categories.isFetching} />
+      ) : categories.isPending ? (
+        <LibrarySkeleton />
+      ) : searching ? (
+        <DataTable
+          appearance="admin"
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          loading={documents.isPending}
+          refetching={documents.isFetching && !documents.isPending}
+          error={documents.isError && documents.data === undefined}
+          onRetry={() => void documents.refetch()}
+          mobileBelow="xl"
+          mobile={(row) => <ListRow title={row.title} meta={metaText([pathText(row.category_path), row.file_size_label])} actions={actionsFor(row)} />}
+          pagination={meta && meta.last_page > 1 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setPage(Math.max(1, meta.current_page - 1)), onNext: () => setPage(meta.current_page + 1), label: t('admin.assessment_dictionary.files') } : undefined}
+          empty={<EmptyState appearance="admin" icon={FolderXIcon} title={t('admin.assessment_dictionary.no_matching_files')} description={t('admin.assessment_dictionary.try_a_different_search')} />}
+        />
+      ) : tree.roots.length === 0 ? (
+        <EmptyState
+          appearance="admin"
+          icon={FolderIcon}
+          title={t('admin.assessment_dictionary.no_categories_yet')}
+          description={t('admin.assessment_dictionary.no_categories_description')}
+          action={<Button variant="primary" onClick={() => newCategory('')}>{t('admin.assessment_dictionary.new_top_category')}</Button>}
+        />
+      ) : (
+        <Tabs
+          appearance="underline"
+          standalone
+          label={t('admin.assessment_dictionary.categories')}
+          tabs={tree.roots.map((node) => ({ id: node.category.id, label: node.category.name, hint: node.totalFiles }))}
+          value={root === '' ? tree.roots[0].category.id : root}
+          onChange={go}
+        >
+          {current === undefined ? (
             <EmptyState
               appearance="admin"
-              icon={FolderIcon}
-              title={t('admin.assessment_dictionary.no_categories_yet')}
-              description={t('admin.assessment_dictionary.no_categories_description')}
-              action={<Button variant="primary" onClick={() => setCategoryDraft({ id: null, name: '', parent: '' })}>{t('admin.assessment_dictionary.new_category')}</Button>}
+              icon={FolderXIcon}
+              title={t('admin.assessment_dictionary.folder_missing')}
+              action={<Button variant="secondary" onClick={() => go('')}>{t('admin.assessment_dictionary.back_to_start')}</Button>}
             />
           ) : (
-            <>
-              <CategoryTreeRow mark="pressed" label={t('admin.assessment_dictionary.all_files')} icon={BookOpenIcon} active={filterCategory === ''} onSelect={() => pickCategory('')} />
-              <AdminCategoryBranch
-                nodes={tree.roots}
-                selected={filterCategory}
-                reordering={reorder.isPending}
-                onSelect={pickCategory}
-                onMove={move}
-                onAddChild={(node) => setCategoryDraft({ id: null, name: '', parent: node.category.id })}
-                onEdit={(node) => setCategoryDraft({ id: node.category.id, name: node.category.name, parent: node.category.parent_id ?? '' })}
-                onUpload={(node) => newDocument(node.category.id)}
-                onDelete={(node) => setPendingCategoryDelete(node.category)}
+            <Stack>
+              <FolderToolbar
+                trail={
+                  <>
+                    {trail.length > 1 ? (
+                      <Button variant="ghost" size="sm" icon={<Icon icon={ArrowLeftIcon} />} onClick={() => go(current.category.parent_id ?? '')}>{t('admin.assessment_dictionary.back')}</Button>
+                    ) : null}
+                    <Breadcrumb truncate items={trail.map((category, index) => ({ label: category.name, url: index === trail.length - 1 ? null : folderUrl(category.id) }))} />
+                  </>
+                }
+                actions={
+                  <>
+                    <Button variant="secondary" size="sm" icon={<Icon icon={PlusIcon} />} onClick={() => newCategory(current.category.id)}>{t('admin.assessment_dictionary.add_subcategory')}</Button>
+                    <Button variant="primary" size="sm" icon={<Icon icon={UploadIcon} />} onClick={() => newDocument(current.category.id)}>{t('admin.assessment_dictionary.upload_here')}</Button>
+                    <RowActions appearance="admin" label={current.category.name} items={folderMenu(current, false).slice(2)} />
+                  </>
+                }
               />
-            </>
-          )}
-        </CategoryTreePanel>
 
-        <Stack gap="3">
-          <FilterBar
-            appearance="admin"
-            activeCount={filtered ? 1 : 0}
-            search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: t('admin.assessment_dictionary.search_files'), debounceMs: 300 }}
-            filters={
-              <FilterSelect
-                label={t('admin.assessment_dictionary.category')}
-                value={filterCategory === '' ? 'all' : filterCategory}
-                options={[{ value: 'all', label: t('admin.assessment_dictionary.all_categories') }, ...options]}
-                onChange={(value) => pickCategory(value === 'all' ? '' : value)}
-              />
-            }
-            active={filtered}
-            onClear={() => { setSearch(''); pickCategory(''); }}
-            busy={documents.isFetching}
-          />
-          <DataTable
-            appearance="admin"
-            columns={columns}
-            rows={rows}
-            rowKey={(row) => row.id}
-            loading={documents.isPending}
-            refetching={documents.isFetching && !documents.isPending}
-            error={documents.isError && documents.data === undefined}
-            onRetry={() => void documents.refetch()}
-            mobileBelow="xl"
-            mobile={(row) => (
-              <ListRow
-                title={row.title}
-                meta={metaText([pathText(row.category_path), row.file_size_label])}
-                actions={actionsFor(row)}
-              />
-            )}
-            pagination={meta && meta.last_page > 1 ? { mode: 'cursor', currentPage: meta.current_page, perPage: meta.per_page, total: meta.total, hasPrev: meta.current_page > 1, hasMore: meta.current_page < meta.last_page, onPrev: () => setPage(Math.max(1, meta.current_page - 1)), onNext: () => setPage(meta.current_page + 1), label: t('admin.assessment_dictionary.files') } : undefined}
-            empty={
-              <EmptyState
-                appearance="admin"
-                icon={filtered ? FolderXIcon : FolderOpenIcon}
-                title={filtered ? t('admin.assessment_dictionary.no_matching_files') : t('admin.assessment_dictionary.no_files_yet')}
-                description={filtered ? t('admin.assessment_dictionary.try_a_different_search') : t('admin.assessment_dictionary.no_files_description')}
-              />
-            }
-          />
-        </Stack>
-      </LibraryLayout>
+              {current.children.length > 0 ? (
+                <Stack gap="2">
+                  <FolderSectionLabel>{t('admin.assessment_dictionary.folders')}</FolderSectionLabel>
+                  <FolderCardGrid label={t('admin.assessment_dictionary.folders')}>
+                    {current.children.map((node) => (
+                      <FolderCard
+                        key={node.category.id}
+                        title={node.category.name}
+                        meta={folderContents(node)}
+                        onOpen={() => go(node.category.id)}
+                        actions={<RowActions appearance="admin" label={node.category.name} items={folderMenu(node, true)} />}
+                      />
+                    ))}
+                  </FolderCardGrid>
+                </Stack>
+              ) : null}
+
+              {folderFiles.isError && folderFiles.data === undefined ? (
+                <ErrorState size="compact" onRetry={() => void folderFiles.refetch()} retrying={folderFiles.isFetching} />
+              ) : folderFiles.isPending ? (
+                <LibrarySkeleton />
+              ) : files.length > 0 ? (
+                <Stack gap="2">
+                  <FolderSectionLabel>{t('admin.assessment_dictionary.files')}</FolderSectionLabel>
+                  <DocumentRowList label={t('admin.assessment_dictionary.files')}>
+                    {files.map((row) => (
+                      <DocumentRow
+                        key={row.id}
+                        kind={documentKind(row.extension)}
+                        title={row.title}
+                        description={row.description}
+                        meta={metaText([row.file_name, row.file_size_label])}
+                        actions={actionsFor(row)}
+                      />
+                    ))}
+                  </DocumentRowList>
+                </Stack>
+              ) : current.children.length === 0 ? (
+                <EmptyState appearance="admin" icon={FolderOpenIcon} title={t('admin.assessment_dictionary.empty_folder_title')} description={t('admin.assessment_dictionary.empty_folder_description')} />
+              ) : null}
+            </Stack>
+          )}
+        </Tabs>
+      )}
 
       <CategoryModal draft={categoryDraft} tree={tree} onClose={() => setCategoryDraft(null)} />
       <DocumentModal draft={documentDraft} options={options} limits={limits} onClose={() => setDocumentDraft(null)} />
@@ -250,7 +312,14 @@ export function AssessmentDictionaryPage() {
         open={pendingCategoryDelete !== null}
         locked={removeCategory.isPending}
         onClose={() => { if (!removeCategory.isPending) setPendingCategoryDelete(null); }}
-        onConfirm={() => pendingCategoryDelete && removeCategory.mutate(pendingCategoryDelete.id, { onSettled: () => setPendingCategoryDelete(null) })}
+        onConfirm={() => {
+          if (pendingCategoryDelete === null) return;
+          const deleting = pendingCategoryDelete;
+          removeCategory.mutate(deleting.id, {
+            onSuccess: () => { if (current?.category.id === deleting.id) go(deleting.parent_id ?? ''); },
+            onSettled: () => setPendingCategoryDelete(null),
+          });
+        }}
         confirmLabel={t('admin.assessment_dictionary.delete')}
         busy={removeCategory.isPending}
         busyLabel={t('admin.assessment_dictionary.deleting')}
@@ -293,82 +362,6 @@ function categoryDeleteMessage(category: AssessmentCategory): string {
   const contents = parts.length === 2 ? t('admin.assessment_dictionary.and', { first: parts[0], second: parts[1] }) : parts[0];
 
   return t('admin.assessment_dictionary.category_not_empty', { name: category.name, contents });
-}
-
-function AdminCategoryBranch({
-  nodes,
-  nested = false,
-  selected,
-  reordering,
-  onSelect,
-  onMove,
-  onAddChild,
-  onEdit,
-  onUpload,
-  onDelete,
-}: {
-  nodes: Node[];
-  nested?: boolean;
-  selected: string;
-  reordering: boolean;
-  onSelect: (id: string) => void;
-  onMove: (node: Node, direction: -1 | 1) => void;
-  onAddChild: (node: Node) => void;
-  onEdit: (node: Node) => void;
-  onUpload: (node: Node) => void;
-  onDelete: (node: Node) => void;
-}) {
-  return (
-    <CategoryTreeList nested={nested}>
-      {nodes.map((node, index) => {
-        const { id, name } = node.category;
-        const active = selected === id;
-
-        return (
-          <CategoryTreeItem key={id}>
-            <CategoryTreeRow
-              mark="pressed"
-              label={name}
-              count={node.totalFiles}
-              icon={active ? FolderOpenIcon : FolderIcon}
-              active={active}
-              onSelect={() => onSelect(id)}
-              trailing={
-                <>
-                  <IconButton label={t('admin.assessment_dictionary.move_up', { name })} icon={<Icon icon={ChevronUpIcon} />} disabled={index === 0 || reordering} onClick={() => onMove(node, -1)} />
-                  <IconButton label={t('admin.assessment_dictionary.move_down', { name })} icon={<Icon icon={ChevronDownIcon} />} disabled={index === nodes.length - 1 || reordering} onClick={() => onMove(node, 1)} />
-                  <RowActions
-                    appearance="admin"
-                    label={name}
-                    items={[
-                      { label: t('admin.assessment_dictionary.add_subcategory'), icon: <Icon icon={PlusIcon} />, onSelect: () => onAddChild(node) },
-                      { label: t('admin.assessment_dictionary.rename_or_move'), icon: <Icon icon={PencilIcon} />, onSelect: () => onEdit(node) },
-                      { label: t('admin.assessment_dictionary.upload_here'), icon: <Icon icon={UploadIcon} />, onSelect: () => onUpload(node) },
-                      { label: t('admin.assessment_dictionary.delete'), icon: <Icon icon={Trash2Icon} />, tone: 'danger', onSelect: () => onDelete(node) },
-                    ]}
-                  />
-                </>
-              }
-            />
-            {node.children.length > 0 ? (
-              <AdminCategoryBranch
-                nested
-                nodes={node.children}
-                selected={selected}
-                reordering={reordering}
-                onSelect={onSelect}
-                onMove={onMove}
-                onAddChild={onAddChild}
-                onEdit={onEdit}
-                onUpload={onUpload}
-                onDelete={onDelete}
-              />
-            ) : null}
-          </CategoryTreeItem>
-        );
-      })}
-    </CategoryTreeList>
-  );
 }
 
 /** Create a category (top level or under `parent`), or rename / move one. It cannot move under itself or below. */
