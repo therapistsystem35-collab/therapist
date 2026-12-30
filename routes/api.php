@@ -84,6 +84,7 @@ use App\Http\Controllers\Api\Physio\PhysioCalendarController;
 use App\Http\Controllers\Api\Physio\PhysioCaseBriefHistoryController;
 use App\Http\Controllers\Api\Physio\PhysioCaseDetailController;
 use App\Http\Controllers\Api\Physio\PhysioCaseDocumentsController;
+use App\Http\Controllers\Api\Physio\PhysioCaseIsncsciController;
 use App\Http\Controllers\Api\Physio\PhysioCaseSessionController;
 use App\Http\Controllers\Api\Physio\PhysioCaseSuggestionsController;
 use App\Http\Controllers\Api\Physio\PhysioCategorySettingsController;
@@ -456,6 +457,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::post('/patients/{patient}/cases/{case}/documents', [PhysioCaseDocumentsController::class, 'store'])->name('patients.cases.documents.store');
             Route::delete('/patients/{patient}/cases/{case}/documents/{document}', [PhysioCaseDocumentsController::class, 'destroy'])->name('patients.cases.documents.destroy');
             Route::get('/patients/{patient}/cases/{case}/documents/{document}/url', [PhysioCaseDocumentsController::class, 'download'])->name('patients.cases.documents.download');
+            Route::get('/patients/{patient}/cases/{case}/isncsci', [PhysioCaseIsncsciController::class, 'show'])->name('patients.cases.isncsci.show');
+            Route::post('/patients/{patient}/cases/{case}/isncsci', [PhysioCaseIsncsciController::class, 'store'])->name('patients.cases.isncsci.store');
+            Route::put('/patients/{patient}/cases/{case}/isncsci/{exam}', [PhysioCaseIsncsciController::class, 'update'])->name('patients.cases.isncsci.update');
+            Route::delete('/patients/{patient}/cases/{case}/isncsci/{exam}', [PhysioCaseIsncsciController::class, 'destroy'])->name('patients.cases.isncsci.destroy');
             Route::get('/patients/{patient}/appointments', [PhysioAppointmentsChainController::class, 'show'])->name('patients.appointments.show');
             Route::post('/patients/{patient}/appointments', [PhysioAppointmentsChainController::class, 'store'])->name('patients.appointments.store');
             Route::delete('/patients/{patient}/appointments/{appointment}', [PhysioAppointmentsChainController::class, 'destroy'])->name('patients.appointments.destroy');

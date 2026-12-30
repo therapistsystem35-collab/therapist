@@ -50,6 +50,21 @@
 
     --chart-ink: #334155;
     --chart-scroll-shadow: rgba(15, 23, 42, 0.16);
+
+    /*
+     * ISNCSCI body map (isncsci-ui's key points diagram): its own fills for each light touch / pin prick pair, so the
+     * S4-5 boxes and the legend beside it match the areas it paints. Keys sort the two scores ("0-1"); "-" is nothing.
+     */
+    --isncsci-none: #f9f9f9;
+    --isncsci-one-0: #eba58c;
+    --isncsci-one-1: #ebd08b;
+    --isncsci-one-2: #beed81;
+    --isncsci-0-0: #e35522;
+    --isncsci-0-1: #e38a22;
+    --isncsci-0-2: #e3ad22;
+    --isncsci-1-1: #e3ad22;
+    --isncsci-1-2: #e3db22;
+    --isncsci-2-2: #8ee322;
 }
 
 /* A sideways-scrolling box that shows a shadow only on the side that still has hidden columns (pure CSS, no scroll listener). */

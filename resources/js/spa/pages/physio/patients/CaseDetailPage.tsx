@@ -45,6 +45,8 @@ const text = (key: string, replace?: Record<string, string | number>): string =>
 const PATIENTS_URL = '/physio-dashboard/patients';
 // Progress (and Chart.js with it) loads when its tab first opens.
 const CaseProgressTab = lazy(() => import('./case/progress/CaseProgressTab'));
+// ISNCSCI (the isncsci calculator and the body map with it) loads when its tab first opens.
+const CaseIsncsciTab = lazy(() => import('./case/isncsci/CaseIsncsciTab').then((module) => ({ default: module.CaseIsncsciTab })));
 const noop = () => undefined;
 
 export function CaseDetailPage() {
@@ -302,6 +304,7 @@ function CaseDetailContent() {
     { id: 'assessments', label: text('assessments'), hintTone: 'danger', hint: pendingCount > 0 ? text('pending_short', { count: pendingCount }) : undefined },
     { id: 'background', label: text('background') },
     { id: 'files', label: text('files'), hint: count(documents.data?.documents.length ?? 0) },
+    { id: 'isncsci', label: t('physio.case_isncsci.tab') },
   ];
 
   const panels: Record<CaseTab, () => ReactNode> = {
@@ -399,6 +402,11 @@ function CaseDetailContent() {
     ),
     background: () => <CaseBackgroundTab data={data} onEditReferral={open.editReferral} onEditActivities={open.editActivities} />,
     files: () => <CaseFilesTab patientId={patientId} caseId={caseId} closed={closed} documents={documents} onUpload={() => setUploadOpen(true)} />,
+    isncsci: () => (
+      <Suspense fallback={<PageSkeleton variant="detail" />}>
+        <CaseIsncsciTab patientId={patientId} caseId={caseId} caseTitle={data.title} guard={guard} />
+      </Suspense>
+    ),
   };
 
   return (

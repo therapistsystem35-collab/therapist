@@ -136,6 +136,12 @@ class Injury extends Model
         return $this->hasMany(PainPoint::class);
     }
 
+    /** @return HasMany<IsncsciExam, $this> */
+    public function isncsciExams(): HasMany
+    {
+        return $this->hasMany(IsncsciExam::class);
+    }
+
     public function hasReport(): bool
     {
         return $this->report_generated_at !== null;

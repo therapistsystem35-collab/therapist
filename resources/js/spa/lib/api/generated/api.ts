@@ -1199,6 +1199,13 @@ title: string,
 closed: boolean,
 documents: CaseDocumentData[],
 };
+export type CaseIsncsciData = {
+fits: boolean,
+closed: boolean,
+examiner_name: string,
+exams: IsncsciExamData[],
+saved_id: string | null,
+};
 export type CaseLabelledValueData = {
 label: string,
 value: string | null,
@@ -1560,6 +1567,70 @@ date: string,
 transaction_date: string,
 amount: string,
 amount_input: string,
+};
+export type IsncsciExamData = {
+id: string,
+exam_date: string,
+examiner_name: string,
+status: string,
+scores: {
+right: {
+motor: Record<string, string>,
+light_touch: Record<string, string>,
+pin_prick: Record<string, string>,
+},
+left: {
+motor: Record<string, string>,
+light_touch: Record<string, string>,
+pin_prick: Record<string, string>,
+},
+},
+voluntary_anal_contraction: string | null,
+deep_anal_pressure: string | null,
+right_lowest_non_key_muscle: string | null,
+left_lowest_non_key_muscle: string | null,
+comments: string | null,
+results: {
+classification: {
+ASIAImpairmentScale: string,
+neurologicalLevelOfInjury: string,
+injuryComplete: string,
+neurologicalLevels: {
+sensoryRight: string,
+sensoryLeft: string,
+motorRight: string,
+motorLeft: string,
+},
+zoneOfPartialPreservations: {
+sensoryRight: string,
+sensoryLeft: string,
+motorRight: string,
+motorLeft: string,
+},
+},
+totals: {
+upperExtremity: string,
+lowerExtremity: string,
+lightTouch: string,
+pinPrick: string,
+right: {
+upperExtremity: string,
+lowerExtremity: string,
+lightTouch: string,
+pinPrick: string,
+motor: string,
+},
+left: {
+upperExtremity: string,
+lowerExtremity: string,
+lightTouch: string,
+pinPrick: string,
+motor: string,
+},
+},
+} | null,
+calculator_version: string | null,
+updated_at: string | null,
 };
 export type KeyLabelData = {
 key: string,
