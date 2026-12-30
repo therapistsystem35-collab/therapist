@@ -10,7 +10,9 @@ use App\Core\Pdf\PdfRenderer;
 use App\Domains\Exports\Support\CaseReportExportLimits;
 use App\Domains\Injuries\Enums\CaseSeverity;
 use App\Domains\Injuries\Enums\CaseStatus;
+use App\Domains\Injuries\Models\IcfChart;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Support\IcfChartPrint;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -21,8 +23,8 @@ use Illuminate\Support\Str;
 /**
  * Render a single case report as PDF bytes (resources/js/print/CaseReport.tsx), in English.
  *
- * The report mirrors the therapist case detail page: case info, sessions, and assigned
- * templates. The legacy $sections argument is accepted for route compatibility but no
+ * The report mirrors the therapist case detail page: case info, sessions, assigned templates and,
+ * when the case has one, its latest ICF chart (with the qualifier changes since the first chart). The legacy $sections argument is accepted for route compatibility but no
  * longer controls extra patient-level content.
  *
  * Authorization is the caller's responsibility. This action assumes the
@@ -53,6 +55,9 @@ class ExportCaseReportAction
                     ->limit(CaseReportExportLimits::MAX_FORM_ENTRIES);
             },
             'therapist',
+            'icfCharts' => static function ($query): void {
+                $query->orderBy('chart_date')->orderBy('id');
+            },
         ]);
 
         $user = $patient->user;
@@ -119,6 +124,30 @@ class ExportCaseReportAction
                     'name' => PrintText::text($entry->template?->name),
                     'filledAt' => $entry->filled_at?->format('M d, Y g:i A'),
                 ])->all(),
+            'icf' => $this->icf($case),
         ], 'en');
+    }
+
+    /**
+     * The latest ICF chart, and the changes since the first one when there are two or more; null without a chart.
+     *
+     * @return array{chart: array<string, mixed>, comparedWith: string|null, changes: list<array<string, mixed>>}|null
+     */
+    private function icf(Injury $case): ?array
+    {
+        /** @var IcfChart|null $latest */
+        $latest = $case->icfCharts->last();
+        /** @var IcfChart|null $first */
+        $first = $case->icfCharts->first();
+        if ($latest === null || $first === null) {
+            return null;
+        }
+        $compare = $first->id !== $latest->id ? $first : null;
+
+        return [
+            'chart' => IcfChartPrint::chart($latest),
+            'comparedWith' => $compare?->chart_date->format('M d, Y'),
+            'changes' => $compare !== null ? IcfChartPrint::changes($compare, $latest) : [],
+        ];
     }
 }

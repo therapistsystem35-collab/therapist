@@ -1,6 +1,7 @@
 import { AnalyticsReport, analyticsReportFixture, analyticsReportSchema } from '@print/AnalyticsReport';
 import { CaseReport, caseReportFixture, caseReportSchema } from '@print/CaseReport';
 import { ExerciseProgram, exerciseProgramFixture, exerciseProgramPdf, exerciseProgramSchema } from '@print/ExerciseProgram';
+import { IcfChartReport, icfChartReportFixture, icfChartReportSchema } from '@print/IcfChartReport';
 import { IncomeStatementReport, incomeStatementFixture, incomeStatementSchema } from '@print/IncomeStatementReport';
 import { reportPdf } from '@print/parts';
 import { PatientCaseReport, patientCaseReportFixture, patientCaseReportSchema } from '@print/PatientCaseReport';
@@ -45,6 +46,12 @@ export const registry: Registry = {
         component: CaseReport,
         schema: caseReportSchema,
         fixture: caseReportFixture,
+        pdf: () => reportPdf(),
+    }),
+    'icf-chart': defineEntry({
+        component: IcfChartReport,
+        schema: icfChartReportSchema,
+        fixture: icfChartReportFixture,
         pdf: () => reportPdf(),
     }),
     'therapist-export-case-report': defineEntry({

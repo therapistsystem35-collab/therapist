@@ -142,6 +142,12 @@ class Injury extends Model
         return $this->hasMany(IsncsciExam::class);
     }
 
+    /** @return HasMany<IcfChart, $this> */
+    public function icfCharts(): HasMany
+    {
+        return $this->hasMany(IcfChart::class);
+    }
+
     public function hasReport(): bool
     {
         return $this->report_generated_at !== null;

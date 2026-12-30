@@ -12,6 +12,8 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exports\Actions\RenderTherapistExportCaseReportAction;
 use App\Domains\Finance\Actions\ExportIncomeStatementAction;
 use App\Domains\Finance\DTO\IncomeStatementData;
+use App\Domains\Injuries\Actions\ExportIcfChartAction;
+use App\Domains\Injuries\Models\IcfChart;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Actions\RenderPatientCaseReportAction;
 use App\Domains\PatientPortal\Actions\RenderPatientSessionReportAction;
@@ -151,6 +153,19 @@ if (! function_exists('pdfContractSeed')) {
         ]);
         SessionExercise::query()->create(['session_id' => $session->id, 'exercise_id' => $exercise->id]);
 
+        // Two ICF charts: the case report prints the latest with the changes since the first; icf-chart prints the latest.
+        $icfItems = static fn (int $stairs, int $football): array => [
+            ['id' => 'c1', 'box' => 'health_condition', 'text' => 'Left knee sprain', 'qualifier' => null, 'polarity' => null, 'code' => null, 'source' => 'diagnose'],
+            ['id' => 'b1', 'box' => 'body', 'text' => 'Knee pain', 'qualifier' => 2, 'polarity' => null, 'code' => 'b280', 'source' => null],
+            ['id' => 'a1', 'box' => 'activities', 'text' => 'Climbing stairs', 'qualifier' => $stairs, 'polarity' => null, 'code' => 'd4551', 'source' => null],
+            ['id' => 'p1', 'box' => 'participation', 'text' => 'Football training', 'qualifier' => $football, 'polarity' => null, 'code' => 'd920', 'source' => null],
+            ['id' => 'e1', 'box' => 'environmental', 'text' => 'دعم العائلة', 'qualifier' => 3, 'polarity' => 'facilitator', 'code' => 'e310', 'source' => null],
+            ['id' => 'e2', 'box' => 'environmental', 'text' => 'Stairs at home', 'qualifier' => 2, 'polarity' => 'barrier', 'code' => 'e155', 'source' => null],
+            ['id' => 'f1', 'box' => 'personal', 'text' => 'Highly motivated', 'qualifier' => null, 'polarity' => null, 'code' => null, 'source' => null],
+        ];
+        IcfChart::query()->create(['injury_id' => $case->id, 'chart_date' => '2026-07-02', 'title' => 'Initial', 'items' => $icfItems(3, 4), 'created_by' => $therapist->id]);
+        IcfChart::query()->create(['injury_id' => $case->id, 'chart_date' => '2026-07-20', 'title' => 'Week 3', 'items' => $icfItems(1, 3), 'notes' => 'Return to training in 4 weeks', 'created_by' => $therapist->id]);
+
         return compact('therapist', 'patient', 'case', 'session');
     }
 
@@ -229,8 +244,17 @@ if (! function_exists('pdfContractSeed')) {
             'case-report' => [
                 static fn (array $seed): string => app(ExportCaseReportAction::class)
                     ->execute($seed['patient']->fresh(), $seed['case']->fresh(), ['cases']),
-                ['Left knee rehabilitation', 'Rana', 'Saleh', 'Football tackle', 'Tolerated the loading well'],
-                ['التواء في الركبة اليسرى', 'علي'],
+                ['Left knee rehabilitation', 'Rana', 'Saleh', 'Football tackle', 'Tolerated the loading well', 'Climbing stairs'],
+                ['التواء في الركبة اليسرى', 'علي', 'دعم العائلة'],
+            ],
+            'icf-chart' => [
+                static fn (array $seed): string => app(ExportIcfChartAction::class)->execute(
+                    $seed['patient']->fresh(),
+                    $seed['case']->fresh(),
+                    IcfChart::query()->where('title', 'Week 3')->firstOrFail(),
+                ),
+                ['ICF Chart', 'Rana', 'Saleh', 'Left knee rehabilitation', 'Climbing stairs', 'Return to training in 4 weeks'],
+                ['دعم العائلة'],
             ],
             'patient-case-report' => [
                 static fn (array $seed): string => app(RenderPatientCaseReportAction::class)

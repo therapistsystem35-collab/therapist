@@ -81,6 +81,8 @@ return [
     'Exports|App\\Domains\\Appointments\\Actions\\ExportAppointmentsWeekPdfAction|Exports/Actions/GeneratePhysioExportAction.php',
     'Exports|App\\Domains\\Appointments\\Actions\\ExportAppointmentsMonthPdfAction|Exports/Actions/GeneratePhysioExportAction.php',
     'Exports|App\\Domains\\Exercises\\Actions\\ExportExerciseProgramAction|Exports/Actions/GeneratePhysioExportAction.php',
+    // The ICF chart PDF is one more physio export the generator renders, like the case report and exercise program.
+    'Exports|App\\Domains\\Injuries\\Actions\\ExportIcfChartAction|Exports/Actions/GeneratePhysioExportAction.php',
     'Exports|App\\Domains\\PatientPortal\\Actions\\RenderPatientCaseReportAction|Exports/Actions/GeneratePatientExportAction.php',
     'Exports|App\\Domains\\PatientPortal\\Actions\\RenderPatientSessionReportAction|Exports/Actions/GeneratePatientExportAction.php',
     'Exports|App\\Domains\\Patients\\Actions\\ExportCaseReportAction|Exports/Actions/GeneratePhysioExportAction.php',

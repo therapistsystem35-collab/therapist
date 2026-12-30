@@ -187,6 +187,8 @@ return [
         'resources/js/print/PrintLayout.tsx' => 1,
         'resources/js/spa/components/common/canvas/calendar/CalendarClassic.tsx' => 5,
         'resources/js/spa/components/common/canvas/calendar/CalendarShadcn.tsx' => 5,
+        // React Flow's base stylesheet (positioning, handles, edges): a third-party canvas, like FullCalendar and SurveyJS.
+        'resources/js/spa/components/common/canvas/icf/IcfFlow.tsx' => 1,
         'resources/js/spa/components/common/canvas/survey/SurveyForm.tsx' => 3,
         'resources/js/spa/pages/admin/Leads.tsx' => 1,
         'resources/js/spa/pages/admin/WhatsAppMessages.tsx' => 1,

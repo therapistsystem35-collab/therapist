@@ -38,6 +38,18 @@ describe('case report', () => {
         expect(page).not.toContain('Pain map');
     });
 
+    it('ends with the latest ICF chart and the changes since the first one, and leaves them out without a chart', () => {
+        const page = html(entry.fixture);
+
+        for (const part of ['ICF chart · Week 3 · Jul 20, 2026', 'Contextual factors', 'Climbing stairs', 'دعم العائلة', '+3', 'Changes since Jul 02, 2026', 'Return to training in 4 weeks']) {
+            expect(page).toContain(part);
+        }
+
+        const without = html({ ...entry.fixture, icf: null });
+        expect(without).not.toContain('ICF chart');
+        expect(without).not.toContain('Contextual factors');
+    });
+
     it('shows the end date, deleted and unfilled templates, and the empty lines', () => {
         const page = html({
             ...entry.fixture,

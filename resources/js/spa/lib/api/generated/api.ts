@@ -1229,6 +1229,12 @@ title: string,
 closed: boolean,
 documents: CaseDocumentData[],
 };
+export type CaseIcfData = {
+closed: boolean,
+charts: IcfChartData[],
+sources: IcfSourceData[],
+saved_id: string | null,
+};
 export type CaseIsncsciData = {
 fits: boolean,
 closed: boolean,
@@ -1570,6 +1576,30 @@ export type HomeStatsData = {
 therapists: number,
 active: number,
 files: number,
+};
+export type IcfChartData = {
+id: string,
+chart_date: string,
+title: string | null,
+notes: string | null,
+items: IcfItemData[],
+author_name: string | null,
+updated_at: string | null,
+};
+export type IcfItemData = {
+id: string,
+box: string,
+text: string,
+qualifier: number | null,
+polarity: string | null,
+code: string | null,
+source: string | null,
+};
+export type IcfSourceData = {
+key: string,
+box: string,
+value: string,
+count: number | null,
 };
 export type IncomeSeriesPointData = {
 label: string,

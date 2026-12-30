@@ -78,6 +78,7 @@ $panel('physio', EnsureUserIsPhysioTherapist::class, function () use ($spa): voi
     Route::post('/exports/unbooked-patients', [PhysioExportController::class, 'unbookedPatients'])->name('physio.exports.unbooked-patients');
     Route::post('/exports/patient-record', [PhysioExportController::class, 'patientRecord'])->name('physio.exports.patient-record');
     Route::post('/exports/case-report', [PhysioExportController::class, 'caseReport'])->name('physio.exports.case-report');
+    Route::post('/exports/icf-chart', [PhysioExportController::class, 'icfChart'])->name('physio.exports.icf-chart');
     Route::post('/exports/exercise-program', [PhysioExportController::class, 'exerciseProgram'])->name('physio.exports.exercise-program');
     Route::post('/exports/income-statement', [PhysioExportController::class, 'incomeStatement'])->name('physio.exports.income-statement');
     Route::post('/exports/appointments/day', [PhysioExportController::class, 'appointmentsDay'])->name('physio.exports.appointments.day');

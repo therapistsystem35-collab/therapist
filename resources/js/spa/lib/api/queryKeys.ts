@@ -190,6 +190,8 @@ export const queryKeys = {
     caseDocuments: (patientId: string, caseId: string) => ['physio', 'cases', 'documents', patientId, caseId] as const,
     /** The ISNCSCI tab (GET …/cases/{case}/isncsci): the case's spinal cord injury exams. */
     caseIsncsci: (patientId: string, caseId: string) => ['physio', 'cases', 'isncsci', patientId, caseId] as const,
+    /** The ICF tab (GET …/cases/{case}/icf): the case's ICF charts and the fields a chart can prefill from. */
+    caseIcf: (patientId: string, caseId: string) => ['physio', 'cases', 'icf', patientId, caseId] as const,
     /** The Progress tab (GET …/cases/{case}/progress): pain, ROM and strength series. */
     caseProgress: (patientId: string, caseId: string) => ['physio', 'cases', 'progress', patientId, caseId] as const,
     caseTemplateEntry: (patientId: string, caseId: string, entryId: string) => ['physio', 'cases', 'template-entry', patientId, caseId, entryId] as const,

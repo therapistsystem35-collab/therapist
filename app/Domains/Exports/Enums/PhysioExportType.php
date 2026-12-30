@@ -26,6 +26,7 @@ enum PhysioExportType: string
     case AppointmentsWeekPdf = 'appointments_week_pdf';
     case AppointmentsMonthPdf = 'appointments_month_pdf';
     case ExerciseProgramPdf = 'exercise_program_pdf';
+    case IcfChartPdf = 'icf_chart_pdf';
 
     public function label(): string
     {
@@ -40,6 +41,7 @@ enum PhysioExportType: string
             self::AppointmentsWeekPdf => 'Weekly appointments PDF',
             self::AppointmentsMonthPdf => 'Monthly appointments PDF',
             self::ExerciseProgramPdf => 'Exercise program PDF',
+            self::IcfChartPdf => 'ICF chart PDF',
         };
     }
 
@@ -53,7 +55,8 @@ enum PhysioExportType: string
             self::AppointmentsDayPdf,
             self::AppointmentsWeekPdf,
             self::AppointmentsMonthPdf,
-            self::ExerciseProgramPdf => 'pdf',
+            self::ExerciseProgramPdf,
+            self::IcfChartPdf => 'pdf',
             self::AnalyticsXlsx,
             self::UnbookedPatientsXlsx => 'xlsx',
         };

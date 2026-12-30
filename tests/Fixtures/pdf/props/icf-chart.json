@@ -1,0 +1,116 @@
+{
+    "template": "icf-chart",
+    "locale": "en",
+    "props": {
+        "logo": "data:sha1:15c76fff9ecf9032f90780a809022456b4a270e6",
+        "generatedAt": "Oct 15, 2026",
+        "generatedBy": "Maya Haddad",
+        "footerGeneratedAt": "Oct 15, 2026 at 09:00",
+        "patient": {
+            "name": "Rana علي Saleh",
+            "fileNo": "P-0042",
+            "age": 36,
+            "gender": "female"
+        },
+        "caseTitle": "Left knee rehabilitation",
+        "chart": {
+            "date": "Jul 20, 2026",
+            "title": "Week 3",
+            "notes": "Return to training in 4 weeks",
+            "items": [
+                {
+                    "box": "health_condition",
+                    "text": "Left knee sprain",
+                    "qualifier": null,
+                    "polarity": null,
+                    "code": null
+                },
+                {
+                    "box": "body",
+                    "text": "Knee pain",
+                    "qualifier": 2,
+                    "polarity": null,
+                    "code": "b280"
+                },
+                {
+                    "box": "activities",
+                    "text": "Climbing stairs",
+                    "qualifier": 1,
+                    "polarity": null,
+                    "code": "d4551"
+                },
+                {
+                    "box": "participation",
+                    "text": "Football training",
+                    "qualifier": 3,
+                    "polarity": null,
+                    "code": "d920"
+                },
+                {
+                    "box": "environmental",
+                    "text": "دعم العائلة",
+                    "qualifier": 3,
+                    "polarity": "facilitator",
+                    "code": "e310"
+                },
+                {
+                    "box": "environmental",
+                    "text": "Stairs at home",
+                    "qualifier": 2,
+                    "polarity": "barrier",
+                    "code": "e155"
+                },
+                {
+                    "box": "personal",
+                    "text": "Highly motivated",
+                    "qualifier": null,
+                    "polarity": null,
+                    "code": null
+                }
+            ]
+        },
+        "comparedWith": "Jul 02, 2026",
+        "changes": [
+            {
+                "box": "body",
+                "text": "Knee pain",
+                "from": 2,
+                "fromPolarity": null,
+                "to": 2,
+                "toPolarity": null
+            },
+            {
+                "box": "activities",
+                "text": "Climbing stairs",
+                "from": 3,
+                "fromPolarity": null,
+                "to": 1,
+                "toPolarity": null
+            },
+            {
+                "box": "participation",
+                "text": "Football training",
+                "from": 4,
+                "fromPolarity": null,
+                "to": 3,
+                "toPolarity": null
+            },
+            {
+                "box": "environmental",
+                "text": "دعم العائلة",
+                "from": 3,
+                "fromPolarity": "facilitator",
+                "to": 3,
+                "toPolarity": "facilitator"
+            },
+            {
+                "box": "environmental",
+                "text": "Stairs at home",
+                "from": 2,
+                "fromPolarity": "barrier",
+                "to": 2,
+                "toPolarity": "barrier"
+            }
+        ]
+    }
+}

@@ -21,6 +21,8 @@ use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Exports\Support\SharedExportLifecycle;
 use App\Domains\Finance\Actions\ExportIncomeStatementAction;
 use App\Domains\Finance\Services\TransactionService;
+use App\Domains\Injuries\Actions\ExportIcfChartAction;
+use App\Domains\Injuries\Models\IcfChart;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Actions\ExportCaseReportAction;
@@ -48,6 +50,7 @@ final class GeneratePhysioExportAction
         private readonly ExportAppointmentsWeekPdfAction $appointmentsWeekAction,
         private readonly ExportAppointmentsMonthPdfAction $appointmentsMonthAction,
         private readonly ExportExerciseProgramAction $exerciseProgramAction,
+        private readonly ExportIcfChartAction $icfChartAction,
         private readonly TransactionService $transactionService,
         private readonly SharedExportLifecycle $exportLifecycle,
         private readonly PhysioCaseSessionGuard $guard,
@@ -74,6 +77,7 @@ final class GeneratePhysioExportAction
             PhysioExportType::AppointmentsWeekPdf => $this->generateAppointmentsWeek($therapistId, $therapistName, $payload),
             PhysioExportType::AppointmentsMonthPdf => $this->generateAppointmentsMonth($therapistId, $therapistName, $payload),
             PhysioExportType::ExerciseProgramPdf => $this->generateExerciseProgram($therapistId, $payload),
+            PhysioExportType::IcfChartPdf => $this->generateIcfChart($therapistId, $payload),
         };
 
         $timestamp = now()->format('Ymd_His');
@@ -186,6 +190,30 @@ final class GeneratePhysioExportAction
         return $this->fromPdf(
             $pdf,
             'case-report-'.$case->id.'-'.now()->format('Y-m-d').'.pdf',
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{contents: string, file_name: string, mime_type: string}
+     */
+    private function generateIcfChart(int $therapistId, array $payload): array
+    {
+        $patientId = EncryptedId::decode((string) ($payload['patient_id'] ?? ''));
+        $caseId = EncryptedId::decode((string) ($payload['case_id'] ?? ''));
+        $chartId = EncryptedId::decode((string) ($payload['chart_id'] ?? ''));
+        $this->guard->authorizePatientOwnership($patientId, $therapistId);
+
+        $patient = Patient::query()->findOrFail($patientId);
+        $this->guard->authorizeCaseOwnership($caseId, (int) $patient->user_id, $therapistId);
+
+        $case = Injury::query()->findOrFail($caseId);
+        $chart = IcfChart::query()->where('injury_id', $case->id)->findOrFail($chartId);
+        $pdf = $this->icfChartAction->execute($patient, $case, $chart);
+
+        return $this->fromPdf(
+            $pdf,
+            'icf-chart-'.$case->id.'-'.$chart->chart_date->format('Y-m-d').'.pdf',
         );
     }
 

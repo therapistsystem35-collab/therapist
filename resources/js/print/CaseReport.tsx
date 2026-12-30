@@ -3,11 +3,13 @@ import { useT } from '@/lib/i18n/I18nProvider';
 import { DocumentHeader, FooterConfidential, Logo, PrintLayout, PrintSection } from './PrintLayout';
 import { PrintBadge } from './components/PrintBadge';
 import { PrintTable } from './components/PrintTable';
-import { PrintEmpty, PrintLines } from './parts';
+import { IcfChanges, IcfDiagram, icfPrintChangeSchema, icfPrintChartSchema } from './components/IcfDiagram';
+import { PrintEmpty, PrintLines, PrintNote } from './parts';
 
 /**
  * The physio case report (App\Domains\Patients\Actions\ExportCaseReportAction): case info, sessions and
- * assigned templates, as on the therapist's case page. Dates, the phone and labels come formatted;
+ * assigned templates, as on the therapist's case page, then the latest ICF chart (null without one) with the
+ * qualifier changes since the first chart. Dates, the phone and labels come formatted;
  * empty text comes as null. Physical exam answers are not part of it.
  */
 const text = z.string().nullable();
@@ -59,6 +61,13 @@ export const caseReportSchema = z.object({
     }),
   ),
   templates: z.array(z.object({ name: text, filledAt: text })),
+  icf: z
+    .object({
+      chart: icfPrintChartSchema,
+      comparedWith: text,
+      changes: z.array(icfPrintChangeSchema),
+    })
+    .nullable(),
 });
 
 export type CaseReportProps = z.infer<typeof caseReportSchema>;
@@ -88,6 +97,20 @@ export const caseReportFixture: CaseReportProps = {
   },
   sessions: [{ number: 1, date: 'Jul 20, 2026', durationMinutes: 45, painBefore: 6, painAfter: 3, progression: 'Improving steadily', notes: 'Tolerated the loading well' }],
   templates: [{ name: 'Pain assessment', filledAt: 'Jul 20, 2026 10:15 AM' }],
+  icf: {
+    chart: {
+      date: 'Jul 20, 2026',
+      title: 'Week 3',
+      notes: 'Return to training in 4 weeks',
+      items: [
+        { box: 'health_condition', text: 'Left knee sprain', qualifier: null, polarity: null, code: null },
+        { box: 'activities', text: 'Climbing stairs', qualifier: 1, polarity: null, code: 'd4551' },
+        { box: 'environmental', text: 'دعم العائلة', qualifier: 3, polarity: 'facilitator', code: 'e310' },
+      ],
+    },
+    comparedWith: 'Jul 02, 2026',
+    changes: [{ box: 'activities', text: 'Climbing stairs', from: 3, fromPolarity: null, to: 1, toPolarity: null }],
+  },
 };
 
 function Field({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
@@ -214,6 +237,26 @@ export function CaseReport(props: CaseReportProps) {
           <PrintEmpty>{t('print.case_report.no_templates')}</PrintEmpty>
         )}
       </PrintSection>
+
+      {props.icf !== null ? (
+        <>
+          <PrintSection
+            title={
+              props.icf.chart.title !== null
+                ? t('print.icf.chart_titled', { title: props.icf.chart.title, date: props.icf.chart.date })
+                : t('print.icf.chart_of', { date: props.icf.chart.date })
+            }
+          >
+            <IcfDiagram chart={props.icf.chart} />
+            {props.icf.chart.notes !== null ? <div className="mt-2"><PrintNote title={t('print.icf.notes')}>{props.icf.chart.notes}</PrintNote></div> : null}
+          </PrintSection>
+          {props.icf.comparedWith !== null ? (
+            <PrintSection title={t('print.icf.changes_since', { date: props.icf.comparedWith })}>
+              <IcfChanges changes={props.icf.changes} />
+            </PrintSection>
+          ) : null}
+        </>
+      ) : null}
     </PrintLayout>
   );
 }

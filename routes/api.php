@@ -85,6 +85,7 @@ use App\Http\Controllers\Api\Physio\PhysioCalendarController;
 use App\Http\Controllers\Api\Physio\PhysioCaseBriefHistoryController;
 use App\Http\Controllers\Api\Physio\PhysioCaseDetailController;
 use App\Http\Controllers\Api\Physio\PhysioCaseDocumentsController;
+use App\Http\Controllers\Api\Physio\PhysioCaseIcfController;
 use App\Http\Controllers\Api\Physio\PhysioCaseIsncsciController;
 use App\Http\Controllers\Api\Physio\PhysioCaseSessionController;
 use App\Http\Controllers\Api\Physio\PhysioCaseSuggestionsController;
@@ -478,6 +479,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
             Route::post('/patients/{patient}/cases/{case}/isncsci', [PhysioCaseIsncsciController::class, 'store'])->name('patients.cases.isncsci.store');
             Route::put('/patients/{patient}/cases/{case}/isncsci/{exam}', [PhysioCaseIsncsciController::class, 'update'])->name('patients.cases.isncsci.update');
             Route::delete('/patients/{patient}/cases/{case}/isncsci/{exam}', [PhysioCaseIsncsciController::class, 'destroy'])->name('patients.cases.isncsci.destroy');
+            Route::get('/patients/{patient}/cases/{case}/icf', [PhysioCaseIcfController::class, 'show'])->name('patients.cases.icf.show');
+            Route::post('/patients/{patient}/cases/{case}/icf', [PhysioCaseIcfController::class, 'store'])->name('patients.cases.icf.store');
+            Route::put('/patients/{patient}/cases/{case}/icf/{chart}', [PhysioCaseIcfController::class, 'update'])->name('patients.cases.icf.update');
+            Route::delete('/patients/{patient}/cases/{case}/icf/{chart}', [PhysioCaseIcfController::class, 'destroy'])->name('patients.cases.icf.destroy');
             Route::get('/patients/{patient}/appointments', [PhysioAppointmentsChainController::class, 'show'])->name('patients.appointments.show');
             Route::post('/patients/{patient}/appointments', [PhysioAppointmentsChainController::class, 'store'])->name('patients.appointments.store');
             Route::delete('/patients/{patient}/appointments/{appointment}', [PhysioAppointmentsChainController::class, 'destroy'])->name('patients.appointments.destroy');

@@ -47,6 +47,8 @@ const PATIENTS_URL = '/physio-dashboard/patients';
 const CaseProgressTab = lazy(() => import('./case/progress/CaseProgressTab'));
 // ISNCSCI (the isncsci calculator and the body map with it) loads when its tab first opens.
 const CaseIsncsciTab = lazy(() => import('./case/isncsci/CaseIsncsciTab').then((module) => ({ default: module.CaseIsncsciTab })));
+// ICF (React Flow with it) loads when its tab first opens.
+const CaseIcfTab = lazy(() => import('./case/icf/CaseIcfTab').then((module) => ({ default: module.CaseIcfTab })));
 const noop = () => undefined;
 
 export function CaseDetailPage() {
@@ -305,6 +307,7 @@ function CaseDetailContent() {
     { id: 'background', label: text('background') },
     { id: 'files', label: text('files'), hint: count(documents.data?.documents.length ?? 0) },
     { id: 'isncsci', label: t('physio.case_isncsci.tab') },
+    { id: 'icf', label: t('physio.case_icf.tab') },
   ];
 
   const panels: Record<CaseTab, () => ReactNode> = {
@@ -405,6 +408,11 @@ function CaseDetailContent() {
     isncsci: () => (
       <Suspense fallback={<PageSkeleton variant="detail" />}>
         <CaseIsncsciTab patientId={patientId} caseId={caseId} caseTitle={data.title} guard={guard} />
+      </Suspense>
+    ),
+    icf: () => (
+      <Suspense fallback={<PageSkeleton variant="detail" />}>
+        <CaseIcfTab patientId={patientId} caseId={caseId} guard={guard} />
       </Suspense>
     ),
   };

@@ -17,6 +17,7 @@ return [
     ...require __DIR__.'/../../resources/lang-parts/en/physio/templates.php',
     ...require __DIR__.'/../../resources/lang-parts/en/physio/library.php',
     ...require __DIR__.'/../../resources/lang-parts/en/physio/cases.php',
+    ...require __DIR__.'/../../resources/lang-parts/en/physio/icf.php',
     ...require __DIR__.'/../../resources/lang-parts/en/physio/patient_health.php',
     ...require __DIR__.'/../../resources/lang-parts/en/physio/sessions.php',
     ...require __DIR__.'/../../resources/lang-parts/en/physio/reminders.php',

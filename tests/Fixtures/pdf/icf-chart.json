@@ -1,0 +1,15 @@
+{
+    "export": "icf-chart",
+    "pages": 1,
+    "strings": [
+        "ICF Chart",
+        "Rana",
+        "Saleh",
+        "Left knee rehabilitation",
+        "Climbing stairs",
+        "Return to training in 4 weeks"
+    ],
+    "arabic": [
+        "دعم العائلة"
+    ]
+}

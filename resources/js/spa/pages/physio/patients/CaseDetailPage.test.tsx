@@ -231,11 +231,11 @@ describe('physio case: loading', () => {
 });
 
 describe('physio case: tabs and the URL', () => {
-  it('has seven tabs in order (ISNCSCI on every case), Overview selected by default, one panel, and neither the record nav nor an anchor nav', async () => {
+  it('has eight tabs in order (ISNCSCI and ICF on every case), Overview selected by default, one panel, and neither the record nav nor an anchor nav', async () => {
     const page = await open();
 
     expect(byRole(page.root, 'tablist', 'Case sections')).not.toBeNull();
-    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Progress', 'Assessments', 'Background', 'Files', 'ISNCSCI']);
+    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Progress', 'Assessments', 'Background', 'Files', 'ISNCSCI', 'ICF']);
     expect(selectedTab(page)).toBe('Overview');
     expect(allByRole(page.root, 'tabpanel')).toHaveLength(1);
     expect(nameOf(panelOf(page))).toBe('Overview');
@@ -248,12 +248,12 @@ describe('physio case: tabs and the URL', () => {
     const page = await open({ assessments: ASSESSMENTS }, URL, { [DOCS]: docsPayload([DOC]) });
 
     await waitFor(() => byRole(page.root, 'tab', 'Files 1'), 'the files count');
-    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Progress', 'Assessments 1 pending', 'Background', 'Files 1', 'ISNCSCI']);
+    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Progress', 'Assessments 1 pending', 'Background', 'Files 1', 'ISNCSCI', 'ICF']);
     page.unmount();
 
     const empty = await open({ sessions: [], pain_progression: { hasChart: false, points: [], totalSessions: 0, sessionsWithPainData: 0 } });
     await waitFor(() => empty.api.last(DOCS));
-    expect(tabNames(empty)).toEqual(['Overview', 'Sessions', 'Progress', 'Assessments', 'Background', 'Files', 'ISNCSCI']);
+    expect(tabNames(empty)).toEqual(['Overview', 'Sessions', 'Progress', 'Assessments', 'Background', 'Files', 'ISNCSCI', 'ICF']);
   });
 
   it('writes the tab to the URL on a switch, keeps it on a refresh, and does not refetch what is loaded', async () => {

@@ -14,6 +14,7 @@ use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Exports\Models\PhysioExportRequest;
+use App\Domains\Injuries\Models\IcfChart;
 use App\Domains\Injuries\Services\PhysioCaseSessionGuard;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\SessionExercise;
@@ -100,6 +101,27 @@ final class PhysioExportController extends Controller
             'sections' => $this->normalizedSections($request, [
                 'personal_info', 'referral', 'cases', 'notes',
             ]),
+        ]);
+    }
+
+    /**
+     * One ICF chart of a case, as a PDF. The chart must be one of that case's; rendering re-checks the whole chain.
+     */
+    public function icfChart(Request $request): RedirectResponse|JsonResponse
+    {
+        $this->authorizeTherapistProfile();
+        $this->authorizeDocumentExports();
+
+        $patientId = EncryptedId::decode((string) $request->input('patient_id'));
+        $caseId = EncryptedId::decode((string) $request->input('case_id'));
+        $chartId = EncryptedId::decode((string) $request->input('chart_id'));
+        $this->authorizeCase($patientId, $caseId);
+        abort_unless(IcfChart::query()->whereKey($chartId)->where('injury_id', $caseId)->exists(), 404);
+
+        return $this->queueExport(PhysioExportType::IcfChartPdf, [
+            'patient_id' => (string) $request->input('patient_id'),
+            'case_id' => (string) $request->input('case_id'),
+            'chart_id' => (string) $request->input('chart_id'),
         ]);
     }
 
