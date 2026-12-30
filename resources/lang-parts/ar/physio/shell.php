@@ -76,6 +76,7 @@ return [
         'appointments' => 'المواعيد',
         'exercises' => 'التمارين',
         'templates' => 'القوالب',
+        'library' => 'المكتبة',
         'analytics' => 'التحليلات',
         'my_income' => 'دخلي',
         'subscription' => 'الاشتراك',

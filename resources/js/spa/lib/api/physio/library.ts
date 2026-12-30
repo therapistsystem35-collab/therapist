@@ -1,0 +1,43 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { t } from '../../i18n/t';
+import { api } from '../client';
+import { useDocumentUrl } from '../documentUrl';
+import { queryKeys } from '../queryKeys';
+import { apiUrl } from '../url';
+import type { AssessmentCategoryNodeData, AssessmentDocumentData } from '../generated/api';
+
+/**
+ * The physio Library, read-only: /api/physio/library/* (PhysioLibraryController). The category tree arrives flat
+ * (build it from `parent_id`); documents load per category, or as a search across every category.
+ */
+
+export type LibraryCategory = AssessmentCategoryNodeData;
+export type LibraryDocument = AssessmentDocumentData;
+
+export function useLibraryCategories() {
+  return useQuery({
+    queryKey: queryKeys.physio.libraryCategories,
+    queryFn: async () => (await api.get<{ data: LibraryCategory[] }>('/physio/library')).data.data,
+  });
+}
+
+/** A category's own documents (`category`), or a search across every category (`search` wins). */
+export function useLibraryDocuments(params: { category: string; search: string }) {
+  return useQuery({
+    queryKey: queryKeys.physio.libraryFiles(params),
+    enabled: params.category !== '' || params.search !== '',
+    queryFn: async () => (await api.get<{ data: LibraryDocument[] }>('/physio/library/files', {
+      params: params.search !== '' ? { search: params.search } : { category: params.category },
+    })).data.data,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** A five-minute link to the document; `inline` opens a PDF or image in the tab instead of saving it. */
+export function useLibraryDocumentUrl() {
+  return useDocumentUrl(
+    async ({ id, inline }: { id: string; inline: boolean }) =>
+      (await api.get<{ data: { url: string } }>(apiUrl('/physio/library/files', id, 'url'), { params: { inline: inline ? 1 : undefined } })).data.data.url,
+    t('physio.library_page.could_not_open_file'),
+  );
+}

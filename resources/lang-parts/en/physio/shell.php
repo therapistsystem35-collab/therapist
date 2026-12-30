@@ -76,6 +76,7 @@ return [
         'appointments' => 'Appointments',
         'exercises' => 'Exercises',
         'templates' => 'Templates',
+        'library' => 'Library',
         'analytics' => 'Analytics',
         'my_income' => 'My Income',
         'subscription' => 'Subscription',

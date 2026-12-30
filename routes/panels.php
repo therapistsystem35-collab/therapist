@@ -49,7 +49,7 @@ $panel('admin', EnsureUserIsAdmin::class, function () use ($spa): void {
 
     $page('/', 'admin.pages.');
     foreach ([
-        'admins', 'ai-brief-limits', 'ai-usage', 'analytics', 'billing', 'company-expenses',
+        'admins', 'ai-brief-limits', 'ai-usage', 'analytics', 'assessment-dictionary', 'billing', 'company-expenses',
         'contact-submissions', 'exercise-details', 'exercise-library-import', 'exercises',
         'leads', 'notifications', 'patient-detail', 'patients', 'plan-details', 'seeds',
         'settings', 'storage', 'subscription-plans', 'system-activity', 'system-errors',
@@ -88,7 +88,7 @@ $panel('physio', EnsureUserIsPhysioTherapist::class, function () use ($spa): voi
 
     $page('/', 'physio.pages.');
     foreach ([
-        'analysis', 'appointments', 'exercises', 'income-statement', 'notifications',
+        'analysis', 'appointments', 'exercises', 'income-statement', 'library', 'notifications',
         'patients', 'settings', 'subscription', 'templates',
     ] as $slug) {
         $page('/'.$slug, 'physio.pages.'.$slug);

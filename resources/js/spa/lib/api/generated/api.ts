@@ -461,6 +461,33 @@ day_sessions: AppointmentDaySessionData[],
 day_paid: boolean,
 day_paid_total_label: string | null,
 };
+export type AssessmentCategoryNodeData = {
+id: string,
+name: string,
+parent_id: string | null,
+sort_order: number,
+files_count: number,
+children_count: number,
+};
+export type AssessmentDocumentData = {
+id: string,
+category_id: string,
+category_path: string[],
+title: string,
+description: string | null,
+file_name: string,
+extension: string,
+mime_type: string,
+file_size: number,
+file_size_label: string,
+sort_order: number,
+previewable: boolean,
+updated_at: string | null,
+};
+export type AssessmentUploadLimitsData = {
+extensions: string[],
+max_bytes: number,
+};
 export type AssignedTemplateData = {
 id: string,
 name: string,

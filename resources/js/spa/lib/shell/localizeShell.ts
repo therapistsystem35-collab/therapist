@@ -15,6 +15,7 @@ const ITEM_KEYS: Record<string, string> = {
   '/appointments': 'appointments',
   '/exercises': 'exercises',
   '/templates': 'templates',
+  '/library': 'library',
   '/analysis': 'analytics',
   '/income-statement': 'my_income',
   '/subscription': 'subscription',

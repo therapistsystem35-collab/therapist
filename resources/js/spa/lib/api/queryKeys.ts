@@ -129,9 +129,17 @@ export const queryKeys = {
       ['admin', 'blog', 'posts', filters] as const,
     blogPost: (id: string) => ['admin', 'blog', 'post', id] as const,
     blogPostOptions: ['admin', 'blog', 'post-options'] as const,
+    /** Prefix of every assessment dictionary key (lib/api/admin/assessmentDictionary.ts): every write invalidates it. */
+    assessmentDictionaryRoot: ['admin', 'assessment-dictionary'] as const,
+    assessmentCategories: ['admin', 'assessment-dictionary', 'categories'] as const,
+    assessmentFiles: (filters: { search: string; category: string; page: number }) =>
+      ['admin', 'assessment-dictionary', 'files', filters] as const,
   },
   physio: {
     briefUsage: ['physio', 'brief-usage'] as const,
+    /** The read-only Library (lib/api/physio/library.ts): the category tree, a category's files, a search. */
+    libraryCategories: ['physio', 'library', 'categories'] as const,
+    libraryFiles: (params: { category: string; search: string }) => ['physio', 'library', 'files', params] as const,
     popups: ['physio', 'popups'] as const,
     /** Prefix of every appointments key (lib/api/physio/appointments.ts): invalidating it refreshes the calendar search, the booking requests and every patient's visits. */
     appointmentsRoot: ['physio', 'appointments'] as const,

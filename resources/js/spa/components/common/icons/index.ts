@@ -19,6 +19,7 @@ export {
   BellOffIcon,
   BellRingIcon,
   BoldIcon,
+  BookOpenIcon,
   Building2Icon,
   CalendarCheckIcon,
   CalendarDaysIcon,
