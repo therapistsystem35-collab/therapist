@@ -33,7 +33,10 @@ final class ImportExerciseLibraryChunkJob implements ShouldQueue
     public function __construct(
         public readonly array $sourceExerciseIds,
         public readonly int $adminUserId,
-    ) {}
+    ) {
+        // Its $timeout is above the 'redis' connection's 90 s retry_after (config/queue.php 'long').
+        $this->onConnection('long');
+    }
 
     public function handle(
         ExerciseXlsxReader $reader,

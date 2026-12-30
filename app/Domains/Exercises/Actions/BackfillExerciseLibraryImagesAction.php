@@ -62,6 +62,8 @@ final class BackfillExerciseLibraryImagesAction
 
         $batch = Bus::batch($jobs)
             ->name(ExerciseLibraryBatchGuard::backfillName($adminUserId))
+            // A batch queues its jobs on its own connection, not each job's: the chunks run past 90 s.
+            ->onConnection('long')
             ->allowFailures()
             ->finally(function (Batch $batch) use ($adminUserId, $queuedCount, $exercisesUrl): void {
                 try {

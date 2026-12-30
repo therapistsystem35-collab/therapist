@@ -8,6 +8,7 @@ use App\Domains\Storage\DTO\DocumentUploadPlan;
 use App\Domains\Storage\DTO\HashedUploadBytes;
 use App\Domains\Storage\DTO\StorageQuotaReservation;
 use App\Domains\Storage\Services\StorageService;
+use Throwable;
 
 /**
  * Shared upload choreography: quota reserve → R2 put (or duplicate reuse) → persist → notify.
@@ -29,6 +30,7 @@ final class DocumentUploadPipeline
         $storedNewObject = false;
         $storagePath = '';
         $completed = false;
+        $result = null;
 
         try {
             if ($plan->uploaderIsAdmin) {
@@ -55,6 +57,27 @@ final class DocumentUploadPipeline
 
             $result = $persist($storagePath, $bytes);
 
+            // The record is committed and points at the object: from here on nothing may release the quota or
+            // delete the object, or the saved document would point at a file that is gone.
+            $completed = true;
+        } finally {
+            if (! $completed) {
+                $this->undo($reservation, $storedNewObject ? $storagePath : '');
+            }
+        }
+
+        $this->afterPersist($plan, $reservation, $isDuplicate);
+
+        return $result;
+    }
+
+    /**
+     * Cache upkeep and the quota notices after a committed upload. Best effort: a cache or notification
+     * outage is reported and the upload still succeeds (the counters expire, the notice is only a notice).
+     */
+    private function afterPersist(DocumentUploadPlan $plan, ?StorageQuotaReservation $reservation, bool $isDuplicate): void
+    {
+        try {
             if ($reservation instanceof StorageQuotaReservation) {
                 UploadGuard::clearReservationPending((int) $plan->therapistProfileId);
             }
@@ -72,20 +95,31 @@ final class DocumentUploadPipeline
                     );
                 }
             }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+    }
 
-            $completed = true;
-
-            return $result;
-        } finally {
-            if (! $completed) {
-                if ($reservation instanceof StorageQuotaReservation) {
-                    UploadGuard::release($reservation);
-                }
-
-                if ($storedNewObject && $storagePath !== '') {
-                    PatientDocumentStorage::disk()->delete($storagePath);
-                }
+    /**
+     * The upload did not persist: give the reserved quota back and remove the object it stored. A cleanup
+     * failure is reported, never thrown, so the caller sees the error that stopped the upload.
+     */
+    private function undo(?StorageQuotaReservation $reservation, string $storedPath): void
+    {
+        try {
+            if ($reservation instanceof StorageQuotaReservation) {
+                UploadGuard::release($reservation);
             }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        try {
+            if ($storedPath !== '') {
+                PatientDocumentStorage::disk()->delete($storedPath);
+            }
+        } catch (Throwable $exception) {
+            report($exception);
         }
     }
 }

@@ -1,5 +1,16 @@
 <?php
 
+// Guzzle options for the object storage disks. The AWS SDK's own default waits forever, so a stalled R2 held a
+// PHP worker until nginx gave up (300 s). Connect fails fast; a transfer is cut only when it stalls (under
+// 1 byte/s for `stall` seconds), never for being large, so big exports and uploads still go through.
+$r2Http = [
+    'connect_timeout' => (float) env('R2_CONNECT_TIMEOUT', 5),
+    'curl' => defined('CURLOPT_LOW_SPEED_LIMIT') ? [
+        CURLOPT_LOW_SPEED_LIMIT => 1,
+        CURLOPT_LOW_SPEED_TIME => (int) env('R2_STALL_TIMEOUT', 60),
+    ] : [],
+];
+
 return [
 
     /*
@@ -59,6 +70,7 @@ return [
             'visibility' => 'private',
             'throw' => true,
             'report' => false,
+            'http' => $r2Http,
         ],
 
         'r2' => [
@@ -71,6 +83,7 @@ return [
             'use_path_style_endpoint' => true,
             'visibility' => 'private',
             'throw' => true,
+            'http' => $r2Http,
         ],
 
         // Therapist profile photos only, never patient documents. A bucket of its own: the app
@@ -85,6 +98,7 @@ return [
             'use_path_style_endpoint' => true,
             'visibility' => 'private',
             'throw' => true,
+            'http' => $r2Http,
         ],
 
     ],

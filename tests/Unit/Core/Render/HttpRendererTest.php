@@ -6,6 +6,8 @@ use App\Core\Render\Exceptions\RendererException;
 use App\Core\Render\Exceptions\RendererUnavailableException;
 use App\Core\Render\Exceptions\RendererValidationException;
 use App\Core\Render\Services\HttpRenderer;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Promise\Create;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -149,6 +151,34 @@ it('retries a connection error twice, then reports the renderer unavailable', fu
     Http::fake(['*' => Http::failedConnection('Connection refused')]);
 
     expect(fn () => httpRenderer()->mail('_health', ['message' => 'x'], 'en'))
+        ->toThrow(RendererUnavailableException::class, 'could not be reached');
+
+    Http::assertSentCount(3);
+});
+
+function rendererTimeout(float $connectTime): Closure
+{
+    return static fn (Request $request) => Create::rejectionFor(new ConnectException(
+        'cURL error 28: Operation timed out',
+        $request->toPsrRequest(),
+        null,
+        ['errno' => 28, 'connect_time' => $connectTime],
+    ));
+}
+
+it('does not retry a pdf that timed out after the renderer took it', function (): void {
+    Http::fake(['*' => rendererTimeout(0.003)]);
+
+    expect(fn () => httpRenderer()->pdf('_health', ['message' => 'x'], 'en'))
+        ->toThrow(RendererUnavailableException::class, 'could not be reached');
+
+    Http::assertSentCount(1);
+});
+
+it('still retries a connect timeout twice', function (): void {
+    Http::fake(['*' => rendererTimeout(0.0)]);
+
+    expect(fn () => httpRenderer()->pdf('_health', ['message' => 'x'], 'en'))
         ->toThrow(RendererUnavailableException::class, 'could not be reached');
 
     Http::assertSentCount(3);

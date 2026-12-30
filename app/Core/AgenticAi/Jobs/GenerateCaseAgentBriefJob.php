@@ -29,7 +29,10 @@ final class GenerateCaseAgentBriefJob implements ShouldQueue
         public readonly int $patientId,
         public readonly int $caseId,
         public readonly int $actingTherapistId,
-    ) {}
+    ) {
+        // Its $timeout is above the 'redis' connection's 90 s retry_after (config/queue.php 'long').
+        $this->onConnection('long');
+    }
 
     public function handle(
         GenerateCaseAgentBriefAction $action,

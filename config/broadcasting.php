@@ -45,6 +45,10 @@ return [
             ],
             'client_options' => [
                 // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
+                // Events broadcast now, inside the request: a hung Reverb may hold it a few seconds at most
+                // (Laravel's defaults are 10 s connect, 30 s total). Reverb is on the same Docker network.
+                'connect_timeout' => (float) env('REVERB_BROADCAST_CONNECT_TIMEOUT', 2),
+                'timeout' => (float) env('REVERB_BROADCAST_TIMEOUT', 3),
             ],
         ],
 

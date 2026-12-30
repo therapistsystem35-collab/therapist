@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 #
-# Runs five `queue:work` processes in one container/machine:
+# Runs six `queue:work` processes in one container/machine:
 #   - the existing 'default' queue on the standard 'redis' connection
 #     (retry_after=90s, unchanged)
 #   - the new 'exports' queue on its own 'exports' connection
 #     (retry_after=2400s, config/queue.php)
+#   - 'long': jobs whose $timeout is above 90s but that must not wait behind
+#     an export (case brief, booking sweeps, exercise library chunks,
+#     notification fan out, monthly report), retry_after=720s
 #   - 'whatsapp-otp': login codes and lockout notices, with a worker of their
 #     own so a reminder batch never sits in front of them
 #   - 'whatsapp' x2: every other WhatsApp send (reminders, activation, login
@@ -33,6 +36,9 @@ default_pid=$!
 php artisan queue:work exports --queue=exports --sleep=3 --tries=1 --max-time=3600 &
 exports_pid=$!
 
+php artisan queue:work long --queue=long --sleep=3 --tries=1 --max-time=3600 &
+long_pid=$!
+
 php artisan queue:work redis --queue=whatsapp-otp --sleep=1 --tries=1 --max-time=3600 &
 whatsapp_otp_pid=$!
 
@@ -42,7 +48,7 @@ whatsapp_a_pid=$!
 php artisan queue:work redis --queue=whatsapp --sleep=3 --tries=3 --max-time=3600 &
 whatsapp_b_pid=$!
 
-pids=("$default_pid" "$exports_pid" "$whatsapp_otp_pid" "$whatsapp_a_pid" "$whatsapp_b_pid")
+pids=("$default_pid" "$exports_pid" "$long_pid" "$whatsapp_otp_pid" "$whatsapp_a_pid" "$whatsapp_b_pid")
 
 terminate() {
     kill -TERM "${pids[@]}" 2>/dev/null || true

@@ -73,6 +73,8 @@ final class WipeExercisesAction
 
         $batch = Bus::batch($jobs)
             ->name(ExerciseLibraryBatchGuard::wipeName($adminUserId))
+            // A batch queues its jobs on its own connection, not each job's: the chunks run past 90 s.
+            ->onConnection('long')
             ->allowFailures()
             ->finally(function (Batch $batch): void {
                 try {

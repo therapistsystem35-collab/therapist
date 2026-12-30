@@ -27,6 +27,7 @@ $testEnv = [
     'DB_PORT' => '5432',
     'QUEUE_CONNECTION' => 'sync',
     'EXPORTS_QUEUE_DRIVER' => 'sync',
+    'LONG_QUEUE_DRIVER' => 'sync',
     'CACHE_STORE' => 'array',
     'SESSION_DRIVER' => 'array',
     'MAIL_MAILER' => 'array',

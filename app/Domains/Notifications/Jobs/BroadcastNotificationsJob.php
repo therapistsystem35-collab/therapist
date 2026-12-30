@@ -46,7 +46,10 @@ final class BroadcastNotificationsJob implements ShouldQueue
         public readonly string $title,
         public readonly string $message,
         public readonly array $recipientUserIds,
-    ) {}
+    ) {
+        // Its $timeout is above the 'redis' connection's 90 s retry_after (config/queue.php 'long').
+        $this->onConnection('long');
+    }
 
     public function handle(
         NotificationRepository $notificationRepository,

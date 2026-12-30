@@ -127,6 +127,7 @@ it('queues backfill jobs only for imported exercises missing images', function (
         $job = $batch->jobs->first();
 
         return $batch->jobs->count() === 1
+            && $batch->connection() === 'long'
             && $job instanceof BackfillExerciseLibraryImagesChunkJob
             && count($job->rows) === 1
             && (int) $job->rows[0]['source_exercise_id'] === 101;

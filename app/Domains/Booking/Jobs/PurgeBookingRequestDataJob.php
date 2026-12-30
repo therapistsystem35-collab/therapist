@@ -23,6 +23,12 @@ final class PurgeBookingRequestDataJob implements ShouldQueue
 
     public int $timeout = 600;
 
+    public function __construct()
+    {
+        // Its $timeout is above the 'redis' connection's 90 s retry_after (config/queue.php 'long').
+        $this->onConnection('long');
+    }
+
     public function handle(PurgeBookingRequestDataAction $action): void
     {
         if (! (bool) config('booking.enabled')) {

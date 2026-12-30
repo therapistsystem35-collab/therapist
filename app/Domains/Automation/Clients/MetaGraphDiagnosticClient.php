@@ -32,6 +32,7 @@ final class MetaGraphDiagnosticClient
         try {
             $response = Http::withToken($token)
                 ->acceptJson()
+                ->connectTimeout(max(1, (int) config('services.meta_whatsapp.connect_timeout', 5)))
                 ->timeout(max(1, (int) config('services.meta_whatsapp.timeout', 15)))
                 ->get($url, $query);
         } catch (ConnectionException) {

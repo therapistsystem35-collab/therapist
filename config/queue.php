@@ -90,6 +90,20 @@ return [
             'after_commit' => true,
         ],
 
+        // Jobs that may run past the 'redis' connection's 90 s retry_after but must not wait behind a 30 minute
+        // export: the case brief, the booking sweeps, the exercise library chunks, the notification fan out and
+        // the monthly report. On 'redis' a second worker took such a job back at 90 s while it was still running.
+        // retry_after stays above the longest $timeout on it (600 s). Its own worker in docker/queue-workers.sh.
+        'long' => [
+            // In tests (LONG_QUEUE_DRIVER=sync) run inline — CI has no Redis.
+            'driver' => env('LONG_QUEUE_DRIVER', 'redis'),
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'long',
+            'retry_after' => (int) env('LONG_QUEUE_RETRY_AFTER', 720),
+            'block_for' => null,
+            'after_commit' => true,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],

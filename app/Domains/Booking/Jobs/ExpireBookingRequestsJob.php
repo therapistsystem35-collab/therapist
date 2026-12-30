@@ -26,6 +26,12 @@ final class ExpireBookingRequestsJob implements ShouldQueue
 
     public int $timeout = 240;
 
+    public function __construct()
+    {
+        // Its $timeout is above the 'redis' connection's 90 s retry_after (config/queue.php 'long').
+        $this->onConnection('long');
+    }
+
     public function handle(ExpireBookingRequestsAction $action, NudgeExpiringBookingRequestsAction $nudge, BookingExpiryWatchdog $watchdog): void
     {
         if (! (bool) config('booking.enabled')) {

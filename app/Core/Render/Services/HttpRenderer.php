@@ -13,6 +13,7 @@ use App\Core\Render\Exceptions\RendererValidationException;
 use App\Core\Render\Interface\IRenderer;
 use App\Core\Render\Support\LocaleDirection;
 use App\Core\Support\CircuitBreaker;
+use App\Core\Support\HttpTimeout;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -179,7 +180,10 @@ final class HttpRenderer implements IRenderer
     private function isRetryable(Throwable $e): bool
     {
         if ($e instanceof ConnectionException) {
-            return true;
+            // A timeout after the renderer took the request means it is overloaded or the job is too heavy:
+            // a retry would hold the caller another full timeout (35 s for a PDF) and add load. A refused
+            // connection or a connect timeout is still retried.
+            return ! HttpTimeout::afterConnect($e);
         }
 
         return $e instanceof RequestException && $e->response->serverError();

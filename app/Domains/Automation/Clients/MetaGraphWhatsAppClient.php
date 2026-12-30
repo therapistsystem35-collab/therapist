@@ -164,6 +164,7 @@ final class MetaGraphWhatsAppClient
     {
         return Http::withToken($token)
             ->acceptJson()
+            ->connectTimeout(max(1, (int) config('services.meta_whatsapp.connect_timeout', 5)))
             ->timeout(max(1, (int) config('services.meta_whatsapp.timeout', 15)));
     }
 }

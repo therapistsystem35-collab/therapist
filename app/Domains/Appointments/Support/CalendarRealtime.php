@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Support;
 
+use App\Core\Support\RealtimeBroadcast;
 use App\Domains\Appointments\Events\TherapistCalendarUpdated;
 use Illuminate\Support\Facades\DB;
 
@@ -13,7 +14,8 @@ final class CalendarRealtime
     public static function bump(int $therapistId): void
     {
         $dispatch = static function () use ($therapistId): void {
-            event(new TherapistCalendarUpdated($therapistId));
+            // Runs after the commit: a Reverb outage must not turn the saved write into a 500 (and a retried duplicate).
+            RealtimeBroadcast::fire(new TherapistCalendarUpdated($therapistId));
         };
 
         if (DB::transactionLevel() > 0) {

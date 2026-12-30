@@ -63,6 +63,9 @@ return [
         'app_secret' => env('META_APP_SECRET'),
         'base_url' => env('META_WA_BASE_URL', 'https://graph.facebook.com'),
         'timeout' => (int) env('META_WA_TIMEOUT', 15),
+        // Seconds to open the connection, inside `timeout`: an unreachable Graph API fails fast, and a failure
+        // here is one Meta never saw, so the job's retry is safe.
+        'connect_timeout' => (int) env('META_WA_CONNECT_TIMEOUT', 5),
     ],
 
     'turnstile' => [

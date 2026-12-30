@@ -62,6 +62,8 @@ final class ImportExerciseLibraryAction
 
         $batch = Bus::batch($jobs)
             ->name(ExerciseLibraryBatchGuard::importName($adminUserId))
+            // A batch queues its jobs on its own connection, not each job's: the chunks run past 90 s.
+            ->onConnection('long')
             ->allowFailures()
             ->finally(function (Batch $batch) use ($adminUserId, $queuedSourceCount, $exercisesUrl): void {
                 try {

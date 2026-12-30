@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Support;
 
+use App\Core\Support\RealtimeBroadcast;
 use App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType;
 use App\Domains\Notifications\Enums\Discipline\PhysioNotificationType;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
@@ -173,7 +174,8 @@ final class NotificationInboxRealtime
         string $reason,
     ): void {
         $fire = static function () use ($listenerUserId, $unreadCount, $notification, $reason): void {
-            event(new NotificationInboxUpdated(
+            // A Reverb outage must not fail the write that created the notification (it is already saved).
+            RealtimeBroadcast::fire(new NotificationInboxUpdated(
                 listenerUserId: $listenerUserId,
                 unreadCount: $unreadCount,
                 notification: $notification,

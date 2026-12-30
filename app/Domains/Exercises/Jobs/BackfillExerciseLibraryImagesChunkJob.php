@@ -32,7 +32,10 @@ final class BackfillExerciseLibraryImagesChunkJob implements ShouldQueue
     public function __construct(
         public readonly array $rows,
         public readonly int $adminUserId,
-    ) {}
+    ) {
+        // Its $timeout is above the 'redis' connection's 90 s retry_after (config/queue.php 'long').
+        $this->onConnection('long');
+    }
 
     public function handle(AttachImportExerciseImageAction $attachAction): void
     {
