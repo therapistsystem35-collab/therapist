@@ -7,7 +7,7 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { SearchInput } from '@/components/common/SearchInput';
 import { Tabs } from '@/components/common/Tabs';
 import { Text } from '@/components/common/Text';
-import { ArrowLeftIcon, BookOpenIcon, DownloadIcon, EyeIcon, FolderIcon, FolderOpenIcon, Icon, SearchIcon } from '@/components/common/icons';
+import { BookOpenIcon, DownloadIcon, EyeIcon, FolderIcon, FolderOpenIcon, Icon, SearchIcon } from '@/components/common/icons';
 import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { Stack } from '@/components/common/layout/layout';
@@ -39,8 +39,8 @@ export function folderContents(node: Node): string {
 
 /**
  * The physio Library, read-only, laid out like a file explorer: the top-level categories are tabs; inside one, its
- * subcategories are folder cards that open to show their own folders and documents, with a breadcrumb and a back
- * button to climb out. The open folder is in the URL (`?category=`), so Back and links work. Searching looks across
+ * subcategories are folder cards that open to show their own folders and documents, with a breadcrumb to climb
+ * out. The open folder is in the URL (`?category=`), so Back and links work. Searching looks across
  * every category and shows where each document lives.
  */
 export function PhysioLibraryPage() {
@@ -136,15 +136,10 @@ function FolderView({
       {nested ? (
         <FolderToolbar
           trail={
-            <>
-              <Button variant="ghost" size="sm" icon={<Icon icon={ArrowLeftIcon} />} onClick={() => onGo(current.category.parent_key ?? '')}>
-                {t('physio.library_page.back')}
-              </Button>
-              <Breadcrumb
-                truncate
-                items={trail.map((category, index) => ({ label: category.name, url: index === trail.length - 1 ? null : libraryUrl(category.key) }))}
-              />
-            </>
+            <Breadcrumb
+              truncate
+              items={trail.map((category, index) => ({ label: category.name, url: index === trail.length - 1 ? null : libraryUrl(category.key) }))}
+            />
           }
         />
       ) : null}

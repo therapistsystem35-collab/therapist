@@ -3175,7 +3175,6 @@ RULES
         'empty' => 'Empty',
         'folder_missing' => 'This folder no longer exists',
         'back_to_start' => 'Back to the first category',
-        'back' => 'Back',
         'empty_folder_title' => 'This folder is empty',
         'empty_folder_description' => 'Add a subcategory or upload a file here.',
     ],

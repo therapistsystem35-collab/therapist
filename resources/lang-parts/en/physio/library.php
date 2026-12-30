@@ -11,7 +11,6 @@ return [
         'categories' => 'Categories',
         'subcategories' => 'Folders',
         'documents' => 'Documents',
-        'back' => 'Back',
         'back_to_library' => 'Back to Library',
         'folder_count' => '{1} :count folder|[2,*] :count folders',
         'document_count' => '{0} No documents|{1} :count document|[2,*] :count documents',

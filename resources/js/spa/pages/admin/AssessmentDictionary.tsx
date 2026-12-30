@@ -18,7 +18,6 @@ import { Tabs } from '@/components/common/Tabs';
 import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';
 import {
-  ArrowLeftIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   DownloadIcon,
@@ -242,14 +241,7 @@ export function AssessmentDictionaryPage() {
           ) : (
             <Stack>
               <FolderToolbar
-                trail={
-                  <>
-                    {trail.length > 1 ? (
-                      <Button variant="ghost" size="sm" icon={<Icon icon={ArrowLeftIcon} />} onClick={() => go(current.category.parent_key ?? '')}>{t('admin.assessment_dictionary.back')}</Button>
-                    ) : null}
-                    <Breadcrumb truncate items={trail.map((category, index) => ({ label: category.name, url: index === trail.length - 1 ? null : folderUrl(category.key) }))} />
-                  </>
-                }
+                trail={<Breadcrumb truncate items={trail.map((category, index) => ({ label: category.name, url: index === trail.length - 1 ? null : folderUrl(category.key) }))} />}
                 actions={
                   <>
                     <Button variant="secondary" size="sm" icon={<Icon icon={PlusIcon} />} onClick={() => newCategory(current.category.key)}>{t('admin.assessment_dictionary.add_subcategory')}</Button>

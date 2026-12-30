@@ -3176,7 +3176,6 @@ RULES
         'empty' => 'فارغ',
         'folder_missing' => 'هذا المجلد لم يعد موجودًا',
         'back_to_start' => 'العودة إلى الفئة الأولى',
-        'back' => 'رجوع',
         'empty_folder_title' => 'هذا المجلد فارغ',
         'empty_folder_description' => 'أضف فئة فرعية أو ارفع ملفًا هنا.',
     ],

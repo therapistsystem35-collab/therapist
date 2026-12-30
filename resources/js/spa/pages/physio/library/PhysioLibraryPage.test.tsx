@@ -79,12 +79,13 @@ describe('physio library', () => {
     expect(hasText(page.root, '1 folder · 2 documents')).toBe(true);
     expect(hasText(page.root, 'Balance test')).toBe(true);
     expect(hasText(page.root, 'PDF · 2 KB')).toBe(true);
-    // At the top of a tab there is nowhere to go back to.
+    // At the top of a tab there is no breadcrumb, and never a Back button.
+    expect(byRole(page.root, 'navigation', /breadcrumb/i)).toBeNull();
     expect(byRole(page.root, 'button', 'Back')).toBeNull();
     expect(page.api.unmatched).toEqual([]);
   });
 
-  it('opens a folder card, shows the breadcrumb inside the tab, and goes back one level', async () => {
+  it('opens a folder card, shows the breadcrumb inside the tab, and climbs out through it', async () => {
     const page = await open();
 
     await press(await waitFor(() => byRole(page.root, 'button', /^Spinal cord/), 'the folder card'));
@@ -94,7 +95,8 @@ describe('physio library', () => {
     expect(byRole(page.root, 'tab', /^Neuro/)?.getAttribute('aria-selected')).toBe('true');
     expect(byRole(page.root, 'button', /^ASIA/)).not.toBeNull();
 
-    await press(byRole(page.root, 'button', 'Back'));
+    expect(byRole(page.root, 'button', 'Back')).toBeNull();
+    await press(byRole(page.root, 'link', 'Neuro'));
     await waitFor(() => page.location().search === '?category=neuro', 'the parent URL');
   });
 

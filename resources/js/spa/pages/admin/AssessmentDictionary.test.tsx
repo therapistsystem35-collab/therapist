@@ -91,7 +91,8 @@ describe('admin assessment dictionary', () => {
     expect(byRole(page.root, 'link', 'Neuro')).not.toBeNull();
     expect(byRole(page.root, 'button', /^Edit/)).not.toBeNull();
 
-    await press(byRole(page.root, 'button', 'Back'));
+    expect(byRole(page.root, 'button', 'Back')).toBeNull();
+    await press(byRole(page.root, 'link', 'Neuro'));
     await waitFor(() => page.location().search === '?category=neuro', 'the parent URL');
   });
 
