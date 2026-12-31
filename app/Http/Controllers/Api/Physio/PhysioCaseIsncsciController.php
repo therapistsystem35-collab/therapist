@@ -18,10 +18,11 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The case's ISNCSCI (ASIA) exams. Same access as the other case data: the therapist's own case to read, an open
- * case to write. Every write answers with the refreshed list, which the tab shows as it is.
+ * case to write. Every write answers with the refreshed list.
  *
  * The classification is calculated in the browser by the isncsci package; the server checks every value is allowed
- * and that a completed exam has all its scores and results, and stores them as sent.
+ * and that a completed exam has all its scores and results, and stores them as sent. The stored results are the
+ * record of what the examiner saw; the tab shows what the stored scores calculate to (withCalculatedResults).
  */
 final class PhysioCaseIsncsciController
 {

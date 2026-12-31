@@ -33,8 +33,10 @@ final class BackfillExerciseLibraryImagesChunkJob implements ShouldQueue
         public readonly array $rows,
         public readonly int $adminUserId,
     ) {
-        // Its $timeout is above the 'redis' connection's 90 s retry_after (config/queue.php 'long').
-        $this->onConnection('long');
+        // Its $timeout is above the 'redis' connection's 90 s retry_after (config/queue.php 'long'). On the
+        // 'long-bulk' queue, which has its own worker: an import's many chunks never wait in front of the booking
+        // sweeps, the notification fan out or a case brief on 'long'.
+        $this->onConnection('long')->onQueue('long-bulk');
     }
 
     public function handle(AttachImportExerciseImageAction $attachAction): void

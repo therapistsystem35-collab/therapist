@@ -5,6 +5,7 @@ import { bodyOf } from '@/test/api';
 import { byRole, hasText, key, press, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
 import { CaseIsncsciTab } from './CaseIsncsciTab';
+import { MOTOR_LEVELS, SENSORY_LEVELS, withCalculatedResults, type IsncsciResults } from './isncsciModel';
 
 /*
  * The case ISNCSCI tab on its own: the not-a-spinal-cord-injury warning and Skip, keyboard entry, fill downward,
@@ -14,41 +15,41 @@ import { CaseIsncsciTab } from './CaseIsncsciTab';
 const LIST = 'GET /physio/patients/:id/cases/:case/isncsci';
 const STORE = 'POST /physio/patients/:id/cases/:case/isncsci';
 
-const EMPTY_SCORES = { right: { motor: {}, light_touch: {}, pin_prick: {} }, left: { motor: {}, light_touch: {}, pin_prick: {} } };
+/** Both sides the same: sensory normal (2) to T10 and `touch` / `pin` under it, arms 5 and legs `legs`. */
+function scoresOf(touch: string, pin: string, legs: string) {
+  const t10 = SENSORY_LEVELS.indexOf('T10');
+  const below = (index: number, value: string) => (index <= t10 ? '2' : value);
+  const side = () => ({
+    motor: Object.fromEntries(MOTOR_LEVELS.map((level) => [level, ['C5', 'C6', 'C7', 'C8', 'T1'].includes(level) ? '5' : legs])),
+    light_touch: Object.fromEntries(SENSORY_LEVELS.map((level, index) => [level, below(index, touch)])),
+    pin_prick: Object.fromEntries(SENSORY_LEVELS.map((level, index) => [level, below(index, pin)])),
+  });
+  return { right: side(), left: side() };
+}
 
-const results = (grade: string, lems: string, lt: string) => ({
-  classification: {
-    ASIAImpairmentScale: grade,
-    neurologicalLevelOfInjury: 'T10',
-    injuryComplete: grade === 'A' ? 'C' : 'I',
-    neurologicalLevels: { sensoryRight: 'T10', sensoryLeft: 'T10', motorRight: 'T10', motorLeft: 'T10' },
-    zoneOfPartialPreservations: { sensoryRight: 'NA', sensoryLeft: 'NA', motorRight: 'NA', motorLeft: 'NA' },
-  },
-  totals: {
-    upperExtremity: '50',
-    lowerExtremity: lems,
-    lightTouch: lt,
-    pinPrick: '68',
-    right: { upperExtremity: '25', lowerExtremity: '0', lightTouch: '34', pinPrick: '34', motor: '25' },
-    left: { upperExtremity: '25', lowerExtremity: '0', lightTouch: '34', pinPrick: '34', motor: '25' },
-  },
-});
+/** Grade C at T10 (LEMS 20, LT 90, PP 90) and grade A at T10 (LEMS 0, LT 68, PP 68). */
+const GRADE_C = { scores: scoresOf('1', '1', '2'), anal: 'Yes' };
+const GRADE_A = { scores: scoresOf('0', '0', '0'), anal: 'No' };
 
-const exam = (id: string, date: string, grade: string, lems: string, lt: string) => ({
-  id,
-  exam_date: date,
-  examiner_name: 'Dr Sam',
-  status: 'completed',
-  scores: EMPTY_SCORES,
-  voluntary_anal_contraction: 'No',
-  deep_anal_pressure: 'No',
-  right_lowest_non_key_muscle: null,
-  left_lowest_non_key_muscle: null,
-  comments: null,
-  results: results(grade, lems, lt),
-  calculator_version: '2.0.6',
-  updated_at: null,
-});
+const exam = (id: string, date: string, entered: { scores: ReturnType<typeof scoresOf>; anal: string }, stored?: IsncsciResults) => {
+  const record = {
+    id,
+    exam_date: date,
+    examiner_name: 'Dr Sam',
+    status: 'completed',
+    scores: entered.scores,
+    voluntary_anal_contraction: entered.anal,
+    deep_anal_pressure: entered.anal,
+    right_lowest_non_key_muscle: null,
+    left_lowest_non_key_muscle: null,
+    comments: null,
+    results: stored ?? null,
+    calculator_version: '2.0.6',
+    updated_at: null,
+  };
+  // What the editor sends on save: the results of these scores, unless a test stores another copy.
+  return stored === undefined ? withCalculatedResults(record) : record;
+};
 
 const payload = (fits: boolean, exams: unknown[] = [], closed = false) => ({
   data: { fits, closed, examiner_name: 'Dr Sam', exams, saved_id: null },
@@ -147,7 +148,7 @@ describe('CaseIsncsciTab', () => {
   });
 
   it('opens an exam from anywhere on its row, but Delete only asks to delete', async () => {
-    const page = await open({ [LIST]: payload(true, [exam('e2', '2026-12-20', 'C', '20', '90')]) });
+    const page = await open({ [LIST]: payload(true, [exam('e2', '2026-12-20', GRADE_C)]) });
     const table = await waitFor(() => byRole(page.root, 'table', 'Exams'), 'the history');
     // A grade of C stays the letter: "Complete" is only for the completeness result.
     expect(hasText(table, /Complete(?!d)/)).toBe(false);
@@ -163,16 +164,27 @@ describe('CaseIsncsciTab', () => {
   });
 
   it('lists exams newest first and compares two of them', async () => {
-    const page = await open({ [LIST]: payload(false, [exam('e2', '2026-12-20', 'C', '20', '90'), exam('e1', '2026-11-01', 'A', '0', 'ND')]) });
+    const page = await open({ [LIST]: payload(false, [exam('e2', '2026-12-20', GRADE_C), exam('e1', '2026-11-01', GRADE_A)]) });
     await waitFor(() => byRole(page.root, 'table', 'Exams'), 'the history');
     // An exam already recorded: no warning.
     expect(byRole(page.root, 'alertdialog')).toBeNull();
 
     const compare = await waitFor(() => byRole(page.root, 'table') && page.root.querySelectorAll('table')[1] ? page.root.querySelectorAll('table')[1] : null, 'the comparison');
+    // A to C: LEMS 0 → 20, light touch and pin prick 68 → 90.
     expect(hasText(compare, '+20')).toBe(true);
-    // ND on one side: no difference.
-    expect(hasText(compare, 'Not determinable')).toBe(true);
+    expect(hasText(compare, '+22')).toBe(true);
     expect(page.api.unmatched).toEqual([]);
+  });
+
+  it('shows what the stored scores calculate to, not a stored result that does not match them', async () => {
+    const stored = withCalculatedResults(exam('x', '2026-01-01', { scores: scoresOf('2', '2', '5'), anal: 'Yes' })).results ?? undefined;
+    expect(stored?.classification.ASIAImpairmentScale).toBe('E');
+
+    const page = await open({ [LIST]: payload(true, [exam('e2', '2026-12-20', GRADE_C, stored)]) });
+    const table = await waitFor(() => byRole(page.root, 'table', 'Exams'), 'the history');
+
+    expect(hasText(table, 'UEMS 50 / 50 · LEMS 20 / 50 · LT 90 / 112 · PP 90 / 112')).toBe(true);
+    expect(hasText(table, 'LEMS 50 / 50')).toBe(false);
   });
 });
 

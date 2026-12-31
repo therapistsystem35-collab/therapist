@@ -58,3 +58,18 @@ it('gives the long worker its own queue name', function (): void {
         ->and(file_get_contents(base_path('docker/queue-workers.sh')))
         ->toContain('queue:work long --queue=long');
 });
+
+it('puts the exercise library chunks on long-bulk and every other long job on long', function (): void {
+    $bulk = ['import chunk', 'wipe chunk', 'backfill chunk'];
+
+    foreach (longQueueJobs() as $name => $job) {
+        expect($job->queue)->toBe(in_array($name, $bulk, true) ? 'long-bulk' : null, $name);
+    }
+});
+
+it('gives the long-bulk queue a worker of its own on the long connection', function (): void {
+    $script = (string) file_get_contents(base_path('docker/queue-workers.sh'));
+
+    expect($script)->toContain('queue:work long --queue=long-bulk ')
+        ->and($script)->toContain('"$long_bulk_pid"');
+});

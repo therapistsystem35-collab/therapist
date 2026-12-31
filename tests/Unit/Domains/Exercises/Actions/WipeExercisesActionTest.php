@@ -51,6 +51,7 @@ it('queues a wipe-all batch for deletable exercises', function (): void {
 
     Bus::assertBatched(function ($batch) {
         return $batch->connection() === 'long'
+            && $batch->queue() === 'long-bulk'
             && $batch->jobs->every(fn ($job) => $job instanceof WipeExercisesChunkJob);
     });
 });

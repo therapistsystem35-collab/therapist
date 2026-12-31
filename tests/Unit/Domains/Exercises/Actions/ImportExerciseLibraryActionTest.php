@@ -46,6 +46,7 @@ it('dispatches a batched import of chunked queue jobs for matching source ids', 
         Bus::assertBatched(function ($batch) {
             return $batch->jobs->count() === 2
                 && $batch->connection() === 'long'
+            && $batch->queue() === 'long-bulk'
                 && $batch->jobs->every(fn ($job) => $job instanceof ImportExerciseLibraryChunkJob);
         });
     } finally {

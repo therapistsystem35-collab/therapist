@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
@@ -17,6 +17,7 @@ import { t } from '@/lib/i18n/t';
 import { useCaseIsncsci, useDeleteIsncsciExam, type CaseIsncsci, type IsncsciExamRecord } from '../../../../../lib/api/physio/caseIsncsci';
 import { IsncsciCompare } from './IsncsciCompare';
 import { IsncsciEditor } from './IsncsciEditor';
+import { withCalculatedResults } from './isncsciModel';
 import { resultText, totalText } from './IsncsciResults';
 
 const text = (key: string, replace?: Record<string, string | number>): string => t(`physio.case_isncsci.${key}`, replace);
@@ -63,6 +64,8 @@ export function CaseIsncsciTab({
   const [skipped, setSkipped] = useState(() => readSkip(caseId));
   const [deleting, setDeleting] = useState<IsncsciExamRecord | null>(null);
   const data = query.data;
+  // The history and the compare show what the stored scores calculate to, never the stored results as sent.
+  const exams = useMemo(() => (data?.exams ?? []).map(withCalculatedResults), [data]);
   const closed = data?.closed ?? false;
 
   const open = (exam: IsncsciExamRecord | null) => setView((current) => ({ mode: 'edit', exam, version: current.mode === 'edit' ? current.version + 1 : 0 }));
@@ -104,7 +107,6 @@ export function CaseIsncsciTab({
       {text('new_exam')}
     </Button>
   );
-  const exams = data.exams;
   const warn = !data.fits && !skipped && exams.length === 0;
 
   const list = exams.length === 0 ? (

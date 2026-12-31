@@ -93,7 +93,8 @@ return [
         // Jobs that may run past the 'redis' connection's 90 s retry_after but must not wait behind a 30 minute
         // export: the case brief, the booking sweeps, the exercise library chunks, the notification fan out and
         // the monthly report. On 'redis' a second worker took such a job back at 90 s while it was still running.
-        // retry_after stays above the longest $timeout on it (600 s). Its own worker in docker/queue-workers.sh.
+        // retry_after stays above the longest $timeout on it (600 s). Its own worker in docker/queue-workers.sh; the
+        // exercise library chunks use the 'long-bulk' queue name on this connection, with a worker of their own.
         'long' => [
             // In tests (LONG_QUEUE_DRIVER=sync) run inline — CI has no Redis.
             'driver' => env('LONG_QUEUE_DRIVER', 'redis'),

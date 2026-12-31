@@ -266,6 +266,19 @@ export function formFromExam(exam: {
   };
 }
 
+type StoredExam = Parameters<typeof formFromExam>[0] & { status: string; results: IsncsciResults | null };
+
+/**
+ * The exam with the results its stored scores calculate to, which is what every screen shows: the copy the server
+ * keeps is only what the editor sent when it saved, and nothing checks it against the scores. A draft has none, and
+ * scores that do not calculate show none rather than a copy that may not match them.
+ */
+export function withCalculatedResults<T extends StoredExam>(exam: T): T {
+  if (exam.status !== 'completed') return { ...exam, results: null };
+  const calculation = calculate(formFromExam(exam));
+  return { ...exam, results: calculation.state === 'done' ? calculation.results : null };
+}
+
 export function newForm(): ExamForm {
   return {
     comments: '',

@@ -19,6 +19,7 @@ import {
   setScore,
   toExam,
   totalChange,
+  withCalculatedResults,
   withMarker,
   type Binary,
   type ExamForm,
@@ -204,5 +205,42 @@ describe('ISNCSCI entry rules', () => {
     expect(formSignature(form)).toBe(formSignature(same));
     same.scores.left.light_touch.C3 = '1';
     expect(formSignature(form)).not.toBe(formSignature(same));
+  });
+});
+
+describe('withCalculatedResults', () => {
+  const stored = (form: ExamForm, status: string, results: ReturnType<typeof done> | null) => ({
+    status,
+    comments: null,
+    scores: form.scores,
+    voluntary_anal_contraction: form.voluntaryAnalContraction,
+    deep_anal_pressure: form.deepAnalPressure,
+    right_lowest_non_key_muscle: null,
+    left_lowest_non_key_muscle: null,
+    results,
+  });
+  const gradeC = () => exam({ touchBelow: '1', pinBelow: '1', legs: '2', vac: 'Yes', dap: 'Yes' });
+  const gradeE = done(exam({ touchBelow: '2', pinBelow: '2', legs: '5', vac: 'Yes', dap: 'Yes' }));
+
+  it('replaces a stored copy that does not match the scores with what they calculate to', () => {
+    const results = withCalculatedResults(stored(gradeC(), 'completed', gradeE)).results;
+    expect(results?.classification.ASIAImpairmentScale).toBe('C');
+    expect(results?.totals.lowerExtremity).toBe('20');
+    expect(results).toEqual(done(gradeC()));
+  });
+
+  it('gives a draft no results, whatever was stored', () => {
+    expect(withCalculatedResults(stored(gradeC(), 'draft', gradeE)).results).toBeNull();
+  });
+
+  it('gives no results when the stored scores do not calculate, rather than the stored copy', () => {
+    const form = gradeC();
+    delete form.scores.left.pin_prick.S3;
+    expect(withCalculatedResults(stored(form, 'completed', gradeE)).results).toBeNull();
+  });
+
+  it('keeps the rest of the exam as it is', () => {
+    const record = { ...stored(gradeC(), 'completed', null), id: 'e1' };
+    expect(withCalculatedResults(record)).toMatchObject({ id: 'e1', status: 'completed', scores: record.scores });
   });
 });
