@@ -31,7 +31,7 @@ final class InjuryAnalyticsObserver
 
     public function created(Injury $injury): void
     {
-        $this->bust((int) $injury->therapist_id);
+        AnalyticsRepository::forgetTherapist((int) $injury->therapist_id);
     }
 
     public function updated(Injury $injury): void
@@ -41,25 +41,14 @@ final class InjuryAnalyticsObserver
         }
 
         if ($injury->wasChanged('therapist_id')) {
-            $this->bust((int) $injury->getOriginal('therapist_id'));
+            AnalyticsRepository::forgetTherapist((int) $injury->getOriginal('therapist_id'));
         }
 
-        $this->bust((int) $injury->therapist_id);
+        AnalyticsRepository::forgetTherapist((int) $injury->therapist_id);
     }
 
     public function deleted(Injury $injury): void
     {
-        $this->bust((int) $injury->therapist_id);
-    }
-
-    private function bust(int $therapistId): void
-    {
-        if ($therapistId <= 0) {
-            return;
-        }
-
-        AnalyticsRepository::bustAnalyticsCache($therapistId);
-        // Case status / start and patient links feed unbooked + pending follow-ups.
-        AnalyticsRepository::forgetPatientActivityListCaches($therapistId);
+        AnalyticsRepository::forgetTherapist((int) $injury->therapist_id);
     }
 }

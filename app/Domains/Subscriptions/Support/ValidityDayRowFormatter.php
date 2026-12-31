@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Subscriptions\Support;
 
 use App\Domains\Subscriptions\Models\AddValidityDay;
-use Illuminate\Support\Str;
 
 final class ValidityDayRowFormatter
 {
@@ -19,7 +18,7 @@ final class ValidityDayRowFormatter
         return [
             'id' => (int) $record->id,
             'days' => self::formatDays((int) $record->days),
-            'notes' => self::truncate($record->notes, self::NOTES_LIMIT),
+            'notes' => SubscriptionTableRowFormatter::truncate($record->notes, self::NOTES_LIMIT),
             'created_at' => self::formatCreatedAt($record),
         ];
     }
@@ -29,7 +28,7 @@ final class ValidityDayRowFormatter
      */
     public static function formatHistoryRow(AddValidityDay $record): array
     {
-        $notes = self::truncate($record->notes, self::NOTES_LIMIT);
+        $notes = SubscriptionTableRowFormatter::truncate($record->notes, self::NOTES_LIMIT);
         $notesFull = $record->notes !== null ? trim($record->notes) : '';
 
         return [
@@ -55,24 +54,6 @@ final class ValidityDayRowFormatter
     public static function formatDays(int $days): string
     {
         return $days === 1 ? '1 day' : $days.' days';
-    }
-
-    /**
-     * @return array{text: string, title: string}
-     */
-    public static function truncate(?string $text, int $limit): array
-    {
-        if ($text === null || trim($text) === '') {
-            return ['text' => '—', 'title' => ''];
-        }
-
-        $full = trim($text);
-        $display = Str::limit($full, $limit, '...');
-
-        return [
-            'text' => $display,
-            'title' => $display !== $full ? $full : '',
-        ];
     }
 
     private static function formatCreatedAt(AddValidityDay $record): string

@@ -10,8 +10,7 @@ use App\Core\Backup\Actions\CreateScheduledDatabaseBackupAction;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Notifications\Events\System\BackupFailed;
 use App\Domains\Notifications\Services\NotificationService;
-use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\SystemActor;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -60,7 +59,7 @@ final class RunDatabaseBackupCommand extends Command
             }
 
             try {
-                $adminId = $this->firstAdminUserId();
+                $adminId = SystemActor::userId();
 
                 if ($adminId !== null) {
                     $this->notificationService->notify(new BackupFailed(
@@ -84,14 +83,5 @@ final class RunDatabaseBackupCommand extends Command
 
             return self::FAILURE;
         }
-    }
-
-    private function firstAdminUserId(): ?int
-    {
-        $id = User::query()
-            ->where('role', UserRole::Admin->value)
-            ->value('id');
-
-        return $id !== null ? (int) $id : null;
     }
 }

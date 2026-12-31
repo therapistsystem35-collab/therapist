@@ -26,7 +26,7 @@ final class TherapistActivityEntityResolver extends AbstractActivityEntityResolv
         return DB::table('therapist_profiles as tp')->leftJoin('users as u', 'u.id', '=', 'tp.user_id')->whereIn('tp.id', $ids)
             ->get(['tp.id', 'u.first_name', 'u.middle_name', 'u.last_name', 'u.email', 'u.deleted_at'])
             ->map(fn (object $row): array => [
-                'id' => (int) $row->id, 'kind' => 'therapist', 'name' => $this->personName($row),
+                'id' => (int) $row->id, 'kind' => 'therapist', 'name' => self::personName($row),
                 'deleted' => $row->deleted_at !== null,
             ])->mapWithKeys(static fn (array $row): array => [$row['id'] => $row])->all();
     }

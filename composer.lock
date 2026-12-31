@@ -1210,16 +1210,16 @@
         },
         {
             "name": "egulias/email-validator",
-            "version": "4.0.5",
+            "version": "4.0.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/egulias/EmailValidator.git",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/9bef884e12278a7b89b64adbfb9379c021d3c102",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102",
+                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
                 "shasum": ""
             },
             "require": {
@@ -1265,7 +1265,7 @@
             ],
             "support": {
                 "issues": "https://github.com/egulias/EmailValidator/issues",
-                "source": "https://github.com/egulias/EmailValidator/tree/4.0.5"
+                "source": "https://github.com/egulias/EmailValidator/tree/4.0.7"
             },
             "funding": [
                 {
@@ -1273,8 +1273,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-22T16:52:20+00:00",
-            "published-time": "2026-11-22T22:05:57+00:00"
+            "time": "2026-12-28T15:37:14+00:00",
+            "published-time": "2026-12-28T15:38:22+00:00"
         },
         {
             "name": "evenement/evenement",
@@ -1537,16 +1537,16 @@
         },
         {
             "name": "giggsey/locale",
-            "version": "2.10.0",
+            "version": "2.11.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/giggsey/Locale.git",
-                "reference": "c13d22635eac0e51d1dcd7f09b99fd7475209a51"
+                "reference": "a1e16c0066d488ff6efe5bd335b1b21527c12a60"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/giggsey/Locale/zipball/c13d22635eac0e51d1dcd7f09b99fd7475209a51",
-                "reference": "c13d22635eac0e51d1dcd7f09b99fd7475209a51",
+                "url": "https://api.github.com/repos/giggsey/Locale/zipball/a1e16c0066d488ff6efe5bd335b1b21527c12a60",
+                "reference": "a1e16c0066d488ff6efe5bd335b1b21527c12a60",
                 "shasum": ""
             },
             "require": {
@@ -1589,10 +1589,10 @@
             "description": "Locale functions required by libphonenumber-for-php",
             "support": {
                 "issues": "https://github.com/giggsey/Locale/issues",
-                "source": "https://github.com/giggsey/Locale/tree/2.10.0"
+                "source": "https://github.com/giggsey/Locale/tree/2.11.0"
             },
-            "time": "2026-10-22T19:31:33+00:00",
-            "published-time": "2026-10-22T19:33:04+00:00"
+            "time": "2026-12-30T14:01:40+00:00",
+            "published-time": "2026-12-30T14:41:15+00:00"
         },
         {
             "name": "graham-campbell/result-type",
@@ -3024,16 +3024,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.11.5",
+            "version": "2.13.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "e2a3df68b1ab87afda1929016432f63f9c429809"
+                "reference": "1c5249bb58fd1996c3d28ebcd4c3458f45d0de66"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/e2a3df68b1ab87afda1929016432f63f9c429809",
-                "reference": "e2a3df68b1ab87afda1929016432f63f9c429809",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/1c5249bb58fd1996c3d28ebcd4c3458f45d0de66",
+                "reference": "1c5249bb58fd1996c3d28ebcd4c3458f45d0de66",
                 "shasum": ""
             },
             "require": {
@@ -3070,7 +3070,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "2.12-dev"
+                    "dev-main": "2.14-dev"
                 }
             },
             "autoload": {
@@ -3123,8 +3123,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-25T14:33:09+00:00",
-            "published-time": "2026-12-25T14:39:09+00:00"
+            "time": "2026-12-31T11:53:51+00:00",
+            "published-time": "2026-12-31T12:02:37+00:00"
         },
         {
             "name": "league/config",
@@ -5034,16 +5034,16 @@
         },
         {
             "name": "predis/predis",
-            "version": "v3.8.2",
+            "version": "v3.9.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/predis/predis.git",
-                "reference": "8ff5e849413ea5891fe64582dcb070467adfb748"
+                "reference": "96e4f89bcf20ddb516b124d77f7138b8e9a8e330"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/predis/predis/zipball/8ff5e849413ea5891fe64582dcb070467adfb748",
-                "reference": "8ff5e849413ea5891fe64582dcb070467adfb748",
+                "url": "https://api.github.com/repos/predis/predis/zipball/96e4f89bcf20ddb516b124d77f7138b8e9a8e330",
+                "reference": "96e4f89bcf20ddb516b124d77f7138b8e9a8e330",
                 "shasum": ""
             },
             "require": {
@@ -5057,7 +5057,8 @@
                 "phpunit/phpunit": "^8.0 || ^9.6"
             },
             "suggest": {
-                "ext-relay": "Faster connection with in-memory caching (>=0.6.2)"
+                "ext-relay": "Faster connection with in-memory caching (>=0.6.2)",
+                "open-telemetry/api": "Export client metrics using OpenTelemetry (>=1.1, requires PHP >=8.1)"
             },
             "type": "library",
             "autoload": {
@@ -5085,7 +5086,7 @@
             ],
             "support": {
                 "issues": "https://github.com/predis/predis/issues",
-                "source": "https://github.com/predis/predis/tree/v3.8.2"
+                "source": "https://github.com/predis/predis/tree/v3.9.0"
             },
             "funding": [
                 {
@@ -5093,8 +5094,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-18T20:46:59+00:00",
-            "published-time": "2026-12-18T20:52:01+00:00"
+            "time": "2026-12-28T18:40:13+00:00",
+            "published-time": "2026-12-28T18:41:27+00:00"
         },
         {
             "name": "psr/clock",
@@ -7032,16 +7033,16 @@
         },
         {
             "name": "spomky-labs/cbor-php",
-            "version": "3.5.1",
+            "version": "3.5.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Spomky-Labs/cbor-php.git",
-                "reference": "0fe47ba58ebba10c7748cdcca0ec69650dc669db"
+                "reference": "803cc0592deae69340e0f1834fc60a5b1252ddc0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Spomky-Labs/cbor-php/zipball/0fe47ba58ebba10c7748cdcca0ec69650dc669db",
-                "reference": "0fe47ba58ebba10c7748cdcca0ec69650dc669db",
+                "url": "https://api.github.com/repos/Spomky-Labs/cbor-php/zipball/803cc0592deae69340e0f1834fc60a5b1252ddc0",
+                "reference": "803cc0592deae69340e0f1834fc60a5b1252ddc0",
                 "shasum": ""
             },
             "require": {
@@ -7087,7 +7088,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Spomky-Labs/cbor-php/issues",
-                "source": "https://github.com/Spomky-Labs/cbor-php/tree/3.5.1"
+                "source": "https://github.com/Spomky-Labs/cbor-php/tree/3.5.2"
             },
             "funding": [
                 {
@@ -7099,8 +7100,8 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-23T15:14:15+00:00",
-            "published-time": "2026-12-24T22:22:43+00:00"
+            "time": "2026-12-31T16:23:27+00:00",
+            "published-time": "2026-12-31T16:27:47+00:00"
         },
         {
             "name": "spomky-labs/pki-framework",

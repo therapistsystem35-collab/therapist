@@ -25,7 +25,7 @@ abstract class AbstractActivityEntityResolver implements ActivityEntityResolver
         return [];
     }
 
-    protected function personName(object $row): string
+    public static function personName(object $row): string
     {
         $name = trim(implode(' ', array_filter([
             trim((string) ($row->first_name ?? '')),

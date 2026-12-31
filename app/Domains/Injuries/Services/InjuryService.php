@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Services;
 
+use App\Core\Support\BlankToNull;
 use App\Core\Support\RequestMemo;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
@@ -254,18 +255,18 @@ class InjuryService
     public function updateReferralBackground(Injury $injury, UpdateCaseReferralBackgroundData $data): Injury
     {
         $attributes = [
-            'referred_by_dr' => $this->normalizeOptionalString($data->referredByDr),
-            'date_of_referral' => $this->normalizeOptionalDate($data->dateOfReferral),
-            'chief_complaint' => $this->normalizeOptionalString($data->chiefComplaint),
-            'past_medical_history' => $this->normalizeOptionalString($data->pastMedicalHistory),
-            'general_health_status' => $this->normalizeOptionalString($data->generalHealthStatus),
-            'activities_personal' => $this->normalizeOptionalString($data->activitiesPersonal),
-            'activities_work' => $this->normalizeOptionalString($data->activitiesWork),
-            'activities_leisure' => $this->normalizeOptionalString($data->activitiesLeisure),
-            'activities_devices' => $this->normalizeOptionalString($data->activitiesDevices),
-            'referral_diagnosis' => $this->normalizeOptionalString($data->referralDiagnosis),
-            'family_history' => $this->normalizeOptionalString($data->familyHistory),
-            'referral_medication' => $this->normalizeOptionalString($data->referralMedication),
+            'referred_by_dr' => BlankToNull::string($data->referredByDr),
+            'date_of_referral' => BlankToNull::string($data->dateOfReferral),
+            'chief_complaint' => BlankToNull::string($data->chiefComplaint),
+            'past_medical_history' => BlankToNull::string($data->pastMedicalHistory),
+            'general_health_status' => BlankToNull::string($data->generalHealthStatus),
+            'activities_personal' => BlankToNull::string($data->activitiesPersonal),
+            'activities_work' => BlankToNull::string($data->activitiesWork),
+            'activities_leisure' => BlankToNull::string($data->activitiesLeisure),
+            'activities_devices' => BlankToNull::string($data->activitiesDevices),
+            'referral_diagnosis' => BlankToNull::string($data->referralDiagnosis),
+            'family_history' => BlankToNull::string($data->familyHistory),
+            'referral_medication' => BlankToNull::string($data->referralMedication),
         ];
 
         $updated = $this->injuryRepository->updateReferralBackground($injury, $attributes);
@@ -287,28 +288,6 @@ class InjuryService
         if (! in_array($bodyArea, CaseBodyAreas::values(), true)) {
             throw new InvalidCaseStateException('Body area is not a valid option.');
         }
-    }
-
-    private function normalizeOptionalString(?string $value): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-
-        $trimmed = trim($value);
-
-        return $trimmed === '' ? null : $trimmed;
-    }
-
-    private function normalizeOptionalDate(?string $value): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-
-        $trimmed = trim($value);
-
-        return $trimmed === '' ? null : $trimmed;
     }
 
     private function assertInjuryDate(?string $injuryDate, bool $required): void

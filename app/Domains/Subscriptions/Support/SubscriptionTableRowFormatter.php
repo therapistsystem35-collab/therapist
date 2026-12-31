@@ -124,7 +124,7 @@ final class SubscriptionTableRowFormatter
         return $subscription->created_at->format('Y-m-d')."\u{00a0}".$subscription->created_at->format('H:i');
     }
 
-    private static function resolvePlanName(Subscription $subscription): string
+    public static function resolvePlanName(Subscription $subscription): string
     {
         if ($subscription->plan_id === null) {
             $planJson = $subscription->plan_json;

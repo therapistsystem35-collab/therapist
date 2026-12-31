@@ -80,6 +80,7 @@ final class PhysioCaseDetailController
             $recent->record($therapistId, $patientId);
         }
         $sessions = $this->sessions->listForCase((int) $record->id);
+        $usage = $this->briefUsage->snapshot($therapistId);
 
         return new JsonResponse(['data' => CaseDetailData::forCase(
             $record,
@@ -87,8 +88,8 @@ final class PhysioCaseDetailController
             entries: $this->entries->listForCase((int) $record->id),
             sessions: $sessions,
             assignableTemplates: $this->templates->listAssignableToTherapist($therapistId, forCase: true),
-            briefEnabled: $this->briefUsage->isEnabled($therapistId),
-            usage: $this->usage(),
+            briefEnabled: $usage->enabled,
+            usage: CaseBriefUsageData::forSnapshot($usage),
             painProgression: $this->painProgression->buildChartPayload($sessions),
         )]);
     }

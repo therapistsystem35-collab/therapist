@@ -7,6 +7,7 @@ namespace App\Domains\Patients\Actions\Admin;
 use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Jobs\SendLoginReadyWhatsAppJob;
+use App\Core\Support\BlankToNull;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
@@ -99,7 +100,7 @@ class AdminCreatePatientAction
                         'middle_name' => $data->middleName,
                         'last_name' => $data->lastName,
                         'email' => $email !== '' ? $email : null,
-                        'phone' => PatientCreationSteps::trimmedOrNull($data->phone),
+                        'phone' => BlankToNull::string($data->phone),
                         'date_of_birth' => $data->dateOfBirth,
                         'gender' => strtolower($data->gender),
                         'password' => Str::password(40),

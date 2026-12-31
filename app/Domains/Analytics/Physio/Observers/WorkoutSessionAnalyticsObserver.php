@@ -24,26 +24,16 @@ final class WorkoutSessionAnalyticsObserver
 {
     public function created(WorkoutSession $session): void
     {
-        $this->bust((int) $session->therapist_id);
+        AnalyticsRepository::forgetTherapist((int) $session->therapist_id);
     }
 
     public function updated(WorkoutSession $session): void
     {
-        $this->bust((int) $session->therapist_id);
+        AnalyticsRepository::forgetTherapist((int) $session->therapist_id);
     }
 
     public function deleted(WorkoutSession $session): void
     {
-        $this->bust((int) $session->therapist_id);
-    }
-
-    private function bust(int $therapistId): void
-    {
-        if ($therapistId <= 0) {
-            return;
-        }
-
-        AnalyticsRepository::bustAnalyticsCache($therapistId);
-        AnalyticsRepository::forgetPatientActivityListCaches($therapistId);
+        AnalyticsRepository::forgetTherapist((int) $session->therapist_id);
     }
 }

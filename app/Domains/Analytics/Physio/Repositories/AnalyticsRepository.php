@@ -117,6 +117,20 @@ class AnalyticsRepository
     }
 
     /**
+     * After a write to one therapist's patients, cases, appointments or sessions: bumps the metric
+     * cache version and drops the patient-activity lists. A therapist id of 0 or less does nothing.
+     */
+    public static function forgetTherapist(int $therapistId): void
+    {
+        if ($therapistId <= 0) {
+            return;
+        }
+
+        self::bustAnalyticsCache($therapistId);
+        self::forgetPatientActivityListCaches($therapistId);
+    }
+
+    /**
      * Drops both patient-activity list caches (unbooked + pending follow-ups).
      * Prefer this from analytics observers so a new list key cannot be forgotten.
      */

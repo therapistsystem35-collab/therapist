@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Presenters;
 
+use App\Core\Support\BlankToNull;
 use App\Domains\Sessions\Models\SessionExercise;
 
 final class PhysioExerciseSessionUsageRowPresenter
@@ -47,8 +48,8 @@ final class PhysioExerciseSessionUsageRowPresenter
             'session_exercise_id' => (int) $sessionExercise->getKey(),
             'session_id' => (int) ($sessionExercise->session_id ?? 0),
             'injury_id' => $injury !== null ? (int) $injury->getKey() : null,
-            'injury_title' => self::trimmedOrNull($injury?->title),
-            'injury_body_area' => self::trimmedOrNull($injury?->body_area),
+            'injury_title' => BlankToNull::string($injury?->title),
+            'injury_body_area' => BlankToNull::string($injury?->body_area),
             'patient_user_id' => $injury?->user_id !== null ? (int) $injury->user_id : null,
             'patient_name' => $patientName !== '' ? $patientName : '—',
             'date' => $sessionDate !== null ? $sessionDate->format('M j, Y') : null,
@@ -59,7 +60,7 @@ final class PhysioExerciseSessionUsageRowPresenter
             'weight_label' => $weight !== null ? rtrim(rtrim(number_format($weight, 2, '.', ''), '0'), '.').' kg' : '—',
             'duration_seconds' => $duration,
             'duration_label' => self::formatDuration($duration),
-            'notes' => self::trimmedOrNull($sessionExercise->notes),
+            'notes' => BlankToNull::string($sessionExercise->notes),
         ];
     }
 
@@ -81,16 +82,5 @@ final class PhysioExerciseSessionUsageRowPresenter
         }
 
         return $minutes.'m '.$remainder.'s';
-    }
-
-    private static function trimmedOrNull(?string $value): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-
-        $trimmed = trim($value);
-
-        return $trimmed === '' ? null : $trimmed;
     }
 }

@@ -28,7 +28,7 @@ final readonly class ActivityResolutionContext
             ->whereIn('id', $actorIds)
             ->get(['id', 'first_name', 'middle_name', 'last_name', 'email', 'role', 'deleted_at'])
             ->mapWithKeys(static fn (object $user): array => [(int) $user->id => [
-                'name' => self::personName($user),
+                'name' => AbstractActivityEntityResolver::personName($user),
                 'role' => self::roleLabel((string) $user->role),
                 'deleted' => $user->deleted_at !== null,
             ]])
@@ -85,17 +85,6 @@ final readonly class ActivityResolutionContext
     public function reference(string $canonicalType, ?int $id): ?array
     {
         return $id !== null ? ($this->subjects[$canonicalType][$id] ?? null) : null;
-    }
-
-    private static function personName(object $row): string
-    {
-        $name = trim(implode(' ', array_filter([
-            trim((string) ($row->first_name ?? '')),
-            trim((string) ($row->middle_name ?? '')),
-            trim((string) ($row->last_name ?? '')),
-        ])));
-
-        return $name !== '' ? $name : (trim((string) ($row->email ?? '')) ?: 'Unknown person');
     }
 
     private static function roleLabel(string $role): string

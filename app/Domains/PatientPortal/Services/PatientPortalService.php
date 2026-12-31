@@ -310,11 +310,12 @@ final class PatientPortalService
     /** Nothing to offer once the patient (or the guardian holding the phone) has claimed the account. */
     public function physioActivationFlags(Patient $patient): PatientActivationFlagsData
     {
-        if ($patient->user === null || $this->activationTargetHasClaimedAccount((int) $patient->id)) {
+        // The patient comes in with its user loaded: read both from it, not again by id.
+        if ($patient->user === null || $this->activationService->activationTargetHasClaimedAccount($patient->user)) {
             return new PatientActivationFlagsData(canSend: false, canResend: false, phone: '');
         }
 
-        $context = $this->activationContext((int) $patient->id);
+        $context = $this->activationService->buildContext($patient);
         $target = $this->accountActivationService->resolveActivationTargetUser($patient->user);
         $pending = $this->accountStatus->canReceiveActivationResend($target);
 
@@ -370,7 +371,9 @@ final class PatientPortalService
                 continue;
             }
 
-            $countdowns[(int) $patient->id] = $patient->pending_since !== null && $this->repository->userOwnsPatient($viewerUserId, (int) $patient->id)
+            // The viewer's own file needs no lookup; a guardian's still goes through userOwnsPatient.
+            $countdowns[(int) $patient->id] = $patient->pending_since !== null
+                && ((int) $patient->user_id === $viewerUserId || $this->repository->userOwnsPatient($viewerUserId, (int) $patient->id))
                 ? ReportsAccessCountdown::label($patient->pending_since)
                 : null;
         }

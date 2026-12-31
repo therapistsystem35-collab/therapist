@@ -27,10 +27,10 @@ final class TherapistSubscriptionAccountService
         $endsAt = $therapistUser->therapistProfile?->subscription_ends_at;
         $hasActiveSubscription = $endsAt !== null && $endsAt->isFuture();
 
-        $latestSubscription = $this->subscriptionRepository->findLatestPlanSubscriptionForTherapist((int) $therapistUser->id)
+        $latestPlanSubscription = $this->subscriptionRepository->findLatestPlanSubscriptionForTherapist((int) $therapistUser->id);
+        $latestSubscription = $latestPlanSubscription
             ?? $this->subscriptionRepository->findLatestForTherapist((int) $therapistUser->id);
 
-        $latestPlanSubscription = $this->subscriptionRepository->findLatestPlanSubscriptionForTherapist((int) $therapistUser->id);
         $isCancelledGracePeriod = $latestPlanSubscription !== null
             && $latestPlanSubscription->status === SubscriptionStatus::Cancelled
             && $hasActiveSubscription;
@@ -83,7 +83,7 @@ final class TherapistSubscriptionAccountService
     {
         $planJson = is_array($subscription->plan_json) ? $subscription->plan_json : [];
         $planName = SubscriptionTableRowFormatter::truncate(
-            $this->resolvePlanName($subscription),
+            SubscriptionTableRowFormatter::resolvePlanName($subscription),
             80,
         )['text'];
 
@@ -112,26 +112,6 @@ final class TherapistSubscriptionAccountService
                 ? SubscriptionPlanPricing::formatStorage($maxStorageMb)
                 : null,
         ];
-    }
-
-    private function resolvePlanName(Subscription $subscription): string
-    {
-        if ($subscription->plan_id === null) {
-            $planJson = $subscription->plan_json;
-
-            if (is_array($planJson) && ($planJson['type'] ?? null) === 'manual_extension') {
-                $days = (int) ($planJson['days_added'] ?? 0);
-
-                return $days > 0
-                    ? 'Manual extension ('.$days.' days)'
-                    : 'Manual extension';
-            }
-
-            return 'Manual extension';
-        }
-
-        return $subscription->plan?->name
-            ?? (is_array($subscription->plan_json) ? (string) ($subscription->plan_json['name'] ?? '—') : '—');
     }
 
     private function formatSubscriptionDisplayPrice(Subscription $subscription): string

@@ -104,7 +104,7 @@ final class TypeSafeSystemOneClient
 
             if (! $response->successful()) {
                 $status = $response->status();
-                $message = $this->messageForStatus($status);
+                $message = CaseAgentBriefCannotGenerateException::messageForStatus($status);
                 $this->debugLogger->event('typesafe.error.'.$label, [
                     'status' => $status,
                     'duration_ms' => $durationMs,
@@ -173,17 +173,5 @@ final class TypeSafeSystemOneClient
     private function endpointUrl(): string
     {
         return rtrim((string) config('services.typesafe.base_url', 'https://api.typesafe.ai/v1'), '/').'/systemone';
-    }
-
-    private function messageForStatus(int $status): string
-    {
-        return match ($status) {
-            401, 403 => 'The case brief service is not configured.',
-            404 => 'The selected model is not available.',
-            429 => 'The case brief service is rate limited. Try again shortly.',
-            default => $status >= 400 && $status < 500
-                ? 'The case brief service rejected the request.'
-                : 'The case brief service is unavailable.',
-        };
     }
 }

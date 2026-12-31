@@ -42,10 +42,11 @@ class PatientRelationshipGuardRepository
     {
         $patient = Patient::query()->find($patientId);
 
-        if ($patient === null) {
-            return new RelationshipClinicalDataCounts;
-        }
+        return $patient === null ? new RelationshipClinicalDataCounts : $this->clinicalDataCounts($patient);
+    }
 
+    private function clinicalDataCounts(Patient $patient): RelationshipClinicalDataCounts
+    {
         $therapistUserId = (int) $patient->therapist_id;
 
         if ($therapistUserId === 0) {
@@ -75,7 +76,7 @@ class PatientRelationshipGuardRepository
         $user = User::query()->find($patient->user_id);
 
         $hasClaimedAccount = (bool) $user?->hasClaimedAccount();
-        $clinicalCounts = $this->describeRelationshipClinicalData($patientId);
+        $clinicalCounts = $this->clinicalDataCounts($patient);
 
         if ($hasClaimedAccount && $clinicalCounts->isEmpty()) {
             throw new PatientHasClaimedAccountException;

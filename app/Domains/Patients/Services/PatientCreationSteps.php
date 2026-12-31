@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Services;
 
 use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
+use App\Core\Support\BlankToNull;
 use App\Domains\Notifications\Events\Clinical\PatientCreated;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Services\NotificationService;
@@ -56,7 +57,7 @@ final class PatientCreationSteps
      */
     public function assertContactPresent(AdminCreatePatientData|CreatePatientData $data): void
     {
-        if (self::trimmedOrNull($data->phone) !== null || $this->hasCompleteGuardianSet($data)) {
+        if (BlankToNull::string($data->phone) !== null || $this->hasCompleteGuardianSet($data)) {
             return;
         }
 
@@ -65,10 +66,10 @@ final class PatientCreationSteps
 
     public function hasCompleteGuardianSet(AdminCreatePatientData|CreatePatientData $data): bool
     {
-        return self::trimmedOrNull($data->guardianFirstName) !== null
-            && self::trimmedOrNull($data->guardianLastName) !== null
-            && self::trimmedOrNull($data->guardianPhone) !== null
-            && self::trimmedOrNull($data->guardianRelationship) !== null;
+        return BlankToNull::string($data->guardianFirstName) !== null
+            && BlankToNull::string($data->guardianLastName) !== null
+            && BlankToNull::string($data->guardianPhone) !== null
+            && BlankToNull::string($data->guardianRelationship) !== null;
     }
 
     /**
@@ -163,13 +164,6 @@ final class PatientCreationSteps
             fromUserId: $fromUserId,
             patientName: $patient->fullName(),
         ));
-    }
-
-    public static function trimmedOrNull(?string $value): ?string
-    {
-        $trimmed = trim((string) ($value ?? ''));
-
-        return $trimmed !== '' ? $trimmed : null;
     }
 
     private static function isRetryableConcurrencyFailure(QueryException $e): bool

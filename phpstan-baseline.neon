@@ -2341,12 +2341,6 @@ parameters:
 			path: app/Domains/Subscriptions/Services/TherapistSubscriptionAccountService.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Domains/Subscriptions/Services/TherapistSubscriptionAccountService.php
-
-		-
 			message: '#^Parameter \#1 \$currentEndsAt of static method App\\Domains\\Subscriptions\\Support\\SubscriptionDurationCalculator\:\:extendFromCurrent\(\) expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon\|null given\.$#'
 			identifier: argument.type
 			count: 1

@@ -7,6 +7,7 @@ namespace App\Domains\Patients\Services;
 use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
+use App\Core\Support\BlankToNull;
 use App\Core\Support\RequestMemo;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
@@ -115,7 +116,7 @@ class PatientService
                         'middle_name' => $data->middleName,
                         'last_name' => $data->lastName,
                         'email' => $email !== '' ? $email : null,
-                        'phone' => PatientCreationSteps::trimmedOrNull($data->phone),
+                        'phone' => BlankToNull::string($data->phone),
                         'date_of_birth' => ($dateOfBirth = trim($data->dateOfBirth)) !== '' ? $dateOfBirth : null,
                         'gender' => ($gender = trim($data->gender)) !== '' ? $gender : null,
                         'password' => Str::password(40),
@@ -506,7 +507,7 @@ class PatientService
 
     public function updateSleepPattern(Patient $patient, ?string $sleepPattern): Patient
     {
-        $normalized = $this->normalizeOptionalClinicalText($sleepPattern);
+        $normalized = BlankToNull::string($sleepPattern);
 
         $updated = $this->patientRepository->updateProfileDetails($patient, [
             'sleep_pattern' => $normalized,
@@ -520,17 +521,6 @@ class PatientService
         );
 
         return $updated->fresh(['user']) ?? $updated;
-    }
-
-    private function normalizeOptionalClinicalText(?string $value): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-
-        $trimmed = trim($value);
-
-        return $trimmed === '' ? null : $trimmed;
     }
 
     /**

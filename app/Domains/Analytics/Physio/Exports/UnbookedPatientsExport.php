@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Analytics\Physio\Exports;
 
 use App\Core\Export\SpreadsheetFormulaGuard;
+use App\Core\Export\SpreadsheetHeaderStyle;
 use App\Domains\Analytics\Physio\Repositories\AnalyticsRepository;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -12,7 +13,6 @@ use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 /**
@@ -60,14 +60,6 @@ final class UnbookedPatientsExport implements FromCollection, ShouldAutoSize, Wi
      */
     public function styles(Worksheet $sheet): array
     {
-        return [
-            1 => [
-                'font' => ['bold' => true, 'size' => 11],
-                'fill' => [
-                    'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['rgb' => 'F3F4F6'],
-                ],
-            ],
-        ];
+        return SpreadsheetHeaderStyle::firstRow();
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Support;
 
+use App\Core\Support\BlankToNull;
 use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Requests\ExerciseFormRules;
@@ -71,17 +72,6 @@ final class ExercisePayloadNormalizer
         return $trimmed;
     }
 
-    public static function trimmedOrNull(?string $value): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-
-        $trimmed = trim($value);
-
-        return $trimmed === '' ? null : $trimmed;
-    }
-
     /**
      * @param  array<string, mixed>  $validated
      */
@@ -89,13 +79,13 @@ final class ExercisePayloadNormalizer
     {
         return new CreateExerciseData(
             name: trim((string) $validated['name']),
-            desc: self::trimmedOrNull(self::stringOrNull($validated, 'desc')),
-            instructions: self::trimmedOrNull(self::stringOrNull($validated, 'instructions')),
+            desc: BlankToNull::string(self::stringOrNull($validated, 'desc')),
+            instructions: BlankToNull::string(self::stringOrNull($validated, 'instructions')),
             targetMuscle: self::choiceOrNull(self::stringOrNull($validated, 'target_munscle')),
             bodyArea: self::choiceOrNull(self::stringOrNull($validated, 'body_area')),
             difficultyLevel: self::choiceOrNull(self::stringOrNull($validated, 'difficulety_klevel')),
-            equipmentNeeded: self::trimmedOrNull(self::stringOrNull($validated, 'equipment_needed')),
-            videoUrl: self::trimmedOrNull(self::stringOrNull($validated, 'video_url')),
+            equipmentNeeded: BlankToNull::string(self::stringOrNull($validated, 'equipment_needed')),
+            videoUrl: BlankToNull::string(self::stringOrNull($validated, 'video_url')),
             userId: $userId,
             isActive: (bool) ($validated['is_active'] ?? true),
             isDefault: $isDefault,
@@ -118,16 +108,16 @@ final class ExercisePayloadNormalizer
         return new UpdateExerciseData(
             id: $id,
             name: trim((string) ($validated['name'] ?? '')),
-            desc: self::trimmedOrNull(self::stringOrNull($validated, 'desc')),
-            instructions: self::trimmedOrNull(self::stringOrNull($validated, 'instructions')),
+            desc: BlankToNull::string(self::stringOrNull($validated, 'desc')),
+            instructions: BlankToNull::string(self::stringOrNull($validated, 'instructions')),
             targetMuscle: self::choiceOrNull(self::stringOrNull($validated, 'target_munscle')),
             bodyArea: self::choiceOrNull(self::stringOrNull($validated, 'body_area')),
             difficultyLevel: self::choiceOrNull(self::stringOrNull($validated, 'difficulety_klevel')),
-            equipmentNeeded: self::trimmedOrNull(self::stringOrNull($validated, 'equipment_needed')),
+            equipmentNeeded: BlankToNull::string(self::stringOrNull($validated, 'equipment_needed')),
             userId: $userId,
             isActive: (bool) ($validated['is_active'] ?? true),
             isDefault: $isDefault,
-            videoUrl: self::trimmedOrNull(self::stringOrNull($validated, 'video_url')),
+            videoUrl: BlankToNull::string(self::stringOrNull($validated, 'video_url')),
             provided: $provided,
         );
     }

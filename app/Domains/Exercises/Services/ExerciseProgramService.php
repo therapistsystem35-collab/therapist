@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Services;
 
+use App\Core\Support\BlankToNull;
 use App\Domains\Exercises\Enums\ExerciseProgramScope;
 use App\Domains\Exercises\Exceptions\ExerciseProgramTooLargeException;
 use App\Domains\Exercises\Repositories\ExerciseProgramRepository;
@@ -71,8 +72,8 @@ class ExerciseProgramService
     {
         $exercise = $assignment->exercise;
         $media = $this->mediaService->mediaFor($exercise);
-        $description = $this->textOrNull($exercise->desc);
-        $notes = $this->textOrNull($assignment->notes);
+        $description = BlankToNull::string($exercise->desc);
+        $notes = BlankToNull::string($assignment->notes);
         $equipment = $this->humanize($exercise->equipment_needed);
         $steps = ExerciseInstructionSteps::split($exercise->instructions);
         $doseLines = $this->doseLines($assignment);
@@ -205,15 +206,8 @@ class ExerciseProgramService
 
     private function humanize(?string $value): ?string
     {
-        $text = $this->textOrNull($value === null ? null : str_replace('_', ' ', $value));
+        $text = BlankToNull::string($value === null ? null : str_replace('_', ' ', $value));
 
         return $text === null ? null : mb_strtoupper(mb_substr($text, 0, 1)).mb_substr($text, 1);
-    }
-
-    private function textOrNull(?string $value): ?string
-    {
-        $text = trim((string) $value);
-
-        return $text === '' ? null : $text;
     }
 }

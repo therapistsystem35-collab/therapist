@@ -112,7 +112,7 @@ final class OpenAiResponsesClient
 
             if (! $response->successful()) {
                 $status = $response->status();
-                $message = $this->messageForStatus($status);
+                $message = CaseAgentBriefCannotGenerateException::messageForStatus($status);
                 $this->debugLogger->openaiError(
                     $label,
                     $status,
@@ -262,17 +262,5 @@ final class OpenAiResponsesClient
     private function responsesUrl(): string
     {
         return rtrim((string) config('services.openai.base_url', 'https://api.openai.com/v1'), '/').'/responses';
-    }
-
-    private function messageForStatus(int $status): string
-    {
-        return match ($status) {
-            401, 403 => 'The case brief service is not configured.',
-            404 => 'The selected model is not available.',
-            429 => 'The case brief service is rate limited. Try again shortly.',
-            default => $status >= 400 && $status < 500
-                ? 'The case brief service rejected the request.'
-                : 'The case brief service is unavailable.',
-        };
     }
 }

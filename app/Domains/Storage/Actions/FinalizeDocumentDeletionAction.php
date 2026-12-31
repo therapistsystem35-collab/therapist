@@ -6,7 +6,7 @@ namespace App\Domains\Storage\Actions;
 
 use App\Domains\Analytics\Admin\Services\AdminDashboardService;
 use App\Domains\Storage\Repositories\FileUsageRepository;
-use Illuminate\Support\Facades\DB;
+use App\Domains\Storage\Repositories\StorageRepository;
 
 final class FinalizeDocumentDeletionAction
 {
@@ -16,6 +16,7 @@ final class FinalizeDocumentDeletionAction
 
     public function __construct(
         private readonly FileUsageRepository $fileUsageRepository,
+        private readonly StorageRepository $storage,
     ) {}
 
     public function execute(string $sourceType, int $sourceId, ?int $therapistProfileId, int $bytes): void
@@ -23,7 +24,7 @@ final class FinalizeDocumentDeletionAction
         $this->fileUsageRepository->deleteForSource($sourceType, $sourceId);
 
         if ($this->hasValidTherapistProfile($therapistProfileId)) {
-            $this->decrementStorageUsed((int) $therapistProfileId, $bytes);
+            $this->storage->releaseReservedBytes((int) $therapistProfileId, $bytes);
             $this->forgetTherapistCache((int) $therapistProfileId);
         }
 
@@ -58,7 +59,7 @@ final class FinalizeDocumentDeletionAction
         }
 
         foreach ($bytesByTherapist as $therapistProfileId => $bytes) {
-            $this->decrementStorageUsed((int) $therapistProfileId, (int) $bytes);
+            $this->storage->releaseReservedBytes((int) $therapistProfileId, (int) $bytes);
         }
 
         foreach ($touchedTherapists as $therapistProfileId) {
@@ -66,23 +67,6 @@ final class FinalizeDocumentDeletionAction
         }
 
         $this->forgetAdminStorageCaches();
-    }
-
-    private function decrementStorageUsed(int $therapistProfileId, int $bytes): void
-    {
-        if ($bytes <= 0) {
-            return;
-        }
-
-        DB::update(
-            'UPDATE therapist_profiles
-             SET storage_used_bytes = CASE
-                 WHEN storage_used_bytes >= ? THEN storage_used_bytes - ?
-                 ELSE 0
-             END
-             WHERE id = ?',
-            [$bytes, $bytes, $therapistProfileId],
-        );
     }
 
     private function hasValidTherapistProfile(?int $therapistProfileId): bool

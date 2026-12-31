@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Services;
 
+use App\Core\Support\BlankToNull;
 use App\Domains\Injuries\Actions\UpdateCaseReferralBackgroundAction;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
 use App\Domains\Injuries\Models\Injury;
@@ -194,7 +195,7 @@ final class CaseReferralBackfillService
         foreach (self::FIELD_MAP as $caseField => $patientField) {
             $source[$caseField] = $patientField === 'referred_date'
                 ? $patient->referred_date?->format('Y-m-d')
-                : $this->normalizeOptionalString($patient->{$patientField});
+                : BlankToNull::string($patient->{$patientField});
         }
 
         foreach ($source as $value) {
@@ -216,7 +217,7 @@ final class CaseReferralBackfillService
         foreach (array_keys(self::FIELD_MAP) as $caseField) {
             $state[$caseField] = $caseField === 'date_of_referral'
                 ? $case->date_of_referral?->format('Y-m-d')
-                : $this->normalizeOptionalString($case->{$caseField});
+                : BlankToNull::string($case->{$caseField});
         }
 
         return $state;
@@ -260,16 +261,5 @@ final class CaseReferralBackfillService
         );
 
         return $path;
-    }
-
-    private function normalizeOptionalString(?string $value): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-
-        $trimmed = trim($value);
-
-        return $trimmed === '' ? null : $trimmed;
     }
 }

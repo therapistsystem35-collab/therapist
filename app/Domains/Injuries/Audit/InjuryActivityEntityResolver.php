@@ -29,7 +29,7 @@ final class InjuryActivityEntityResolver extends AbstractActivityEntityResolver
             ->whereIn('i.id', $ids)
             ->get(['i.id', 'i.title', 'p.deleted_at as patient_deleted_at', 'u.first_name', 'u.middle_name', 'u.last_name', 'u.email'])
             ->map(fn (object $row): array => [
-                'id' => (int) $row->id, 'kind' => 'case', 'name' => $this->personName($row),
+                'id' => (int) $row->id, 'kind' => 'case', 'name' => self::personName($row),
                 'title' => trim((string) $row->title), 'deleted' => $row->patient_deleted_at !== null,
             ])->mapWithKeys(static fn (array $row): array => [$row['id'] => $row])->all();
     }

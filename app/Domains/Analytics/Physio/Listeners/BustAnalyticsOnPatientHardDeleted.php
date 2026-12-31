@@ -16,12 +16,7 @@ final class BustAnalyticsOnPatientHardDeleted
     public function handle(PatientHardDeleted $event): void
     {
         foreach ($event->therapistUserIds as $therapistUserId) {
-            if ($therapistUserId <= 0) {
-                continue;
-            }
-
-            AnalyticsRepository::bustAnalyticsCache($therapistUserId);
-            AnalyticsRepository::forgetPatientActivityListCaches($therapistUserId);
+            AnalyticsRepository::forgetTherapist((int) $therapistUserId);
         }
     }
 }

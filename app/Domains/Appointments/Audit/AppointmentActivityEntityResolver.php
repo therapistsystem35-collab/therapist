@@ -30,7 +30,7 @@ final class AppointmentActivityEntityResolver extends AbstractActivityEntityReso
             ->whereIn('a.id', $ids)
             ->get(['a.id', 'a.date', 'a.time', 'a.location_type', 'a.guest_patient_name', 'pu.first_name', 'pu.middle_name', 'pu.last_name', 'pu.email', 'p.deleted_at as patient_deleted_at', 'tu.first_name as therapist_first_name', 'tu.middle_name as therapist_middle_name', 'tu.last_name as therapist_last_name', 'i.title'])
             ->map(function (object $row): array {
-                $patient = $this->personName($row);
+                $patient = self::personName($row);
                 if ($patient === 'Unknown person' && trim((string) $row->guest_patient_name) !== '') {
                     $patient = trim((string) $row->guest_patient_name);
                 }

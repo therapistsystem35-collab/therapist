@@ -20,7 +20,7 @@ final class PatientAnalyticsObserver
 {
     public function created(Patient $patient): void
     {
-        $this->bust((int) $patient->therapist_id);
+        AnalyticsRepository::forgetTherapist((int) $patient->therapist_id);
     }
 
     public function updated(Patient $patient): void
@@ -29,28 +29,17 @@ final class PatientAnalyticsObserver
             return;
         }
 
-        $this->bust((int) $patient->getOriginal('therapist_id'));
-        $this->bust((int) $patient->therapist_id);
+        AnalyticsRepository::forgetTherapist((int) $patient->getOriginal('therapist_id'));
+        AnalyticsRepository::forgetTherapist((int) $patient->therapist_id);
     }
 
     public function deleted(Patient $patient): void
     {
-        $this->bust((int) $patient->therapist_id);
+        AnalyticsRepository::forgetTherapist((int) $patient->therapist_id);
     }
 
     public function restored(Patient $patient): void
     {
-        $this->bust((int) $patient->therapist_id);
-    }
-
-    private function bust(int $therapistId): void
-    {
-        if ($therapistId <= 0) {
-            return;
-        }
-
-        AnalyticsRepository::bustAnalyticsCache($therapistId);
-        // Case status / start and patient links feed unbooked + pending follow-ups.
-        AnalyticsRepository::forgetPatientActivityListCaches($therapistId);
+        AnalyticsRepository::forgetTherapist((int) $patient->therapist_id);
     }
 }

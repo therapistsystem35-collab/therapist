@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Services;
 
+use App\Core\Support\BlankToNull;
 use App\Domains\Therapists\DTO\TherapistLocationData;
 use App\Domains\Therapists\DTO\UpsertTherapistLocationData;
 use App\Domains\Therapists\DTO\UpsertTherapistLocationResult;
@@ -156,13 +157,13 @@ class TherapistLocationService
      */
     private function locationPayload(TherapistLocationData $data): array
     {
-        $mapsUrl = $this->trimToNull($data->mapsUrl);
+        $mapsUrl = BlankToNull::string($data->mapsUrl);
         [$latitude, $longitude] = $this->coordinatesFor($data, $mapsUrl);
 
         return [
             'name' => trim($data->name),
-            'address' => $this->trimToNull($data->address),
-            'phone' => $this->trimToNull($data->phone),
+            'address' => BlankToNull::string($data->address),
+            'phone' => BlankToNull::string($data->phone),
             'maps_url' => $mapsUrl,
             'latitude' => $latitude,
             'longitude' => $longitude,
@@ -180,8 +181,8 @@ class TherapistLocationService
      */
     private function coordinatesFor(TherapistLocationData $data, ?string $mapsUrl): array
     {
-        $latitude = $this->trimToNull($data->latitude);
-        $longitude = $this->trimToNull($data->longitude);
+        $latitude = BlankToNull::string($data->latitude);
+        $longitude = BlankToNull::string($data->longitude);
 
         if ($latitude !== null && $longitude !== null) {
             return [$latitude, $longitude];
@@ -208,12 +209,12 @@ class TherapistLocationService
      */
     private function withoutStaleLinkDerivedPin(TherapistLocation $location, TherapistLocationData $data): TherapistLocationData
     {
-        $oldLink = $this->trimToNull($location->maps_url);
+        $oldLink = BlankToNull::string($location->maps_url);
         $storedPin = $this->normalisedPin($location->latitude, $location->longitude);
 
         if ($oldLink === null
             || $storedPin === null
-            || $oldLink === $this->trimToNull($data->mapsUrl)
+            || $oldLink === BlankToNull::string($data->mapsUrl)
             || $this->normalisedPin($data->latitude, $data->longitude) !== $storedPin) {
             return $data;
         }
@@ -244,16 +245,5 @@ class TherapistLocationService
         }
 
         return number_format((float) $lat, 7, '.', '').','.number_format((float) $lng, 7, '.', '');
-    }
-
-    private function trimToNull(?string $value): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-
-        $trimmed = trim($value);
-
-        return $trimmed === '' ? null : $trimmed;
     }
 }

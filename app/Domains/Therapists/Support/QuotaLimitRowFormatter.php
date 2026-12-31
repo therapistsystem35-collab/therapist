@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Support;
 
+use App\Domains\Subscriptions\Support\SubscriptionTableRowFormatter;
 use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Models\QuotaLimit;
-use Illuminate\Support\Str;
 
 final class QuotaLimitRowFormatter
 {
@@ -25,7 +25,7 @@ final class QuotaLimitRowFormatter
             'type' => $type,
             'type_label' => $type === QuotaLimitType::Storage->value ? 'Storage' : 'Patients',
             'amount' => self::formatAmount($type, $amount),
-            'note' => self::truncate($record->note, self::NOTES_LIMIT),
+            'note' => SubscriptionTableRowFormatter::truncate($record->note, self::NOTES_LIMIT),
             'created_at' => self::formatCreatedAt($record),
         ];
     }
@@ -39,24 +39,6 @@ final class QuotaLimitRowFormatter
         }
 
         return '+'.$amount;
-    }
-
-    /**
-     * @return array{text: string, title: string}
-     */
-    public static function truncate(?string $text, int $limit): array
-    {
-        if ($text === null || trim($text) === '') {
-            return ['text' => '—', 'title' => ''];
-        }
-
-        $full = trim($text);
-        $display = Str::limit($full, $limit, '...');
-
-        return [
-            'text' => $display,
-            'title' => $display !== $full ? $full : '',
-        ];
     }
 
     private static function formatCreatedAt(QuotaLimit $record): string
