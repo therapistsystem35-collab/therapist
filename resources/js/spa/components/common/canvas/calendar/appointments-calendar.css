@@ -80,13 +80,14 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root {
     --fc-classic-muted-foreground: var(--appt-fc-muted);
     --fc-classic-border: var(--appt-fc-border);
     --fc-classic-strong-border: var(--appt-fc-border);
-    --fc-classic-highlight: var(--appt-fc-hover);
     --fc-classic-today: var(--appt-fc-today);
     --fc-classic-now: var(--appt-now);
 }
 
 .appointments-page .appt-fc-root {
     --fc-classic-today: var(--appt-fc-today);
+    /* The drag-to-book selection: a pastel of the brand blue, stronger than the near-white hover. */
+    --fc-classic-highlight: color-mix(in srgb, var(--brand) 22%, transparent);
     --fc-border-color: var(--appt-fc-border);
     --fc-today-bg-color: var(--appt-fc-today);
     --fc-page-bg-color: var(--appt-fc-surface);

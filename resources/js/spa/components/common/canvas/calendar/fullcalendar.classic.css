@@ -662,7 +662,7 @@ html[data-theme='dark'][data-portal='physio'] .appointments-page .appt-fc-root .
 }
 
 .appointments-page .appt-fc-root .fc-highlight {
-    background: color-mix(in srgb, var(--brand) 12%, transparent);
+    background: color-mix(in srgb, var(--brand) 22%, transparent);
 }
 
 /* The time never gives way to a long name in a month cell; the name truncates instead. */

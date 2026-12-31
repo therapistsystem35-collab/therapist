@@ -18,7 +18,7 @@ import { Field } from '@/components/common/Field';
 import { Fieldset } from '@/components/common/Fieldset';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { DateClickInfo, EventClickInfo, EventDropInfo, EventResizeDoneInfo, EventSourceFuncInfo, EventInput } from '@fullcalendar/react';
+import type { DateClickInfo, DateSelectInfo, EventClickInfo, EventDropInfo, EventResizeDoneInfo, EventSourceFuncInfo, EventInput } from '@fullcalendar/react';
 import { Building2Icon, GlobeIcon, HouseIcon, Icon, InboxIcon } from '@/components/common/icons';
 import { Calendar, type AppointmentsCalendarRef } from '@/components/common/canvas/calendar/Calendar';
 import { CalendarFrame, CalendarFrameGrid } from '@/components/common/canvas/calendar/CalendarFrame';
@@ -66,6 +66,7 @@ import { MonthAgenda } from '@/components/common/appointments/MonthAgenda';
 import { WeekAgenda, WeekLayoutSwitch, type WeekLayout } from '@/components/common/appointments/WeekAgenda';
 import { effectiveDay, monthDays, toAgendaItems, weekDays, type AgendaItem } from '@/components/common/appointments/agendaModel';
 import { periodLabel, type CalendarPeriod } from './appointments/periodLabel';
+import { isSameDayRange, slotBooking, type SlotBooking } from './appointments/slotBooking';
 import { durationsWith, editBookingFields, fromCalendarDetail } from './appointments/appointmentDetail';
 import { useMutation } from '@tanstack/react-query';
 import { queuePanelExport } from '@/lib/api/queuePanelExport';
@@ -87,6 +88,9 @@ function wall(date: Date): { date: string; time: string } {
   const minute = String(date.getUTCMinutes()).padStart(2, '0');
   return { date: `${date.getUTCFullYear()}-${month}-${day}`, time: `${hour}:${minute}` };
 }
+
+/** The grid's slot length (calendarDefaults `slotDuration`). */
+const SLOT_MINUTES = 30;
 
 function blankBooking(date: string, locationId: string): CalendarBookingFields {
   return {
@@ -301,11 +305,12 @@ export function AppointmentsPage(): ReactNode {
     });
   };
 
-  const openBooking = (date: string): void => {
+  /** `slot` is a time picked on the week/day grid: a clicked start, or a dragged start and length. */
+  const openBooking = (date: string, slot: SlotBooking | null = null): void => {
     // Clicking an empty slot books too, so the guard sits here and not only on the buttons.
     if (readOnly) return;
     confirmCapacity.current = false;
-    booking.openWith(blankBooking(date, meta?.default_location_id ?? ''));
+    booking.openWith({ ...blankBooking(date, meta?.default_location_id ?? ''), ...slot });
   };
 
   useEffect(() => {
@@ -433,7 +438,16 @@ export function AppointmentsPage(): ReactNode {
         const payload = info.event.extendedProps.detail as CalendarAppointmentDetail | undefined;
         if (payload) setDetail(payload);
       }}
-      dateClick={(info: DateClickInfo) => latest.current.openBooking(wall(info.date).date)}
+      dateClick={(info: DateClickInfo) => latest.current.openBooking(wall(info.date).date, info.allDay ? null : slotBooking(info.date))}
+      // Drag across empty time (week/day) to book that span. A plain click also makes a one-slot selection: dateClick books that.
+      selectable={!readOnly}
+      selectAllow={isSameDayRange}
+      select={(info: DateSelectInfo) => {
+        info.view.calendar.unselect();
+        if (info.end.getTime() - info.start.getTime() > SLOT_MINUTES * 60_000) {
+          latest.current.openBooking(wall(info.start).date, slotBooking(info.start, info.end));
+        }
+      }}
       eventDrop={(info) => latest.current.onMove(info, null)}
       eventResize={(info) => {
         const start = info.event.start;
