@@ -37,7 +37,10 @@ const BUDGETS = {
   // UI standardization Phase 7 (5,721 KB measured after Phase 6): the page rollout adds copy and classes on every
   // batch, so this leaves ~620 KB of room for Phases 7 and 8 instead of raising it per page.
   // FullCalendar 7 cutover (lazy AppointmentsPage ~330 KB JS + ~31 KB CSS). Measured Vite total ~8.4 MB.
-  viteTotalBytes: 8_700_000,
+  // Case ISNCSCI and ICF tabs (8,651 KB measured in CI on 2026-12-31): two lazy chunks that load only when their tab
+  // opens, the isncsci calculator (~275 KB) and React Flow with the ICF tab (~220 KB). main is unchanged (327 KB).
+  // Raised to the measured size plus ~40 KB; trim before the next raise.
+  viteTotalBytes: 8_900_000,
   viteSingleFileBytes: 1_750_000,
   // Every page is a lazy route (shadcn plan Phase 1: main was 635 KB). The shell's Radix overlays
   // (tooltip, menu, sheet, dialog), sonner (Phase 5) and the sidebar (Phase 8) took it to 777.5 KB.
