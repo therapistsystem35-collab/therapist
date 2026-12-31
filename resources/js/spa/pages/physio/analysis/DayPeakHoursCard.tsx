@@ -78,6 +78,7 @@ export function DayPeakHoursCard({ data }: { data: Analysis | undefined }) {
             title={peak ? t('physio.analysis_page.peak_at_time', { time: peak.start }) : undefined}
             subtitle={peak ? atOnce(peak.average) : undefined}
             label={caption}
+            scale="brand"
           />
           <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
             {band ? (

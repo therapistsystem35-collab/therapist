@@ -18,6 +18,8 @@ export type HalfDayArcProps = {
   title?: string;
   subtitle?: string;
   label: string;
+  /** Stick colours: the teal heat scale (default) or the portal's brand blue. */
+  scale?: 'heat' | 'brand';
 };
 
 /** Drawing space; the canvas scales it to its CSS width. */
@@ -37,13 +39,16 @@ const END_MARK_DROP = 16;
 const CALLOUT_GAP = 10;
 /** Pointer slack around the sticks that still counts as hovering one. */
 const HIT_SLACK = 14;
-const HEAT_TOKENS = ['--chart-track', '--chart-heat-1', '--chart-heat-2', '--chart-heat-3', '--chart-heat-4', '--chart-heat-5'];
+const SCALE_TOKENS = {
+  heat: ['--chart-track', '--chart-heat-1', '--chart-heat-2', '--chart-heat-3', '--chart-heat-4', '--chart-heat-5'],
+  brand: ['--chart-track', '--chart-brand-heat-1', '--chart-brand-heat-2', '--chart-brand-heat-3', '--chart-brand-heat-4', '--chart-brand-heat-5'],
+};
 
 type Palette = { heat: string[]; accent: string; band: string; ink: string; muted: string; tick: string; font: string };
 
-function palette(): Palette {
+function palette(scale: keyof typeof SCALE_TOKENS): Palette {
   return {
-    heat: HEAT_TOKENS.map((token) => cssVar(token)),
+    heat: SCALE_TOKENS[scale].map((token) => cssVar(token)),
     accent: cssVar('--chart-danger'),
     band: cssVar('--chart-amber'),
     ink: cssVar('--chart-ink'),
@@ -89,7 +94,7 @@ function draw(canvas: HTMLCanvasElement, props: HalfDayArcProps, hovered: number
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
-  const c = palette();
+  const c = palette(props.scale ?? 'heat');
   /** Keeps text readable when the arc is drawn narrow (phones). */
   const text = (size: number) => size * Math.max(1, 0.8 / scale);
   const font = (size: number, weight = 400) => `${weight} ${text(size)}px ${c.font}`;

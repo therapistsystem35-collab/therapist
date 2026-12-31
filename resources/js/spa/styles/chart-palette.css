@@ -11,6 +11,13 @@
     --chart-heat-4: #14b8a6;
     --chart-heat-5: #0f766e;
 
+    /* Brand-blue heat levels 1 to 5 (around --brand #1a6b9e), for charts drawn in the portal colour. */
+    --chart-brand-heat-1: #bcd8ec;
+    --chart-brand-heat-2: #85b8dc;
+    --chart-brand-heat-3: #4a93c4;
+    --chart-brand-heat-4: #1a6b9e;
+    --chart-brand-heat-5: #0f4a70;
+
     --chart-cohort-0: #f1f5f9;
     --chart-cohort-1: #d1fae5;
     --chart-cohort-2: #6ee7b7;
@@ -139,6 +146,11 @@
 /* Physio dark: the Analytics and Income Statement series and heat levels of the Filament dark theme. */
 [data-portal="physio"][data-theme="dark"] {
     --chart-volume: var(--dark-primary-physio);
+    --chart-brand-heat-1: #1d3f5e;
+    --chart-brand-heat-2: #225a88;
+    --chart-brand-heat-3: var(--dark-primary-physio);
+    --chart-brand-heat-4: #4f9bd9;
+    --chart-brand-heat-5: #8cc4ee;
     --chart-closed: #94c748;
     --chart-status-completed: #94c748;
     --chart-status-missed: #f87171;
