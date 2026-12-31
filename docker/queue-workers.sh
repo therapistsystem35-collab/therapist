@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 #
-# Runs six `queue:work` processes in one container/machine:
+# Runs seven `queue:work` processes in one container/machine:
 #   - the existing 'default' queue on the standard 'redis' connection
 #     (retry_after=90s, unchanged)
-#   - the new 'exports' queue on its own 'exports' connection
-#     (retry_after=2400s, config/queue.php)
+#   - 'exports' x2 on its own 'exports' connection (retry_after=2400s,
+#     config/queue.php). Two workers, so one long therapist export never
+#     holds every other PDF request behind it; each job claims its pending
+#     request row and writes its own temp files, so they never collide.
 #   - 'long': jobs whose $timeout is above 90s but that must not wait behind
 #     an export (case brief, booking sweeps, exercise library chunks,
 #     notification fan out, monthly report), retry_after=720s
@@ -34,7 +36,10 @@ php artisan queue:work redis --queue=default --sleep=3 --tries=3 --max-time=3600
 default_pid=$!
 
 php artisan queue:work exports --queue=exports --sleep=3 --tries=1 --max-time=3600 &
-exports_pid=$!
+exports_a_pid=$!
+
+php artisan queue:work exports --queue=exports --sleep=3 --tries=1 --max-time=3600 &
+exports_b_pid=$!
 
 php artisan queue:work long --queue=long --sleep=3 --tries=1 --max-time=3600 &
 long_pid=$!
@@ -48,7 +53,7 @@ whatsapp_a_pid=$!
 php artisan queue:work redis --queue=whatsapp --sleep=3 --tries=3 --max-time=3600 &
 whatsapp_b_pid=$!
 
-pids=("$default_pid" "$exports_pid" "$long_pid" "$whatsapp_otp_pid" "$whatsapp_a_pid" "$whatsapp_b_pid")
+pids=("$default_pid" "$exports_a_pid" "$exports_b_pid" "$long_pid" "$whatsapp_otp_pid" "$whatsapp_a_pid" "$whatsapp_b_pid")
 
 terminate() {
     kill -TERM "${pids[@]}" 2>/dev/null || true

@@ -10,19 +10,33 @@ use App\Domains\Automation\Actions\SendPatientActivationMessageAction;
 use App\Domains\Automation\DTO\WhatsAppQueuedAudit;
 use App\Domains\Automation\DTO\WhatsAppSendReceipt;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
-use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Models\Patient;
+use Illuminate\Contracts\Queue\ShouldQueue;
 
 /**
  * Patient portal activation WhatsApp is intentionally never gated by subscription plan features.
+ *
+ * Queued on the standard WhatsApp queue so the Meta API call never runs inside the
+ * staff member's request; the send slot was already reserved on the request path.
+ * One try only: a retry could deliver a second activation link.
  */
-final class SendActivationMessageListener
+final class SendActivationMessageListener implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
+    public int $tries = 1;
+
+    public int $timeout = 60;
+
     public function __construct(
         private readonly SendPatientActivationMessageAction $messageAction,
-        private readonly AccountActivationService $activationService,
         private readonly AuditLogService $auditLogService,
     ) {}
+
+    public function viaQueue(): string
+    {
+        return (string) config('whatsapp.queues.standard');
+    }
 
     public function handle(PatientPortalAccountCreated $event): void
     {
@@ -52,5 +66,29 @@ final class SendActivationMessageListener
                 $auditValues,
             );
         }
+
+        if ($sent && $event->hadPriorSend) {
+            $this->logResent($event);
+        }
+    }
+
+    /**
+     * Only a send that went out (or that the send budget queued) counts as a resend.
+     */
+    private function logResent(PatientPortalAccountCreated $event): void
+    {
+        $patient = $event->patientId !== null ? Patient::query()->find($event->patientId) : null;
+
+        if ($patient === null) {
+            return;
+        }
+
+        $this->auditLogService->log(
+            AuditAction::PatientPortalActivationResent,
+            $patient,
+            $event->actorUserId,
+            [],
+            ['patient_id' => (int) $patient->id, 'actor_user_id' => $event->actorUserId],
+        );
     }
 }

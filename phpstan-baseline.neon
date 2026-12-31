@@ -787,12 +787,6 @@ parameters:
 			path: app/Domains/Appointments/Services/AppointmentReminderService.php
 
 		-
-			message: '#^Method App\\Domains\\Appointments\\Services\\AppointmentReminderService\:\:auditMetaBodyParameters\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Domains/Appointments/Services/AppointmentReminderService.php
-
-		-
 			message: '#^Access to an undefined property App\\Domains\\Appointments\\Models\\AppointmentSchedule\:\:\$cur_accepted_at\.$#'
 			identifier: property.notFound
 			count: 2
@@ -1865,12 +1859,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Domains/PatientPortal/Actions/SendPatientCaseReportEmailAction.php
-
-		-
-			message: '#^Property App\\Domains\\PatientPortal\\Listeners\\SendActivationMessageListener\:\:\$activationService is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: app/Domains/PatientPortal/Listeners/SendActivationMessageListener.php
 
 		-
 			message: '#^Method App\\Domains\\PatientPortal\\Repositories\\PatientPortalRepository\:\:activeInjuryPairKeys\(\) should return Illuminate\\Support\\Collection\<int, string\> but returns Illuminate\\Support\\Collection\<int, lowercase\-string&non\-falsy\-string&uppercase\-string\>\.$#'

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
-use App\Core\Audit\Enums\AuditAction;
-use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\PatientPortal\DTO\ActivationLinkData;
@@ -56,7 +54,6 @@ final class AccountActivationService
     public function __construct(
         private readonly AdminSettingService $adminSettingService,
         private readonly PatientPortalRepository $repository,
-        private readonly AuditLogService $auditLogService,
         private readonly AccountBookingCodeService $bookingCodes,
     ) {}
 
@@ -316,18 +313,13 @@ final class AccountActivationService
 
         $hadPriorSend = $this->hadPriorActivationSend($patientUser);
 
-        $responses = PatientPortalAccountCreated::dispatch($patientUser->fresh() ?? $patientUser, $actorUserId);
-        $sent = ! in_array(false, $responses, true);
-
-        if ($hadPriorSend && $sent) {
-            $this->auditLogService->log(
-                AuditAction::PatientPortalActivationResent,
-                $patient,
-                $actorUserId,
-                [],
-                ['patient_id' => $patientId, 'actor_user_id' => $actorUserId],
-            );
-        }
+        // The queued listener sends the message and writes the "resent" audit once it has gone out.
+        PatientPortalAccountCreated::dispatch(
+            $patientUser->fresh() ?? $patientUser,
+            $actorUserId,
+            $patientId,
+            $hadPriorSend,
+        );
     }
 
     public function activateAccountWithPassword(string $plainToken, string $password): User

@@ -29,7 +29,7 @@ return [
     'Appointments|App\\Domains\\Patients\\Support\\PhoneDisplayFormatter|Appointments/Support/AppointmentsSchedulePrintProps.php',
     'Appointments|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Appointments/Actions/QueueFixedTimeAppointmentRemindersAction.php',
     'Appointments|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Appointments/Support/AppointmentReminderEligibility.php',
-    'Appointments|App\\Domains\\Therapists\\Services\\TherapistLocationService|Appointments/Services/AppointmentReminderService.php',
+    'Appointments|App\\Domains\\Therapists\\Services\\TherapistLocationService|Appointments/Support/AppointmentReminderSkipLog.php',
     // booking T3: the availability engine reads appointment instants through the clock port (spec 6.3.1).
     // Online booking is a plan lever: the one Booking seam that asks the plan (like the reminder gates in Appointments).
     'Booking|App\\Domains\\Subscriptions\\Services\\FeatureAccessService|Booking/Services/BookingPlanEntitlement.php',

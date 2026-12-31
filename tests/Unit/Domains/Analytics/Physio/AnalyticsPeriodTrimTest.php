@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Analytics\Physio\Services\AnalyticsService;
+use App\Domains\Analytics\Physio\Support\AnalyticsSeriesMath;
 
 /**
  * @param  list<string>  $labels
@@ -11,15 +11,7 @@ use App\Domains\Analytics\Physio\Services\AnalyticsService;
  */
 function trimPeriodSeriesForTest(array $labels, array $datasets): array
 {
-    $reflection = new ReflectionClass(AnalyticsService::class);
-    $service = $reflection->newInstanceWithoutConstructor();
-    $method = $reflection->getMethod('trimPeriodSeries');
-    $method->setAccessible(true);
-
-    /** @var array{labels: list<string>, datasets: array<string, list<int>>, sparse: bool} $result */
-    $result = $method->invoke($service, $labels, $datasets);
-
-    return $result;
+    return AnalyticsSeriesMath::trimPeriodSeries($labels, $datasets);
 }
 
 it('trims trailing empty buckets and keeps one breathing column', function () {

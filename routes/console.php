@@ -12,6 +12,13 @@ Schedule::command('theralink:clear-stale-device-sessions')
     ->name('clear-stale-device-sessions')
     ->withoutOverlapping();
 
+// Warn the admin before the shared Redis (queue, cache, sessions) nears its maxmemory cap.
+Schedule::command('theralink:check-redis-memory')
+    ->everyFifteenMinutes()
+    ->name('check-redis-memory')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Ordering intent: backup (01:00) → reconcile-storage (02:00) → clean-therapist-exports (04:00)
 // Create an encrypted PostgreSQL dump and upload it to R2 (scheduled backups only).
 Schedule::command('theralink:backup-database')

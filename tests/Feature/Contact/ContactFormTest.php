@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Core\Render\Exceptions\RendererUnavailableException;
 use App\Core\Render\Interface\IRenderer;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use App\Domains\PublicIntake\Submissions\Enums\ContactEnquiryType;
@@ -13,6 +12,7 @@ use App\Domains\PublicIntake\Submissions\Support\ContactFormProtection;
 use App\Http\Controllers\PublicSite\ContactController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -51,7 +51,7 @@ function validContactPayload(array $overrides = []): array
     ], $overrides);
 }
 
-it('sends exactly one contact mail inside the request with correct recipients and headers', function (): void {
+it('sends exactly one contact mail through the queued job with correct recipients and headers', function (): void {
     Mail::fake();
     config()->set('mail.from.address', 'verified-sender@theralink.test');
     config()->set('mail.from.name', 'TheraLink');
@@ -282,24 +282,9 @@ it('stores the row with production columns and keeps a missing phone as null', f
     Mail::assertSent(ContactFormReceived::class, fn (ContactFormReceived $mail): bool => $mail->submission->phone === null);
 });
 
-it('logs a mail failure, still shows success and keeps the stored row', function (): void {
+it('leaves the mail to the queue, so the request never waits on the renderer or SMTP', function (): void {
     Queue::fake();
-    Log::spy();
-    Mail::shouldReceive('to')->andThrow(new RuntimeException('smtp down'));
-
-    $this->post(route('contact.store', ['locale' => 'en']), validContactPayload())
-        ->assertStatus(303)
-        ->assertSessionHas('contact_success');
-
-    $submission = ContactSubmission::query()->sole();
-    Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context): bool => $message === 'contact.mail_delivery_failed'
-        && $context['submission_id'] === $submission->getKey()
-        && $context['exception_type'] === RuntimeException::class);
-    Queue::assertNothingPushed();
-});
-
-it('dispatches the mail job when the renderer is unavailable, still showing success', function (): void {
-    Queue::fake();
+    Mail::fake();
     $payload = validContactPayload();
     app(IRenderer::class)->down();
 
@@ -309,19 +294,41 @@ it('dispatches the mail job when the renderer is unavailable, still showing succ
     $response->assertOk()->assertJsonPath('ok', true);
 
     $submission = ContactSubmission::query()->sole();
+    Mail::assertNothingSent();
+    Queue::assertPushed(SendContactFormMailJob::class, 1);
     Queue::assertPushed(SendContactFormMailJob::class, fn (SendContactFormMailJob $job): bool => $job->submissionId === (int) $submission->getKey());
 });
 
-it('does not report a persistence failure when the retry dispatch itself fails', function (): void {
+it('logs a mail delivery failure from the job once its tries run out', function (): void {
+    Queue::fake();
     Log::spy();
-    Mail::shouldReceive('to')->andThrow(new RuntimeException('wrapped', 0, new RendererUnavailableException('down')));
-    Queue::shouldReceive('push', 'later', 'pushOn')->andThrow(new RuntimeException('queue down'));
 
     $this->post(route('contact.store', ['locale' => 'en']), validContactPayload())
         ->assertStatus(303)
         ->assertSessionHas('contact_success');
 
-    expect(ContactSubmission::query()->count())->toBe(1);
+    $submission = ContactSubmission::query()->sole();
+    (new SendContactFormMailJob((int) $submission->getKey()))->failed(new RuntimeException('smtp down'));
+
+    Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context): bool => $message === 'contact.mail_delivery_failed'
+        && $context['submission_id'] === $submission->getKey()
+        && $context['exception_type'] === RuntimeException::class);
+});
+
+it('logs a failed dispatch but still shows success and keeps the stored row', function (): void {
+    Log::spy();
+    Bus::shouldReceive('dispatch')
+        ->with(Mockery::type(SendContactFormMailJob::class))
+        ->andThrow(new RuntimeException('queue down'));
+
+    $this->post(route('contact.store', ['locale' => 'en']), validContactPayload())
+        ->assertStatus(303)
+        ->assertSessionHas('contact_success');
+
+    $submission = ContactSubmission::query()->sole();
+    Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context): bool => $message === 'contact.mail_dispatch_failed'
+        && $context['submission_id'] === $submission->getKey()
+        && $context['exception_type'] === RuntimeException::class);
     Log::shouldNotHaveReceived('error', fn (string $message): bool => $message === 'contact.submission_persistence_failed');
 });
 
