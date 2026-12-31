@@ -355,4 +355,3 @@ it('renders an article with several pictures under strict lazy loading', functio
         Model::preventLazyLoading(false);
     }
 });
-

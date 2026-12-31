@@ -82,7 +82,7 @@ it('sends exactly one contact mail through the queued job with correct recipient
             ->and($envelope->from?->name)->toBe('TheraLink')
             ->and($envelope->replyTo[0]->address)->toBe('jane@example.com')
             ->and($envelope->replyTo[0]->name)->toBe('Jane Therapist')
-            ->and($envelope->subject)->toBe('[TheraLink Contact] Plans and pricing — Question about clinic onboarding');
+            ->and($envelope->subject)->toBe('[TheraLink Contact] Plans and pricing: Question about clinic onboarding');
 
         return $mail->hasTo(config('contact.to_email'));
     });
