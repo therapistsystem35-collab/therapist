@@ -53,7 +53,7 @@ export function usePatientCase(injuryId: string) {
   return useQuery({
     queryKey: queryKeys.patient.case(injuryId),
     enabled: injuryId !== '',
-    queryFn: async () => (await api.get<{ data: PatientCaseDetail }>(caseUrl(injuryId))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: PatientCaseDetail }>(caseUrl(injuryId), { signal })).data.data,
   });
 }
 
@@ -62,7 +62,7 @@ export function useSessionExercises(injuryId: string, sessionId: string | null) 
   return useQuery({
     queryKey: queryKeys.patient.caseExercises(injuryId, sessionId ?? ''),
     enabled: sessionId !== null,
-    queryFn: async () => (await api.get<{ data: SessionExercises }>(exercisesUrl(injuryId, sessionId ?? ''))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: SessionExercises }>(exercisesUrl(injuryId, sessionId ?? ''), { signal })).data.data,
   });
 }
 
@@ -72,7 +72,7 @@ export function useLoadSessionExercises(injuryId: string) {
   return (sessionId: string) =>
     queryClient.fetchQuery({
       queryKey: queryKeys.patient.caseExercises(injuryId, sessionId),
-      queryFn: async () => (await api.get<{ data: SessionExercises }>(exercisesUrl(injuryId, sessionId))).data.data,
+      queryFn: async ({ signal }) => (await api.get<{ data: SessionExercises }>(exercisesUrl(injuryId, sessionId), { signal })).data.data,
     });
 }
 

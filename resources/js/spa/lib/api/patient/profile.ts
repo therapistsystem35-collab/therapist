@@ -37,8 +37,8 @@ const profileUrl = (patientId: string) => apiUrl('/patient/profile', patientId);
 export function usePatientProfile(patientId: string | null) {
   return useQuery({
     queryKey: queryKeys.patient.profile(patientId),
-    queryFn: async () =>
-      (await api.get<{ data: PatientProfile }>('/patient/profile', { params: patientId ? { patientId } : undefined })).data.data,
+    queryFn: async ({ signal }) =>
+      (await api.get<{ data: PatientProfile }>('/patient/profile', { params: patientId ? { patientId } : undefined, signal })).data.data,
   });
 }
 

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-quer
 import { t } from '../../i18n/t';
 import { api } from '../client';
 import { useDocumentUrl } from '../documentUrl';
-import { toFormData } from '../formData';
+import { toFormData, uploadProgress } from '../formData';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl, physioPatientUrl } from '../url';
@@ -144,13 +144,13 @@ export const CASE_PAGE_QUERY = { staleTime: 60_000, refetchOnWindowFocus: false 
 
 export const caseDetailQuery = (patientId: string, caseId: string) => ({
   queryKey: queryKeys.physio.caseDetail(patientId, caseId),
-  queryFn: async () => (await api.get<{ data: CaseDetail }>(caseUrl(patientId, caseId))).data.data,
+  queryFn: async ({ signal }: { signal: AbortSignal }) => (await api.get<{ data: CaseDetail }>(caseUrl(patientId, caseId), { signal })).data.data,
   ...CASE_PAGE_QUERY,
 });
 
 export const caseDocumentsQuery = (patientId: string, caseId: string) => ({
   queryKey: queryKeys.physio.caseDocuments(patientId, caseId),
-  queryFn: async () => (await api.get<{ data: CaseDocuments }>(`${caseUrl(patientId, caseId)}/documents`)).data.data,
+  queryFn: async ({ signal }: { signal: AbortSignal }) => (await api.get<{ data: CaseDocuments }>(`${caseUrl(patientId, caseId)}/documents`, { signal })).data.data,
   ...CASE_PAGE_QUERY,
 });
 
@@ -207,14 +207,14 @@ export function useCaseBrief(patientId: string, caseId: string, enabled: boolean
   return useQuery({
     queryKey: queryKeys.physio.caseBrief(patientId, caseId),
     enabled: enabled && patientId !== '' && caseId !== '',
-    queryFn: async () => (await api.get<{ data: CaseBrief }>(`${caseUrl(patientId, caseId)}/brief`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: CaseBrief }>(`${caseUrl(patientId, caseId)}/brief`, { signal })).data.data,
   });
 }
 
 export function useCaseBriefDiff(patientId: string, caseId: string) {
   return useQuery({
     queryKey: queryKeys.physio.caseBriefDiff(patientId, caseId),
-    queryFn: async () => (await api.get<{ data: BriefDiff }>(`${caseUrl(patientId, caseId)}/brief/diff`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: BriefDiff }>(`${caseUrl(patientId, caseId)}/brief/diff`, { signal })).data.data,
   });
 }
 
@@ -222,7 +222,7 @@ export function useCaseBriefEntry(patientId: string, caseId: string, briefId: st
   return useQuery({
     queryKey: queryKeys.physio.caseBriefEntry(patientId, caseId, briefId ?? ''),
     enabled: briefId !== null,
-    queryFn: async () => (await api.get<{ data: BriefHistoryEntry }>(apiUrl(caseUrl(patientId, caseId), 'brief', 'history', briefId ?? ''))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: BriefHistoryEntry }>(apiUrl(caseUrl(patientId, caseId), 'brief', 'history', briefId ?? ''), { signal })).data.data,
   });
 }
 
@@ -232,7 +232,7 @@ export function useCaseSuggestions(enabled: boolean): CaseSuggestions | undefine
     queryKey: queryKeys.physio.caseSuggestions,
     enabled,
     staleTime: Infinity,
-    queryFn: async () => (await api.get<{ data: CaseSuggestions }>('/physio/case-suggestions')).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: CaseSuggestions }>('/physio/case-suggestions', { signal })).data.data,
   });
 
   return query.data;
@@ -349,7 +349,7 @@ export function useCaseTemplateEntry(patientId: string, caseId: string, entryId:
   return useQuery({
     queryKey: queryKeys.physio.caseTemplateEntry(patientId, caseId, entryId ?? ''),
     enabled: entryId !== null && patientId !== '' && caseId !== '',
-    queryFn: async () => (await api.get<{ data: CaseTemplateEntry }>(apiUrl(caseUrl(patientId, caseId), 'templates', entryId ?? ''))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: CaseTemplateEntry }>(apiUrl(caseUrl(patientId, caseId), 'templates', entryId ?? ''), { signal })).data.data,
   });
 }
 
@@ -436,9 +436,9 @@ export function useUploadCaseDocument(patientId: string, caseId: string) {
   const queryClient = useQueryClient();
 
   return useApiMutation({
-    mutationFn: async ({ file, category }: { file: File | null; category: string }) => {
+    mutationFn: async ({ file, category, onProgress }: { file: File | null; category: string; onProgress?: (percent: number) => void }) => {
       const body = toFormData({ file: file, category: category });
-      const list = (await api.post<{ data: CaseDocuments }>(`${caseUrl(patientId, caseId)}/documents`, body)).data.data;
+      const list = (await api.post<{ data: CaseDocuments }>(`${caseUrl(patientId, caseId)}/documents`, body, uploadProgress(onProgress))).data.data;
       queryClient.setQueryData(queryKeys.physio.caseDocuments(patientId, caseId), list);
       return list;
     },

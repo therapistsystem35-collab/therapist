@@ -1,6 +1,6 @@
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { describe, expect, it } from 'vitest';
-import { httpStatus, isSessionError, sessionRecovery, shouldRetryQuery, shouldToastMutationError, shouldToastQueryError } from './errorPolicy';
+import { httpStatus, isSessionError, isTimeout, sessionRecovery, shouldRetryQuery, shouldToastMutationError, shouldToastQueryError } from './errorPolicy';
 
 function httpError(status: number): AxiosError {
   const response = { status, statusText: '', headers: {}, config: { headers: new AxiosHeaders() }, data: {} } as AxiosResponse;
@@ -9,6 +9,7 @@ function httpError(status: number): AxiosError {
 }
 
 const networkError = new AxiosError('Network Error', 'ERR_NETWORK');
+const timeoutError = new AxiosError('timeout of 30000ms exceeded', 'ECONNABORTED');
 
 describe('errorPolicy', () => {
   it('reads the status of an Axios error and nothing else', () => {
@@ -50,5 +51,20 @@ describe('errorPolicy', () => {
     expect(shouldToastMutationError(httpError(500), false)).toBe(true);
     expect(shouldToastMutationError(httpError(500), true)).toBe(false);
     expect(shouldToastMutationError(httpError(419), false)).toBe(false);
+  });
+
+  it('knows a request that got no answer within its timeout', () => {
+    expect(isTimeout(timeoutError)).toBe(true);
+    expect(isTimeout(new AxiosError('timeout', 'ETIMEDOUT'))).toBe(true);
+    expect(isTimeout(networkError)).toBe(false);
+    expect(isTimeout(httpError(504))).toBe(false);
+    expect(isTimeout(new Error('timeout'))).toBe(false);
+  });
+
+  it('retries a timed-out query once, other network failures twice', () => {
+    expect(shouldRetryQuery(0, timeoutError)).toBe(true);
+    expect(shouldRetryQuery(1, timeoutError)).toBe(false);
+    expect(shouldRetryQuery(1, networkError)).toBe(true);
+    expect(shouldRetryQuery(2, networkError)).toBe(false);
   });
 });

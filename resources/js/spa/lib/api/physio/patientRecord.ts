@@ -4,7 +4,7 @@ import { toast } from '../../toast/toast';
 import { api } from '../client';
 import { useDocumentUrl } from '../documentUrl';
 import { axiosFieldErrors } from '../errors';
-import { toFormData } from '../formData';
+import { toFormData, uploadProgress } from '../formData';
 import { mutationFailure, useApiMutation, type FieldErrors } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl, physioPatientUrl } from '../url';
@@ -66,7 +66,7 @@ export function useSubjectiveInfo(patientId: string) {
   return useQuery({
     queryKey: queryKeys.physio.subjective(patientId),
     enabled: patientId !== '',
-    queryFn: async () => (await api.get<{ data: SubjectiveInfo }>(`${physioPatientUrl(patientId)}/subjective`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: SubjectiveInfo }>(`${physioPatientUrl(patientId)}/subjective`, { signal })).data.data,
   });
 }
 
@@ -109,7 +109,7 @@ export function useMedicalHistory(patientId: string) {
   return useQuery({
     queryKey: queryKeys.physio.medicalHistory(patientId),
     enabled: patientId !== '',
-    queryFn: async () => (await api.get<{ data: MedicalHistory }>(`${physioPatientUrl(patientId)}/medical-history`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: MedicalHistory }>(`${physioPatientUrl(patientId)}/medical-history`, { signal })).data.data,
   });
 }
 
@@ -140,9 +140,9 @@ export function useDeleteHistoryRecord(patientId: string) {
 /** 422 keys: `uploadFile`, `uploadCategory`. */
 export function useUploadHealthDocument(patientId: string) {
   return useApiMutation({
-    mutationFn: async ({ file, category }: { file: File | null; category: string }) => {
+    mutationFn: async ({ file, category, onProgress }: { file: File | null; category: string; onProgress?: (percent: number) => void }) => {
       const body = toFormData({ uploadFile: file, uploadCategory: category || null });
-      return (await api.post<Created>(historyUrl(patientId, 'documents'), body)).data;
+      return (await api.post<Created>(historyUrl(patientId, 'documents'), body, uploadProgress(onProgress))).data;
     },
     invalidates: refreshPatient(patientId),
     success: t('physio.patient_record_toasts.document_uploaded'),

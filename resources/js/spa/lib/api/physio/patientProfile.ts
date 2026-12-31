@@ -62,7 +62,7 @@ export function usePatientProfile(patientId: string) {
   return useQuery({
     queryKey: queryKeys.physio.patientProfile(patientId),
     enabled: patientId !== '',
-    queryFn: async () => (await api.get<{ data: PatientProfile }>(`${physioPatientUrl(patientId)}/profile`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: PatientProfile }>(`${physioPatientUrl(patientId)}/profile`, { signal })).data.data,
   });
 }
 
@@ -70,7 +70,7 @@ export function useProfileFiles(patientId: string, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.physio.profileFiles(patientId),
     enabled: enabled && patientId !== '',
-    queryFn: async () => (await api.get<{ data: ProfileFileGroup[] }>(`${physioPatientUrl(patientId)}/documents`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: ProfileFileGroup[] }>(`${physioPatientUrl(patientId)}/documents`, { signal })).data.data,
   });
 }
 
@@ -79,7 +79,7 @@ export function useBookingStrikes(patientId: string) {
   return useQuery({
     queryKey: queryKeys.physio.bookingStrikes(patientId),
     enabled: patientId !== '',
-    queryFn: async () => (await api.get<{ data: BookingStrikes }>(`${physioPatientUrl(patientId)}/booking-strikes`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: BookingStrikes }>(`${physioPatientUrl(patientId)}/booking-strikes`, { signal })).data.data,
   });
 }
 

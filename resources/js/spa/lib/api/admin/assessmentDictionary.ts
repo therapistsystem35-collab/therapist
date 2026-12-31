@@ -41,15 +41,16 @@ const refreshArea = [queryKeys.admin.assessmentDictionaryRoot] as const;
 export function useAssessmentCategories() {
   return useQuery({
     queryKey: queryKeys.admin.assessmentCategories,
-    queryFn: async () => (await api.get<AssessmentCategoryList>(CATEGORIES)).data,
+    queryFn: async ({ signal }) => (await api.get<AssessmentCategoryList>(CATEGORIES, { signal })).data,
   });
 }
 
 export function useAssessmentDocuments(filters: { search: string; category: string; page: number }) {
   return useQuery({
     queryKey: queryKeys.admin.assessmentFiles(filters),
-    queryFn: async () => (await api.get<AssessmentDocumentPage>(FILES, {
+    queryFn: async ({ signal }) => (await api.get<AssessmentDocumentPage>(FILES, {
       params: { search: filters.search || undefined, category: filters.category || undefined, page: filters.page > 1 ? filters.page : undefined },
+      signal,
     })).data,
     placeholderData: keepPreviousData,
   });
@@ -60,7 +61,7 @@ export function useAssessmentFolderFiles(folder: { id: string; key: string } | n
   return useQuery({
     queryKey: queryKeys.admin.assessmentFolder(folder?.key ?? ''),
     enabled: folder !== null,
-    queryFn: async () => (await api.get<{ data: AssessmentDocument[] }>(apiUrl(CATEGORIES, folder?.id ?? '', 'files'))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: AssessmentDocument[] }>(apiUrl(CATEGORIES, folder?.id ?? '', 'files'), { signal })).data.data,
   });
 }
 

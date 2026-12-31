@@ -14,7 +14,7 @@ const PATH = '/admin/blocked-numbers';
 const KEY = ['admin', 'blocked-numbers'] as const;
 
 export function useBlockedNumbers() {
-  return useQuery({ queryKey: KEY, queryFn: async () => (await api.get<BlockedNumbersPayload>(PATH)).data.data });
+  return useQuery({ queryKey: KEY, queryFn: async ({ signal }) => (await api.get<BlockedNumbersPayload>(PATH, { signal })).data.data });
 }
 
 export function useBlockNumber() {

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
-import { api } from '../client';
+import { api, LONG_REQUEST_TIMEOUT_MS } from '../client';
 import { toFormData } from '../formData';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
@@ -147,7 +147,7 @@ export function useBlogCategories(search: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.admin.blogCategories(search),
     enabled,
-    queryFn: async () => (await api.get<BlogCategoryList>(CATEGORIES, { params: { search: search || undefined } })).data,
+    queryFn: async ({ signal }) => (await api.get<BlogCategoryList>(CATEGORIES, { params: { search: search || undefined }, signal })).data,
     placeholderData: keepPreviousData,
   });
 }
@@ -156,7 +156,7 @@ export function useBlogCategory(id: string) {
   return useQuery({
     queryKey: queryKeys.admin.blogCategory(id),
     enabled: id !== '',
-    queryFn: async () => (await api.get<BlogCategoryDetail>(categoryUrl(id))).data,
+    queryFn: async ({ signal }) => (await api.get<BlogCategoryDetail>(categoryUrl(id), { signal })).data,
   });
 }
 
@@ -221,7 +221,7 @@ export function useBlogAuthors(search: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.admin.blogAuthors(search),
     enabled,
-    queryFn: async () => (await api.get<BlogAuthorList>(AUTHORS, { params: { search: search || undefined } })).data,
+    queryFn: async ({ signal }) => (await api.get<BlogAuthorList>(AUTHORS, { params: { search: search || undefined }, signal })).data,
     placeholderData: keepPreviousData,
   });
 }
@@ -230,7 +230,7 @@ export function useBlogAuthor(id: string) {
   return useQuery({
     queryKey: queryKeys.admin.blogAuthor(id),
     enabled: id !== '',
-    queryFn: async () => (await api.get<BlogAuthorDetail>(authorUrl(id))).data,
+    queryFn: async ({ signal }) => (await api.get<BlogAuthorDetail>(authorUrl(id), { signal })).data,
   });
 }
 
@@ -282,7 +282,7 @@ export function useDeleteBlogAuthor() {
 export function useBlogPosts(filters: BlogPostFilters) {
   return useQuery({
     queryKey: queryKeys.admin.blogPosts(filters),
-    queryFn: async () => (await api.get<BlogPostList>(POSTS, {
+    queryFn: async ({ signal }) => (await api.get<BlogPostList>(POSTS, {
       params: {
         search: filters.search || undefined,
         status: filters.status || undefined,
@@ -290,6 +290,7 @@ export function useBlogPosts(filters: BlogPostFilters) {
         category: filters.category || undefined,
         page: filters.page,
       },
+      signal,
     })).data,
     placeholderData: keepPreviousData,
   });
@@ -300,7 +301,7 @@ export function useBlogPostOptions(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.admin.blogPostOptions,
     enabled,
-    queryFn: async () => (await api.get<BlogPostList>(POSTS, { params: { page: 1 } })).data.options,
+    queryFn: async ({ signal }) => (await api.get<BlogPostList>(POSTS, { params: { page: 1 }, signal })).data.options,
   });
 }
 
@@ -308,7 +309,7 @@ export function useBlogPost(id: string) {
   return useQuery({
     queryKey: queryKeys.admin.blogPost(id),
     enabled: id !== '',
-    queryFn: async () => (await api.get<BlogPostDetail>(postUrl(id))).data,
+    queryFn: async ({ signal }) => (await api.get<BlogPostDetail>(postUrl(id), { signal })).data,
   });
 }
 
@@ -360,7 +361,7 @@ export function useDeleteBlogPost(id: string) {
 /** Parses Markdown with front matter into form values; nothing is saved. A bad article answers 422 on `markdown`. */
 export function useImportBlogArticle() {
   return useApiMutation({
-    mutationFn: async (markdown: string) => (await api.post<{ data: BlogArticleImport }>(`${POSTS}/import`, { markdown })).data.data,
+    mutationFn: async (markdown: string) => (await api.post<{ data: BlogArticleImport }>(`${POSTS}/import`, { markdown }, { timeout: LONG_REQUEST_TIMEOUT_MS })).data.data,
     success: t('admin.blog_post_form.article_added_to_the_form'),
     failure: t('admin.blog_post_form.could_not_read_the_article'),
     form: true,

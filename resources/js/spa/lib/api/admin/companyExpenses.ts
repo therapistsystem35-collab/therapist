@@ -32,7 +32,7 @@ const refreshArea = [queryKeys.admin.companyExpensesRoot] as const;
 export function useCompanyExpenses(filters: ExpenseFilters) {
   return useQuery({
     queryKey: queryKeys.admin.companyExpenses(filters),
-    queryFn: async () => (await api.get<ExpenseList>(BASE, {
+    queryFn: async ({ signal }) => (await api.get<ExpenseList>(BASE, {
       params: {
         category: filters.category,
         preset: filters.preset,
@@ -40,6 +40,7 @@ export function useCompanyExpenses(filters: ExpenseFilters) {
         date_to: filters.dateTo,
         page: filters.page,
       },
+      signal,
     })).data,
     placeholderData: keepPreviousData,
   });

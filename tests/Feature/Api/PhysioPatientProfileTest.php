@@ -296,3 +296,32 @@ it('shows the therapist the file number and never the patient booking code (HUS-
         ->and($content)->not->toContain('booking_code')
         ->and($content)->not->toContain('bookingCode');
 });
+
+it('saves the practice setting, needs at least one, and refuses another therapist', function (): void {
+    [$owner, $patient, $url] = profileSetUp();
+    $patient->forceFill(['is_clinic_patient' => true, 'is_private_patient' => false])->save();
+
+    $this->actingAs(profileOutsider())
+        ->putJson($url.'/practice-setting', ['is_clinic_patient' => false, 'is_private_patient' => true])
+        ->assertForbidden();
+
+    $this->actingAs($owner)->putJson($url.'/practice-setting', [])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['is_clinic_patient', 'is_private_patient']);
+
+    $this->putJson($url.'/practice-setting', ['is_clinic_patient' => false, 'is_private_patient' => false])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['is_clinic_patient' => 'Select at least one practice setting: Clinic patient or Private patient.']);
+
+    expect($patient->fresh())
+        ->is_clinic_patient->toBeTrue()
+        ->is_private_patient->toBeFalse();
+
+    $this->putJson($url.'/practice-setting', ['is_clinic_patient' => false, 'is_private_patient' => true])
+        ->assertOk()
+        ->assertExactJson(['data' => ['updated' => true]]);
+
+    expect($patient->fresh())
+        ->is_clinic_patient->toBeFalse()
+        ->is_private_patient->toBeTrue();
+});

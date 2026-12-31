@@ -7,6 +7,7 @@ import { DatePicker } from '@/components/common/DatePicker';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Field } from '@/components/common/Field';
 import { FileField } from '@/components/common/FileField';
+import { UploadProgress } from '@/components/common/loading/UploadProgress';
 import { Input } from '@/components/common/Input';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 import { Pagination } from '@/components/common/Pagination';
@@ -716,6 +717,7 @@ function DocumentsSection({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pageWanted, setPage] = useState(1);
   const upload = useUploadHealthDocument(patientId);
+  const [progress, setProgress] = useState(0);
   const update = useUpdateHealthDocument(patientId);
   const remove = useDeleteHealthDocument(patientId);
   const download = useHealthDocumentUrl(patientId);
@@ -736,6 +738,7 @@ function DocumentsSection({
     setUploading(false);
     setFile(null);
     setCategory('');
+    setProgress(0);
   };
   const clearEdit = () => setEditing(null);
   const openUpload = () => guard(() => {
@@ -791,7 +794,10 @@ function DocumentsSection({
                 type="button"
                 busy={upload.isPending}
                 busyLabel={tr('uploading')}
-                onClick={() => upload.mutate({ file, category }, { onSuccess: () => { clearUpload(); setPage(1); } })}
+                onClick={() => {
+                  setProgress(0);
+                  upload.mutate({ file, category, onProgress: setProgress }, { onSuccess: () => { clearUpload(); setPage(1); } });
+                }}
               >
                 {tr('upload_2')}
               </Button>
@@ -799,7 +805,14 @@ function DocumentsSection({
           )}
         >
           <Field id="history-upload-file" label={tr('file')} required hint={hp('file_hint')} error={upload.fieldErrors.uploadFile}>
-            <FileField id="history-upload-file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(files) => setFile(files[0] ?? null)} />
+            <UploadProgress
+              uploading={upload.isPending}
+              progress={progress}
+              uploadingLabel={progress >= 100 ? t('physio.patient_global_files.saving') : undefined}
+              showSuccess={false}
+            >
+              <FileField id="history-upload-file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(files) => setFile(files[0] ?? null)} />
+            </UploadProgress>
           </Field>
           <Field id="history-upload-category" label={tr('category')} error={upload.fieldErrors.uploadCategory}>
             <Select id="history-upload-category" value={category} onChange={(event) => setCategory(event.target.value)}>

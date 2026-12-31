@@ -73,7 +73,7 @@ const refreshArea = [queryKeys.physio.templatesRoot] as const;
 export function usePhysioTemplates() {
   return useQuery({
     queryKey: queryKeys.physio.templates,
-    queryFn: async () => (await api.get<{ data: PhysioTemplateCard[] }>(BASE)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: PhysioTemplateCard[] }>(BASE, { signal })).data.data,
   });
 }
 
@@ -96,8 +96,9 @@ export function useTemplateLibraryAction() {
 export function useTemplateEditor(templateId: string) {
   return useQuery({
     queryKey: queryKeys.physio.templateEditor(templateId),
-    queryFn: async () => (await api.get<{ data: TemplateEditor }>(`${BASE}/editor`, {
+    queryFn: async ({ signal }) => (await api.get<{ data: TemplateEditor }>(`${BASE}/editor`, {
       params: { template_id: templateId !== '' ? templateId : undefined },
+      signal,
     })).data.data,
   });
 }
@@ -146,14 +147,14 @@ export function useTemplatePreview(name: string, fields: TemplateFieldRow[], ena
     enabled,
     staleTime: Infinity,
     placeholderData: keepPreviousData,
-    queryFn: async () => (await api.post<{ data: SurveySchema }>(`${BASE}/editor/preview`, body)).data.data,
+    queryFn: async ({ signal }) => (await api.post<{ data: SurveySchema }>(`${BASE}/editor/preview`, body, { signal })).data.data,
   });
 }
 
 export function useTemplateResponses(templateId: string) {
   return useQuery({
     queryKey: queryKeys.physio.templateResponses(templateId),
-    queryFn: async () => (await api.get<{ data: TemplateResponsesOverview }>(responsesUrl(templateId))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: TemplateResponsesOverview }>(responsesUrl(templateId), { signal })).data.data,
   });
 }
 
@@ -163,6 +164,6 @@ export function useTemplateSubmission(templateId: string, entryId: string | null
     queryKey: queryKeys.physio.templateResponse(templateId, entryId ?? ''),
     enabled: entryId !== null,
     retry: false,
-    queryFn: async () => (await api.get<{ data: TemplateSubmission }>(apiUrl(responsesUrl(templateId), entryId ?? ''))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: TemplateSubmission }>(apiUrl(responsesUrl(templateId), entryId ?? ''), { signal })).data.data,
   });
 }

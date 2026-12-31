@@ -132,7 +132,7 @@ export type DayPeakHours = {
 export function usePhysioAnalysis(filters: StatementPeriod) {
   return useQuery({
     queryKey: queryKeys.physio.analysis(filters),
-    queryFn: async () => (await api.get<{ data: Analysis }>('/physio/analysis', { params: periodParams(filters) })).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: Analysis }>('/physio/analysis', { params: periodParams(filters), signal })).data.data,
     placeholderData: keepPreviousData,
   });
 }

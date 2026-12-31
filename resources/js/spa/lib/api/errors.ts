@@ -1,8 +1,14 @@
 import { isAxiosError } from 'axios';
+import { t } from '../i18n/t';
+import { isTimeout } from './errorPolicy';
 
-/** First validation or response message on an Axios error. Empty when the error is not from Axios. */
+/**
+ * First validation or response message on an Axios error; the timeout message when no answer came.
+ * Empty when the error is not from Axios.
+ */
 export function axiosMessage(error: unknown): string {
   if (!isAxiosError(error)) return '';
+  if (isTimeout(error)) return t('kit.request_failed.timeout');
   const bag = error.response?.data?.errors;
   if (bag && typeof bag === 'object') {
     const first = Object.values(bag as Record<string, unknown>)[0];

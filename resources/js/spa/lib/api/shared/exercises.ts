@@ -107,7 +107,7 @@ const usageRequest: { [P in ExercisePanel]: (id: string, filters: ExerciseUsageF
 
 const exerciseQuery = <P extends ExercisePanel>(panel: P, id: string) => ({
   queryKey: exerciseKey(panel, id),
-  queryFn: async () => (await api.get<{ data: ExerciseDetail<P> }>(exerciseUrl(panel, id))).data.data,
+  queryFn: async ({ signal }: { signal: AbortSignal }) => (await api.get<{ data: ExerciseDetail<P> }>(exerciseUrl(panel, id), { signal })).data.data,
 });
 
 /** A physio asking for another therapist's own exercise gets a 404. */
@@ -127,7 +127,7 @@ export function useExerciseUsage<P extends ExercisePanel>(panel: P, id: string, 
   return useQuery({
     queryKey,
     enabled: id !== '',
-    queryFn: async () => (await api.get<{ data: ExerciseUsage<P> }>(`${exerciseUrl(panel, id)}/usage`, { params })).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: ExerciseUsage<P> }>(`${exerciseUrl(panel, id)}/usage`, { params, signal })).data.data,
     // Keep the rows while a filter or page loads, but never another exercise's.
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey.includes(id) ? previous : undefined),
   });

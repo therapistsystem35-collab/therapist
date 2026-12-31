@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { isAxiosError } from 'axios';
+import { isAxiosError, type AxiosAdapter } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { invalid, reply, stubApi, type ApiStub } from '@/test/api';
 import type { Panel } from '../spaConfig';
-import { api } from './client';
+import { LONG_REQUEST_TIMEOUT_MS, REQUEST_TIMEOUT_MS, api, requestTimeout } from './client';
 
 let stub: ApiStub;
 let assign: ReturnType<typeof vi.fn>;
@@ -89,5 +89,42 @@ describe('api client', () => {
     expect(assign).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledWith('/login');
     expect(window.localStorage.getItem('physio.session.income-statement.view')).toBeNull();
+  });
+});
+
+describe('requestTimeout', () => {
+  it('gives every request the default timeout', () => {
+    expect(api.defaults.timeout).toBe(REQUEST_TIMEOUT_MS);
+    expect(requestTimeout('/physio/patients', undefined, REQUEST_TIMEOUT_MS)).toBe(30_000);
+    expect(requestTimeout('/physio/patients', { name: 'Ali' }, REQUEST_TIMEOUT_MS)).toBe(30_000);
+  });
+
+  it('gives an upload the long timeout', () => {
+    expect(requestTimeout('/physio/patients/x/documents', new FormData(), REQUEST_TIMEOUT_MS)).toBe(LONG_REQUEST_TIMEOUT_MS);
+  });
+
+  it('keeps a timeout the call set itself', () => {
+    expect(requestTimeout('/admin/seeds', {}, LONG_REQUEST_TIMEOUT_MS)).toBe(300_000);
+    expect(requestTimeout('/admin/seeds', {}, 5_000)).toBe(5_000);
+  });
+
+  it('leaves the frozen Leads and WhatsApp Messages pages without a timeout', () => {
+    expect(requestTimeout('/admin/leads', undefined, REQUEST_TIMEOUT_MS)).toBe(0);
+    expect(requestTimeout('/admin/leads/abc/follow-up', undefined, REQUEST_TIMEOUT_MS)).toBe(0);
+    expect(requestTimeout('/admin/whatsapp-messages?page=2', undefined, REQUEST_TIMEOUT_MS)).toBe(0);
+    expect(requestTimeout('/admin/leadsboard', undefined, REQUEST_TIMEOUT_MS)).toBe(30_000);
+  });
+
+  it('sends the timeout with the request', async () => {
+    const seen: Array<number | undefined> = [];
+    const adapter: AxiosAdapter = async (config) => {
+      seen.push(config.timeout);
+      return { data: {}, status: 200, statusText: 'OK', headers: {}, config };
+    };
+
+    await api.get('/physio/patients', { adapter });
+    await api.post('/physio/upload', new FormData(), { adapter });
+
+    expect(seen).toEqual([REQUEST_TIMEOUT_MS, LONG_REQUEST_TIMEOUT_MS]);
   });
 });

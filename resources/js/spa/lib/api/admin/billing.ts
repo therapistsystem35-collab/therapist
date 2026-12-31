@@ -37,7 +37,7 @@ const refreshArea = [queryKeys.admin.billingRoot] as const;
 export function usePayments(filters: PaymentFilters) {
   return useQuery({
     queryKey: queryKeys.admin.billing(filters),
-    queryFn: async () => (await api.get<PaymentList>('/admin/billing', { params: filters })).data,
+    queryFn: async ({ signal }) => (await api.get<PaymentList>('/admin/billing', { params: filters, signal })).data,
     placeholderData: keepPreviousData,
   });
 }
@@ -57,8 +57,9 @@ export function useUpdatePaymentAmount() {
 export function useWhishPay(externalId: string) {
   return useQuery({
     queryKey: queryKeys.admin.whishPay(externalId),
-    queryFn: async () => (await api.get<{ data: WhishPayPage }>('/admin/whish-pay', {
+    queryFn: async ({ signal }) => (await api.get<{ data: WhishPayPage }>('/admin/whish-pay', {
       params: externalId !== '' ? { external_id: externalId } : {},
+      signal,
     })).data.data,
   });
 }

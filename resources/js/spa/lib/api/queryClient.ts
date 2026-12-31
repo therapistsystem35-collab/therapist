@@ -2,7 +2,7 @@ import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { t } from '../i18n/t';
 import { toast } from '../toast/toast';
 import { axiosMessage } from './errors';
-import { shouldRetryQuery, shouldToastMutationError, shouldToastQueryError } from './errorPolicy';
+import { isTimeout, shouldRetryQuery, shouldToastMutationError, shouldToastQueryError } from './errorPolicy';
 
 /**
  * The SPA's one QueryClient. Safety nets for pages that do not handle a failure themselves:
@@ -14,7 +14,7 @@ export function createQueryClient(): QueryClient {
     queryCache: new QueryCache({
       onError: (error, query) => {
         if (query.meta?.quiet !== true && shouldToastQueryError(error, query.state.data !== undefined)) {
-          toast({ id: 'tl-query-error', title: t('kit.request_failed.load'), status: 'danger' });
+          toast({ id: 'tl-query-error', title: t(isTimeout(error) ? 'kit.request_failed.timeout' : 'kit.request_failed.load'), status: 'danger' });
         }
       },
     }),

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { t } from '../../i18n/t';
-import { api } from '../client';
+import { api, LONG_REQUEST_TIMEOUT_MS } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import { apiUrl } from '../url';
@@ -60,8 +60,9 @@ const refreshArea = [queryKeys.admin.systemRoot] as const;
 export function useSystemErrors(filters: SystemErrorFilters) {
   return useQuery({
     queryKey: queryKeys.admin.systemErrors(filters),
-    queryFn: async () => (await api.get<SystemErrorList>('/admin/system-errors', {
+    queryFn: async ({ signal }) => (await api.get<SystemErrorList>('/admin/system-errors', {
       params: { search: filters.search || undefined, page: filters.page },
+      signal,
     })).data,
     placeholderData: keepPreviousData,
   });
@@ -90,7 +91,7 @@ export function useSystemActivity(filters: ActivityFilters) {
   const custom = filters.datePreset === 'custom';
   return useQuery({
     queryKey: queryKeys.admin.systemActivity(filters),
-    queryFn: async () => (await api.get<ActivityList>('/admin/system-activity', {
+    queryFn: async ({ signal }) => (await api.get<ActivityList>('/admin/system-activity', {
       params: {
         search: filters.search || undefined,
         panel: filters.panel,
@@ -103,6 +104,7 @@ export function useSystemActivity(filters: ActivityFilters) {
         per_page: filters.perPage,
         cursor: filters.cursor || undefined,
       },
+      signal,
     })).data,
     placeholderData: keepPreviousData,
   });
@@ -111,7 +113,7 @@ export function useSystemActivity(filters: ActivityFilters) {
 export function useCatalogSeeders() {
   return useQuery({
     queryKey: queryKeys.admin.seeds,
-    queryFn: async () => (await api.get<{ data: CatalogSeeder[] }>('/admin/seeds')).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: CatalogSeeder[] }>('/admin/seeds', { signal })).data.data,
   });
 }
 
@@ -119,7 +121,7 @@ export function useCatalogSeeders() {
 export function useRunCatalogSeeder() {
   return useApiMutation({
     mutationFn: async (seeder: CatalogSeeder) =>
-      (await api.post<{ data: { seeded: string } }>('/admin/seeds', { key: seeder.key })).data,
+      (await api.post<{ data: { seeded: string } }>('/admin/seeds', { key: seeder.key }, { timeout: LONG_REQUEST_TIMEOUT_MS })).data,
     invalidates: refreshArea,
     success: (seeder) => t('admin.seeds.label_seeded_successfully', { label: seeder.label }),
     failure: t('admin.seeds.seed_run_failed'),
@@ -129,8 +131,9 @@ export function useRunCatalogSeeder() {
 export function useStorageOverview(search: string, page: number) {
   return useQuery({
     queryKey: queryKeys.admin.storage(search, page),
-    queryFn: async () => (await api.get<StorageOverview>('/admin/storage', {
+    queryFn: async ({ signal }) => (await api.get<StorageOverview>('/admin/storage', {
       params: { search: search || undefined, page },
+      signal,
     })).data,
     placeholderData: keepPreviousData,
   });

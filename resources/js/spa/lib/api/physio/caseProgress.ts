@@ -46,6 +46,6 @@ export function useCaseProgress(patientId: string, caseId: string, enabled: bool
     enabled: enabled && patientId !== '' && caseId !== '',
     staleTime: Infinity,
     refetchOnWindowFocus: false,
-    queryFn: async () => (await api.get<{ data: CaseProgress }>(apiUrl(physioPatientUrl(patientId), 'cases', caseId, 'progress'))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: CaseProgress }>(apiUrl(physioPatientUrl(patientId), 'cases', caseId, 'progress'), { signal })).data.data,
   });
 }

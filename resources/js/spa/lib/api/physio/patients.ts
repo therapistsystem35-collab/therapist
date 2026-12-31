@@ -52,8 +52,8 @@ const refreshArea = [queryKeys.physio.patientsRoot] as const;
 export function usePhysioPatients(filters: PatientFilters, cursor: string | null) {
   return useQuery({
     queryKey: queryKeys.physio.patients({ ...filters, cursor: cursor ?? '' }),
-    queryFn: async () => {
-      const answer = (await api.get<{ data: PatientList; meta: CursorPageMeta; total: number }>(BASE, { params: { ...filters, cursor: cursor ?? undefined } })).data;
+    queryFn: async ({ signal }) => {
+      const answer = (await api.get<{ data: PatientList; meta: CursorPageMeta; total: number }>(BASE, { params: { ...filters, cursor: cursor ?? undefined }, signal })).data;
       return { ...answer.data, meta: answer.meta, total: answer.total };
     },
     placeholderData: keepPreviousData,
@@ -67,7 +67,7 @@ export type RecentPatient = RecentPatientRowData;
 export function useRecentPatients(enabled = true) {
   return useQuery({
     queryKey: queryKeys.physio.recentPatients,
-    queryFn: async () => (await api.get<{ data: RecentPatient[] }>('/physio/recent-patients')).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: RecentPatient[] }>('/physio/recent-patients', { signal })).data.data,
     enabled,
   });
 }

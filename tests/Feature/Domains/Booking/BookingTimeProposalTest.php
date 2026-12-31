@@ -392,6 +392,20 @@ it('offers times for a waiting request, without the time already proposed', func
     test()->getJson(proposalUrl($request, 'times'))->assertUnprocessable();
 });
 
+it('validates the proposed day and time before touching the request', function (): void {
+    [, , $request] = proposalSetUp();
+
+    test()->postJson(proposalUrl($request, 'propose'), [])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['date', 'time']);
+    test()->postJson(proposalUrl($request, 'propose'), ['date' => '05/11/2026', 'time' => '11:30 AM'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['date', 'time']);
+
+    expect($request->refresh()->status)->toBe(Status::Pending)
+        ->and($request->proposal_version)->toBe(0);
+});
+
 it('refuses another therapist on every proposal endpoint', function (): void {
     [, , $request] = proposalSetUp();
     propose($request);

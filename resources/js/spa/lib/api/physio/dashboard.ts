@@ -27,7 +27,7 @@ export type PhysioDashboard = Omit<PhysioDashboardData, 'schedule'> & {
  */
 export const physioDashboardQuery = () => ({
   queryKey: queryKeys.physio.dashboard,
-  queryFn: async () => (await api.get<{ data: PhysioDashboard }>('/physio/dashboard')).data.data,
+  queryFn: async ({ signal }: { signal: AbortSignal }) => (await api.get<{ data: PhysioDashboard }>('/physio/dashboard', { signal })).data.data,
   staleTime: 10_000,
 });
 

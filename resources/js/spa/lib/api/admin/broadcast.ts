@@ -23,7 +23,7 @@ export function useBroadcastPlans(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.admin.broadcastPlans,
     enabled,
-    queryFn: async () => (await api.get<{ data: { plans: NamedOption[] } }>(BROADCAST)).data.data.plans,
+    queryFn: async ({ signal }) => (await api.get<{ data: { plans: NamedOption[] } }>(BROADCAST, { signal })).data.data.plans,
   });
 }
 
@@ -32,11 +32,11 @@ export function useBroadcastPreview(audience: BroadcastAudience, planId: string,
   return useQuery({
     queryKey: queryKeys.admin.broadcastPreview(audience, planId, userIds),
     enabled,
-    queryFn: async () => (await api.post<{ data: { count: number } }>(`${BROADCAST}/preview`, {
+    queryFn: async ({ signal }) => (await api.post<{ data: { count: number } }>(`${BROADCAST}/preview`, {
       audience,
       plan_id: planId || null,
       user_ids: userIds,
-    })).data.data.count,
+    }, { signal })).data.data.count,
   });
 }
 
@@ -45,7 +45,7 @@ export function useBroadcastUsers(term: string, exclude: string[], enabled: bool
   return useQuery({
     queryKey: queryKeys.admin.broadcastUsers(term, exclude),
     enabled: enabled && term.trim() !== '',
-    queryFn: async () => (await api.get<{ data: BroadcastUser[] }>(`${BROADCAST}/users`, { params: { q: term, exclude } })).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: BroadcastUser[] }>(`${BROADCAST}/users`, { params: { q: term, exclude }, signal })).data.data,
   });
 }
 

@@ -75,7 +75,7 @@ const refreshArea = [queryKeys.physio.subscriptionRoot, queryKeys.me] as const;
 export function useSubscriptionOverview() {
   return useQuery({
     queryKey: queryKeys.physio.subscription,
-    queryFn: async () => (await api.get<{ data: SubscriptionOverview }>(BASE)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: SubscriptionOverview }>(BASE, { signal })).data.data,
   });
 }
 
@@ -83,7 +83,7 @@ export function useSubscriptionHistory({ page, order, date, recordType }: Subscr
   return useQuery({
     queryKey: queryKeys.physio.subscriptionHistory(page, order, date, recordType),
     enabled,
-    queryFn: async () => (await api.get<{ data: SubscriptionHistory }>(`${BASE}/history`, { params: { page, order, date, record_type: recordType } })).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: SubscriptionHistory }>(`${BASE}/history`, { params: { page, order, date, record_type: recordType }, signal })).data.data,
     placeholderData: keepPreviousData,
   });
 }

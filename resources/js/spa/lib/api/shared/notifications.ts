@@ -41,7 +41,7 @@ const refreshArea = [queryKeys.notificationsRoot] as const;
 export function useNotificationInbox(filters: NotificationFilters) {
   return useQuery({
     queryKey: queryKeys.notifications(filters),
-    queryFn: async (): Promise<NotificationInbox> => {
+    queryFn: async ({ signal }): Promise<NotificationInbox> => {
       const answer = (await api.get<{ data: Omit<NotificationInbox, 'meta'>; meta: NumberedPageMeta }>(INBOX, {
         params: {
           tab: filters.tab,
@@ -51,6 +51,7 @@ export function useNotificationInbox(filters: NotificationFilters) {
           search: filters.search || undefined,
           page: filters.page,
         },
+        signal,
       })).data;
       return { ...answer.data, meta: answer.meta };
     },
@@ -109,8 +110,8 @@ export function useDeleteNotifications() {
 export function useUnreadCount(panel: Panel, initial: number | null) {
   return useQuery({
     queryKey: queryKeys.unreadCount(panel),
-    queryFn: async () =>
-      (await api.get<{ data: { unread_count: number } }>(`/${panel}/notifications/unread-count`)).data.data.unread_count,
+    queryFn: async ({ signal }) =>
+      (await api.get<{ data: { unread_count: number } }>(`/${panel}/notifications/unread-count`, { signal })).data.data.unread_count,
     initialData: initial ?? undefined,
     staleTime: 120_000,
     refetchInterval: 120_000,

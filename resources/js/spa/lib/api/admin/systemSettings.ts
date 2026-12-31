@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { t } from '../../i18n/t';
 import { toast } from '../../toast/toast';
-import { api } from '../client';
+import { api, LONG_REQUEST_TIMEOUT_MS } from '../client';
 import { useApiMutation } from '../mutation';
 import { queryKeys } from '../queryKeys';
 import type { Updated } from '../types';
@@ -30,7 +30,7 @@ const refreshArea = [queryKeys.admin.settingsRoot] as const;
 export function useSystemSettings() {
   return useQuery({
     queryKey: queryKeys.admin.settings,
-    queryFn: async () => (await api.get<{ data: SystemSettings }>(SETTINGS)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: SystemSettings }>(SETTINGS, { signal })).data.data,
   });
 }
 
@@ -98,7 +98,7 @@ export function useChangeAdminPassword() {
 export function useDownloadDatabaseBackup() {
   return useMutation({
     mutationFn: async (password: string) => {
-      const response = await api.post<Blob>(`${SETTINGS}/database-backup`, { password }, { responseType: 'blob' });
+      const response = await api.post<Blob>(`${SETTINGS}/database-backup`, { password }, { responseType: 'blob', timeout: LONG_REQUEST_TIMEOUT_MS });
       const header = response.headers['content-disposition'] as string | undefined;
       const match = header?.match(/filename="?([^"]+)"?/);
       const url = URL.createObjectURL(response.data);

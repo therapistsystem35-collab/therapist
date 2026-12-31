@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { toFormData } from './formData';
+import type { AxiosProgressEvent } from 'axios';
+import { toFormData, uploadProgress } from './formData';
 
 describe('toFormData', () => {
   it('writes nested objects and lists in bracket notation, booleans as 1 / 0', () => {
@@ -28,5 +29,28 @@ describe('toFormData', () => {
     expect(form.has('uploadCategory')).toBe(false);
     expect(form.has('note')).toBe(false);
     expect(form.get('empty')).toBe('');
+  });
+});
+
+describe('uploadProgress', () => {
+  const event = (loaded: number, total?: number) => ({ loaded, total, bytes: loaded, lengthComputable: total !== undefined }) as AxiosProgressEvent;
+
+  it('reports the share of the body sent as a whole percent', () => {
+    const seen: number[] = [];
+    const config = uploadProgress((percent) => seen.push(percent));
+
+    config.onUploadProgress?.(event(0, 300));
+    config.onUploadProgress?.(event(100, 300));
+    config.onUploadProgress?.(event(300, 300));
+
+    expect(seen).toEqual([0, 33, 100]);
+  });
+
+  it('stays quiet when the size is unknown, and adds nothing without a callback', () => {
+    const seen: number[] = [];
+    uploadProgress((percent) => seen.push(percent)).onUploadProgress?.(event(50));
+
+    expect(seen).toEqual([]);
+    expect(uploadProgress()).toEqual({});
   });
 });

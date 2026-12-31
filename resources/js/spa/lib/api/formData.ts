@@ -1,3 +1,5 @@
+import type { AxiosProgressEvent, AxiosRequestConfig } from 'axios';
+
 export type FormValue = string | number | boolean | Blob | null | undefined | FormValue[] | { [key: string]: FormValue };
 
 /**
@@ -25,4 +27,19 @@ function append(form: FormData, name: string, value: FormValue): void {
     return;
   }
   form.append(name, typeof value === 'boolean' ? (value ? '1' : '0') : String(value));
+}
+
+/**
+ * The axios config that reports an upload's progress as a whole percent (0–100). Empty without a
+ * callback, or when the browser does not know the body's size.
+ */
+export function uploadProgress(onProgress?: (percent: number) => void): Pick<AxiosRequestConfig, 'onUploadProgress'> {
+  if (onProgress === undefined) return {};
+
+  return {
+    onUploadProgress: (event: AxiosProgressEvent) => {
+      if (!event.total) return;
+      onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+    },
+  };
 }

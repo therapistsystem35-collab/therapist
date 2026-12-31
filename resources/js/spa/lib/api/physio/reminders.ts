@@ -41,7 +41,7 @@ export type RemindersFilters = { tab: ReminderTab; q: string; status: string; ra
 export function usePhysioReminders(filters: RemindersFilters) {
   return useQuery({
     queryKey: queryKeys.physio.reminders(filters),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await api.get<{ data: RemindersLocked | RemindersPage }>('/physio/reminders', {
           params: {
@@ -51,6 +51,7 @@ export function usePhysioReminders(filters: RemindersFilters) {
             range: filters.tab === 'past' && filters.range !== '' ? filters.range : undefined,
             page: filters.page > 1 ? filters.page : undefined,
           },
+          signal,
         })
       ).data.data,
     placeholderData: keepPreviousData,

@@ -17,7 +17,7 @@ export type Me = Omit<MeData, 'role' | 'panel' | 'theme'> & {
 export function useMe() {
   return useQuery({
     queryKey: queryKeys.me,
-    queryFn: async (): Promise<Me> => (await api.get<{ data: Me }>('/me')).data.data,
+    queryFn: async ({ signal }): Promise<Me> => (await api.get<{ data: Me }>('/me', { signal })).data.data,
     staleTime: 60_000,
     // 401 means signed out: retrying cannot fix it.
     retry: (failureCount, error) => !(isAxiosError(error) && error.response?.status === 401) && failureCount < 2,

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -225,4 +226,51 @@ it('returns the WhatsApp reminder preview data with the settings', function (): 
         ->assertJsonPath('data.reminders.preview.locations.1.location_line', 'Not set')
         ->assertJsonPath('data.reminders.preview.locations.1.phone_line', '+961 70 222 333');
     expect(EncryptedId::decode((string) $response->json('data.reminders.preview.locations.0.id')))->toBe((int) $withDetails->id);
+});
+
+it('saves the reminder timing and name on a plan with automation, and validates the fixed time', function (): void {
+    $user = User::factory()->therapist()->create();
+    assignTherapistBasicAutomationPlan($user);
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+
+    $this->actingAs($user)->putJson('/api/physio/settings/reminders', ['reminder_mode' => 'weekly'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['reminder_mode']);
+
+    $this->putJson('/api/physio/settings/reminders', ['reminder_mode' => 'fixed_time'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['reminder_time']);
+
+    $this->putJson('/api/physio/settings/reminders', ['reminder_mode' => 'fixed_time', 'reminder_time' => '25:00'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['reminder_time']);
+
+    $this->putJson('/api/physio/settings/reminders', [
+        'reminder_mode' => 'fixed_time',
+        'reminder_time' => '18:30',
+        'reminder_display_name' => 'Dr. Maya',
+    ])->assertOk()->assertExactJson(['data' => ['saved' => true]]);
+
+    $profile->refresh();
+    expect($profile->reminder_mode)->toBe(ReminderMode::FixedTime)
+        ->and(substr((string) $profile->reminder_time, 0, 5))->toBe('18:30')
+        ->and($profile->reminder_display_name)->toBe('Dr. Maya');
+
+    $this->putJson('/api/physio/settings/reminders', ['reminder_mode' => 'relative', 'reminder_time' => '09:00'])
+        ->assertOk();
+
+    expect($profile->refresh()->reminder_mode)->toBe(ReminderMode::Relative)
+        ->and($profile->reminder_time)->toBeNull();
+});
+
+it('refuses reminder settings on a plan without automation', function (): void {
+    $user = User::factory()->therapist()->create();
+    assignTherapistStarterPlan($user);
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create(['reminder_display_name' => 'Before']);
+
+    $this->actingAs($user)
+        ->putJson('/api/physio/settings/reminders', ['reminder_mode' => 'relative', 'reminder_display_name' => 'After'])
+        ->assertForbidden();
+
+    expect($profile->refresh()->reminder_display_name)->toBe('Before');
 });

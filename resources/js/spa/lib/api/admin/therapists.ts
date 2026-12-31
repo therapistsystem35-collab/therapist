@@ -114,7 +114,7 @@ export function useTherapists(filters: TherapistFilters, enabled = true) {
   return useQuery({
     enabled,
     queryKey: queryKeys.admin.therapists(filters),
-    queryFn: async () => (await api.get<TherapistList>(BASE, {
+    queryFn: async ({ signal }) => (await api.get<TherapistList>(BASE, {
       params: {
         page: filters.page,
         search: filters.search,
@@ -123,6 +123,7 @@ export function useTherapists(filters: TherapistFilters, enabled = true) {
         ending_within: filters.ending,
         plan_state: filters.planState && filters.planState !== 'all' ? filters.planState : undefined,
       },
+      signal,
     })).data,
     placeholderData: keepPreviousData,
   });
@@ -132,7 +133,7 @@ export function useTherapistFormOptions(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.admin.therapistOptions,
     enabled,
-    queryFn: async () => (await api.get<{ data: TherapistFormOptions }>(`${BASE}/options`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: TherapistFormOptions }>(`${BASE}/options`, { signal })).data.data,
   });
 }
 
@@ -141,7 +142,7 @@ export function useTherapist(id: string) {
   return useQuery({
     queryKey: queryKeys.admin.therapist(id),
     enabled: id !== '',
-    queryFn: async () => (await api.get<{ data: TherapistDetail }>(therapistUrl(id))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: TherapistDetail }>(therapistUrl(id), { signal })).data.data,
     refetchInterval: (query) => {
       const status = query.state.data?.export.status;
       return status === 'pending' || status === 'generating' ? 3000 : false;
@@ -153,8 +154,9 @@ export function useTherapist(id: string) {
 export function useTherapistSubscriptions(id: string, filters: { page: number; search: string; status: string; validityPage: number }) {
   return useQuery({
     queryKey: queryKeys.admin.therapistSubscriptions(id, filters.page, filters.search, filters.status, filters.validityPage),
-    queryFn: async () => (await api.get<{ data: TherapistSubscriptions }>(`${therapistUrl(id)}/subscriptions`, {
+    queryFn: async ({ signal }) => (await api.get<{ data: TherapistSubscriptions }>(`${therapistUrl(id)}/subscriptions`, {
       params: { page: filters.page, search: filters.search, status: filters.status, validity_page: filters.validityPage },
+      signal,
     })).data.data,
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey.includes(id) ? previous : undefined),
   });
@@ -163,7 +165,7 @@ export function useTherapistSubscriptions(id: string, filters: { page: number; s
 export function useTherapistQuota(id: string, page: number) {
   return useQuery({
     queryKey: queryKeys.admin.therapistQuota(id, page),
-    queryFn: async () => (await api.get<{ data: TherapistQuota }>(`${therapistUrl(id)}/quota`, { params: { page } })).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: TherapistQuota }>(`${therapistUrl(id)}/quota`, { params: { page }, signal })).data.data,
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey.includes(id) ? previous : undefined),
   });
 }
@@ -171,8 +173,9 @@ export function useTherapistQuota(id: string, page: number) {
 export function useTherapistActivity(id: string, period: string, range: { from: string; to: string }) {
   return useQuery({
     queryKey: queryKeys.admin.therapistActivity(id, period, range.from, range.to),
-    queryFn: async () => (await api.get<{ data: TherapistActivity }>(`${therapistUrl(id)}/activity`, {
+    queryFn: async ({ signal }) => (await api.get<{ data: TherapistActivity }>(`${therapistUrl(id)}/activity`, {
       params: { period, from: range.from || undefined, to: range.to || undefined },
+      signal,
     })).data.data,
   });
 }

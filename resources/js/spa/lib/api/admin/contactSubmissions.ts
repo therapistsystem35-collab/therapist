@@ -30,7 +30,7 @@ export function useContactSubmissions(filters: ContactSubmissionFilters) {
 
   return useQuery({
     queryKey: queryKeys.admin.contactSubmissions(filters),
-    queryFn: async () => (await api.get<ContactSubmissionList>(SUBMISSIONS, {
+    queryFn: async ({ signal }) => (await api.get<ContactSubmissionList>(SUBMISSIONS, {
       params: {
         page: filters.page,
         search: filters.search || undefined,
@@ -39,6 +39,7 @@ export function useContactSubmissions(filters: ContactSubmissionFilters) {
         date_from: custom ? filters.dateFrom || undefined : undefined,
         date_to: custom ? filters.dateTo || undefined : undefined,
       },
+      signal,
     })).data,
     placeholderData: keepPreviousData,
   });

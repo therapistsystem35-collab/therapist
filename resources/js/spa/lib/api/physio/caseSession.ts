@@ -131,8 +131,8 @@ function sessionQuery(queryClient: QueryClient, patientId: string, caseId: strin
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     meta: { quiet: true },
-    queryFn: async () => {
-      const data = (await api.get<{ data: SessionPanelData }>(sessionUrl(patientId, caseId, sessionId))).data.data;
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const data = (await api.get<{ data: SessionPanelData }>(sessionUrl(patientId, caseId, sessionId), { signal })).data.data;
       // Learn the ordinal, so a read under the raw id also lands under the stable key.
       rememberSessionOrdinal(queryClient, patientId, caseId, sessionId, data.case_ordinal);
       rememberSessionOrdinal(queryClient, patientId, caseId, data.id, data.case_ordinal);
@@ -361,8 +361,8 @@ export function useSessionTemplate(patientId: string, caseId: string, sessionId:
     queryKey: [...sessionTemplatesPrefix(patientId, caseId), sessionId, entryId ?? ''] as const,
     enabled: entryId !== null,
     refetchOnWindowFocus: false,
-    queryFn: async () =>
-      (await api.get<{ data: AssignedTemplateDetail }>(apiUrl(sessionUrl(patientId, caseId, sessionId), 'templates', entryId ?? ''))).data.data,
+    queryFn: async ({ signal }) =>
+      (await api.get<{ data: AssignedTemplateDetail }>(apiUrl(sessionUrl(patientId, caseId, sessionId), 'templates', entryId ?? ''), { signal })).data.data,
   });
 }
 

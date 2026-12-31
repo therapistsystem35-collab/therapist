@@ -80,7 +80,7 @@ export function useAdminExercises(filters: AdminExerciseFilters, enabled = true)
     enabled,
     initialPageParam: 1,
     getNextPageParam: (last: AdminExerciseList) => (last.meta.has_more ? last.meta.current_page + 1 : undefined),
-    queryFn: async ({ pageParam }): Promise<AdminExerciseList> => (await api.get<AdminExerciseList>(EXERCISES, {
+    queryFn: async ({ pageParam, signal }): Promise<AdminExerciseList> => (await api.get<AdminExerciseList>(EXERCISES, {
       params: {
         page: pageParam,
         search: filters.search,
@@ -89,6 +89,7 @@ export function useAdminExercises(filters: AdminExerciseFilters, enabled = true)
         active_status: filters.activeStatus,
         default_filter: filters.defaultFilter,
       },
+      signal,
     })).data,
   });
 }
@@ -97,7 +98,7 @@ export function useAdminExerciseOptions(enabled = true) {
   return useQuery({
     queryKey: queryKeys.admin.exerciseOptions,
     enabled,
-    queryFn: async () => (await api.get<{ data: AdminExerciseOptions }>(`${EXERCISES}/options`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: AdminExerciseOptions }>(`${EXERCISES}/options`, { signal })).data.data,
   });
 }
 
@@ -125,7 +126,7 @@ export function useUpdateAdminExercise() {
 export function useExerciseLibraryImport(search: string) {
   return useQuery({
     queryKey: queryKeys.admin.exerciseImport(search),
-    queryFn: async () => (await api.get<{ data: LibraryImportPage }>(IMPORT, { params: { q: search } })).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: LibraryImportPage }>(IMPORT, { params: { q: search }, signal })).data.data,
     placeholderData: keepPreviousData,
     refetchInterval: (query) => (query.state.data?.progress.active ? 5000 : false),
   });

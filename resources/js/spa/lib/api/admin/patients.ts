@@ -122,7 +122,7 @@ export function useAdminPatients(filters: AdminPatientFilters, enabled = true) {
   return useQuery({
     enabled,
     queryKey: queryKeys.admin.patients(filters),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       try {
         return (await api.get<AdminPatientList>(PATIENTS, {
           params: {
@@ -132,6 +132,7 @@ export function useAdminPatients(filters: AdminPatientFilters, enabled = true) {
             case_status: filters.caseStatus,
             account_status: filters.accountStatus,
           },
+          signal,
         })).data;
       } catch (error) {
         // Searches are rate limited per admin; the list keeps its rows, so say why nothing changed.
@@ -150,7 +151,7 @@ export function useAdminPatientTherapists(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.admin.patientTherapists(''),
     enabled,
-    queryFn: async () => (await api.get<{ data: AdminPatientTherapistOption[] }>(`${PATIENTS}/therapists`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: AdminPatientTherapistOption[] }>(`${PATIENTS}/therapists`, { signal })).data.data,
   });
 }
 
@@ -159,7 +160,7 @@ export function useAdminPatientDeletion(id: string | null) {
   return useQuery({
     queryKey: queryKeys.admin.patientDeletion(id ?? ''),
     enabled: id !== null && id !== '',
-    queryFn: async () => (await api.get<{ data: AdminPatientDeletion }>(`${patientUrl(id ?? '')}/deletion`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: AdminPatientDeletion }>(`${patientUrl(id ?? '')}/deletion`, { signal })).data.data,
   });
 }
 
@@ -167,7 +168,7 @@ export function useAdminPatient(id: string) {
   return useQuery({
     queryKey: queryKeys.admin.patient(id),
     enabled: id !== '',
-    queryFn: async () => (await api.get<{ data: AdminPatientDetail }>(patientUrl(id))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: AdminPatientDetail }>(patientUrl(id), { signal })).data.data,
   });
 }
 

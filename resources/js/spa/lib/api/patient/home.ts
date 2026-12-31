@@ -37,7 +37,7 @@ const refreshArea = [queryKeys.patient.homeRoot] as const;
 export function usePatientHome() {
   return useQuery({
     queryKey: queryKeys.patient.home,
-    queryFn: async () => (await api.get<{ data: PatientHome }>('/patient/home')).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: PatientHome }>('/patient/home', { signal })).data.data,
   });
 }
 
@@ -45,7 +45,7 @@ export function useTherapistDetail(patientId: string) {
   return useQuery({
     queryKey: queryKeys.patient.therapist(patientId),
     enabled: patientId !== '',
-    queryFn: async () => (await api.get<{ data: TherapistDetail }>(relationshipUrl(patientId))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: TherapistDetail }>(relationshipUrl(patientId), { signal })).data.data,
   });
 }
 

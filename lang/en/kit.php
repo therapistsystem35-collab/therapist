@@ -94,6 +94,7 @@ return [
         'load' => 'Couldn’t load data. Check your connection and try again.',
         'save' => 'That didn’t go through. Please try again.',
         'fields' => 'Please fix the highlighted fields',
+        'timeout' => 'This is taking too long. Check your connection and try again.',
     ],
     'app' => [
         'common_date_picker' => [

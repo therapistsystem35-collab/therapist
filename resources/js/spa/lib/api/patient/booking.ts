@@ -47,7 +47,7 @@ const BOOKING = '/patient/booking';
 export function useBookingOptions() {
   return useQuery({
     queryKey: queryKeys.patient.bookingOptions,
-    queryFn: async () => (await api.get<{ data: BookingOptions }>(`${BOOKING}/options`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: BookingOptions }>(`${BOOKING}/options`, { signal })).data.data,
   });
 }
 
@@ -55,8 +55,8 @@ export function useBookingDays(therapistId: string | null, locationId: string | 
   return useQuery({
     queryKey: queryKeys.patient.bookingDays(therapistId ?? '', locationId ?? ''),
     enabled: therapistId !== null && locationId !== null,
-    queryFn: async () =>
-      (await api.get<{ data: { days: BookingDay[] } }>(`${BOOKING}/days`, { params: { therapistId, locationId } })).data.data.days,
+    queryFn: async ({ signal }) =>
+      (await api.get<{ data: { days: BookingDay[] } }>(`${BOOKING}/days`, { params: { therapistId, locationId }, signal })).data.data.days,
   });
 }
 
@@ -64,8 +64,8 @@ export function useBookingSlots(therapistId: string | null, locationId: string |
   return useQuery({
     queryKey: queryKeys.patient.bookingSlots(therapistId ?? '', locationId ?? '', date),
     enabled: therapistId !== null && locationId !== null && date !== '',
-    queryFn: async () =>
-      (await api.get<{ data: BookingSlots }>(`${BOOKING}/slots`, { params: { therapistId, locationId, date } })).data.data,
+    queryFn: async ({ signal }) =>
+      (await api.get<{ data: BookingSlots }>(`${BOOKING}/slots`, { params: { therapistId, locationId, date }, signal })).data.data,
   });
 }
 
@@ -73,7 +73,7 @@ export function useMyBookings(enabled = true) {
   return useQuery({
     enabled,
     queryKey: queryKeys.patient.bookingMine,
-    queryFn: async () => (await api.get<{ data: { rows: BookingRow[] } }>(`${BOOKING}/mine`)).data.data.rows,
+    queryFn: async ({ signal }) => (await api.get<{ data: { rows: BookingRow[] } }>(`${BOOKING}/mine`, { signal })).data.data.rows,
   });
 }
 

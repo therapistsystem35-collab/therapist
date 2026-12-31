@@ -21,7 +21,7 @@ export function useCaseTabLayout(enabled = true) {
     queryKey: queryKeys.physio.caseTabs,
     enabled,
     staleTime: Infinity,
-    queryFn: async () => (await api.get<{ data: CaseTabLayout }>('/physio/case-tabs')).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: CaseTabLayout }>('/physio/case-tabs', { signal })).data.data,
   });
 }
 

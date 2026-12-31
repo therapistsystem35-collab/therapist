@@ -25,8 +25,8 @@ export function usePatientGuardians(patientId: string) {
   return useQuery({
     queryKey: [...queryKeys.physio.patientRoot(patientId), 'guardians'],
     enabled: patientId !== '',
-    queryFn: async (): Promise<PatientGuardianList> => {
-      const body = (await api.get<{ data: PatientGuardian[]; phone_countries: PhoneCountryOption[] }>(guardiansUrl(patientId))).data;
+    queryFn: async ({ signal }): Promise<PatientGuardianList> => {
+      const body = (await api.get<{ data: PatientGuardian[]; phone_countries: PhoneCountryOption[] }>(guardiansUrl(patientId), { signal })).data;
 
       return { guardians: body.data, phoneCountries: body.phone_countries ?? [] };
     },

@@ -103,7 +103,7 @@ export function useCalendarPatientSearch(term: string) {
   return useQuery({
     queryKey: queryKeys.physio.calendarPatients(term),
     enabled: term.trim().length >= 2,
-    queryFn: async () => (await api.get<{ data: { results: CalendarSearchHit[] } }>(`${CALENDAR}/patients`, { params: { q: term } })).data.data.results,
+    queryFn: async ({ signal }) => (await api.get<{ data: { results: CalendarSearchHit[] } }>(`${CALENDAR}/patients`, { params: { q: term }, signal })).data.data.results,
   });
 }
 
@@ -111,7 +111,7 @@ export function useBookingRequests(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.physio.bookingRequests,
     enabled,
-    queryFn: async () => (await api.get<{ data: BookingRequestSheet }>(REQUESTS)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: BookingRequestSheet }>(REQUESTS, { signal })).data.data,
   });
 }
 
@@ -119,7 +119,7 @@ export function usePatientAppointments(patientId: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.physio.patientAppointments(patientId),
     enabled: enabled && patientId !== '',
-    queryFn: async () => (await api.get<{ data: PatientAppointments }>(patientUrl(patientId))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: PatientAppointments }>(patientUrl(patientId), { signal })).data.data,
   });
 }
 
@@ -129,7 +129,7 @@ export function useAppointmentDetailContext(id: string | null) {
     queryKey: queryKeys.physio.appointmentContext(id ?? ''),
     enabled: id !== null && id !== '',
     retry: false,
-    queryFn: async () => (await api.get<{ data: AppointmentDetailContext }>(`${appointmentUrl(id ?? '')}/context`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: AppointmentDetailContext }>(`${appointmentUrl(id ?? '')}/context`, { signal })).data.data,
   });
 }
 
@@ -257,12 +257,12 @@ export function useProposalTimes(id: string, date: string) {
     queryKey: [...queryKeys.physio.bookingRequests, 'times', id, date] as const,
     enabled: id !== '',
     // Keep the day picker in place while loading, without offering slots from the previous day.
-    placeholderData: (previous, query) => previous && query?.queryKey.at(-2) === id
+    placeholderData: (previous: ProposalTimes | undefined, query) => previous && query?.queryKey.at(-2) === id
       ? { days: previous.days, date, slots: [] }
       : undefined,
     // Times are checked again on submit; a list kept from an earlier opening would only mislead.
     gcTime: 0,
-    queryFn: async () => (await api.get<{ data: ProposalTimes }>(`${requestUrl(id)}/times`, { params: date === '' ? {} : { date } })).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: ProposalTimes }>(`${requestUrl(id)}/times`, { params: date === '' ? {} : { date }, signal })).data.data,
   });
 }
 

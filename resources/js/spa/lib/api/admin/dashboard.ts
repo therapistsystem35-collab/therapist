@@ -34,7 +34,7 @@ export type OnlineAccount = OnlineAccountData;
 export function useAdminDashboard() {
   return useQuery({
     queryKey: queryKeys.admin.dashboard,
-    queryFn: async () => (await api.get<{ data: AdminDashboard }>('/admin/dashboard')).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: AdminDashboard }>('/admin/dashboard', { signal })).data.data,
   });
 }
 
@@ -43,8 +43,8 @@ export function useOnlineAccounts(adminIds: number[], therapistIds: number[], en
   return useQuery({
     queryKey: queryKeys.admin.onlineAccounts(adminIds, therapistIds),
     enabled,
-    queryFn: async () => (await api.post<{ data: OnlineAccount[] }>('/admin/dashboard/online-accounts', {
+    queryFn: async ({ signal }) => (await api.post<{ data: OnlineAccount[] }>('/admin/dashboard/online-accounts', {
       ids: [...adminIds, ...therapistIds],
-    })).data.data,
+    }, { signal })).data.data,
   });
 }

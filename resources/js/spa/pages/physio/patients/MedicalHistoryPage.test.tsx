@@ -34,6 +34,7 @@ async function loaded(routes: Record<string, Handler> = {}) {
   return page;
 }
 
+const progressBar = (root: ParentNode) => root.querySelector('[aria-label="Upload progress"]');
 const headers = (root: ParentNode) => Array.from(root.querySelectorAll('th')).map((cell) => textOf(cell));
 /** The open inline row (add or edit). */
 const openRow = (root: HTMLElement) => root.querySelector<HTMLElement>('tr[data-state="add"], tr[data-state="edit"]')!;
@@ -312,7 +313,7 @@ describe('MedicalHistoryPage: documents', () => {
     await press(byRole(page.root, 'button', '+ Upload Document'));
     expect(byRole(page.root, 'dialog')).toBeNull();
     expect(hasText(page.root, 'Upload New Document')).toBe(true);
-    expect(hasText(page.root, 'PDF, JPG, PNG, WEBP — max 20MB')).toBe(true);
+    expect(hasText(page.root, 'PDF, JPG, PNG or WEBP, up to 20 MB')).toBe(true);
     expect(byRole(page.root, 'button', 'Upload Document')).toBeNull();
     const input = page.root.querySelector<HTMLInputElement>('#history-upload-file')!;
     const file = new File(['%PDF'], 'mri.pdf', { type: 'application/pdf' });
@@ -327,6 +328,30 @@ describe('MedicalHistoryPage: documents', () => {
     const body = page.api.last(`POST ${HISTORY}/documents`)?.data as FormData;
     expect(body.get('uploadFile')).toBe(file);
     expect(body.get('uploadCategory')).toBe('Imaging');
+  });
+
+  it('shows upload progress while the file is sending, and removes it when the upload lands', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    const page = await loaded({ [`POST ${HISTORY}/documents`]: () => new Promise((resolve) => { answer = resolve; }) });
+    await press(byRole(page.root, 'tab', 'Documents'));
+    await press(byRole(page.root, 'button', '+ Upload Document'));
+    const input = page.root.querySelector<HTMLInputElement>('#history-upload-file')!;
+    Object.defineProperty(input, 'files', { value: [new File(['%PDF'], 'mri.pdf', { type: 'application/pdf' })], configurable: true });
+    await act(async () => {
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    expect(progressBar(page.root)).toBeNull();
+    await press(byRole(page.root, 'button', 'Upload'));
+
+    await waitFor(() => progressBar(page.root) !== null, 'the progress bar');
+    expect(hasText(page.root, '0%')).toBe(true);
+
+    await act(async () => {
+      answer({ data: { id: 'doc2' } });
+    });
+    await waitFor(() => progressBar(page.root) === null, 'the progress bar to go');
+    expect(hasText(page.root, 'Upload New Document')).toBe(false);
   });
 
   it('shows production columns, renames a document inline from its stem, opens it in a new tab, and deletes it', async () => {

@@ -279,7 +279,7 @@ export function useAnalyticsTherapists(term: string) {
     queryKey: queryKeys.admin.analyticsTherapists(term),
     enabled: term !== '',
     placeholderData: keepPreviousData,
-    queryFn: async () => (await api.get<{ data: NamedOption[] }>('/admin/analytics/therapists', { params: { q: term } })).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: NamedOption[] }>('/admin/analytics/therapists', { params: { q: term }, signal })).data.data,
   });
 }
 

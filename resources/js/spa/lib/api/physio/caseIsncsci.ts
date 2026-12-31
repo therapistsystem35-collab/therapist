@@ -35,7 +35,7 @@ const isncsciUrl = (patientId: string, caseId: string, ...rest: string[]) =>
 export function useCaseIsncsci(patientId: string, caseId: string) {
   return useQuery({
     queryKey: queryKeys.physio.caseIsncsci(patientId, caseId),
-    queryFn: async () => (await api.get<{ data: CaseIsncsci }>(isncsciUrl(patientId, caseId))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: CaseIsncsci }>(isncsciUrl(patientId, caseId), { signal })).data.data,
     enabled: patientId !== '' && caseId !== '',
   });
 }

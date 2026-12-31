@@ -78,9 +78,9 @@ export function usePhysioExercises(filters: PhysioExerciseFilters, enabled = tru
     ...(keep ? { staleTime: Infinity, refetchOnWindowFocus: false } : {}),
     initialPageParam: 1,
     getNextPageParam: (last: PhysioExerciseList) => (last.meta.has_more ? last.meta.current_page + 1 : undefined),
-    queryFn: async ({ pageParam }) => {
+    queryFn: async ({ pageParam, signal }) => {
       const { withStats, ...params } = filters;
-      return (await api.get<PhysioExerciseList>(EXERCISES, { params: { ...params, page: pageParam, ...(withStats && pageParam === 1 ? { with_stats: 1 } : {}) } })).data;
+      return (await api.get<PhysioExerciseList>(EXERCISES, { params: { ...params, page: pageParam, ...(withStats && pageParam === 1 ? { with_stats: 1 } : {}) }, signal })).data;
     },
   });
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Field } from '@/components/common/Field';
 import { FileField } from '@/components/common/FileField';
+import { UploadProgress } from '@/components/common/loading/UploadProgress';
 import { FormModal } from '@/components/common/modal/FormModal';
 import { ModalFieldCell, ModalFieldGrid, PhysioModalForm } from '@/components/common/modal/PhysioModalForm';
 import { ModalSection } from '@/components/common/SectionLabel';
@@ -26,6 +27,7 @@ export function UploadDocModal({ patientId, caseId, open, onClose }: {
   const [file, setFile] = useState<File | null>(null);
   const [category, setCategory] = useState('');
   const [fileKey, setFileKey] = useState(0);
+  const [progress, setProgress] = useState(0);
 
   const pending = upload.isPending;
 
@@ -33,6 +35,7 @@ export function UploadDocModal({ patientId, caseId, open, onClose }: {
     upload.reset();
     setFile(null);
     setCategory('');
+    setProgress(0);
     // A file input cannot be cleared from React state; a new key mounts a fresh one.
     setFileKey((key) => key + 1);
   };
@@ -45,7 +48,8 @@ export function UploadDocModal({ patientId, caseId, open, onClose }: {
 
   const submit = () => {
     if (pending) return;
-    upload.mutate({ file, category }, {
+    setProgress(0);
+    upload.mutate({ file, category, onProgress: setProgress }, {
       onSuccess: () => {
         reset();
         onClose();
@@ -77,7 +81,14 @@ export function UploadDocModal({ patientId, caseId, open, onClose }: {
             <ModalFieldGrid>
               <ModalFieldCell wide>
                 <Field id="case-upload-file" label={text('file')} required hint={text('upload_file_hint')} error={upload.fieldErrors.file}>
-                  <FileField key={fileKey} accept=".pdf,.jpg,.jpeg,.png,.webp" required onChange={(files) => setFile(files[0] ?? null)} />
+                  <UploadProgress
+                    uploading={pending}
+                    progress={progress}
+                    uploadingLabel={progress >= 100 ? t('physio.patient_global_files.saving') : undefined}
+                    showSuccess={false}
+                  >
+                    <FileField key={fileKey} accept=".pdf,.jpg,.jpeg,.png,.webp" required onChange={(files) => setFile(files[0] ?? null)} />
+                  </UploadProgress>
                 </Field>
               </ModalFieldCell>
               <ModalFieldCell wide>

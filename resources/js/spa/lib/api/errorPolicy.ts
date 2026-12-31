@@ -21,7 +21,15 @@ export function sessionRecovery(status: number | null, csrfRetried: boolean): 'r
   return status === 401 || status === 419 ? 'login' : 'none';
 }
 
-/** Query retry: a 4xx answer will not change on retry; network and 5xx failures get two more tries. */
+/** The request got no answer within its timeout (client.ts). */
+export function isTimeout(error: unknown): boolean {
+  return isAxiosError(error) && error.response === undefined && (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT');
+}
+
+/**
+ * Query retry: a 4xx answer will not change on retry; network and 5xx failures get two more tries.
+ * A timeout gets one, so a hanging connection shows its error after two timeouts, not three.
+ */
 export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   const status = httpStatus(error);
 
@@ -29,7 +37,7 @@ export function shouldRetryQuery(failureCount: number, error: unknown): boolean 
     return false;
   }
 
-  return failureCount < 2;
+  return failureCount < (isTimeout(error) ? 1 : 2);
 }
 
 /**

@@ -30,7 +30,7 @@ const icfUrl = (patientId: string, caseId: string, ...rest: string[]) =>
 export function useCaseIcf(patientId: string, caseId: string) {
   return useQuery({
     queryKey: queryKeys.physio.caseIcf(patientId, caseId),
-    queryFn: async () => (await api.get<{ data: CaseIcf }>(icfUrl(patientId, caseId))).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: CaseIcf }>(icfUrl(patientId, caseId), { signal })).data.data,
     enabled: patientId !== '' && caseId !== '',
   });
 }

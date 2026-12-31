@@ -38,14 +38,14 @@ const refreshArea = [queryKeys.admin.templates] as const;
 export function useTemplates() {
   return useQuery({
     queryKey: queryKeys.admin.templates,
-    queryFn: async () => (await api.get<{ data: TemplateCard[] }>(BASE)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: TemplateCard[] }>(BASE, { signal })).data.data,
   });
 }
 
 export function useTemplateOptions() {
   return useQuery({
     queryKey: queryKeys.admin.templateOptions,
-    queryFn: async () => (await api.get<{ data: TemplateOptions }>(`${BASE}/options`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: TemplateOptions }>(`${BASE}/options`, { signal })).data.data,
   });
 }
 

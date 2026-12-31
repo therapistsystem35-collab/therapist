@@ -95,7 +95,7 @@ const refreshArea = [queryKeys.admin.subscriptionPlansRoot] as const;
 export function useSubscriptionPlans(filters: { status: string; billing: string }) {
   return useQuery({
     queryKey: queryKeys.admin.subscriptionPlans(filters.status, filters.billing),
-    queryFn: async () => (await api.get<PlanList>(BASE, { params: filters })).data,
+    queryFn: async ({ signal }) => (await api.get<PlanList>(BASE, { params: filters, signal })).data,
     placeholderData: keepPreviousData,
   });
 }
@@ -103,7 +103,7 @@ export function useSubscriptionPlans(filters: { status: string; billing: string 
 export function useSubscriptionPlanPreview() {
   return useQuery({
     queryKey: queryKeys.admin.subscriptionPlanPreview,
-    queryFn: async () => (await api.get<{ data: PlanPreview }>(`${BASE}/preview`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: PlanPreview }>(`${BASE}/preview`, { signal })).data.data,
   });
 }
 
@@ -111,8 +111,9 @@ export function usePlanDetails(planId: string, filters: { type: string; status: 
   return useQuery({
     queryKey: queryKeys.admin.planDetails(planId, filters.type, filters.status, filters.subscriptionsPage),
     enabled: planId !== '',
-    queryFn: async () => (await api.get<{ data: PlanDetails }>(`${planUrl(planId)}/details`, {
+    queryFn: async ({ signal }) => (await api.get<{ data: PlanDetails }>(`${planUrl(planId)}/details`, {
       params: { type: filters.type, status: filters.status, subscriptions_page: filters.subscriptionsPage },
+      signal,
     })).data.data,
     // Keep the rows while a filter or page loads, but never another plan's.
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey.includes(planId) ? previous : undefined),

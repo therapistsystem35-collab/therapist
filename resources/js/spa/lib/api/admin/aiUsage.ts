@@ -25,7 +25,7 @@ export type AiUsageFilters = { period: string; dateFrom: string; dateTo: string;
 export function useAiUsage(filters: AiUsageFilters) {
   return useQuery({
     queryKey: queryKeys.admin.aiUsage(filters),
-    queryFn: async () => (await api.get<AiUsage>('/admin/ai-usage', {
+    queryFn: async ({ signal }) => (await api.get<AiUsage>('/admin/ai-usage', {
       params: {
         period: filters.period,
         date_from: filters.dateFrom,
@@ -34,6 +34,7 @@ export function useAiUsage(filters: AiUsageFilters) {
         status: filters.status,
         page: filters.page,
       },
+      signal,
     })).data,
     placeholderData: keepPreviousData,
   });

@@ -19,7 +19,7 @@ export function useLibraryCategories() {
   return useQuery({
     queryKey: queryKeys.physio.libraryCategories,
     staleTime: 5 * 60_000,
-    queryFn: async () => (await api.get<{ data: LibraryCategory[] }>('/physio/library')).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: LibraryCategory[] }>('/physio/library', { signal })).data.data,
   });
 }
 
@@ -31,8 +31,9 @@ export function useLibraryDocuments(params: { category: string; categoryKey: str
   return useQuery({
     queryKey: queryKeys.physio.libraryFiles({ category: params.categoryKey, search: params.search }),
     enabled: params.category !== '' || params.search !== '',
-    queryFn: async () => (await api.get<{ data: LibraryDocument[] }>('/physio/library/files', {
+    queryFn: async ({ signal }) => (await api.get<{ data: LibraryDocument[] }>('/physio/library/files', {
       params: params.search !== '' ? { search: params.search } : { category: params.category },
+      signal,
     })).data.data,
     placeholderData: keepPreviousData,
   });

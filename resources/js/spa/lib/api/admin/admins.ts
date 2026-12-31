@@ -34,7 +34,7 @@ const refreshArea = [queryKeys.admin.adminsRoot] as const;
 export function useAdmins(page: number) {
   return useQuery({
     queryKey: queryKeys.admin.admins(page),
-    queryFn: async () => (await api.get<AdminList>(BASE, { params: { page } })).data,
+    queryFn: async ({ signal }) => (await api.get<AdminList>(BASE, { params: { page }, signal })).data,
     placeholderData: keepPreviousData,
   });
 }

@@ -30,7 +30,7 @@ export type PatientThemePreference = 'system' | 'light' | 'dark' | 'colored';
 export function useShell(panel: Panel) {
   return useQuery({
     queryKey: queryKeys.shell(panel),
-    queryFn: async () => (await api.get<{ data: ShellData }>(`/${panel}/shell`)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: ShellData }>(`/${panel}/shell`, { signal })).data.data,
     staleTime: Infinity,
   });
 }
@@ -39,8 +39,8 @@ export function useShell(panel: Panel) {
 export function useContactSubmissionUnviewedCount(initial: number | null) {
   return useQuery({
     queryKey: queryKeys.admin.contactSubmissionsUnviewed,
-    queryFn: async () =>
-      (await api.get<{ data: { unviewed_count: number } }>('/admin/contact-submissions/unviewed-count')).data.data.unviewed_count,
+    queryFn: async ({ signal }) =>
+      (await api.get<{ data: { unviewed_count: number } }>('/admin/contact-submissions/unviewed-count', { signal })).data.data.unviewed_count,
     initialData: initial ?? undefined,
     staleTime: 45_000,
     refetchInterval: 45_000,
@@ -52,7 +52,7 @@ export function useContactSubmissionUnviewedCount(initial: number | null) {
 export function useBriefUsage() {
   return useQuery({
     queryKey: queryKeys.physio.briefUsage,
-    queryFn: async () => (await api.get<{ data: BriefUsage }>('/physio/brief-usage')).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: BriefUsage }>('/physio/brief-usage', { signal })).data.data,
     staleTime: 60_000,
   });
 }
@@ -60,7 +60,7 @@ export function useBriefUsage() {
 export function usePhysioPopups() {
   return useQuery({
     queryKey: queryKeys.physio.popups,
-    queryFn: async () => (await api.get<{ data: PhysioPopups }>('/physio/popups')).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: PhysioPopups }>('/physio/popups', { signal })).data.data,
     staleTime: Infinity,
   });
 }

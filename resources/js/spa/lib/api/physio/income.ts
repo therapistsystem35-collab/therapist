@@ -44,8 +44,9 @@ export const periodParams = ({ period, dateFrom, dateTo }: StatementPeriod) => (
 export function useIncomeStatement(filters: StatementPeriod, cursor: string | null) {
   return useQuery({
     queryKey: queryKeys.physio.income({ ...filters, cursor: cursor ?? '' }),
-    queryFn: async () => (await api.get<{ data: IncomeStatement }>(BASE, {
+    queryFn: async ({ signal }) => (await api.get<{ data: IncomeStatement }>(BASE, {
       params: { ...periodParams(filters), cursor: cursor || undefined },
+      signal,
     })).data.data,
     placeholderData: keepPreviousData,
   });

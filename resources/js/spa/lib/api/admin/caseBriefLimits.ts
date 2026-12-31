@@ -25,7 +25,7 @@ const refreshArea = [queryKeys.admin.aiBriefLimitsRoot] as const;
 export function useCaseBriefLimits(filters: CaseBriefLimitFilters) {
   return useQuery({
     queryKey: queryKeys.admin.aiBriefLimits(filters),
-    queryFn: async () => (await api.get<CaseBriefLimitList>(LIMITS, { params: filters })).data,
+    queryFn: async ({ signal }) => (await api.get<CaseBriefLimitList>(LIMITS, { params: filters, signal })).data,
     placeholderData: keepPreviousData,
   });
 }

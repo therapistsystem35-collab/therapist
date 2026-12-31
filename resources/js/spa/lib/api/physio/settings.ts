@@ -115,14 +115,14 @@ export const BOOKING_QR_SVG_URL = '/api/physio/settings/booking/qr?format=svg';
 export function useSettings() {
   return useQuery({
     queryKey: queryKeys.physio.settings,
-    queryFn: async () => (await api.get<{ data: SettingsPayload }>(SETTINGS)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: SettingsPayload }>(SETTINGS, { signal })).data.data,
   });
 }
 
 export function useSettingsCategories(type: SettingsCategoryType) {
   return useQuery({
     queryKey: queryKeys.physio.settingsCategories(type),
-    queryFn: async () => (await api.get<{ data: { type: string; rows: SettingsCategory[] } }>(`${SETTINGS}/categories`, { params: { type } })).data.data.rows,
+    queryFn: async ({ signal }) => (await api.get<{ data: { type: string; rows: SettingsCategory[] } }>(`${SETTINGS}/categories`, { params: { type }, signal })).data.data.rows,
     // Save/delete mutations invalidate queryKeys.physio.settingsRoot, which keeps this cache fresh.
     staleTime: Infinity,
     gcTime: Infinity,
@@ -132,7 +132,7 @@ export function useSettingsCategories(type: SettingsCategoryType) {
 export function useBookingSettings() {
   return useQuery({
     queryKey: queryKeys.physio.settingsBooking,
-    queryFn: async () => (await api.get<{ data: BookingSettingsPayload }>(BOOKING)).data.data,
+    queryFn: async ({ signal }) => (await api.get<{ data: BookingSettingsPayload }>(BOOKING, { signal })).data.data,
   });
 }
 
