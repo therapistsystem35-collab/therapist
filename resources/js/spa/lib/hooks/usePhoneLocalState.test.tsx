@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { enableDom } from '@/test/dom';
@@ -12,10 +12,14 @@ const options: PhoneCountryOption[] = [
 ];
 
 let root: Root | null = null;
-let state: ReturnType<typeof usePhoneLocalState> | null = null;
+/** What the probe's last render returned, published from an effect (act flushes it), never written during render. */
+const probe: { current: ReturnType<typeof usePhoneLocalState> | null } = { current: null };
 
 function Probe({ value }: { value: string }) {
-  state = usePhoneLocalState(value, options);
+  const current = usePhoneLocalState(value, options);
+  useEffect(() => {
+    probe.current = current;
+  });
   return null;
 }
 
@@ -32,7 +36,7 @@ async function render(value: string): Promise<void> {
 afterEach(async () => {
   await act(async () => root?.unmount());
   root = null;
-  state = null;
+  probe.current = null;
   document.body.innerHTML = '';
 });
 
@@ -40,30 +44,30 @@ describe('usePhoneLocalState', () => {
   it('splits the starting value into country and grouped local number', async () => {
     await render('+971501234567');
 
-    expect(state?.iso).toBe('AE');
-    expect(state?.local).toBe('501 234 567');
-    expect(state?.selected?.iso).toBe('AE');
+    expect(probe.current?.iso).toBe('AE');
+    expect(probe.current?.local).toBe('501 234 567');
+    expect(probe.current?.selected?.iso).toBe('AE');
   });
 
   it('splits again when the parent passes a value the field did not emit', async () => {
     await render('+96171123456');
-    await act(async () => state?.setLocalError('Too short'));
+    await act(async () => probe.current?.setLocalError('Too short'));
     await render('+971501234567');
 
-    expect(state?.iso).toBe('AE');
-    expect(state?.local).toBe('501 234 567');
-    expect(state?.localError).toBe('');
+    expect(probe.current?.iso).toBe('AE');
+    expect(probe.current?.local).toBe('501 234 567');
+    expect(probe.current?.localError).toBe('');
   });
 
   it('keeps the typed state when the parent echoes the emitted value', async () => {
     await render('+96171123456');
     let emitted = '';
     await act(async () => {
-      state?.setLocal('71 123 45');
-      emitted = state?.toE164('LB', '71 123 45') ?? '';
+      probe.current?.setLocal('71 123 45');
+      emitted = probe.current?.toE164('LB', '71 123 45') ?? '';
     });
     await render(emitted);
 
-    expect(state?.local).toBe('71 123 45');
+    expect(probe.current?.local).toBe('71 123 45');
   });
 });

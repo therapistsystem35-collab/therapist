@@ -68,7 +68,6 @@
 @source not '../components/common/Ltr.tsx';
 @source not '../lib/dates';
 @source not '../lib/format';
-@source not '../lib/hooks';
 @source not '../lib/realtime';
 @source not '../lib/shell';
 @source not '../lib/theme';
@@ -273,9 +272,26 @@
 @source not '../components/common/PaginationParts.tsx';
 @source not '../components/common/RowActionOutlined.tsx';
 @source not '../components/common/filterBarTypes.ts';
+@source not '../components/common/library/LibraryKit.tsx';
 @source not '../components/common/paginationTypes.ts';
 @source not '../components/common/rowActionTypes.ts';
+@source not '../components/common/rowClick.ts';
 @source not '../components/common/visiblePageWindow.ts';
+@source not '../isncsci-ui.d.ts';
+@source not '../lib/hooks/use-mobile.ts';
+@source not '../lib/hooks/useDebouncedValue.test.tsx';
+@source not '../lib/hooks/useDebouncedValue.ts';
+@source not '../lib/hooks/useFormModal.test.tsx';
+@source not '../lib/hooks/useFormModal.ts';
+@source not '../lib/hooks/useMediaQuery.test.tsx';
+@source not '../lib/hooks/useMediaQuery.ts';
+@source not '../lib/hooks/useModalDraft.test.tsx';
+@source not '../lib/hooks/useModalDraft.ts';
+@source not '../lib/hooks/useObjectUrl.ts';
+@source not '../lib/hooks/usePhoneLocalState.test.tsx';
+@source not '../lib/library/categoryTree.ts';
+@source not '../lib/library/documentKind.ts';
+@source not '../lib/openInNewTab.ts';
 
 :root,
 [data-portal='booking'] {
