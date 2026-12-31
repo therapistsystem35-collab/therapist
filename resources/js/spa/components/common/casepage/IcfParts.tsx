@@ -105,12 +105,36 @@ export function IcfContextNode({ label }: { label: string }) {
   );
 }
 
-/** One item in a box's editor: its text field, then its controls (qualifier, polarity, code, order, delete) under it. */
-export function IcfItemRow({ field, controls }: { field: ReactNode; controls: ReactNode }) {
+/**
+ * One item in a box's editor, as a card: a header row (the item's label for its text field, where it was copied from,
+ * and its order and delete buttons at the end), the text field, then its controls (IcfItemControls).
+ */
+export function IcfItemRow({
+  label,
+  htmlFor,
+  note,
+  actions,
+  field,
+  controls,
+}: {
+  label: string;
+  htmlFor: string;
+  note: string | null;
+  actions: ReactNode;
+  field: ReactNode;
+  controls: ReactNode;
+}) {
   return (
-    <li className="grid gap-2 rounded-lg border border-border bg-card p-3">
+    <li className="grid gap-3 rounded-lg border border-border bg-card p-3">
+      <div className="flex min-h-8 items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <label htmlFor={htmlFor} className="text-sm font-semibold text-foreground">{label}</label>
+          {note !== null ? <Text as="span" size="caption" tone="muted" truncate>{note}</Text> : null}
+        </div>
+        {actions}
+      </div>
       {field}
-      <div className="flex flex-wrap items-end gap-2">{controls}</div>
+      {controls}
     </li>
   );
 }
@@ -155,28 +179,35 @@ export function IcfPrefillPanel({ title, body, children, actions }: { title: str
   );
 }
 
-const CONTROL_WIDTH = {
-  qualifier: 'min-w-[15rem] flex-1',
-  polarity: 'min-w-[12rem]',
-  code: 'w-28',
-} as const;
+/** An item's controls, one under the other. */
+export function IcfItemControls({ children }: { children: ReactNode }) {
+  return <div className="grid gap-3">{children}</div>;
+}
 
 /**
- * One control of an item in a box's editor, sized for what it holds: the qualifier scale (grows), barrier or
- * facilitator, or the short ICF code. `label` and `note` sit above and under it; a control with its own Field
- * label passes neither.
+ * One control of an item: its label on the left and, when given, `aside` (what the chosen value means) on the right of
+ * the same line, then the control. `htmlFor` links the label to a field; a group (the qualifier scale) names itself.
  */
-export function IcfItemControl({ kind, label, note, children }: { kind: keyof typeof CONTROL_WIDTH; label?: string; note?: string; children: ReactNode }) {
+export function IcfItemControl({ label, htmlFor, aside, children }: { label: string; htmlFor?: string; aside?: string; children: ReactNode }) {
+  const name = 'text-xs font-medium text-foreground';
   return (
-    <div className={cn('grid gap-1', CONTROL_WIDTH[kind])}>
-      {label !== undefined ? <Text as="span" size="caption" weight="medium">{label}</Text> : null}
+    <div className="grid min-w-0 gap-1.5">
+      <div className="flex min-h-4 items-baseline justify-between gap-2">
+        {htmlFor !== undefined ? <label htmlFor={htmlFor} className={name}>{label}</label> : <span className={name}>{label}</span>}
+        {aside !== undefined ? <Text as="span" size="caption" tone="muted" truncate>{aside}</Text> : null}
+      </div>
       {children}
-      {note !== undefined ? <Text as="span" size="caption" tone="muted">{note}</Text> : null}
     </div>
   );
 }
 
-/** An item's order and delete buttons, at the end of its controls. */
+/** A wide control and the short ICF code on one line, their labels level; the code alone when there is no wide control. */
+export function IcfItemControlPair({ main, code }: { main: ReactNode; code: ReactNode }) {
+  if (main === null) return <div className="w-32">{code}</div>;
+  return <div className="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-3">{main}{code}</div>;
+}
+
+/** An item's order and delete buttons, at the end of its header. */
 export function IcfItemActions({ children }: { children: ReactNode }) {
-  return <div className="ms-auto flex items-center gap-1">{children}</div>;
+  return <div className="flex shrink-0 items-center gap-1">{children}</div>;
 }

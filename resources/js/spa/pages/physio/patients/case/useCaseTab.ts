@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
-export const CASE_TABS = ['overview', 'sessions', 'progress', 'assessments', 'background', 'files', 'isncsci', 'icf'] as const;
+export const CASE_TABS = ['overview', 'sessions', 'progress', 'assessments', 'background', 'isncsci', 'icf', 'files'] as const;
 
 export type CaseTab = (typeof CASE_TABS)[number];
 

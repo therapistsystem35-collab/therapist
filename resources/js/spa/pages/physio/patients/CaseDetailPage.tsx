@@ -305,9 +305,9 @@ function CaseDetailContent() {
     { id: 'progress', label: text('progress') },
     { id: 'assessments', label: text('assessments'), hintTone: 'danger', hint: pendingCount > 0 ? text('pending_short', { count: pendingCount }) : undefined },
     { id: 'background', label: text('background') },
-    { id: 'files', label: text('files'), hint: count(documents.data?.documents.length ?? 0) },
     { id: 'isncsci', label: t('physio.case_isncsci.tab') },
     { id: 'icf', label: t('physio.case_icf.tab') },
+    { id: 'files', label: text('files'), hint: count(documents.data?.documents.length ?? 0) },
   ];
 
   const panels: Record<CaseTab, () => ReactNode> = {

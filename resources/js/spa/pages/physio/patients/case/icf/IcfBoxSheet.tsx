@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Drawer } from '@/components/common/Drawer';
-import { Field } from '@/components/common/Field';
 import { ChevronDownIcon, ChevronUpIcon, ClipboardListIcon, Icon, PlusIcon, Trash2Icon } from '@/components/common/icons';
 import { Input } from '@/components/common/Input';
-import { IcfItemActions, IcfItemControl, IcfItemList, IcfItemRow, IcfPrefillBanner, IcfPrefillPanel, IcfSourceRow } from '@/components/common/casepage/IcfParts';
+import { IcfItemActions, IcfItemControl, IcfItemControlPair, IcfItemControls, IcfItemList, IcfItemRow, IcfPrefillBanner, IcfPrefillPanel, IcfSourceRow } from '@/components/common/casepage/IcfParts';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';
@@ -145,25 +144,32 @@ function BoxEditor({ box, items, sources, readOnly, onChange }: { box: IcfBox; i
           {own.map((item, index) => (
             <IcfItemRow
               key={item.id}
+              label={text('item_label', { number: index + 1 })}
+              htmlFor={`icf-item-${item.id}`}
+              note={item.source !== null ? text('from_field', { field: sourceLabel(item.source) }) : null}
+              actions={readOnly ? null : (
+                <IcfItemActions>
+                  <Button variant="ghost" size="sm" iconOnly icon={<Icon icon={ChevronUpIcon} />} disabled={index === 0} onClick={() => onChange(moveItem(items, item.id, -1))}>{text('move_up')}</Button>
+                  <Button variant="ghost" size="sm" iconOnly icon={<Icon icon={ChevronDownIcon} />} disabled={index === own.length - 1} onClick={() => onChange(moveItem(items, item.id, 1))}>{text('move_down')}</Button>
+                  <Button variant="danger" size="sm" iconOnly icon={<Icon icon={Trash2Icon} />} onClick={() => onChange(removeItem(items, item.id))}>{text('remove_item')}</Button>
+                </IcfItemActions>
+              )}
               field={(
-                <Field id={`icf-item-${item.id}`} label={text('item_label', { number: index + 1 })} hint={item.source !== null ? text('from_field', { field: sourceLabel(item.source) }) : undefined}>
-                  <Textarea
-                    rows={2}
-                    maxLength={MAX_TEXT}
-                    readOnly={readOnly}
-                    placeholder={text(`placeholder_${box}`)}
-                    value={item.text}
-                    onChange={(event) => onChange(updateItem(items, item.id, { text: event.target.value }))}
-                  />
-                </Field>
+                <Textarea
+                  id={`icf-item-${item.id}`}
+                  rows={2}
+                  maxLength={MAX_TEXT}
+                  readOnly={readOnly}
+                  placeholder={text(`placeholder_${box}`)}
+                  value={item.text}
+                  onChange={(event) => onChange(updateItem(items, item.id, { text: event.target.value }))}
+                />
               )}
               controls={(
-                <>
+                <IcfItemControls>
                   {rated ? (
-                    <IcfItemControl kind="qualifier" label={text('qualifier')} note={readOnly ? undefined : item.qualifier !== null ? qualifierName(item.qualifier) : text('not_rated')}>
-                      {readOnly ? (
-                        <Text size="sm">{item.qualifier !== null ? `${item.qualifier} · ${qualifierName(item.qualifier)}` : text('not_rated')}</Text>
-                      ) : (
+                    <IcfItemControl label={text('qualifier')} aside={item.qualifier === null ? text('not_rated') : readOnly ? `${item.qualifier} · ${qualifierName(item.qualifier)}` : qualifierName(item.qualifier)}>
+                      {readOnly ? null : (
                         <SegmentedControl
                           full
                           label={text('qualifier_of', { item: item.text || text('item_label', { number: index + 1 }) })}
@@ -174,36 +180,29 @@ function BoxEditor({ box, items, sources, readOnly, onChange }: { box: IcfBox; i
                       )}
                     </IcfItemControl>
                   ) : null}
-                  {box === 'environmental' ? (
-                    <IcfItemControl kind="polarity" label={text('polarity')}>
-                      {readOnly ? (
-                        <Text size="sm">{text(item.polarity ?? 'barrier')}</Text>
-                      ) : (
-                        <SegmentedControl
-                          full
-                          label={text('polarity_of', { item: item.text || text('item_label', { number: index + 1 }) })}
-                          value={item.polarity ?? 'barrier'}
-                          options={[{ value: 'barrier', label: text('barrier') }, { value: 'facilitator', label: text('facilitator') }]}
-                          onChange={(value) => onChange(updateItem(items, item.id, { polarity: value as Polarity }))}
-                        />
-                      )}
-                    </IcfItemControl>
-                  ) : null}
                   {box === 'personal' ? null : (
-                    <IcfItemControl kind="code">
-                      <Field id={`icf-code-${item.id}`} label={text('code')} optional>
-                        <Input maxLength={MAX_CODE} readOnly={readOnly} placeholder={text(`code_example_${box}`)} value={item.code} onChange={(event) => onChange(updateItem(items, item.id, { code: event.target.value }))} />
-                      </Field>
-                    </IcfItemControl>
+                    <IcfItemControlPair
+                      main={box === 'environmental' ? (
+                        <IcfItemControl label={text('polarity')} aside={readOnly ? text(item.polarity ?? 'barrier') : undefined}>
+                          {readOnly ? null : (
+                            <SegmentedControl
+                              full
+                              label={text('polarity_of', { item: item.text || text('item_label', { number: index + 1 }) })}
+                              value={item.polarity ?? 'barrier'}
+                              options={[{ value: 'barrier', label: text('barrier') }, { value: 'facilitator', label: text('facilitator') }]}
+                              onChange={(value) => onChange(updateItem(items, item.id, { polarity: value as Polarity }))}
+                            />
+                          )}
+                        </IcfItemControl>
+                      ) : null}
+                      code={(
+                        <IcfItemControl label={text('code')} htmlFor={`icf-code-${item.id}`}>
+                          <Input id={`icf-code-${item.id}`} maxLength={MAX_CODE} readOnly={readOnly} placeholder={text(`code_example_${box}`)} value={item.code} onChange={(event) => onChange(updateItem(items, item.id, { code: event.target.value }))} />
+                        </IcfItemControl>
+                      )}
+                    />
                   )}
-                  {readOnly ? null : (
-                    <IcfItemActions>
-                      <Button variant="ghost" size="sm" iconOnly icon={<Icon icon={ChevronUpIcon} />} disabled={index === 0} onClick={() => onChange(moveItem(items, item.id, -1))}>{text('move_up')}</Button>
-                      <Button variant="ghost" size="sm" iconOnly icon={<Icon icon={ChevronDownIcon} />} disabled={index === own.length - 1} onClick={() => onChange(moveItem(items, item.id, 1))}>{text('move_down')}</Button>
-                      <Button variant="danger" size="sm" iconOnly icon={<Icon icon={Trash2Icon} />} onClick={() => onChange(removeItem(items, item.id))}>{text('remove_item')}</Button>
-                    </IcfItemActions>
-                  )}
-                </>
+                </IcfItemControls>
               )}
             />
           ))}

@@ -127,6 +127,14 @@ describe('CaseIcfTab', () => {
     // The facilitator stayed the same.
     expect(hasText(compare, 'Same')).toBe(true);
 
+    // A chart opens from anywhere on its row, not only from its Open button.
+    const row = [...table.querySelectorAll('tr')].find((tr) => hasText(tr, 'Initial'));
+    await act(async () => row?.querySelector('td')?.click());
+    await waitFor(() => byRole(page.root, 'button', 'Back to ICF charts'), 'the chart editor');
+    expect(hasText(page.root, 'ICF chart of')).toBe(true);
+    await press(byRole(page.root, 'button', 'Back to ICF charts'));
+    await waitFor(() => byRole(page.root, 'table', 'ICF charts'), 'the history again');
+
     await press(byRole(page.root, 'button', /Delete the chart of/));
     const confirm = await waitFor(() => byRole(document.body, 'alertdialog') ?? byRole(document.body, 'dialog'), 'the delete confirmation');
     await press(byRole(confirm, 'button', 'Delete'));
@@ -140,6 +148,8 @@ describe('CaseIcfTab', () => {
     const page = await open({ [LIST]: payload([chart('c1', '2026-11-01', 'Initial', 4)]) });
     await press(await waitFor(() => byRole(page.root, 'button', /Open the chart of/), 'Open'));
     const node = await waitFor(() => page.root.querySelector<HTMLElement>('.react-flow__node[data-id="participation"]'), 'the Participation node');
+    // An environmental card names each factor's side: here "Walker" is a facilitator rated 3.
+    expect(hasText(byRole(page.root, 'button', /^Environmental factors, items: 1/)!, 'Facilitator +3')).toBe(true);
 
     // The click alone: jsdom's synthetic mousedown has no `view`, which d3-zoom's pan handler cannot read.
     await act(async () => node.click());

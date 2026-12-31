@@ -30,15 +30,19 @@ function cardsFor(items: IcfItem[]): Record<IcfBox, IcfCardView> {
       count: String(own.length),
       lines: own.slice(0, CARD_LINES).map((item) => {
         const value = qualifierText(item.qualifier, item.polarity);
+        const polarity = item.polarity === null ? null : text(item.polarity);
+        // An environmental factor always says whether it is a barrier or a facilitator, rated or not yet.
+        const badge = polarity !== null ? (value !== null ? `${polarity} ${value}` : polarity) : value;
+        const meaning = item.qualifier !== null ? qualifierName(item.qualifier) : text('not_rated');
         return {
           key: item.id,
           text: item.text,
-          qualifier: value === null || item.qualifier === null
+          qualifier: badge === null
             ? null
             : {
-                value,
+                value: badge,
                 tone: qualifierTone(item.qualifier, item.polarity),
-                label: item.polarity === null ? qualifierName(item.qualifier) : `${text(item.polarity)} · ${qualifierName(item.qualifier)}`,
+                label: polarity === null ? meaning : `${polarity} · ${meaning}`,
               },
         };
       }),

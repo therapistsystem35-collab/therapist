@@ -94,7 +94,7 @@ export function CaseIcfTab({ patientId, caseId, guard }: { patientId: string; ca
       {charts.map((chart, index) => {
         const date = day(chart);
         return (
-          <RecordTableRow key={chart.id}>
+          <RecordTableRow key={chart.id} onOpen={() => open(chart)}>
             <RecordTableCell label={text('date')}>{date}</RecordTableCell>
             <RecordTableCell label={text('title')}>
               {chart.title ?? text('untitled')}

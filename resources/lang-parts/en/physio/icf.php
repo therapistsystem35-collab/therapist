@@ -102,7 +102,7 @@ return [
         'not_rated' => 'Not rated yet',
         'polarity' => 'Barrier or facilitator',
         'polarity_of' => 'Barrier or facilitator: :item',
-        'code' => 'ICF code',
+        'code' => 'ICF code (optional)',
         'code_example_health_condition' => 'M17.1',
         'code_example_body' => 'b280',
         'code_example_activities' => 'd450',

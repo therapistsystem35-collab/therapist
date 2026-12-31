@@ -102,7 +102,7 @@ return [
         'not_rated' => 'لم يُقيَّم بعد',
         'polarity' => 'عائق أم عامل مُيسِّر',
         'polarity_of' => 'عائق أم عامل مُيسِّر: :item',
-        'code' => 'رمز ICF',
+        'code' => 'رمز ICF (اختياري)',
         'code_example_health_condition' => 'M17.1',
         'code_example_body' => 'b280',
         'code_example_activities' => 'd450',
