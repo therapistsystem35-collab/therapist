@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { byRole, hasText, press, textOf } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
@@ -108,5 +109,33 @@ describe('RecordTable', () => {
       { panel: null },
     );
     expect(Array.from(docs.root.querySelectorAll('[data-record-field]')).pop()?.className).not.toContain('[&_input]:text-xs');
+  });
+
+  it('opens the row on a click in the row, not on its own controls or on a portal it opens', async () => {
+    const onOpen = vi.fn();
+    const onDelete = vi.fn();
+    const page = await renderPage(
+      <RecordTable columns={COLUMNS} label="Exams">
+        <RecordTableRow onOpen={onOpen}>
+          <RecordTableCell label="#">1</RecordTableCell>
+          <RecordTableCell label="Condition name"><span data-testid="cell-text">Exam</span></RecordTableCell>
+          <RecordTableCell label="">
+            <button type="button" onClick={onDelete}>Delete</button>
+            {createPortal(<span data-testid="portal-text">Confirm dialog</span>, document.body)}
+          </RecordTableCell>
+        </RecordTableRow>
+      </RecordTable>,
+      { panel: null },
+    );
+
+    await press(page.root.querySelector('[data-testid="cell-text"]'));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    await press(byRole(page.root, 'button', 'Delete'));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    await press(document.body.querySelector('[data-testid="portal-text"]'));
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });

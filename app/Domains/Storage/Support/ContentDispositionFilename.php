@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Storage\Support;
 
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\HeaderUtils;
+
 final class ContentDispositionFilename
 {
     public static function sanitize(string $filename): string
@@ -15,13 +18,41 @@ final class ContentDispositionFilename
 
     public static function attachment(string $filename): string
     {
-        return 'attachment; filename="'.self::sanitize($filename).'"';
+        return self::make('attachment', $filename);
     }
 
     /** Shown in the browser tab (PDF viewer, image) instead of saved; the name is kept for a later Save. */
     public static function inline(string $filename): string
     {
-        return 'inline; filename="'.self::sanitize($filename).'"';
+        return self::make('inline', $filename);
+    }
+
+    /**
+     * The Content-Disposition value (`attachment` or `inline`) for a stored file's original name. A plain ASCII name
+     * stays the simple `filename="…"`; any other name (Arabic, or with %, / or \) follows RFC 6266: the UTF-8 name
+     * plus an ASCII fallback for old clients, "document" with the file's extension when nothing readable is left.
+     * `$path` (the storage key) gives that extension, and names an empty file name "document.<ext>".
+     */
+    public static function make(string $type, string $filename, string $path = ''): string
+    {
+        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION) ?: pathinfo($path, PATHINFO_EXTENSION));
+        $default = 'document'.($extension !== '' ? '.'.$extension : '');
+
+        $name = trim(self::sanitize($filename));
+        if ($name === '' && $path !== '') {
+            $name = $default;
+        }
+
+        if (preg_match('/^[\x20-\x7E]*$/', $name) === 1 && strpbrk($name, '%/\\') === false) {
+            return $type.'; filename="'.$name.'"';
+        }
+
+        $fallback = trim(self::sanitize(str_replace(['%', '/', '\\'], '-', Str::ascii($name))));
+        if ($fallback === '' || trim(pathinfo($fallback, PATHINFO_FILENAME), ' -_.') === '') {
+            $fallback = $default;
+        }
+
+        return HeaderUtils::makeDisposition($type, str_replace(['/', '\\'], '-', $name), $fallback);
     }
 
     /**

@@ -89,7 +89,8 @@ export function IsncsciEditor({
   const save = useSaveIsncsciExam(patientId, caseId);
   const errors = save.fieldErrors;
 
-  const dirty = !readOnly && formSignature(form) !== formSignature(initial);
+  const initialSignature = useMemo(() => formSignature(initial), [initial]);
+  const dirty = !readOnly && formSignature(form) !== initialSignature;
   useCaseUnsaved('isncsci-exam', dirty);
 
   const calculation = useMemo(() => calculate(form), [form]);

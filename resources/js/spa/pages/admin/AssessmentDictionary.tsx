@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useListState } from '@/lib/admin/listState';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
@@ -51,18 +51,30 @@ import {
   type AssessmentDocument,
   type AssessmentUploadLimits,
 } from '@/lib/api/admin/assessmentDictionary';
+import { useFormModal, type FormModalState } from '@/lib/hooks/useFormModal';
 import { t, tChoice } from '@/lib/i18n/t';
 import { buildCategoryTree, categoryTrail, flattenTree, subtreeIds, type CategoryNode, type CategoryTree } from '@/lib/library/categoryTree';
-import { documentKind, metaText, pathText, saveFromUrl, viewFromUrl } from '@/lib/library/documentKind';
+import { documentKind, metaText, pathText, saveFromUrl } from '@/lib/library/documentKind';
+import { openInNewTab } from '@/lib/openInNewTab';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 
 type Node = CategoryNode<AssessmentCategory>;
 type Tree = CategoryTree<AssessmentCategory>;
 
-/** `id` is the EncryptedId to save to; `key` and `parent` (a parent's key, '' for the top level) are stable keys. */
-type CategoryDraft = { id: string | null; key: string | null; name: string; parent: string };
-/** `category` is the chosen category's stable key. */
-type DocumentDraft = { id: string | null; category: string; title: string; description: string; order: number; file: File | null; fileName: string };
+/** `parent` is the parent's stable key ('' for the top level). */
+type CategoryFields = { name: string; parent: string };
+/** The category being edited: `id` is the EncryptedId to save to, `key` its stable key. */
+type CategoryTarget = { id: string; key: string };
+/** `category` is the chosen category's stable key; `fileError` the picker's own check (type, size, missing). */
+type DocumentFields = { category: string; title: string; description: string; order: number; file: File | null; fileName: string; fileError: string | null };
+type CategoryForm = FormModalState<CategoryFields, CategoryTarget>;
+/** The target is the EncryptedId of the document being edited. */
+type DocumentForm = FormModalState<DocumentFields, string>;
+/** `value` is the stable key shown in the select; `id` the EncryptedId the save sends. */
+type CategoryOption = { value: string; id: string; label: string };
+
+const emptyCategory = (): CategoryFields => ({ name: '', parent: '' });
+const emptyDocument = (): DocumentFields => ({ category: '', title: '', description: '', order: 0, file: null, fileName: '', fileError: null });
 
 const NO_LIMITS: AssessmentUploadLimits = { extensions: [], max_bytes: 0 };
 const BASE = '/admin-dashboard/assessment-dictionary';
@@ -108,15 +120,30 @@ export function AssessmentDictionaryPage() {
   const reorder = useReorderAssessmentCategories();
   const link = useAssessmentDocumentUrl();
 
-  const [categoryDraft, setCategoryDraft] = useState<CategoryDraft | null>(null);
   const [pendingCategoryDelete, setPendingCategoryDelete] = useState<AssessmentCategory | null>(null);
-  const [documentDraft, setDocumentDraft] = useState<DocumentDraft | null>(null);
   const [pendingDocumentDelete, setPendingDocumentDelete] = useState<AssessmentDocument | null>(null);
+  const [progress, setProgress] = useState(0);
 
   const removeCategory = useDeleteAssessmentCategory();
   const removeDocument = useDeleteAssessmentDocument();
 
-  const options = useMemo(() => flattenTree(tree).map((node) => ({ value: node.category.key, id: node.category.id, label: pathLabel(tree, node.category.key) })), [tree]);
+  const options = useMemo<CategoryOption[]>(() => flattenTree(tree).map((node) => ({ value: node.category.key, id: node.category.id, label: pathLabel(tree, node.category.key) })), [tree]);
+
+  const categoryForm = useFormModal(useSaveAssessmentCategory(), {
+    empty: emptyCategory,
+    variables: (fields, target: CategoryTarget | null) => ({
+      id: target?.id ?? null,
+      fields: { name: fields.name.trim(), parent_id: fields.parent === '' ? null : (tree.byKey.get(fields.parent)?.category.id ?? null) },
+    }),
+  });
+  const documentForm = useFormModal(useSaveAssessmentDocument(), {
+    empty: emptyDocument,
+    variables: (fields, target: string | null) => ({
+      id: target,
+      fields: { category_id: options.find((option) => option.value === fields.category)?.id ?? '', title: fields.title.trim(), description: fields.description, sort_order: fields.order, file: fields.file },
+      onProgress: setProgress,
+    }),
+  });
   const rows = documents.data?.data ?? [];
   const meta = documents.data?.meta;
 
@@ -134,11 +161,21 @@ export function AssessmentDictionaryPage() {
     siblings.splice(target, 0, node);
     reorder.mutate(siblings.map((sibling) => sibling.category.id));
   };
-  const newCategory = (parent: string) => setCategoryDraft({ id: null, key: null, name: '', parent });
-  const editCategory = (node: Node) => setCategoryDraft({ id: node.category.id, key: node.category.key, name: node.category.name, parent: node.category.parent_key ?? '' });
-  const newDocument = (inCategory: string) => setDocumentDraft({ id: null, category: inCategory, title: '', description: '', order: 0, file: null, fileName: '' });
-  const editDocument = (row: AssessmentDocument) => setDocumentDraft({ id: row.id, category: row.category_key, title: row.title, description: row.description ?? '', order: row.sort_order, file: null, fileName: row.file_name });
-  const open = (row: AssessmentDocument, inline: boolean) => link.mutate({ id: row.id, inline }, { onSuccess: (url) => (inline ? viewFromUrl(url) : saveFromUrl(url)) });
+  const newCategory = (parent: string) => categoryForm.openWith({ ...emptyCategory(), parent });
+  const editCategory = (node: Node) => categoryForm.openWith({ name: node.category.name, parent: node.category.parent_key ?? '' }, { id: node.category.id, key: node.category.key });
+  const newDocument = (inCategory: string) => documentForm.openWith({ ...emptyDocument(), category: inCategory });
+  const editDocument = (row: AssessmentDocument) => documentForm.openWith(
+    { ...emptyDocument(), category: row.category_key, title: row.title, description: row.description ?? '', order: row.sort_order, fileName: row.file_name },
+    row.id,
+  );
+  const uploadDocument = () => {
+    setProgress(0);
+    documentForm.submit();
+  };
+  const open = (row: AssessmentDocument, inline: boolean) => {
+    if (inline) openInNewTab((done) => link.mutate({ id: row.id, inline }, done));
+    else link.mutate({ id: row.id, inline }, { onSuccess: saveFromUrl });
+  };
 
   /** The ⋯ menu of a folder: on its card, and for the open folder in the toolbar. */
   const folderMenu = (node: Node, withOpen: boolean): RowAction[] => {
@@ -296,8 +333,8 @@ export function AssessmentDictionaryPage() {
         </Tabs>
       )}
 
-      <CategoryModal draft={categoryDraft} tree={tree} onClose={() => setCategoryDraft(null)} />
-      <DocumentModal draft={documentDraft} options={options} limits={limits} onClose={() => setDocumentDraft(null)} />
+      <CategoryModal form={categoryForm} tree={tree} />
+      <DocumentModal form={documentForm} options={options} limits={limits} progress={progress} onSubmit={uploadDocument} />
 
       <ConfirmModal
         title={t('admin.assessment_dictionary.delete_category')}
@@ -359,58 +396,41 @@ function categoryDeleteMessage(category: AssessmentCategory): string {
 }
 
 /** Create a category (top level or under `parent`), or rename / move one. It cannot move under itself or below. */
-function CategoryModal({ draft, tree, onClose }: { draft: CategoryDraft | null; tree: Tree; onClose: () => void }) {
-  const save = useSaveAssessmentCategory();
-  const [form, setForm] = useState<CategoryDraft | null>(draft);
-  const [seen, setSeen] = useState<CategoryDraft | null>(draft);
-  if (draft !== seen) {
-    setSeen(draft);
-    setForm(draft);
-  }
-  const { reset } = save;
-  useEffect(() => reset(), [draft, reset]);
-
-  const editingKey = form?.key ?? null;
+function CategoryModal({ form, tree }: { form: CategoryForm; tree: Tree }) {
+  const { fields, set, errors } = form;
+  const editingKey = form.target?.key ?? null;
   const blocked = editingKey === null ? new Set<string>() : subtreeIds(tree, editingKey);
   const parents = flattenTree(tree).filter((node) => !blocked.has(node.category.key));
-  const errors = save.fieldErrors;
   const formId = 'dictionary-category-form';
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (form === null || !(event.currentTarget as HTMLFormElement).reportValidity()) return;
-    const parentId = form.parent === '' ? null : (tree.byKey.get(form.parent)?.category.id ?? null);
-    save.mutate({ id: form.id, fields: { name: form.name.trim(), parent_id: parentId } }, { onSuccess: onClose });
+    if (event.currentTarget.reportValidity()) form.submit();
   };
 
   return (
     <FormModal
-      title={form?.id ? t('admin.assessment_dictionary.edit_category') : t('admin.assessment_dictionary.new_category')}
+      title={form.target ? t('admin.assessment_dictionary.edit_category') : t('admin.assessment_dictionary.new_category')}
       subtitle={t('admin.assessment_dictionary.category_modal_subtitle')}
       dialogId="dictionary-category-modal"
-      open={draft !== null}
-      onClose={() => { if (!save.isPending) onClose(); }}
-      locked={save.isPending}
-      busy={save.isPending}
       busyLabel={t('admin.assessment_dictionary.saving')}
-      submitLabel={form?.id ? t('admin.assessment_dictionary.save_changes') : t('admin.assessment_dictionary.create')}
+      submitLabel={form.target ? t('admin.assessment_dictionary.save_changes') : t('admin.assessment_dictionary.create')}
       formId={formId}
+      {...form.modal}
     >
-      {form === null ? null : (
-        <form id={formId} className="flex flex-col gap-4" onSubmit={submit}>
-          <Field id="dictionary-category-name" label={t('admin.assessment_dictionary.name')} required error={errors.name}>
-            <Input id="dictionary-category-name" required maxLength={150} invalid={Boolean(errors.name)} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
-          </Field>
-          <Field id="dictionary-category-parent" label={t('admin.assessment_dictionary.parent_category')} hint={t('admin.assessment_dictionary.parent_hint')} error={errors.parent_id}>
-            <Select id="dictionary-category-parent" invalid={Boolean(errors.parent_id)} value={form.parent} onChange={(event) => setForm({ ...form, parent: event.target.value })}>
-              <option value="">{t('admin.assessment_dictionary.top_level')}</option>
-              {parents.map((node) => (
-                <option key={node.category.key} value={node.category.key}>{pathLabel(tree, node.category.key)}</option>
-              ))}
-            </Select>
-          </Field>
-        </form>
-      )}
+      <form id={formId} className="flex flex-col gap-4" onSubmit={submit}>
+        <Field id="dictionary-category-name" label={t('admin.assessment_dictionary.name')} required error={errors.name}>
+          <Input id="dictionary-category-name" required maxLength={150} invalid={Boolean(errors.name)} value={fields.name} onChange={(event) => set({ name: event.target.value })} />
+        </Field>
+        <Field id="dictionary-category-parent" label={t('admin.assessment_dictionary.parent_category')} hint={t('admin.assessment_dictionary.parent_hint')} error={errors.parent_id}>
+          <Select id="dictionary-category-parent" invalid={Boolean(errors.parent_id)} value={fields.parent} onChange={(event) => set({ parent: event.target.value })}>
+            <option value="">{t('admin.assessment_dictionary.top_level')}</option>
+            {parents.map((node) => (
+              <option key={node.category.key} value={node.category.key}>{pathLabel(tree, node.category.key)}</option>
+            ))}
+          </Select>
+        </Field>
+      </form>
     </FormModal>
   );
 }
@@ -422,73 +442,51 @@ function stripExtension(name: string): string {
 
 /** Upload a document, or edit one (details, category, order) and optionally replace the file. */
 function DocumentModal({
-  draft,
+  form,
   options,
   limits,
-  onClose,
+  progress,
+  onSubmit,
 }: {
-  draft: DocumentDraft | null;
-  /** `value` is the stable key shown in the select; `id` the EncryptedId the save sends. */
-  options: { value: string; id: string; label: string }[];
+  form: DocumentForm;
+  options: CategoryOption[];
   limits: AssessmentUploadLimits;
-  onClose: () => void;
+  /** Upload progress 0-100 of the running save. */
+  progress: number;
+  onSubmit: () => void;
 }) {
-  const save = useSaveAssessmentDocument();
-  const [form, setForm] = useState<DocumentDraft | null>(draft);
-  const [seen, setSeen] = useState<DocumentDraft | null>(draft);
-  const [progress, setProgress] = useState(0);
-  const [fileError, setFileError] = useState<string | null>(null);
-  const [pickerKey, setPickerKey] = useState(0);
-  if (draft !== seen) {
-    setSeen(draft);
-    setForm(draft);
-    setProgress(0);
-    setFileError(null);
-    setPickerKey((key) => key + 1);
-  }
-  const { reset } = save;
-  useEffect(() => reset(), [draft, reset]);
-
-  const errors = save.fieldErrors;
-  const editing = form?.id !== null && form?.id !== undefined;
+  const { fields, set, errors } = form;
+  const editing = form.target !== null;
   const accept = limits.extensions.map((extension) => `.${extension}`).join(',');
   const maxMb = Math.round(limits.max_bytes / 1024 / 1024);
   const formId = 'dictionary-file-form';
 
   const pick = (files: File[]) => {
-    if (form === null) return;
     const file = files[0] ?? null;
     if (file === null) {
-      setForm({ ...form, file: null });
+      set({ file: null });
       return;
     }
     const extension = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : '';
     if (limits.extensions.length > 0 && !limits.extensions.includes(extension)) {
-      setFileError(t('admin.assessment_dictionary.file_type_not_allowed'));
-      setForm({ ...form, file: null });
+      set({ file: null, fileError: t('admin.assessment_dictionary.file_type_not_allowed') });
       return;
     }
     if (limits.max_bytes > 0 && file.size > limits.max_bytes) {
-      setFileError(t('admin.assessment_dictionary.file_too_large', { size: maxMb }));
-      setForm({ ...form, file: null });
+      set({ file: null, fileError: t('admin.assessment_dictionary.file_too_large', { size: maxMb }) });
       return;
     }
-    setFileError(null);
-    setForm({ ...form, file, title: form.title.trim() === '' ? stripExtension(file.name) : form.title });
+    set({ file, fileError: null, title: fields.title.trim() === '' ? stripExtension(file.name) : fields.title });
   };
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (form === null || !(event.currentTarget as HTMLFormElement).reportValidity()) return;
-    if (!editing && form.file === null) {
-      setFileError(t('admin.assessment_dictionary.choose_a_file'));
+    if (!event.currentTarget.reportValidity()) return;
+    if (!editing && fields.file === null) {
+      set({ fileError: t('admin.assessment_dictionary.choose_a_file') });
       return;
     }
-    setProgress(0);
-    save.mutate(
-      { id: form.id, fields: { category_id: options.find((option) => option.value === form.category)?.id ?? '', title: form.title.trim(), description: form.description, sort_order: form.order, file: form.file }, onProgress: setProgress },
-      { onSuccess: onClose },
-    );
+    onSubmit();
   };
 
   return (
@@ -496,55 +494,51 @@ function DocumentModal({
       title={editing ? t('admin.assessment_dictionary.edit_file') : t('admin.assessment_dictionary.upload_file')}
       subtitle={t('admin.assessment_dictionary.file_modal_subtitle', { size: maxMb })}
       dialogId="dictionary-file-modal"
-      open={draft !== null}
-      onClose={() => { if (!save.isPending) onClose(); }}
-      locked={save.isPending}
-      busy={save.isPending}
       busyLabel={progress >= 100 ? t('admin.assessment_dictionary.saving') : t('admin.assessment_dictionary.uploading')}
       submitLabel={editing ? t('admin.assessment_dictionary.save_changes') : t('admin.assessment_dictionary.upload')}
       formId={formId}
+      {...form.modal}
     >
-      {form === null ? null : (
-        <form id={formId} className="flex flex-col gap-4" onSubmit={submit}>
-          <Field id="dictionary-file-category" label={t('admin.assessment_dictionary.category')} required error={errors.category_id}>
-            <Select id="dictionary-file-category" required invalid={Boolean(errors.category_id)} value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>
-              <option value="" disabled>{t('admin.assessment_dictionary.choose_a_category')}</option>
-              {options.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
-              ))}
-            </Select>
-          </Field>
-          <Field
+      <form id={formId} className="flex flex-col gap-4" onSubmit={submit}>
+        <Field id="dictionary-file-category" label={t('admin.assessment_dictionary.category')} required error={errors.category_id}>
+          <Select id="dictionary-file-category" required invalid={Boolean(errors.category_id)} value={fields.category} onChange={(event) => set({ category: event.target.value })}>
+            <option value="" disabled>{t('admin.assessment_dictionary.choose_a_category')}</option>
+            {options.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field
+          id="dictionary-file-upload"
+          label={editing ? t('admin.assessment_dictionary.replace_document') : t('admin.assessment_dictionary.document')}
+          required={!editing}
+          hint={editing ? t('admin.assessment_dictionary.current_file', { name: fields.fileName }) : t('admin.assessment_dictionary.allowed_types')}
+          error={fields.fileError ?? errors.file}
+        >
+          {/* Remounted on every opening, so the picker never shows the previous opening's file. */}
+          <FileField
+            key={form.open ? 'open' : 'closed'}
             id="dictionary-file-upload"
-            label={editing ? t('admin.assessment_dictionary.replace_document') : t('admin.assessment_dictionary.document')}
-            required={!editing}
-            hint={editing ? t('admin.assessment_dictionary.current_file', { name: form.fileName }) : t('admin.assessment_dictionary.allowed_types')}
-            error={fileError ?? errors.file}
-          >
-            <FileField
-              key={pickerKey}
-              id="dictionary-file-upload"
-              trigger="control"
-              accept={accept}
-              invalid={Boolean(fileError ?? errors.file)}
-              buttonLabel={editing ? t('admin.assessment_dictionary.choose_replacement') : t('admin.assessment_dictionary.choose_file')}
-              emptyLabel={t('admin.assessment_dictionary.no_file_chosen')}
-              uploading={save.isPending && form.file !== null}
-              progress={progress}
-              onChange={pick}
-            />
-          </Field>
-          <Field id="dictionary-file-title" label={t('admin.assessment_dictionary.title_field')} hint={t('admin.assessment_dictionary.title_hint')} required error={errors.title}>
-            <Input id="dictionary-file-title" required maxLength={200} invalid={Boolean(errors.title)} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
-          </Field>
-          <Field id="dictionary-file-description" label={t('admin.assessment_dictionary.description')} optional error={errors.description}>
-            <Textarea id="dictionary-file-description" rows={3} maxLength={2000} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
-          </Field>
-          <Field id="dictionary-file-order" label={t('admin.assessment_dictionary.order')} hint={t('admin.assessment_dictionary.order_hint')} error={errors.sort_order}>
-            <Input id="dictionary-file-order" type="number" min={0} max={100000} value={form.order} onChange={(event) => setForm({ ...form, order: Number(event.target.value) })} />
-          </Field>
-        </form>
-      )}
+            trigger="control"
+            accept={accept}
+            invalid={Boolean(fields.fileError ?? errors.file)}
+            buttonLabel={editing ? t('admin.assessment_dictionary.choose_replacement') : t('admin.assessment_dictionary.choose_file')}
+            emptyLabel={t('admin.assessment_dictionary.no_file_chosen')}
+            uploading={form.pending && fields.file !== null}
+            progress={progress}
+            onChange={pick}
+          />
+        </Field>
+        <Field id="dictionary-file-title" label={t('admin.assessment_dictionary.title_field')} hint={t('admin.assessment_dictionary.title_hint')} required error={errors.title}>
+          <Input id="dictionary-file-title" required maxLength={200} invalid={Boolean(errors.title)} value={fields.title} onChange={(event) => set({ title: event.target.value })} />
+        </Field>
+        <Field id="dictionary-file-description" label={t('admin.assessment_dictionary.description')} optional error={errors.description}>
+          <Textarea id="dictionary-file-description" rows={3} maxLength={2000} value={fields.description} onChange={(event) => set({ description: event.target.value })} />
+        </Field>
+        <Field id="dictionary-file-order" label={t('admin.assessment_dictionary.order')} hint={t('admin.assessment_dictionary.order_hint')} error={errors.sort_order}>
+          <Input id="dictionary-file-order" type="number" min={0} max={100000} value={fields.order} onChange={(event) => set({ order: Number(event.target.value) })} />
+        </Field>
+      </form>
     </FormModal>
   );
 }

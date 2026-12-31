@@ -72,6 +72,7 @@ import { useLocale } from '@/lib/i18n/I18nProvider';
 import type { Locale } from '@/lib/i18n/translator';
 import { usePageMeta } from '../../../lib/shell/pageMeta';
 import { t } from '@/lib/i18n/t';
+import { openInNewTab } from '@/lib/openInNewTab';
 import { PatientRecordNav } from './PatientRecordNav';
 
 type Tab = 'chronic' | 'allergy' | 'rehab' | 'surgical' | 'medications' | 'documents';
@@ -757,22 +758,7 @@ function DocumentsSection({
     setDeletingId(row.id);
   });
 
-  /*
-   * The link is fetched after the click, and a popup blocker refuses a tab opened later; so the tab opens blank on
-   * the click (cut from this page, as noopener would) and is sent to the link once it arrives, or closed on a failure
-   * (the hook shows the error toast). A blocked blank tab falls back to opening the link itself.
-   */
-  const view = (row: HealthDocumentRow) => {
-    const tab = window.open('', '_blank');
-    if (tab) tab.opener = null;
-    viewUrl.mutate(row.id, {
-      onSuccess: (url) => {
-        if (tab && !tab.closed) tab.location.href = url;
-        else window.open(url, '_blank', 'noopener');
-      },
-      onError: () => tab?.close(),
-    });
-  };
+  const view = (row: HealthDocumentRow) => openInNewTab((done) => viewUrl.mutate(row.id, done));
 
   const categoryOptions = categories.map((item) => <option key={item} value={item}>{item}</option>);
   const columns: RecordTableColumn[] = [

@@ -14,9 +14,11 @@ import type { AssessmentCategoryNodeData, AssessmentDocumentData } from '../gene
 export type LibraryCategory = AssessmentCategoryNodeData;
 export type LibraryDocument = AssessmentDocumentData;
 
+/** Admins rarely change the tree, so a visit within five minutes of the last load reuses it instead of asking again. */
 export function useLibraryCategories() {
   return useQuery({
     queryKey: queryKeys.physio.libraryCategories,
+    staleTime: 5 * 60_000,
     queryFn: async () => (await api.get<{ data: LibraryCategory[] }>('/physio/library')).data.data,
   });
 }

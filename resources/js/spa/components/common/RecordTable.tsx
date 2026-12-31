@@ -3,6 +3,7 @@ import { createContext, useContext, useId, useLayoutEffect, useRef, useState, ty
 import { Table as TablePrimitive, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/cn';
+import { opensRow } from './rowClick';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import { intlLocale } from '@/lib/dates/format';
 import { EmptyState } from './EmptyState';
@@ -256,8 +257,7 @@ export function RecordTable({
 export function RecordTableRow({ state = 'view', onOpen, children }: { state?: RecordTableRowState; onOpen?: () => void; children?: ReactNode }) {
   const open = onOpen
     ? (event: MouseEvent<HTMLTableRowElement>) => {
-        if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea, label, [role="button"]')) return;
-        if (window.getSelection()?.toString()) return;
+        if (!opensRow(event) || window.getSelection()?.toString()) return;
         onOpen();
       }
     : undefined;

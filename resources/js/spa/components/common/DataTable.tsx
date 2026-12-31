@@ -9,6 +9,7 @@ import { ErrorState } from './ErrorState';
 import { List } from './List';
 import { TableOverlay } from './loading/TableOverlay';
 import { Pagination } from './Pagination';
+import { opensRow } from './rowClick';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useAdminKit, useCompactAdmin } from '@/lib/kit/adminKit';
 import { ADMIN_ROW_FOCUS } from '@/components/ui/adminLooks';
@@ -183,10 +184,6 @@ function TruncatedCell<Row>({ column, row, placeholder }: { column: DataTableCol
       {content}
     </span>
   );
-}
-
-function interactiveTarget(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest('a, button, input, select, textarea, label') !== null;
 }
 
 function hideBelowClass(hideBelow: 'lg' | 'xl' | undefined): string | undefined {
@@ -431,8 +428,7 @@ export function DataTable<Row>({
   };
 
   const onClick = (row: Row) => (event: MouseEvent<HTMLTableRowElement>) => {
-    // React bubbles clicks from portals (a row's action menu, a dialog it opens) up to the row; only clicks inside the row count.
-    if (onRowClick === undefined || interactiveTarget(event.target) || !(event.target instanceof Node && event.currentTarget.contains(event.target))) {
+    if (onRowClick === undefined || !opensRow(event)) {
       return;
     }
     onRowClick(row);

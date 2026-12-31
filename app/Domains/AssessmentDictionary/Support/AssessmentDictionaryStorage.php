@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\AssessmentDictionary\Support;
 
 use App\Domains\AssessmentDictionary\Models\AssessmentFile;
+use App\Domains\Storage\Support\ContentDispositionFilename;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +25,7 @@ use Throwable;
  */
 final class AssessmentDictionaryStorage
 {
-    public const string DISK = 'r2';
+    public const string DISK = PatientDocumentStorage::DISK;
 
     public const string PREFIX = 'assessment-dictionary';
 
@@ -93,30 +95,8 @@ final class AssessmentDictionaryStorage
         $show = $inline && AssessmentFileType::previewable($file->mime_type);
 
         return self::disk()->temporaryUrl($file->file_path, now()->addMinutes(self::LINK_MINUTES), [
-            'ResponseContentDisposition' => self::disposition($show ? HeaderUtils::DISPOSITION_INLINE : HeaderUtils::DISPOSITION_ATTACHMENT, $file),
+            'ResponseContentDisposition' => ContentDispositionFilename::make($show ? HeaderUtils::DISPOSITION_INLINE : HeaderUtils::DISPOSITION_ATTACHMENT, $file->file_name, $file->file_path),
             'ResponseContentType' => $file->mime_type,
         ]);
-    }
-
-    /** RFC 6266: the original (UTF-8, Arabic included) name plus a plain ASCII fallback for old clients. */
-    public static function disposition(string $type, AssessmentFile $file): string
-    {
-        $name = self::cleanName($file->file_name);
-        $extension = strtolower(pathinfo($file->file_path, PATHINFO_EXTENSION));
-        if ($name === '') {
-            $name = 'document'.($extension !== '' ? '.'.$extension : '');
-        }
-
-        $fallback = self::cleanName(str_replace(['%', '/', '\\'], '-', Str::ascii($name)));
-        if ($fallback === '' || trim(pathinfo($fallback, PATHINFO_FILENAME), ' -_.') === '') {
-            $fallback = 'document'.($extension !== '' ? '.'.$extension : '');
-        }
-
-        return HeaderUtils::makeDisposition($type, str_replace(['/', '\\'], '-', $name), $fallback);
-    }
-
-    private static function cleanName(string $name): string
-    {
-        return trim((string) preg_replace('/[\x00-\x1F\x7F"]/u', '', $name));
     }
 }

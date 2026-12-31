@@ -14,11 +14,6 @@ export function saveFromUrl(url: string): void {
   window.location.assign(url);
 }
 
-/** Opens a short-lived inline link (a PDF or an image) in a new tab. */
-export function viewFromUrl(url: string): void {
-  window.open(url, '_blank', 'noopener');
-}
-
 /** "Neuro / Spinal cord / ASIA": a category path as one line. */
 export function pathText(path: readonly string[]): string {
   return path.join(' / ');

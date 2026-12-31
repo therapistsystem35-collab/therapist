@@ -12,6 +12,7 @@ import { ConfirmModal } from '@/components/common/modal/ConfirmModal';
 import { formatServerDay } from '@/lib/dates/format';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { t } from '@/lib/i18n/t';
+import { openInNewTab } from '@/lib/openInNewTab';
 import { useCaseDocumentUrl, useDeleteCaseDocument, type CaseDocument, type CaseDocuments } from '../../../../lib/api/physio/cases';
 import { DOCUMENT_CATEGORIES } from './caseForms';
 
@@ -64,22 +65,7 @@ export function CaseFilesTab({
     fileUrl.mutate(doc.id, { onSuccess: (url) => window.open(url, '_blank', 'noopener') });
   };
 
-  /*
-   * The link is fetched after the click, and a popup blocker refuses a tab opened later; so the tab opens blank on
-   * the click (cut from this page, as noopener would) and is sent to the link once it arrives, or closed on a failure.
-   * A blocked blank tab falls back to opening the link itself.
-   */
-  const view = (doc: CaseDocument) => {
-    const tab = window.open('', '_blank');
-    if (tab) tab.opener = null;
-    viewUrl.mutate(doc.id, {
-      onSuccess: (url) => {
-        if (tab && !tab.closed) tab.location.href = url;
-        else window.open(url, '_blank', 'noopener');
-      },
-      onError: () => tab?.close(),
-    });
-  };
+  const view = (doc: CaseDocument) => openInNewTab((done) => viewUrl.mutate(doc.id, done));
 
   let body;
   if (documents.isPending) {

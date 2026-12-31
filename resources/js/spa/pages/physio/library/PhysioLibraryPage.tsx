@@ -16,7 +16,8 @@ import { useLibraryCategories, useLibraryDocuments, useLibraryDocumentUrl, type 
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { t, tChoice } from '@/lib/i18n/t';
 import { buildCategoryTree, categoryTrail, type CategoryNode, type CategoryTree } from '@/lib/library/categoryTree';
-import { documentKind, metaText, pathText, saveFromUrl, viewFromUrl } from '@/lib/library/documentKind';
+import { documentKind, metaText, pathText, saveFromUrl } from '@/lib/library/documentKind';
+import { openInNewTab } from '@/lib/openInNewTab';
 import { usePageMeta } from '@/lib/shell/pageMeta';
 
 const BASE = '/physio-dashboard/library';
@@ -66,7 +67,8 @@ export function PhysioLibraryPage() {
     setParams(categoryId === '' ? {} : { category: categoryId });
   };
   const openDocument: OpenDocument = (item, inline) => {
-    link.mutate({ id: item.id, inline }, { onSuccess: (url) => (inline ? viewFromUrl(url) : saveFromUrl(url)) });
+    if (inline) openInNewTab((done) => link.mutate({ id: item.id, inline }, done));
+    else link.mutate({ id: item.id, inline }, { onSuccess: saveFromUrl });
   };
 
   return (

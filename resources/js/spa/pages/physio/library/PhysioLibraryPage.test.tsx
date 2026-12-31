@@ -141,9 +141,12 @@ describe('physio library', () => {
     expect(assign).toHaveBeenCalledWith('https://files.example/berg');
     expect(page.api.last('GET /physio/library/files/d1/url')?.params).toEqual({ inline: undefined });
 
+    // A popup blocker refuses a tab opened after the request, so a blank tab opens on the click; when that is blocked
+    // too (null here), the link opens directly once it arrives.
     await press(byRole(page.root, 'button', 'View'));
-    await waitFor(() => openTab.mock.calls.length > 0, 'the preview tab');
-    expect(openTab).toHaveBeenCalledWith('https://files.example/berg', '_blank', 'noopener');
+    expect(openTab).toHaveBeenNthCalledWith(1, '', '_blank');
+    await waitFor(() => openTab.mock.calls.length > 1, 'the preview tab');
+    expect(openTab).toHaveBeenNthCalledWith(2, 'https://files.example/berg', '_blank', 'noopener');
     expect(page.api.last('GET /physio/library/files/d1/url')?.params).toEqual({ inline: 1 });
   });
 
