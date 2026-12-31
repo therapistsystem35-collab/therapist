@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Whish\Services;
 
+use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Subscriptions\Whish\DTO\StartWhishCheckoutData;
 use App\Domains\Subscriptions\Whish\DTO\WhishCheckoutResult;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
@@ -330,6 +331,11 @@ final class WhishCheckoutService
             $intent->appendEvent('callback.failure_exception', [
                 'error' => $exception->getMessage(),
             ]);
+            // Kept on the intent above, and raised here too so it reaches System Errors like the success path does.
+            SystemErrorReporter::report('whish.callback.failure_status_check_failed', 'warning', [
+                'intent_id' => (int) $intent->id,
+                'external_id' => (string) $intent->external_id,
+            ], $exception);
         }
 
         return $intent->fresh() ?? $intent;

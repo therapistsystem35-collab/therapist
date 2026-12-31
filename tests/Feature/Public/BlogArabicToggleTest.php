@@ -12,7 +12,7 @@ require_once dirname(__DIR__, 2).'/Support/BlogPages.php';
 
 function toggleBlogPost(User $author, BlogCategory $category, string $locale, string $slug, ?string $group = null): BlogPost
 {
-    return BlogPost::query()->create([
+    return createBlogPost([
         'uuid' => (string) Str::uuid(), 'translation_group_id' => $group ?? (string) Str::uuid(), 'locale' => $locale,
         'blog_category_id' => $category->id, 'author_id' => $author->id, 'title' => "Title {$slug}", 'slug' => $slug,
         'excerpt' => 'An excerpt.', 'tldr' => 'Summary.', 'body' => 'Body.', 'status' => BlogPostStatus::Published,
@@ -22,6 +22,8 @@ function toggleBlogPost(User $author, BlogCategory $category, string $locale, st
 
 beforeEach(function (): void {
     Cache::flush();
+    // These cases are about Arabic; French has its own switch (FrenchPublicPagesTest, BlogFrenchTest).
+    config(['locales.french_enabled' => false]);
     $this->author = User::factory()->create();
     $this->category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
     $group = (string) Str::uuid();
@@ -80,12 +82,16 @@ describe('arabic disabled', function (): void {
         }
     });
 
-    it('ignores the language key when importing', function (): void {
+    it('still imports an Arabic article: the admin writes every language, the site shows the switched-on ones', function (): void {
         $result = (new BlogArticleImporter)->parse("---\ntitle: Imported\nlanguage: ar\n---\nBody");
-        expect($result['values'])->not->toHaveKey('locale')->and($result['values']['title'])->toBe('Imported');
+        expect($result['values']['locale'])->toBe('ar')->and($result['values']['title'])->toBe('Imported');
+    });
 
-        $bad = (new BlogArticleImporter)->parse("---\ntitle: Imported\nlanguage: fr\n---\nBody");
-        expect($bad['values'])->not->toHaveKey('locale');
+    it('never shows an Arabic text on the English blog, not even as a fallback', function (): void {
+        $this->get('/en/blog')->assertOk();
+        expect(blogIndexTitles(blogRenderedProps('blog.index')))->toBe([$this->en->localize('en')->title]);
+        $this->get('/en/blog/arabic-only')->assertNotFound();
+        $this->get('/en/blog/english-article-ar')->assertNotFound();
     });
 
 });

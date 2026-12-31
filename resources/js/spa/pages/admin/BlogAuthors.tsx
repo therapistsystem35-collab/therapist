@@ -193,6 +193,7 @@ export function BlogAuthorFormPage() {
   const [credentials, setCredentials] = useState('');
   const [bioEn, setBioEn] = useState('');
   const [bioAr, setBioAr] = useState('');
+  const [bioFr, setBioFr] = useState('');
   const [linkedin, setLinkedin] = useState('');
   const [active, setActive] = useState(true);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -209,6 +210,7 @@ export function BlogAuthorFormPage() {
     setCredentials(row.credentials ?? '');
     setBioEn(row.bio_en ?? '');
     setBioAr(row.bio_ar ?? '');
+    setBioFr(row.bio_fr ?? '');
     setLinkedin(row.linkedin_url ?? '');
     setActive(row.is_active);
     setPhotoUrl(row.photo_url);
@@ -226,7 +228,7 @@ export function BlogAuthorFormPage() {
       return;
     }
     save.mutate(
-      { name, slug, job_title: jobTitle, credentials, bio_en: bioEn, bio_ar: bioAr, linkedin_url: linkedin, is_active: active, photo, remove_photo: removePhoto },
+      { name, slug, job_title: jobTitle, credentials, bio_en: bioEn, bio_ar: bioAr, bio_fr: bioFr, linkedin_url: linkedin, is_active: active, photo, remove_photo: removePhoto },
       { onSuccess: () => navigate(AUTHORS_PATH) },
     );
   };
@@ -281,6 +283,9 @@ export function BlogAuthorFormPage() {
               </Field>
               <Field id="author-bio-ar" label={t('admin.blog_authors.bio_arabic')} info={t('admin.blog_authors.tips.bio')} error={errors.bio_ar} hint={arabic ? undefined : t('admin.blog_authors.bio_arabic_hint')}>
                 <Textarea id="author-bio-ar" dir="rtl" rows={5} maxLength={2000} value={bioAr} onChange={(event) => setBioAr(event.target.value)} />
+              </Field>
+              <Field id="author-bio-fr" label={t('admin.blog_authors.bio_french')} info={t('admin.blog_authors.tips.bio')} error={errors.bio_fr} hint={t('admin.blog_authors.bio_french_hint')}>
+                <Textarea id="author-bio-fr" rows={5} maxLength={2000} value={bioFr} onChange={(event) => setBioFr(event.target.value)} />
               </Field>
             </FormSection>
 

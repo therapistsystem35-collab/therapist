@@ -12,6 +12,8 @@ use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
+require_once dirname(__DIR__, 2).'/Support/BlogPosts.php';
+
 /*
 |--------------------------------------------------------------------------
 | Blog pages, real HTML (Track C)
@@ -45,7 +47,7 @@ function renderedBlogPost(User $author, BlogCategory $category, array $overrides
     $sequence++;
     $title = $overrides['title'] ?? "Rendered article {$sequence}";
 
-    $post = BlogPost::query()->create(array_merge([
+    $post = createBlogPost(array_merge([
         'uuid' => (string) Str::uuid(),
         'translation_group_id' => (string) Str::uuid(),
         'locale' => 'en',
@@ -63,6 +65,11 @@ function renderedBlogPost(User $author, BlogCategory $category, array $overrides
         'created_by' => $author->id,
         'updated_by' => $author->id,
     ], $overrides));
+
+    // A second language of the same post (a shared translation_group_id) shares its cover.
+    if ($post->featuredImage()->exists()) {
+        return $post;
+    }
 
     BlogPostImage::query()->create([
         'uuid' => (string) Str::uuid(),

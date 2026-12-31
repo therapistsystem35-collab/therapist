@@ -37,6 +37,13 @@ final class FillAssignedTemplateAction
         DB::beginTransaction();
 
         try {
+            // One query for the whole form instead of an exists() per field: each field is visited once,
+            // so a field's saved answer cannot change between this read and its own turn in the loop.
+            $answeredFieldIds = array_flip(array_map('intval', FormAnswer::query()
+                ->where('form_entry_id', (int) $entry->id)
+                ->pluck('template_field_id')
+                ->all()));
+
             foreach ($this->entries->visibleAnswerableFields($entry) as $field) {
                 if ($this->entries->fieldIsReadOnlyOnEntry($entry, $field)) {
                     continue;
@@ -49,10 +56,7 @@ final class FillAssignedTemplateAction
                 if (! array_key_exists($name, $answers) && $entry->answers->contains('template_field_id', $field->id)) {
                     continue;
                 }
-                $hasAnswer = FormAnswer::query()
-                    ->where('form_entry_id', (int) $entry->id)
-                    ->where('template_field_id', (int) $field->id)
-                    ->exists();
+                $hasAnswer = isset($answeredFieldIds[(int) $field->id]);
 
                 try {
                     if (($value === '' || $emptyList) && ! $field->required) {

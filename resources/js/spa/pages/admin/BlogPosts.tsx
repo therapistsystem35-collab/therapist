@@ -41,7 +41,8 @@ const updatedLabel = (row: PostRow): string => {
   return sharedDate(row.updated_exact);
 };
 
-const languageBadge = (row: PostRow) => <Badge tone="neutral">{row.locale}</Badge>;
+/** The languages the post is written in: "EN", "EN · FR". */
+const languageBadge = (row: PostRow) => <Badge tone="neutral">{row.languages.join(' · ')}</Badge>;
 
 export function BlogPostsPage() {
   usePageMeta({ title: t('admin.blog_posts.blog_posts'), breadcrumbs: [{ url: null, label: t('admin.blog_posts.blog_posts') }] });
@@ -154,18 +155,17 @@ export function BlogPostsPage() {
               ]}
               onChange={(value) => { setStatus(value); setPage(1); }}
             />
-            {options?.arabic_enabled ? (
-              <FilterSelect
-                label={t('admin.blog_posts.language')}
-                value={locale}
-                options={[
-                  { value: '', label: t('admin.blog_posts.all_languages') },
-                  { value: 'en', label: t('admin.blog_posts.english') },
-                  { value: 'ar', label: t('admin.blog_posts.arabic') },
-                ]}
-                onChange={(value) => { setLocale(value); setPage(1); }}
-              />
-            ) : null}
+            <FilterSelect
+              label={t('admin.blog_posts.language')}
+              value={locale}
+              options={[
+                { value: '', label: t('admin.blog_posts.all_languages') },
+                { value: 'en', label: t('admin.blog_posts.english') },
+                { value: 'ar', label: t('admin.blog_posts.arabic') },
+                { value: 'fr', label: t('admin.blog_posts.french') },
+              ]}
+              onChange={(value) => { setLocale(value); setPage(1); }}
+            />
             <FilterSelect
               label={t('admin.blog_posts.category')}
               value={category}

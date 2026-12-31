@@ -16,7 +16,7 @@ function seoBlogPost(User $author, BlogCategory $category, array $overrides = []
 {
     $locale = $overrides['locale'] ?? 'en';
     $uuid = (string) Str::uuid();
-    $post = BlogPost::query()->create(array_merge([
+    $post = createBlogPost(array_merge([
         'uuid' => $uuid, 'translation_group_id' => (string) Str::uuid(), 'locale' => $locale,
         'blog_category_id' => $category->id, 'author_id' => $author->id,
         'title' => 'SEO post '.$uuid, 'slug' => 'seo-post-'.$uuid,
@@ -25,6 +25,10 @@ function seoBlogPost(User $author, BlogCategory $category, array $overrides = []
         'status' => BlogPostStatus::Published, 'published_at' => now()->subDay(),
         'robots' => 'index,follow', 'created_by' => $author->id, 'updated_by' => $author->id,
     ], $overrides));
+    // A second language of the same post (a shared translation_group_id) shares its cover.
+    if ($post->featuredImage()->exists()) {
+        return $post->refresh()->load('featuredImage');
+    }
     $imageUuid = (string) Str::uuid();
     BlogPostImage::query()->create([
         'uuid' => $imageUuid, 'blog_post_id' => $post->id, 'role' => BlogImageRole::Featured,
@@ -93,7 +97,7 @@ it('renders valid required article and collection json ld and omits faq schema w
         ->and($posting['publisher']['sameAs'])->toContain('https://www.instagram.com/theralink.lb')
         ->and($schemas->pluck('@type')->all())->toBe(['BlogPosting', 'BreadcrumbList', 'FAQPage']);
 
-    $post->update(['faqs' => null]);
+    updateBlogText($post, ['faqs' => null]);
     $this->get('/en/blog/'.$post->slug)->assertOk();
     expect(collect(blogRenderedProps('blog.article')['jsonLd'])->pluck('@type')->all())->toBe(['BlogPosting', 'BreadcrumbList']);
 

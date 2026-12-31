@@ -10,12 +10,14 @@ import { Input } from '@/components/common/Input';
 import { Select } from '@/components/common/Select';
 import { Text } from '@/components/common/Text';
 import { Textarea } from '@/components/common/Textarea';
+import { ToggleChip } from '@/components/common/ToggleChip';
 import { Cluster, Stack } from '@/components/common/layout/layout';
-import type { BlogPostFields, BlogPostOptions } from '../../lib/api/admin/blog';
+import { BLOG_LANGUAGES, type BlogLanguage, type BlogPostFields, type BlogPostOptions } from '../../lib/api/admin/blog';
 import {
   applyBlogJson,
   blogJsonPrompt,
   blogJsonTemplate,
+  draftLanguages,
   missingImageFiles,
   parseBlogJson,
   stripFence,
@@ -45,9 +47,10 @@ function IssueList({ title, issues, tone }: { title: string; issues: BlogJsonIss
 }
 
 /**
- * The blog editor's "JSON (AI)" tab: the prompt to give an AI, a checked JSON box for its answer, and file pickers for
- * the pictures the JSON describes. Applying merges everything into the same form state the "Form" tab edits, so the
- * post is reviewed and saved the usual way (or saved as a draft straight away).
+ * The blog editor's "JSON (AI)" tab: the prompt to give an AI (for the languages picked), a checked JSON box for its
+ * answer, and file pickers for the pictures the JSON describes. Applying merges everything into the same form state the
+ * "Form" tab edits, so the post is reviewed and saved the usual way (or saved as a draft straight away). A language the
+ * JSON leaves out keeps its text, so a long post can be generated one language at a time.
  */
 export function BlogPostJsonTab({
   options,
@@ -64,15 +67,20 @@ export function BlogPostJsonTab({
   onApply: (next: BlogPostFields, coverFile: File | null, save: boolean) => void;
 }) {
   const [topic, setTopic] = useState('');
+  const [languages, setLanguages] = useState<BlogLanguage[]>([...BLOG_LANGUAGES]);
   const [text, setText] = useState('');
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [files, setFiles] = useState<Record<string, File | null>>({});
   const [categoryId, setCategoryId] = useState(form.blog_category_id);
   const [authorId, setAuthorId] = useState(form.blog_author_id);
   const [links, setLinks] = useState<Record<string, string>>({});
-  const linkTargets = (options?.related_posts ?? []).filter((post) => post.url);
+  const linkTargets = (options?.related_posts ?? []).filter((post) => Object.keys(post.urls ?? {}).length > 0);
+  const postUrls = Object.fromEntries(linkTargets.map((post) => [post.id, post.urls]));
 
-  const prompt = useMemo(() => blogJsonPrompt(options, topic), [options, topic]);
+  const prompt = useMemo(() => blogJsonPrompt(options, topic, languages), [options, topic, languages]);
+  const toggleLanguage = (language: BlogLanguage, on: boolean) => setLanguages((current) => (
+    on ? BLOG_LANGUAGES.filter((item) => item === language || current.includes(item)) : current.filter((item) => item !== language)
+  ));
   const result = useMemo(() => parseBlogJson(text, options), [text, options]);
   const errors = result.issues.filter((issue) => issue.level === 'error');
   const warnings = result.issues.filter((issue) => issue.level === 'warning');
@@ -96,7 +104,7 @@ export function BlogPostJsonTab({
     if (!draft || !ready) {
       return;
     }
-    onApply(applyBlogJson(form, draft, files, options?.media_template ?? '', undefined, { categoryId, authorId, links }), coverFile, save);
+    onApply(applyBlogJson(form, draft, files, options?.media_template ?? '', undefined, { categoryId, authorId, links, postUrls }), coverFile, save);
   };
 
   return (
@@ -108,6 +116,22 @@ export function BlogPostJsonTab({
           <Field id="post-json-topic" label={t('admin.blog_post_json.topic')} hint={t('admin.blog_post_json.topic_hint')}>
             <Input id="post-json-topic" maxLength={300} value={topic} onChange={(event) => setTopic(event.target.value)} />
           </Field>
+          <Stack gap="2">
+            <Text weight="medium">{t('admin.blog_post_json.prompt_languages')}</Text>
+            <Cluster label={t('admin.blog_post_json.prompt_languages')}>
+              {BLOG_LANGUAGES.map((language) => (
+                <ToggleChip
+                  key={language}
+                  pressed={languages.includes(language)}
+                  disabled={languages.length === 1 && languages.includes(language)}
+                  onPressedChange={(on) => toggleLanguage(language, on)}
+                >
+                  {t(`admin.blog_post_form.language_names.${language}`)}
+                </ToggleChip>
+              ))}
+            </Cluster>
+            <Text tone="muted" size="caption">{t('admin.blog_post_json.prompt_languages_hint')}</Text>
+          </Stack>
           <CodeBlock label={t('admin.blog_post_json.prompt_label')}>{prompt}</CodeBlock>
         </Stack>
       </Card>
@@ -116,7 +140,7 @@ export function BlogPostJsonTab({
         title={t('admin.blog_post_json.step_json')}
         headerActions={(
           <Cluster>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setText(blogJsonTemplate())}>{t('admin.blog_post_json.insert_template')}</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setText(blogJsonTemplate(languages))}>{t('admin.blog_post_json.insert_template')}</Button>
             <Button type="button" variant="ghost" size="sm" disabled={text.trim() === ''} onClick={format}>{t('admin.blog_post_json.format_json')}</Button>
           </Cluster>
         )}
@@ -126,7 +150,7 @@ export function BlogPostJsonTab({
             <Textarea id="post-json" rows={20} dir="ltr" spellCheck={false} value={text} onChange={(event) => setText(event.target.value)} />
           </Field>
           {text.trim() === '' ? <Text tone="muted" size="caption">{t('admin.blog_post_json.empty')}</Text> : null}
-          {draft ? <Text tone="success" size="caption">{t('admin.blog_post_json.valid', { count: Object.keys(draft.fields).length })}</Text> : null}
+          {draft ? <Text tone="success" size="caption">{t('admin.blog_post_json.valid', { languages: draftLanguages(draft).map((language) => t(`admin.blog_post_form.language_names.${language}`)).join(', ') })}</Text> : null}
           <IssueList title={t('admin.blog_post_json.errors_title')} issues={errors} tone="danger" />
           <IssueList title={t('admin.blog_post_json.warnings_title')} issues={warnings} tone="warning" />
         </Stack>
@@ -178,7 +202,7 @@ export function BlogPostJsonTab({
               <Field key={link.key} id={`post-json-link-${link.key}`} label={t('admin.blog_post_json.link_label', { text: link.text, key: link.key })}>
                 <Select id={`post-json-link-${link.key}`} value={links[link.key] ?? ''} onChange={(event) => setLinks((current) => ({ ...current, [link.key]: event.target.value }))}>
                   <option value="">{t('admin.blog_post_json.link_plain_text')}</option>
-                  {linkTargets.map((post) => <option key={post.id} value={post.url ?? ''}>{post.name}</option>)}
+                  {linkTargets.map((post) => <option key={post.id} value={post.id}>{post.name}</option>)}
                 </Select>
               </Field>
             ))}

@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Booking\Jobs\CatchUpTimeProposalsJob;
 use App\Domains\Booking\Jobs\ExpireBookingRequestsJob;
 use App\Domains\Booking\Jobs\PurgeBookingRequestDataJob;
@@ -205,3 +206,17 @@ Schedule::job(new PurgeBookingRequestDataJob)
     ->name('booking-purge-request-data')
     ->withoutOverlapping()
     ->onOneServer();
+
+// Every task above: a run that exits non-zero (a command returning FAILURE without throwing) lands in System Errors.
+// A thrown exception is already reported by the exception handler; this adds which task failed and its exit code.
+foreach (Schedule::events() as $scheduledEvent) {
+    $scheduledEvent->onFailure(static function () use ($scheduledEvent): void {
+        $task = $scheduledEvent->description ?? $scheduledEvent->getSummaryForDisplay();
+
+        // The task is in the event text because System Errors dedupes on it: two tasks failing together stay two rows.
+        SystemErrorReporter::report('Scheduled task failed: '.$task, 'error', [
+            'task' => $task,
+            'exit_code' => $scheduledEvent->exitCode,
+        ]);
+    });
+}

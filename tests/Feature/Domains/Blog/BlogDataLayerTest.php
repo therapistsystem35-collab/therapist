@@ -1,7 +1,6 @@
 <?php
 
 use App\Domains\Blog\Actions\DeleteBlogCategoryAction;
-use App\Domains\Blog\DTO\BlogPostData;
 use App\Domains\Blog\Enums\BlogImageRole;
 use App\Domains\Blog\Enums\BlogPostStatus;
 use App\Domains\Blog\Jobs\DeleteBlogImageObjectsJob;
@@ -20,32 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-function blogTestData(User $author, array $overrides = []): BlogPostData
-{
-    $summary = 'This practical quick answer gives clinicians a clear overview of the topic, explains the essential decision points, highlights safe next steps, and provides enough context to act confidently while encouraging appropriate professional review whenever symptoms, risks, or individual circumstances require closer assessment and personalized care.';
-
-    return BlogPostData::fromArray(array_merge([
-        'translation_group_id' => (string) Str::uuid(), 'locale' => 'en', 'blog_category_id' => null,
-        'author_id' => $author->id, 'title' => 'Safe rehabilitation guide', 'slug' => 'safe-rehabilitation-guide',
-        'excerpt' => 'A concise rehabilitation guide.', 'tldr' => $summary, 'body' => '# Start safely',
-        'faqs' => [['question' => 'Where should I begin?', 'answer' => 'Begin with an assessment.']],
-        'reviewer_name' => null, 'reviewer_credentials' => null, 'meta_title' => null,
-        'meta_description' => null, 'robots' => 'index,follow',
-    ], $overrides));
-}
-
-function blogTestPost(User $admin, array $overrides = []): BlogPost
-{
-    if (! array_key_exists('blog_category_id', $overrides)) {
-        $category = BlogCategory::query()->firstOrCreate(
-            ['slug' => 'test-category'],
-            ['name_en' => 'Test category', 'name_ar' => 'فئة اختبار', 'is_active' => true],
-        );
-        $overrides['blog_category_id'] = $category->id;
-    }
-
-    return app(BlogPostService::class)->create(blogTestData($admin, $overrides), $admin->id);
-}
+require_once dirname(__DIR__, 3).'/Support/BlogPosts.php';
 
 beforeEach(function (): void {
     config(['filesystems.blog_disk' => 'r2_public']);
@@ -86,10 +60,10 @@ it('updates content timestamp only for content edits on a published post', funct
     $service = app(BlogPostService::class);
     $service->publish($post, $admin->id);
 
-    $seo = $service->update($post->refresh(), blogTestData($admin, ['translation_group_id' => $post->translation_group_id, 'slug' => $post->slug, 'meta_title' => 'SEO only']), $admin->id);
+    $seo = $service->update($post->refresh(), blogTestData($admin, ['slug' => $post->slug, 'meta_title' => 'SEO only']), $admin->id);
     expect($seo->content_updated_at)->toBeNull();
 
-    $content = $service->update($seo, blogTestData($admin, ['translation_group_id' => $post->translation_group_id, 'slug' => $post->slug, 'title' => 'Changed title']), $admin->id);
+    $content = $service->update($seo, blogTestData($admin, ['slug' => $post->slug, 'title' => 'Changed title']), $admin->id);
     expect($content->content_updated_at)->not->toBeNull();
 });
 
@@ -100,13 +74,13 @@ it('keeps the old slug of a published post as a redirect when the slug changes',
     $post->images()->create(['uuid' => (string) Str::uuid(), 'role' => 'featured', 'storage_prefix' => "blog/{$post->uuid}/featured", 'width' => 1, 'height' => 1, 'alt' => 'Featured', 'byte_size' => 1]);
     app(BlogPostService::class)->publish($post, $admin->id);
 
-    $saved = app(BlogPostService::class)->update($post->refresh(), blogTestData($admin, ['translation_group_id' => $post->translation_group_id, 'slug' => 'changed']), $admin->id);
+    $saved = app(BlogPostService::class)->update($post->refresh(), blogTestData($admin, ['slug' => 'changed']), $admin->id);
 
     expect($saved->slug)->toBe('changed')
         ->and(BlogSlugRedirect::query()->where('locale', 'en')->where('old_slug', $oldSlug)->value('blog_post_id'))->toBe($post->id);
 
     // Moving back to the old slug drops its redirect (the post lives there again) and records the other one.
-    app(BlogPostService::class)->update($saved, blogTestData($admin, ['translation_group_id' => $post->translation_group_id, 'slug' => $oldSlug]), $admin->id);
+    app(BlogPostService::class)->update($saved, blogTestData($admin, ['slug' => $oldSlug]), $admin->id);
     expect(BlogSlugRedirect::query()->where('old_slug', $oldSlug)->exists())->toBeFalse()
         ->and(BlogSlugRedirect::query()->where('old_slug', 'changed')->value('blog_post_id'))->toBe($post->id);
 });
@@ -115,7 +89,7 @@ it('records no redirect when a draft that was never published changes its slug',
     $admin = User::factory()->admin()->create();
     $post = blogTestPost($admin);
 
-    app(BlogPostService::class)->update($post, blogTestData($admin, ['translation_group_id' => $post->translation_group_id, 'slug' => 'changed']), $admin->id);
+    app(BlogPostService::class)->update($post, blogTestData($admin, ['slug' => 'changed']), $admin->id);
 
     expect(BlogSlugRedirect::query()->count())->toBe(0);
 });
@@ -133,7 +107,7 @@ it('renders safe markdown and strips html unsafe links and foreign images', func
     $image = $post->images()->create(['uuid' => (string) Str::uuid(), 'role' => 'inline', 'storage_prefix' => "blog/{$post->uuid}/own", 'width' => 1, 'height' => 1, 'alt' => 'Own', 'byte_size' => 1]);
     $renderer = app(BlogContentRenderer::class);
     $own = $renderer->imageUrl($image, 'hero');
-    $post->body = "<script>alert(1)</script>\n[bad](javascript:alert(1))\n![foreign](https://evil.test/x.png)\n![own]({$own})";
+    $post->translationIn('en')->body = "<script>alert(1)</script>\n[bad](javascript:alert(1))\n![foreign](https://evil.test/x.png)\n![own]({$own})";
     $html = (string) $renderer->render($post);
 
     expect($html)->not->toContain('<script')->not->toContain('javascript:')->not->toContain('evil.test')->toContain($own);

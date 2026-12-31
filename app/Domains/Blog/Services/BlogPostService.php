@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Domains\Blog\Services;
 
 use App\Domains\Blog\DTO\BlogPostData;
+use App\Domains\Blog\DTO\BlogPostTextData;
 use App\Domains\Blog\Enums\BlogPostStatus;
 use App\Domains\Blog\Jobs\DeleteBlogImageObjectsJob;
 use App\Domains\Blog\Models\BlogAuthor;
 use App\Domains\Blog\Models\BlogPost;
+use App\Domains\Blog\Models\BlogPostTranslation;
 use App\Domains\Blog\Models\BlogSlugRedirect;
 use App\Domains\Blog\Repositories\BlogPostRepository;
+use App\Domains\Blog\Support\BlogSlug;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -21,49 +24,52 @@ final class BlogPostService
 
     public function create(BlogPostData $data, int $actorId, ?string $uuid = null): BlogPost
     {
-        $this->validate($data);
+        $this->validate($data, null);
 
         return DB::transaction(function () use ($data, $actorId, $uuid): BlogPost {
             $post = $this->posts->create([
                 ...$data->attributes(), 'uuid' => $uuid ?? (string) Str::uuid(),
                 'status' => BlogPostStatus::Draft, 'created_by' => $actorId, 'updated_by' => $actorId,
             ]);
+            foreach ($data->translations as $text) {
+                $post->translations()->create($text->attributes());
+            }
             $this->syncRelated($post, $data->relatedPostIds);
 
-            return $post;
+            return $post->load('translations');
         });
     }
 
     public function update(BlogPost $post, BlogPostData $data, int $actorId): BlogPost
     {
-        $this->validate($data);
-        if ($data->slug === '' && $post->published_at !== null) {
-            throw ValidationException::withMessages(['slug' => 'A published post needs a slug.']);
+        $this->validate($data, $post);
+        $post->loadMissing('translations');
+        foreach ($data->translations as $locale => $text) {
+            if ($text->slug === '' && $post->published_at !== null && $post->translationIn($locale) !== null) {
+                throw ValidationException::withMessages(["translations.{$locale}.slug" => 'A published post needs a slug.']);
+            }
         }
 
         $attributes = [...$data->attributes(), 'updated_by' => $actorId];
-        if ($post->status === BlogPostStatus::Published && $this->contentChanged($post, $attributes)) {
+        if ($post->status === BlogPostStatus::Published && $this->contentChanged($post, $data)) {
             $attributes['content_updated_at'] = now();
         }
 
         return DB::transaction(function () use ($post, $data, $attributes): BlogPost {
-            $oldSlug = (string) $post->slug;
-            $oldLocale = (string) $post->locale;
+            $this->syncTranslations($post, $data->translations);
             $saved = $this->posts->update($post, $attributes);
-            $this->recordSlugChange($saved, $oldSlug, $oldLocale);
             $this->syncRelated($saved, $data->relatedPostIds);
 
-            return $saved;
+            return $saved->load('translations');
         });
     }
 
     public function publish(BlogPost $post, int $actorId): BlogPost
     {
-        if (trim($post->title) === '') {
-            throw ValidationException::withMessages(['title' => 'Add a title before publishing.']);
-        }
-        if (trim($post->body) === '') {
-            throw ValidationException::withMessages(['body' => 'Add the article body before publishing.']);
+        $post->loadMissing('translations');
+        $written = $post->translations->first(fn (BlogPostTranslation $text): bool => trim($text->title) !== '' && trim($text->body) !== '');
+        if ($written === null) {
+            throw ValidationException::withMessages(['translations' => 'Write the title and body in at least one language before publishing.']);
         }
         if ($post->blog_category_id === null) {
             throw ValidationException::withMessages(['blog_category_id' => 'Choose a category before publishing.']);
@@ -85,7 +91,7 @@ final class BlogPostService
         return $this->posts->update($post, ['status' => BlogPostStatus::Draft, 'updated_by' => $actorId]);
     }
 
-    /** Moves the post to the trash. Its images, slug and redirects stay, so restore() brings it all back. */
+    /** Moves the post to the trash. Its images, slugs and redirects stay, so restore() brings it all back. */
     public function delete(BlogPost $post): void
     {
         $this->posts->delete($post);
@@ -101,7 +107,7 @@ final class BlogPostService
         });
     }
 
-    /** Removes the post, its redirects and its image files for good. */
+    /** Removes the post, its translations, redirects and image files for good. */
     public function forceDelete(BlogPost $post): void
     {
         DB::transaction(function () use ($post): void {
@@ -111,10 +117,15 @@ final class BlogPostService
         });
     }
 
-    private function validate(BlogPostData $data): void
+    private function validate(BlogPostData $data, ?BlogPost $post): void
     {
-        if (! in_array($data->locale, ['en', 'ar'], true)) {
-            throw ValidationException::withMessages(['locale' => 'Locale must be English or Arabic.']);
+        if ($data->translations === []) {
+            throw ValidationException::withMessages(['translations' => 'Write the title and body in at least one language.']);
+        }
+        foreach ($data->translations as $locale => $text) {
+            if ($text->slug !== '' && BlogSlug::taken($text->slug, $locale, $post?->id)) {
+                throw ValidationException::withMessages(["translations.{$locale}.slug" => 'Another post already uses this slug in this language.']);
+            }
         }
         if (! in_array($data->robots, ['index,follow', 'noindex,follow'], true)) {
             throw ValidationException::withMessages(['robots' => 'Select a supported robots directive.']);
@@ -128,19 +139,47 @@ final class BlogPostService
     }
 
     /**
-     * A published post whose slug (or language) changed keeps its old URL as a 301: the old slug is recorded,
-     * and a redirect that pointed at the new slug is dropped (the post lives there again).
+     * Saves each written language and removes the ones the editor cleared. A published language whose slug changed
+     * (or that was removed) keeps its old URL as a 301 to the post, so its rankings move with it.
+     *
+     * @param  array<string, BlogPostTextData>  $texts
      */
-    private function recordSlugChange(BlogPost $post, string $oldSlug, string $oldLocale): void
+    private function syncTranslations(BlogPost $post, array $texts): void
     {
-        BlogSlugRedirect::query()->where('locale', $post->locale)->where('old_slug', $post->slug)->delete();
+        foreach ($post->translations as $existing) {
+            if (! isset($texts[$existing->locale])) {
+                $this->keepOldSlug($post, $existing->locale, $existing->slug);
+                $existing->delete();
+            }
+        }
 
-        if ($post->published_at === null || $oldSlug === '' || ($oldSlug === $post->slug && $oldLocale === $post->locale)) {
+        foreach ($texts as $locale => $text) {
+            $existing = $post->translationIn($locale);
+            $oldSlug = $existing !== null ? $existing->slug : '';
+            if ($existing !== null) {
+                $existing->fill($text->attributes())->save();
+            } else {
+                $post->translations()->create($text->attributes());
+            }
+
+            // The language lives at its new slug again: an old redirect from that slug would loop.
+            BlogSlugRedirect::query()->where('locale', $locale)->where('old_slug', $text->slug)->delete();
+            if ($oldSlug !== $text->slug) {
+                $this->keepOldSlug($post, $locale, $oldSlug);
+            }
+        }
+
+        $post->unsetRelation('translations');
+    }
+
+    private function keepOldSlug(BlogPost $post, string $locale, string $oldSlug): void
+    {
+        if ($post->published_at === null || $oldSlug === '') {
             return;
         }
 
         BlogSlugRedirect::query()->updateOrCreate(
-            ['locale' => $oldLocale, 'old_slug' => $oldSlug],
+            ['locale' => $locale, 'old_slug' => $oldSlug],
             ['blog_post_id' => $post->id],
         );
     }
@@ -161,12 +200,20 @@ final class BlogPostService
         $post->relatedPosts()->sync($sync);
     }
 
-    /** @param array<string,mixed> $attributes */
-    private function contentChanged(BlogPost $post, array $attributes): bool
+    /** A language added or removed, or a reader-visible text changed in one. */
+    private function contentChanged(BlogPost $post, BlogPostData $data): bool
     {
-        foreach (['title', 'tldr', 'body', 'faqs'] as $field) {
-            if ($post->getAttribute($field) != ($attributes[$field] ?? null)) {
-                return true;
+        if ($post->languages() !== array_keys($data->translations)) {
+            return true;
+        }
+
+        foreach ($data->translations as $locale => $text) {
+            $existing = $post->translationIn($locale);
+            $new = $text->attributes();
+            foreach (['title', 'tldr', 'body', 'faqs'] as $field) {
+                if ($existing?->getAttribute($field) != $new[$field]) {
+                    return true;
+                }
             }
         }
 

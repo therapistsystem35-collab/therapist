@@ -53,6 +53,9 @@ export const blogCardSchema = z.object({
   url: z.string(),
   title: z.string(),
   excerpt: z.string(),
+  /** The language of the title and excerpt: the page's, unless the post is not written in it (the fallback). */
+  lang: z.string().optional(),
+  dir: z.enum(['ltr', 'rtl']).optional(),
   category: z.string().nullable(),
   image: blogImageSchema.nullable(),
   published: dateSchema,
@@ -84,6 +87,9 @@ export const blogArticleSchema = z.object({
   head: blogHeadSchema,
   jsonLd: jsonLdNodesSchema,
   preview: z.boolean(),
+  /** The language and direction of the post's text; another language than the page's when the post is not written in it. */
+  contentLocale: z.string().optional(),
+  contentDir: z.enum(['ltr', 'rtl']).optional(),
   breadcrumbs: z.array(z.object({ name: z.string(), url: z.string() })),
   category: z.object({ slug: z.string(), name: z.string(), url: z.string() }).nullable(),
   title: z.string(),

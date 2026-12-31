@@ -205,7 +205,6 @@ final class AdminBlogPostController
             $data,
             $record,
             (int) Auth::id(),
-            (bool) config('blog.arabic_enabled'),
             $request->file('featured_image') instanceof UploadedFile,
         );
     }
@@ -270,7 +269,7 @@ final class AdminBlogPostController
         return BlogPostFormOptionsData::forPickers(
             $this->categories->pickable($categoryId !== null ? (int) $categoryId : null),
             $this->authors->pickable($authorId !== null ? (int) $authorId : null),
-            $this->posts->relatable((string) ($record->locale ?? 'en'), $record?->id !== null ? (int) $record->id : null),
+            $this->posts->relatable($record?->id !== null ? (int) $record->id : null),
         );
     }
 }

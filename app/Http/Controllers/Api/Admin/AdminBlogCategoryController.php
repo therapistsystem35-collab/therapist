@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Gate;
 /**
  * Admin blog categories.
  *
- * Field names match the form: name_en, name_ar, description_en, description_ar, is_active, sort_order.
+ * Field names match the form: name_en, name_ar, name_fr, description_en, description_ar, description_fr, is_active, sort_order.
  */
 final class AdminBlogCategoryController
 {

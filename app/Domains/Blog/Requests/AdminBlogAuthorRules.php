@@ -31,6 +31,7 @@ final class AdminBlogAuthorRules
             'credentials' => ['nullable', 'string', 'max:120'],
             'bio_en' => ['nullable', 'string', 'max:2000'],
             'bio_ar' => ['nullable', 'string', 'max:2000'],
+            'bio_fr' => ['nullable', 'string', 'max:2000'],
             'linkedin_url' => ['nullable', 'url:https', 'max:2048', 'regex:#^https://([a-z]{2,3}\.)?linkedin\.com/#i'],
             'is_active' => ['sometimes', 'boolean'],
             'photo' => ['nullable', 'file', 'max:8192', 'mimetypes:image/jpeg,image/png,image/webp'],
@@ -47,6 +48,7 @@ final class AdminBlogAuthorRules
             'job_title' => 'job title',
             'bio_en' => 'bio (English)',
             'bio_ar' => 'bio (Arabic)',
+            'bio_fr' => 'bio (French)',
             'linkedin_url' => 'LinkedIn URL',
         ];
     }

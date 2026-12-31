@@ -9,6 +9,7 @@ use App\Domains\Blog\Models\BlogPostImage;
 use App\Domains\Blog\Services\PublicBlogService;
 use App\Domains\Users\Models\User;
 use App\Http\Controllers\PublicSite\BlogPreviewController;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -28,7 +29,7 @@ function publicBlogPost(User $author, BlogCategory $category, array $overrides =
     $locale = $overrides['locale'] ?? 'en';
     $title = $overrides['title'] ?? "Public article {$sequence}";
 
-    $post = BlogPost::query()->create(array_merge([
+    $post = createBlogPost(array_merge([
         'uuid' => (string) Str::uuid(),
         'translation_group_id' => (string) Str::uuid(),
         'locale' => $locale,
@@ -46,6 +47,11 @@ function publicBlogPost(User $author, BlogCategory $category, array $overrides =
         'created_by' => $author->id,
         'updated_by' => $author->id,
     ], $overrides));
+
+    // A second language of the same post (a shared translation_group_id) shares its cover.
+    if ($post->featuredImage()->exists()) {
+        return $post;
+    }
 
     BlogPostImage::query()->create([
         'uuid' => (string) Str::uuid(),
@@ -71,7 +77,7 @@ beforeEach(function (): void {
     Cache::flush();
 });
 
-it('renders the index category and article in English and Arabic', function (): void {
+it('renders the index category and article in English and Arabic, listing every post in the reader\'s language or its own', function (): void {
     $author = User::factory()->create(['first_name' => 'Maya', 'last_name' => 'Haddad']);
     $category = BlogCategory::query()->create([
         'slug' => 'patient-care', 'name_en' => 'Patient care', 'name_ar' => 'رعاية المرضى',
@@ -82,13 +88,18 @@ it('renders the index category and article in English and Arabic', function (): 
 
     $this->get('/en/blog')->assertOk();
     $props = blogRenderedProps('blog.index');
-    expect(blogIndexTitles($props))->toBe([$english->title])
+    // The Arabic-only post is listed too, in Arabic (the fallback), under the English URL.
+    expect(blogIndexTitles($props))->toBe([$english->title, $arabic->title])
+        ->and($props['featured']['lang'])->toBe('en')
+        ->and($props['posts'][0]['lang'])->toBe('ar')
+        ->and($props['posts'][0]['dir'])->toBe('rtl')
+        ->and($props['posts'][0]['url'])->toBe(route('blog.show', ['locale' => 'en', 'slug' => $arabic->slug]))
         ->and($props['heading'])->toBeNull()
         ->and($props['links']['contact'])->toBe(route('contact.show', ['locale' => 'en']))
         ->and(json_encode($props))->not->toContain('register');
 
     $this->get('/ar/blog')->assertOk();
-    expect(blogIndexTitles(blogRenderedProps('blog.index')))->toBe([$arabic->title]);
+    expect(blogIndexTitles(blogRenderedProps('blog.index')))->toBe([$english->title, $arabic->title]);
 
     $this->get('/en/blog/category/patient-care')->assertOk();
     expect(blogRenderedProps('blog.index')['heading'])->toBe('Patient care');
@@ -112,15 +123,14 @@ it('redirects locale-less blog paths through the public locale resolver', functi
     $this->withCookie('tl_locale', 'en')->get('/blog/example')->assertRedirect('/en/blog/example');
 });
 
-it('returns 404 for drafts other locale slugs inactive categories and pages past the last', function (): void {
+it('returns 404 for drafts, unknown slugs, inactive categories and pages past the last', function (): void {
     $author = User::factory()->create();
     $active = BlogCategory::query()->create(['slug' => 'active', 'name_en' => 'Active', 'name_ar' => 'نشط', 'is_active' => true]);
     $inactive = BlogCategory::query()->create(['slug' => 'inactive', 'name_en' => 'Inactive', 'name_ar' => 'غير نشط', 'is_active' => false]);
     $draft = publicBlogPost($author, $active, ['title' => 'Draft only', 'status' => BlogPostStatus::Draft, 'published_at' => null]);
-    $arabic = publicBlogPost($author, $active, ['locale' => 'ar', 'title' => 'Arabic only']);
 
     $this->get('/en/blog/'.$draft->slug)->assertNotFound();
-    $this->get('/en/blog/'.$arabic->slug)->assertNotFound();
+    $this->get('/en/blog/no-such-post')->assertNotFound();
     $this->get('/en/blog/category/'.$inactive->slug)->assertNotFound();
     $this->get('/en/blog?page=2')->assertNotFound();
 });
@@ -189,7 +199,8 @@ it('maps locale switching and hreflang only to a published translation', functio
 
     $this->get('/en/blog/'.$english->slug)->assertOk();
     $without = blogRenderedProps('blog.article');
-    expect($without['chrome']['links']['locales']['ar'])->toBe(route('blog.index', ['locale' => 'ar']))
+    // No Arabic version: the switcher opens the same post on the Arabic blog (in English), and no hreflang names Arabic.
+    expect($without['chrome']['links']['locales']['ar'])->toBe(route('blog.show', ['locale' => 'ar', 'slug' => $english->slug]))
         ->and($without['head']['alternates'])->not->toHaveKey('ar');
 
     $arabic = publicBlogPost($author, $category, ['locale' => 'ar', 'title' => 'الدليل المترجم', 'translation_group_id' => $group]);
@@ -210,24 +221,29 @@ it('passes the table of contents and faqs to the article page', function (): voi
     $props = blogRenderedProps('blog.article');
     expect(array_column($props['toc'], 'id'))->toBe(['first-section', 'second-section', 'third-section'])
         ->and($props['bodyHtml'])->toContain('id="first-section"')
-        ->and($props['faqs'])->toBe([['question' => 'What should I know?', 'answer' => 'Start with the essentials.']]);
+        ->and($props['faqs'])->toEqual([['question' => 'What should I know?', 'answer' => 'Start with the essentials.']]);
 
     $this->get('/en/blog/'.$withoutToc->slug)->assertOk();
     expect(blogRenderedProps('blog.article')['toc'])->toHaveCount(2);
 });
 
-it('limits related posts by category and locale and excludes the current post', function (): void {
+it('limits related posts by category, puts the reader\'s language first and excludes the current post', function (): void {
     $author = User::factory()->create();
     $category = publicBlogCategory();
     $other = publicBlogCategory('business');
     $current = publicBlogPost($author, $category, ['title' => 'Current unique title']);
     $related = publicBlogPost($author, $category, ['title' => 'Related unique title']);
-    publicBlogPost($author, $category, ['locale' => 'ar', 'title' => 'Wrong locale unique title']);
+    $arabic = publicBlogPost($author, $category, ['locale' => 'ar', 'title' => 'Arabic only unique title']);
     publicBlogPost($author, $other, ['title' => 'Wrong category unique title']);
 
     $this->get('/en/blog/'.$current->slug)->assertOk();
-    expect(array_column(blogRenderedProps('blog.article')['related'], 'title'))->toBe([$related->title]);
-    expect(app(PublicBlogService::class)->related($current)->modelKeys())
+    expect(array_column(blogRenderedProps('blog.article')['related'], 'title'))->toBe([$related->title, $arabic->title]);
+    expect(array_column(blogRenderedProps('blog.article')['related'], 'lang'))->toBe(['en', 'ar']);
+
+    // On the Arabic blog the Arabic post comes first, though it is older.
+    $this->get('/ar/blog/'.$current->slug)->assertOk();
+    expect(array_column(blogRenderedProps('blog.article')['related'], 'title'))->toBe([$arabic->title, $related->title]);
+    expect(app(PublicBlogService::class)->related($current, 'en')->modelKeys())
         ->toContain($related->id)
         ->not->toContain($current->id);
 });
@@ -303,7 +319,7 @@ it('re-renders the blog pages after a post or category changes', function (): vo
     $this->get('/en/blog/'.$post->slug)->assertOk();
     expect($renders('blog.index'))->toBe(1)->and($renders('blog.article'))->toBe(1);
 
-    $post->update(['title' => 'Edited title']);
+    updateBlogText($post, ['title' => 'Edited title']);
     $this->get('/en/blog')->assertOk();
     $this->get('/en/blog/'.$post->slug)->assertOk();
     expect($renders('blog.index'))->toBe(2)->and($renders('blog.article'))->toBe(2)
@@ -322,3 +338,21 @@ it('re-renders the blog pages after a post or category changes', function (): vo
     $this->get('/en/blog')->assertOk();
     expect($renders('blog.index'))->toBe(5)->and(blogRenderedProps('blog.index')['featured'])->toBeNull();
 });
+
+it('renders an article with several pictures under strict lazy loading', function (): void {
+    // Regression: the body renderer read each picture's post one by one, which strict mode (local) answers with a 500.
+    $author = User::factory()->create();
+    $post = publicBlogPost($author, publicBlogCategory(), ['title' => 'Two pictures']);
+    BlogPostImage::query()->create([
+        'uuid' => (string) Str::uuid(), 'blog_post_id' => $post->id, 'role' => BlogImageRole::Inline,
+        'storage_prefix' => 'blog/'.$post->uuid.'/inline', 'width' => 800, 'height' => 600, 'alt' => 'Inline', 'byte_size' => 1,
+    ]);
+
+    Model::preventLazyLoading();
+    try {
+        $this->get('/en/blog/'.$post->slug)->assertOk();
+    } finally {
+        Model::preventLazyLoading(false);
+    }
+});
+

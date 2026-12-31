@@ -439,9 +439,12 @@ return [
         'permanently_delete_category' => 'Permanently delete category?',
         'name_english' => 'Name (English)',
         'name_arabic' => 'Name (Arabic)',
+        'name_french' => 'Name (French)',
+        'french_falls_back' => 'Optional. Left empty, the French blog shows the English name.',
         'active' => 'Active',
         'description_english' => 'Description (English)',
         'description_arabic' => 'Description (Arabic)',
+        'description_french' => 'Description (French)',
         'order' => 'Order',
         'cancel' => 'Cancel',
         'category_not_deleted' => 'Category not deleted',
@@ -580,6 +583,19 @@ return [
         'language' => 'Language',
         'english' => 'English',
         'arabic' => 'Arabic',
+        'language_names' => [
+            'en' => 'English',
+            'ar' => 'Arabic',
+            'fr' => 'French',
+        ],
+        'languages_description' => 'Write the post in English, Arabic and/or French. Readers see their own language; a language left empty shows the English version (or the first one written).',
+        'language_written' => 'Editing the :language version.',
+        'language_empty' => 'No :language version yet: :language readers see the :fallback version. Fill in the title and body to add it.',
+        'language_not_on_site' => 'The :language blog is not shown on the site yet; you can still write this version.',
+        'remove_language' => 'Remove the :language version',
+        'view_on_site_in' => 'View on site (:language)',
+        'preview_in' => 'Preview (:language)',
+        'seo_for_language' => 'For the :language version.',
         'excerpt' => 'Excerpt',
         'quick_answer' => 'Quick answer',
         'faq' => 'FAQ',
@@ -691,6 +707,8 @@ return [
         'bio' => 'Bio',
         'bio_english' => 'Bio (English)',
         'bio_arabic' => 'Bio (Arabic)',
+        'bio_french' => 'Bio (French)',
+        'bio_french_hint' => 'Optional. Left empty, the French blog shows the English bio.',
         'bio_hint' => 'Two or three sentences on experience and specialty, shown under the article.',
         'bio_arabic_hint' => 'Used when the Arabic blog is on.',
         'settings' => 'Settings',
@@ -758,7 +776,9 @@ return [
         'apply_to_form' => 'Apply to form',
         'apply_and_save' => 'Apply and save draft',
         'applied' => 'The JSON was applied to the form. Check it, then save.',
-        'valid' => 'Valid JSON: :count fields ready.',
+        'valid' => 'Valid JSON for: :languages.',
+        'prompt_languages' => 'Languages to write',
+        'prompt_languages_hint' => 'A long post in three languages can be cut off by the AI; ask for one language at a time if it is. Applying adds only the languages in the JSON.',
         'empty' => 'Paste the JSON here.',
         'errors_title' => 'Fix these first',
         'warnings_title' => 'Worth a look',
@@ -772,7 +792,9 @@ return [
         'must_be_text' => 'Must be text in double quotes.',
         'too_long' => 'Too long: up to :max characters.',
         'slug_format' => 'Use only lowercase letters, numbers and dashes.',
-        'language_format' => 'Use "en" (or "ar" when the Arabic blog is on).',
+        'language_format' => 'Use "en", "ar" or "fr".',
+        'language_shape' => 'Must be an object with this language\'s "title", "body" and other text.',
+        'no_language' => 'Add at least one language: an "en", "ar" or "fr" object with a "title" and a "body".',
         'date_format' => 'Use a date like 2026-12-01.',
         'url_format' => 'Use a full address starting with https://.',
         'must_be_true_false' => 'Must be true or false.',
@@ -795,14 +817,28 @@ Topic: :topic
 
 GOAL
 This post must rank on Google (and be quoted by AI search) for what physiotherapists and clinic owners in Lebanon actually search, then turn those readers into TheraLink trials. Before writing, decide:
-1. The primary keyword: the 2 to 5 word English phrase a physio or clinic owner would type into Google for this topic. Turn the topic into that phrase; do not copy the topic as written.
+1. The primary keyword in each language: the 2 to 5 word phrase a physio or clinic owner would type into Google in that language for this topic. Turn the topic into that phrase; do not copy the topic as written.
 2. The search intent: what the searcher wants to know or do. Answer it fully near the top of the post.
 3. 3 to 6 secondary phrases and related questions people search around this topic. Use them naturally in headings, text and FAQs.
 Do not target the same keyword as an existing post: :posts.
 
 TheraLink features that are live today (mention only these): appointment calendar, online booking, patient records, cases and sessions, exercise library, clinical templates, WhatsApp reminders, progress tracking, practice analytics, income tracking, patient portal. Plans: Starter $15/month (up to 150 patients), Epic $30/month (up to 500 patients).
 
-Answer with ONE JSON object only: no explanation before or after it, no code fence. Use these keys:
+LANGUAGES
+Write the post in :languages. Each language is a complete article for readers who search in that language, not a word-for-word translation: the same sections, facts, pictures and internal links, with headings, keywords and examples that read naturally in that language.
+- English: clear international English.
+- Arabic: Modern Standard Arabic that Lebanese physiotherapists read easily; keep a clinical term in English between brackets when that is how physios in Lebanon say it.
+- French: natural French as francophone physiotherapists in Lebanon write it (kinésithérapeute, cabinet, séance).
+- Each language has its own primary keyword: the phrase people really search in that language.
+
+Answer with ONE JSON object only: no explanation before or after it, no code fence. It has the shared keys below, then one object per language with the keys :language_keys.
+
+SHARED KEYS (written once, in English)
+- "cover" ({"alt": text, "caption": text}): "alt" up to :alt_max characters describing a suitable picture; "caption" optional.
+- "images" (optional, list of {"key": text, "alt": text, "caption": text}): pictures inside the body. Place each in every language\'s body as ![alt text in that language](image:KEY) and list it here once with the same key (letters, numbers, - or _).
+- "related_posts" (optional, list of text): up to :related_max titles chosen from: :posts.
+
+ONE OBJECT PER LANGUAGE (:language_keys), each with these keys:
 
 REQUIRED
 - "title" (text): the headline, up to 70 characters, specific and useful. Include the primary keyword, as early as it reads naturally.
@@ -814,7 +850,7 @@ REQUIRED
   - Use Lebanese context where relevant: prices in USD (and LBP if useful), WhatsApp, local clinic realities.
   - Include exactly one short paragraph showing how TheraLink helps with this problem.
   - End with one clear call to action: request a free trial at theralink.cloud.
-  - Add 2 internal links using the format [link text](post:short-topic-description). The editor replaces them with real URLs.
+  - Add 2 internal links using the format [link text](post:short-topic-description). Use the same short-topic-description in every language; the editor replaces them with real URLs.
   - Never use a "# " heading. No HTML.
 
 RECOMMENDED
@@ -823,14 +859,12 @@ RECOMMENDED
 - "faqs" (list of {"question": text, "answer": text}): 3 to 5 questions physios really ask, worded the way people type them into Google and not repeating a heading from the body, each answered in 1 to 3 sentences.
 - "meta_title" (text): 50 to 60 characters, starting with or near the primary keyword and ending with " | TheraLink". Do not copy the title word for word.
 - "meta_description" (text): 140 to 155 characters, containing the primary keyword and stating the answer or benefit.
-- "primary_keyword" (text): the main search phrase this post should rank for. Internal only.
-- "cover" ({"alt": text, "caption": text}): "alt" up to :alt_max characters describing a suitable picture; "caption" optional.
+- "primary_keyword" (text): the main search phrase this language should rank for. Internal only.
 
 OPTIONAL
-- "images" (list of {"key": text, "alt": text, "caption": text}): pictures inside the body. Place each as ![alt text](image:KEY) and list it here with the same key (letters, numbers, - or _).
-- "related_posts" (list of text): up to :related_max titles chosen from: :posts.
-- "slug" (text): lowercase words joined by dashes, containing the primary keyword, no dates. Leave it out to make it from the title.
-- "language" (text): :languages. Leave it out for English.
+- "slug" (text): lowercase Latin letters, numbers and dashes, containing the primary keyword (for Arabic, a short transliteration or English words), no dates. Leave it out to make it from the title.
+
+Example shape (shortened): {"cover": {"alt": "...", "caption": ""}, "images": [], "related_posts": [], "en": {"title": "...", "body": "..."}, "ar": {"title": "...", "body": "..."}, "fr": {"title": "...", "body": "..."}}. Include only the languages listed above.
 
 SEO WRITING
 - Use the primary keyword and secondary phrases where they fit naturally. Never stuff them or repeat them awkwardly.
@@ -878,6 +912,7 @@ RULES
         'draft' => 'Draft',
         'english' => 'English',
         'arabic' => 'Arabic',
+        'french' => 'French',
         'no_matching_blog_posts' => 'No matching blog posts',
         'no_blog_posts_yet' => 'No blog posts yet',
         'try_a_different_search_or_filter' => 'Try a different search or filter.',

@@ -10,6 +10,7 @@ use App\Domains\Blog\Enums\BlogPostStatus;
 use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Models\BlogPostImage;
 use App\Domains\Blog\Services\BlogContentRenderer;
+use App\Domains\Blog\Support\BlogLocale;
 use Spatie\LaravelData\Attributes\MapOutputName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
@@ -19,36 +20,25 @@ use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 final class BlogPostFormData extends Data
 {
     /**
-     * @param  list<array<string, mixed>>  $faqs  {question, answer}
+     * @param  array<string, BlogPostTextFormData>  $translations  every language (en, ar, fr), empty when not written
+     * @param  list<string>  $languages  the languages the post is written in
      * @param  list<string>  $relatedPostIds
      * @param  list<BlogInlineImageData>  $inlineImages
      */
     public function __construct(
         public string $id,
         public string $uuid,
-        public string $translationGroupId,
-        public string $locale,
         public ?string $blogCategoryId,
-        public string $title,
-        public string $slug,
-        public bool $slugLocked,
-        /** A published post's old slug redirects to the new one. */
-        public bool $slugRedirects,
-        public string $excerpt,
-        public string $tldr,
-        public string $body,
-        public array $faqs,
+        public array $translations,
+        public array $languages,
         public ?string $reviewerName,
         public ?string $reviewerCredentials,
         /** Y-m-d */
         public ?string $reviewedAt,
         public ?string $blogAuthorId,
         public ?string $canonicalUrl,
-        public ?string $primaryKeyword,
         public array $relatedPostIds,
         public bool $trashed,
-        public ?string $metaTitle,
-        public ?string $metaDescription,
         public bool $hideFromSearch,
         /** Published or Draft */
         public string $status,
@@ -59,7 +49,7 @@ final class BlogPostFormData extends Data
         public string $featuredCaption,
         public ?string $featuredUrl,
         public array $inlineImages,
-        public ?string $viewUrl,
+        /** Add `?lang=xx` to preview one language. */
         public string $previewUrl,
     ) {}
 
@@ -68,35 +58,28 @@ final class BlogPostFormData extends Data
      */
     public static function forPost(BlogPost $post, ?string $categoryKey = null, ?string $authorKey = null, array $relatedKeys = []): self
     {
-        $post->loadMissing(['featuredImage', 'images']);
+        $post->loadMissing(['featuredImage', 'images', 'translations']);
         $renderer = app(BlogContentRenderer::class);
         $featured = $post->featuredImage;
         $published = $post->status === BlogPostStatus::Published;
+        $translations = [];
+        foreach (BlogLocale::CONTENT as $locale) {
+            $translations[$locale] = BlogPostTextFormData::forText($post, $locale, $post->translationIn($locale));
+        }
 
         return new self(
             id: EncryptedId::encode((int) $post->id),
             uuid: (string) $post->uuid,
-            translationGroupId: (string) $post->translation_group_id,
-            locale: (string) $post->locale,
             blogCategoryId: $post->blog_category_id !== null ? ($categoryKey ?? EncryptedId::encode((int) $post->blog_category_id)) : null,
-            title: (string) $post->title,
-            slug: (string) $post->slug,
-            slugLocked: false,
-            slugRedirects: $post->published_at !== null,
-            excerpt: (string) $post->excerpt,
-            tldr: (string) $post->tldr,
-            body: (string) $post->body,
-            faqs: array_values($post->faqs ?? []),
+            translations: $translations,
+            languages: $post->languages(),
             reviewerName: $post->reviewer_name,
             reviewerCredentials: $post->reviewer_credentials,
             reviewedAt: $post->reviewed_at?->format('Y-m-d'),
             blogAuthorId: $post->blog_author_id !== null ? $authorKey : null,
             canonicalUrl: $post->canonical_url,
-            primaryKeyword: $post->primary_keyword,
             relatedPostIds: $relatedKeys,
             trashed: $post->trashed(),
-            metaTitle: $post->meta_title,
-            metaDescription: $post->meta_description,
             hideFromSearch: $post->robots === 'noindex,follow',
             status: $published ? 'Published' : 'Draft',
             publishedAt: $post->published_at?->format('M j, Y · H:i'),
@@ -116,7 +99,6 @@ final class BlogPostFormData extends Data
                     caption: (string) ($image->caption ?? ''),
                     preview: $renderer->imageUrl($image->setRelation('post', $post), 'card'),
                 ))->all(),
-            viewUrl: $published && ! $post->trashed() ? route('blog.show', ['locale' => $post->locale, 'slug' => $post->slug]) : null,
             previewUrl: route('blog.preview.open', ['post' => $post->uuid]),
         );
     }

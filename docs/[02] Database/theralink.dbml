@@ -1765,6 +1765,7 @@ Table blog_authors {
   credentials varchar(120)
   bio_en text
   bio_ar text
+  bio_fr text
   linkedin_url varchar(2048)
   is_active boolean [default: true, not null]
   created_at timestamp
@@ -1780,8 +1781,10 @@ Table blog_categories {
   slug varchar(160) [not null, unique]
   name_en varchar(120) [not null]
   name_ar varchar(120) [not null]
+  name_fr varchar(120)
   description_en text
   description_ar text
+  description_fr text
   is_active boolean [default: true, not null]
   sort_order integer [default: 0, not null]
   created_at timestamp
@@ -1797,23 +1800,13 @@ Table blog_categories {
 Table blog_posts {
   id bigint [pk, increment]
   uuid uuid [not null, unique]
-  translation_group_id uuid [not null]
-  locale varchar(2) [not null]
   blog_category_id bigint
   author_id bigint [not null]
-  title varchar(255) [not null]
-  slug varchar(200) [not null]
-  excerpt text [not null]
-  tldr text [not null]
-  body text [not null]
-  faqs jsonb
   reviewer_name varchar(255)
   reviewer_credentials varchar(255)
   status varchar(255) [default: 'draft', not null]
   published_at timestamp
   content_updated_at timestamp
-  meta_title varchar(255)
-  meta_description varchar(320)
   robots varchar(50) [default: 'index,follow', not null]
   created_by bigint [not null]
   updated_by bigint [not null]
@@ -1822,20 +1815,42 @@ Table blog_posts {
   blog_author_id bigint
   reviewed_at timestamp
   canonical_url varchar(2048)
-  primary_keyword varchar(120)
-  reading_time_minutes smallint [default: 1, not null]
   deleted_at timestamp
 
   Indexes {
     (blog_author_id) [name: 'blog_posts_blog_author_id_index']
     (blog_category_id) [name: 'blog_posts_blog_category_id_index']
-    (locale, primary_keyword) [name: 'blog_posts_locale_primary_keyword_index']
-    (locale, slug) [unique, name: 'blog_posts_locale_slug_unique']
-    (locale, status, published_at) [name: 'blog_posts_locale_status_published_at_index']
     (status) [name: 'blog_posts_status_index']
-    (translation_group_id) [name: 'blog_posts_translation_group_id_index']
-    (translation_group_id, locale) [unique, name: 'blog_posts_translation_group_id_locale_unique']
+    (status, published_at) [name: 'blog_posts_status_published_at_index']
   }
+
+  Note: 'What every language of a post shares; its text is in blog_post_translations (since 2026_12_31_000005).'
+}
+
+Table blog_post_translations {
+  id bigint [pk, increment]
+  blog_post_id bigint [not null]
+  locale varchar(2) [not null, note: 'en, ar or fr (CHECK)']
+  title varchar(255) [not null]
+  slug varchar(200) [not null]
+  excerpt text [not null]
+  tldr text [not null]
+  body text [not null]
+  faqs jsonb
+  meta_title varchar(255)
+  meta_description varchar(320)
+  primary_keyword varchar(120)
+  reading_time_minutes smallint [default: 1, not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (blog_post_id, locale) [unique, name: 'blog_post_translations_blog_post_id_locale_unique']
+    (locale, slug) [unique, name: 'blog_post_translations_locale_slug_unique']
+    (locale, primary_keyword) [name: 'blog_post_translations_locale_primary_keyword_index']
+  }
+
+  Note: 'One language of a blog post. A reader without their language gets English, then Arabic, then French (BlogLocale::fallbackOrder).'
 }
 
 Table blog_post_images {
@@ -1875,6 +1890,7 @@ Table blog_slug_redirects {
   updated_at timestamp
 
   Indexes {
+    (blog_post_id) [name: 'blog_slug_redirects_blog_post_id_index']
     (locale, old_slug) [unique, name: 'blog_slug_redirects_locale_old_slug_unique']
   }
 }
@@ -2165,6 +2181,7 @@ Ref: appointment_status_events.actor_id > users.id [delete: set null]
 Ref: appointment_status_events.therapist_id > users.id [delete: cascade]
 Ref: audit_logs.user_id > users.id [delete: set null]
 Ref: blog_post_images.blog_post_id > blog_posts.id [delete: cascade]
+Ref: blog_post_translations.blog_post_id > blog_posts.id [delete: cascade]
 Ref: blog_post_related.blog_post_id > blog_posts.id [delete: cascade]
 Ref: blog_post_related.related_post_id > blog_posts.id [delete: cascade]
 Ref: blog_posts.author_id > users.id [delete: restrict]

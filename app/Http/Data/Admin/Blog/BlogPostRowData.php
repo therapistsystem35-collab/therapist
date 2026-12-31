@@ -17,11 +17,15 @@ use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 #[MapOutputName(SnakeCaseMapper::class)]
 final class BlogPostRowData extends Data
 {
+    /**
+     * @param  list<string>  $languages
+     */
     public function __construct(
         public string $id,
+        /** The English title, else the first language's. */
         public string $title,
-        /** EN or AR */
-        public string $locale,
+        /** The languages the post is written in: EN, AR, FR. */
+        public array $languages,
         public string $category,
         /** Published or Draft */
         public string $status,
@@ -39,11 +43,12 @@ final class BlogPostRowData extends Data
         $featured = $post->featuredImage;
         $trashed = $post->trashed();
         $published = $post->status === BlogPostStatus::Published && ! $trashed;
+        $post->localize('en');
 
         return new self(
             id: EncryptedId::encode((int) $post->id),
             title: (string) $post->title,
-            locale: strtoupper((string) $post->locale),
+            languages: array_map(strtoupper(...), $post->languages()),
             category: $post->category->name_en ?? 'Uncategorized',
             status: $published ? 'Published' : 'Draft',
             trashed: $trashed,

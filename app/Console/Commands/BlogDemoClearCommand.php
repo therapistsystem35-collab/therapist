@@ -32,9 +32,11 @@ final class BlogDemoClearCommand extends Command
             return self::FAILURE;
         }
 
-        $posts = BlogPost::query()->withTrashed()->where('slug', 'like', 'demo-%')->orderBy('id')->get();
+        $posts = BlogPost::query()->withTrashed()->with('translations')
+            ->whereHas('translations', fn ($text) => $text->where('locale', 'en')->where('slug', 'like', 'demo-%'))
+            ->orderBy('id')->get();
         foreach ($posts as $post) {
-            $slug = $post->slug;
+            $slug = $post->localize('en')->slug;
             $blogPosts->forceDelete($post);
             $this->line("Deleted post: {$slug}");
         }

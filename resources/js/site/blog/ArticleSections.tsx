@@ -1,28 +1,29 @@
 import { useT } from '@/lib/i18n/I18nProvider';
 import { BUTTON } from '@site/ui/buttons';
+import type { ContentLangAttrs } from './contentLang';
 import type { BlogArticleProps } from './schema';
 
 /** "Quick answer" (`.tl-article__quick-answer`): the post's TL;DR, the direct answer above the body. */
-export function QuickAnswer({ tldr }: { tldr: string }) {
+export function QuickAnswer({ tldr, content = {} }: { tldr: string; content?: ContentLangAttrs }) {
   const { t } = useT();
 
   return (
     <aside className="tl-article__quick-answer" aria-labelledby="quick-answer-heading">
       <h2 id="quick-answer-heading">{t('blog.quick_answer')}</h2>
-      <p>{tldr}</p>
+      <p lang={content.lang} dir={content.dir} className={content.className}>{tldr}</p>
     </aside>
   );
 }
 
 /** The article FAQ (`.tl-article__faq`): one `<details>` per question. */
-export function ArticleFaq({ faqs }: { faqs: BlogArticleProps['faqs'] }) {
+export function ArticleFaq({ faqs, content = {} }: { faqs: BlogArticleProps['faqs']; content?: ContentLangAttrs }) {
   const { t } = useT();
 
   return (
     <section className="tl-article__faq" aria-labelledby="faq-heading">
       <h2 id="faq-heading">{t('blog.faq')}</h2>
       {faqs.map((faq, index) => (
-        <details key={index}>
+        <details key={index} lang={content.lang} dir={content.dir} className={content.className}>
           <summary>{faq.question}</summary>
           <p>{faq.answer}</p>
         </details>

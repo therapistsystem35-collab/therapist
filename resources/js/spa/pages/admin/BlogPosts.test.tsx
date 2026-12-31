@@ -16,7 +16,7 @@ const LIST = 'GET /admin/blog-posts';
 const post = (id: string, title: string, extra: Record<string, unknown> = {}) => ({
   id,
   title,
-  locale: 'en',
+  languages: ['EN'],
   category: 'Rehab',
   status: 'Published',
   published_at: 'Jan 2, 2026',
@@ -114,10 +114,12 @@ describe('admin blog posts', () => {
     expect(page.api.last(LIST)?.params).toMatchObject({ status: 'draft', locale: 'ar', category: 'c1', page: 1 });
   });
 
-  it('hides the language filter when Arabic is off', async () => {
-    const page = await open([post('p1', 'Knee rehab basics')], { arabic: false });
+  it('always offers the language filter, French included, and shows each post\'s languages', async () => {
+    const page = await open([post('p1', 'Knee rehab basics', { languages: ['EN', 'FR'] })], { arabic: false });
 
-    expect(byLabel(page.root, 'Language')).toBeNull();
+    const filter = byLabel(page.root, 'Language') as HTMLSelectElement | null;
+    expect([...(filter?.options ?? [])].map((option) => option.value)).toEqual(['', 'en', 'ar', 'fr']);
+    expect(hasText(page.root, 'EN · FR')).toBe(true);
   });
 
   it('searches after a pause', async () => {

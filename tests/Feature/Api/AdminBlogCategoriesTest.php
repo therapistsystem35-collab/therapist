@@ -112,6 +112,41 @@ it('rejects an invalid category with stable field names', function (): void {
         ->assertJsonValidationErrors(['ids']);
 });
 
+it('saves nothing when a reorder names an unknown category', function (): void {
+    $admin = User::factory()->admin()->create();
+    $first = BlogCategory::query()->create(['slug' => 'first', 'name_en' => 'First', 'name_ar' => 'First', 'is_active' => true, 'sort_order' => 0]);
+    $second = BlogCategory::query()->create(['slug' => 'second', 'name_en' => 'Second', 'name_ar' => 'Second', 'is_active' => true, 'sort_order' => 1]);
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/blog-categories/reorder', [
+            'ids' => [EncryptedId::encode((int) $second->id), EncryptedId::encode((int) $first->id), EncryptedId::encode(999_999)],
+        ])
+        ->assertNotFound();
+
+    expect($first->fresh()->sort_order)->toBe(0)
+        ->and($second->fresh()->sort_order)->toBe(1);
+});
+
+it('reorders in one write and leaves a category already in place untouched', function (): void {
+    $admin = User::factory()->admin()->create();
+    $a = BlogCategory::query()->create(['slug' => 'a', 'name_en' => 'A', 'name_ar' => 'A', 'is_active' => true, 'sort_order' => 0]);
+    $b = BlogCategory::query()->create(['slug' => 'b', 'name_en' => 'B', 'name_ar' => 'B', 'is_active' => true, 'sort_order' => 1]);
+    $c = BlogCategory::query()->create(['slug' => 'c', 'name_en' => 'C', 'name_ar' => 'C', 'is_active' => true, 'sort_order' => 2]);
+    BlogCategory::query()->whereKey([$a->id, $b->id, $c->id])->update(['updated_at' => '2026-01-01 00:00:00']);
+
+    $this->actingAs($admin)
+        ->postJson('/api/admin/blog-categories/reorder', [
+            'ids' => [EncryptedId::encode((int) $c->id), EncryptedId::encode((int) $b->id), EncryptedId::encode((int) $a->id)],
+        ])
+        ->assertOk();
+
+    expect($c->fresh()->sort_order)->toBe(0)
+        ->and($b->fresh()->sort_order)->toBe(1)
+        ->and($a->fresh()->sort_order)->toBe(2)
+        ->and($b->fresh()->updated_at?->toDateTimeString())->toBe('2026-01-01 00:00:00')
+        ->and($a->fresh()->updated_at?->toDateTimeString())->not->toBe('2026-01-01 00:00:00');
+});
+
 it('refuses to delete a category that still has posts', function (): void {
     $admin = User::factory()->admin()->create();
     $category = BlogCategory::query()->create([

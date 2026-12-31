@@ -14,9 +14,10 @@ final class BlogContentRenderer
 {
     public function render(BlogPost $post): HtmlString
     {
+        // Each picture's address needs its post's uuid: hand it the post, so it is not loaded again per picture.
         $allowed = $post->images->flatMap(
             fn (BlogPostImage $image): array => [
-                $this->imageUrl($image, 'hero'),
+                $this->imageUrl($image->setRelation('post', $post), 'hero'),
                 $this->imageUrl($image, 'card'),
             ],
         )->all();

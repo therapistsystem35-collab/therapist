@@ -64,16 +64,26 @@ final class WorkingHoursRepository
                 ->where('therapist_location_id', $locationId)
                 ->delete();
 
+            // One INSERT for the whole week. The model has no events, and insert() skips Eloquent, so the
+            // timestamps are written here.
+            $now = now();
+            $rows = [];
             foreach ($ranges as $weekday => $dayRanges) {
                 foreach ($dayRanges as $range) {
-                    BookingWorkingHours::query()->create([
+                    $rows[] = [
                         'therapist_id' => $therapistUserId,
                         'therapist_location_id' => $locationId,
-                        'weekday' => $weekday,
+                        'weekday' => (int) $weekday,
                         'start_time' => $range['start'].':00',
                         'end_time' => $range['end'].':00',
-                    ]);
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
                 }
+            }
+
+            if ($rows !== []) {
+                BookingWorkingHours::query()->insert($rows);
             }
         });
     }

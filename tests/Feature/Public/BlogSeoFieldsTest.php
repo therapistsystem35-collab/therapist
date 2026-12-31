@@ -25,7 +25,7 @@ function seoFieldsPost(User $writer, BlogCategory $category, array $overrides = 
     $sequence++;
     $title = $overrides['title'] ?? "SEO article {$sequence}";
 
-    $post = BlogPost::query()->create(array_merge([
+    $post = createBlogPost(array_merge([
         'uuid' => (string) Str::uuid(),
         'translation_group_id' => (string) Str::uuid(),
         'locale' => 'en',
@@ -136,7 +136,7 @@ it('stores the reading time on save and shows it on cards', function (): void {
 
     expect($post->refresh()->reading_time_minutes)->toBe(3);
 
-    $post->update(['body' => 'Short now.']);
+    updateBlogText($post, ['body' => 'Short now.']);
     expect($post->refresh()->reading_time_minutes)->toBe(1);
 
     $this->get('/en/blog')->assertOk();

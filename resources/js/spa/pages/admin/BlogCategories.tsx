@@ -179,8 +179,10 @@ export function BlogCategoryFormPage() {
   const catalog = useBlogCategories('', !editing);
   const [nameEn, setNameEn] = useState('');
   const [nameAr, setNameAr] = useState('');
+  const [nameFr, setNameFr] = useState('');
   const [descriptionEn, setDescriptionEn] = useState('');
   const [descriptionAr, setDescriptionAr] = useState('');
+  const [descriptionFr, setDescriptionFr] = useState('');
   const [metaTitle, setMetaTitle] = useState('');
   const [metaDescription, setMetaDescription] = useState('');
   const [active, setActive] = useState(true);
@@ -192,8 +194,10 @@ export function BlogCategoryFormPage() {
     setLoaded(existing.data);
     setNameEn(row.name_en);
     setNameAr(row.name_ar);
+    setNameFr(row.name_fr ?? '');
     setDescriptionEn(row.description_en ?? '');
     setDescriptionAr(row.description_ar ?? '');
+    setDescriptionFr(row.description_fr ?? '');
     setMetaTitle(row.meta_title ?? '');
     setMetaDescription(row.meta_description ?? '');
     setActive(row.is_active);
@@ -210,7 +214,7 @@ export function BlogCategoryFormPage() {
       return;
     }
     save.mutate(
-      { name_en: nameEn, name_ar: nameAr, description_en: descriptionEn, description_ar: descriptionAr, meta_title: metaTitle, meta_description: metaDescription, is_active: active, sort_order: order },
+      { name_en: nameEn, name_ar: nameAr, name_fr: nameFr, description_en: descriptionEn, description_ar: descriptionAr, description_fr: descriptionFr, meta_title: metaTitle, meta_description: metaDescription, is_active: active, sort_order: order },
       { onSuccess: () => navigate('/admin-dashboard/blog-categories') },
     );
   };
@@ -236,6 +240,9 @@ export function BlogCategoryFormPage() {
               <Field id="category-name-ar" label={t('admin.blog_categories.name_arabic')} required={arabic} error={errors.name_ar}>
                 <Input id="category-name-ar" dir="rtl" required={arabic} maxLength={120} value={nameAr} onChange={(event) => setNameAr(event.target.value)} />
               </Field>
+              <Field id="category-name-fr" label={t('admin.blog_categories.name_french')} hint={t('admin.blog_categories.french_falls_back')} error={errors.name_fr}>
+                <Input id="category-name-fr" maxLength={120} placeholder={nameEn} value={nameFr} onChange={(event) => setNameFr(event.target.value)} />
+              </Field>
             </FormSection>
             <FormSection title={t('admin.blog_categories.descriptions')} columns={2}>
               <Field id="category-description-en" label={t('admin.blog_categories.description_english')} hint={t('admin.blog_categories.shown_under_the_category_title_on_the_blog')}>
@@ -243,6 +250,9 @@ export function BlogCategoryFormPage() {
               </Field>
               <Field id="category-description-ar" label={t('admin.blog_categories.description_arabic')}>
                 <Textarea id="category-description-ar" dir="rtl" rows={3} value={descriptionAr} onChange={(event) => setDescriptionAr(event.target.value)} />
+              </Field>
+              <Field id="category-description-fr" label={t('admin.blog_categories.description_french')}>
+                <Textarea id="category-description-fr" rows={3} value={descriptionFr} onChange={(event) => setDescriptionFr(event.target.value)} />
               </Field>
             </FormSection>
             <FormSection title={t('admin.blog_categories.seo')} description={t('admin.blog_categories.seo_description')} columns={2}>

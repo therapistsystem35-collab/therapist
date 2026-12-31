@@ -104,6 +104,7 @@ final class BlogAuthorService
             'credentials' => $text('credentials'),
             'bio_en' => $text('bio_en'),
             'bio_ar' => $text('bio_ar'),
+            'bio_fr' => $text('bio_fr'),
             'linkedin_url' => $text('linkedin_url'),
             'is_active' => (bool) ($data['is_active'] ?? $author->is_active ?? true),
         ];

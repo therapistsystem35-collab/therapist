@@ -1,6 +1,7 @@
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createQueryClient } from './queryClient';
+import { createQueryClient, DEFAULT_STALE_TIME_MS } from './queryClient';
+import { queryKeys } from './queryKeys';
 
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('../toast/toast', () => ({ toast }));
@@ -67,5 +68,21 @@ describe('createQueryClient', () => {
 
     expect(own).toHaveBeenCalledTimes(1);
     expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('keeps fetched data fresh for 30 seconds by default', () => {
+    const client = createQueryClient();
+
+    expect(DEFAULT_STALE_TIME_MS).toBe(30_000);
+    expect(client.getDefaultOptions().queries?.staleTime).toBe(30_000);
+    expect(client.defaultQueryOptions({ queryKey: ['physio', 'patients'] }).staleTime).toBe(30_000);
+  });
+
+  it('leaves the frozen Leads and WhatsApp Messages pages always stale', () => {
+    const client = createQueryClient();
+    const leads = queryKeys.admin.leads({} as Parameters<typeof queryKeys.admin.leads>[0]);
+
+    expect(client.defaultQueryOptions({ queryKey: leads }).staleTime).toBe(0);
+    expect(client.defaultQueryOptions({ queryKey: queryKeys.admin.whatsappMessage('abc') }).staleTime).toBe(0);
   });
 });

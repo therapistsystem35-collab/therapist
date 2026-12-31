@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Cache;
 /*
 | French on the public pages (docs/[3] features/french-locale-plan.md, phase 4). French is behind
 | locales.french_enabled: off, /fr URLs 404 and nothing links to them; on, the marketing pages,
-| switchers, hreflang, sitemap and llms.txt carry it. The blog has no French posts, so French
-| blog URLs go to the English blog and the French nav hides its blog link.
+| switchers, hreflang, sitemap and llms.txt carry it. The French blog lists every post, in French when it
+| is written in French and in its own language otherwise (tests/Feature/Public/BlogFrenchTest.php).
 */
 
 beforeEach(function (): void {
@@ -75,30 +75,31 @@ describe('while French is on', function (): void {
         ]);
     });
 
-    it('hides the blog link in French and sends French blog URLs to the English blog', function (): void {
+    it('links the French blog from the French nav and serves it in French', function (): void {
         $this->get('/fr/home')->assertOk();
-        app(IRenderer::class)->assertRendered('marketing.home', fn (array $props): bool => $props['chrome']['links']['blog'] === null);
+        app(IRenderer::class)->assertRendered('marketing.home', fn (array $props): bool => $props['chrome']['links']['blog'] === route('blog.index', ['locale' => 'fr']));
 
-        $this->get('/fr/blog')->assertRedirect(route('blog.index', ['locale' => 'en']));
-        $this->get('/fr/blog/some-article')->assertRedirect(route('blog.index', ['locale' => 'en']));
+        $this->get('/fr/blog')->assertOk()->assertSee('lang="fr"', false);
+        $this->get('/fr/blog/some-article')->assertNotFound();
     });
 
-    it('sends the blog switcher to the French home page', function (): void {
+    it('sends the blog switcher to the French blog, with hreflang', function (): void {
+        config(['blog.arabic_enabled' => false]);
         $this->get('/en/blog')->assertOk();
 
-        app(IRenderer::class)->assertRendered('blog.index', fn (array $props): bool => $props['chrome']['links']['locales']['fr'] === route('public.home', ['locale' => 'fr'])
-            && ! array_key_exists('fr', $props['head']['alternates']));
+        app(IRenderer::class)->assertRendered('blog.index', fn (array $props): bool => $props['chrome']['links']['locales']['fr'] === route('blog.index', ['locale' => 'fr'])
+            && $props['head']['alternates'] === ['en' => route('blog.index', ['locale' => 'en']), 'fr' => route('blog.index', ['locale' => 'fr']), 'x-default' => route('blog.index', ['locale' => 'en'])]);
     });
 
-    it('lists the French marketing pages in the sitemap with hreflang, and no French blog', function (): void {
+    it('lists the French marketing pages and the French blog in the sitemap with hreflang', function (): void {
         $sitemap = $this->get('/sitemap.xml')->assertOk()->getContent();
 
         expect($sitemap)->toContain('<loc>'.url('/fr/home').'</loc>')
             ->and($sitemap)->toContain('hreflang="fr" href="'.url('/fr/about').'"')
-            ->and($sitemap)->not->toContain('/fr/blog');
+            ->and($sitemap)->toContain('<loc>'.url('/fr/blog').'</loc>');
 
         $llms = $this->get('/llms.txt')->assertOk()->getContent();
-        expect($llms)->toContain(url('/fr/home'))->and($llms)->not->toContain('/fr/blog');
+        expect($llms)->toContain(url('/fr/home'))->and($llms)->toContain(url('/fr/blog'));
     });
 
     it('offers French on the booking pages', function (): void {

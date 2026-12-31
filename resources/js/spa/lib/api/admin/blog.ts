@@ -25,8 +25,11 @@ export type BlogCategoryDetail = {
 export type BlogCategoryFields = {
   name_en: string;
   name_ar: string;
+  /** Optional: an empty French name reads the English one on the site. */
+  name_fr?: string;
   description_en: string;
   description_ar: string;
+  description_fr?: string;
   meta_title?: string;
   meta_description?: string;
   is_active: boolean;
@@ -48,6 +51,7 @@ export type BlogAuthorFields = {
   credentials: string;
   bio_en: string;
   bio_ar: string;
+  bio_fr?: string;
   linkedin_url: string;
   is_active: boolean;
   photo: File | null;
@@ -78,36 +82,55 @@ export type BlogPostFilters = { search: string; status: string; locale: string; 
 
 export type BlogFaq = { question: string; answer: string };
 
-/** An inline image of the editor; `file` is a picked upload that is not saved yet. */
-export type BlogInlineImage = { id?: string; uuid: string; alt: string; caption?: string; preview?: string | null; file?: File | null };
+/** The languages a post may be written in (BlogLocale::CONTENT), English first. */
+export const BLOG_LANGUAGES = ['en', 'ar', 'fr'] as const;
 
-/** The editor's form state (BlogPostFormResource); `id` is missing until the first save. */
-export type BlogPostFields = {
-  id?: string;
-  uuid: string;
-  translation_group_id: string;
-  locale: string;
-  blog_category_id: string;
+export type BlogLanguage = (typeof BLOG_LANGUAGES)[number];
+
+/** One language of the post (BlogPostTextFormData); every field empty when the post is not written in it. */
+export type BlogPostText = {
   title: string;
   slug: string;
-  slug_locked: boolean;
-  /** True once published: a slug change then keeps the old URL as a 301 redirect. */
-  slug_redirects: boolean;
   excerpt: string;
   tldr: string;
   body: string;
   faqs: BlogFaq[];
+  meta_title: string;
+  meta_description: string;
+  primary_keyword: string;
+  /** True once the language is published: a slug change then keeps the old URL as a 301 redirect. */
+  slug_redirects: boolean;
+  /** The language's public address while the post is published. */
+  view_url: string | null;
+};
+
+export const EMPTY_POST_TEXT: BlogPostText = {
+  title: '', slug: '', excerpt: '', tldr: '', body: '', faqs: [], meta_title: '', meta_description: '', primary_keyword: '', slug_redirects: false, view_url: null,
+};
+
+/** A language counts as written once its title or body is filled (the server then needs both). */
+export const isWritten = (text: BlogPostText | undefined) => text !== undefined && (text.title.trim() !== '' || text.body.trim() !== '');
+
+/** An inline image of the editor; `file` is a picked upload that is not saved yet. */
+export type BlogInlineImage = { id?: string; uuid: string; alt: string; caption?: string; preview?: string | null; file?: File | null };
+
+/**
+ * The editor's form state (BlogPostFormData); `id` is missing until the first save. The text a reader sees is per language
+ * in `translations`; everything else is shared by every language.
+ */
+export type BlogPostFields = {
+  id?: string;
+  uuid: string;
+  blog_category_id: string;
+  translations: Record<BlogLanguage, BlogPostText>;
   blog_author_id: string;
   reviewer_name: string;
   reviewer_credentials: string;
   /** Y-m-d */
   reviewed_at: string;
   canonical_url: string;
-  primary_keyword: string;
   related_post_ids: string[];
   trashed: boolean;
-  meta_title: string;
-  meta_description: string;
   hide_from_search: boolean;
   status: 'Draft' | 'Published';
   published_at: string | null;
@@ -117,7 +140,7 @@ export type BlogPostFields = {
   featured_caption: string;
   featured_url: string | null;
   inline_images: BlogInlineImage[];
-  view_url: string | null;
+  /** Add `?lang=xx` to preview one language. */
   preview_url: string | null;
 };
 
@@ -245,6 +268,7 @@ export function useSaveBlogAuthor(id: string) {
         credentials: fields.credentials,
         bio_en: fields.bio_en,
         bio_ar: fields.bio_ar,
+        bio_fr: fields.bio_fr ?? '',
         linkedin_url: fields.linkedin_url,
         is_active: fields.is_active,
         remove_photo: fields.remove_photo,
@@ -376,27 +400,30 @@ function postFormData({ intent, fields, featuredFile, replacing }: SaveBlogPostV
   return toFormData({
     intent,
     data: {
-      title: fields.title,
-      body: fields.body,
       blog_category_id: fields.blog_category_id,
-      slug: fields.slug,
-      excerpt: fields.excerpt,
-      tldr: fields.tldr,
-      faqs: fields.faqs,
+      translations: Object.fromEntries(BLOG_LANGUAGES.map((language) => {
+        const text = fields.translations[language] ?? EMPTY_POST_TEXT;
+        return [language, {
+          title: text.title,
+          body: text.body,
+          slug: text.slug,
+          excerpt: text.excerpt,
+          tldr: text.tldr,
+          faqs: text.faqs,
+          meta_title: text.meta_title,
+          meta_description: text.meta_description,
+          primary_keyword: text.primary_keyword,
+        }];
+      })),
       blog_author_id: fields.blog_author_id,
       reviewed_at: fields.reviewed_at,
       canonical_url: fields.canonical_url,
-      primary_keyword: fields.primary_keyword,
       related_post_ids: fields.related_post_ids,
       featured_caption: fields.featured_caption,
-      locale: fields.locale,
-      meta_title: fields.meta_title,
-      meta_description: fields.meta_description,
       hide_from_search: fields.hide_from_search,
       reviewer_name: fields.reviewer_name,
       reviewer_credentials: fields.reviewer_credentials,
       uuid: fields.uuid || undefined,
-      translation_group_id: fields.translation_group_id || undefined,
       featured_alt: fields.featured_alt,
       featured_existing: fields.featured_existing && !replacing,
       inline_images: fields.inline_images.map((item) => ({ id: item.id, uuid: item.uuid, alt: item.alt, caption: item.caption ?? '' })),

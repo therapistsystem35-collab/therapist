@@ -10,6 +10,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+require_once dirname(__DIR__, 2).'/Support/BlogPosts.php';
+
 beforeEach(function (): void {
     config(['filesystems.blog_disk' => 'r2_public']);
     Storage::fake('r2_public');
@@ -72,7 +74,7 @@ it('blocks deleting an author credited on a post, even a trashed one', function 
     $admin = User::factory()->admin()->create();
     $author = BlogAuthor::query()->create(['uuid' => (string) Str::uuid(), 'name' => 'Credited', 'slug' => 'credited']);
     $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'Care', 'is_active' => true]);
-    $post = BlogPost::query()->create([
+    $post = createBlogPost([
         'uuid' => (string) Str::uuid(), 'translation_group_id' => (string) Str::uuid(), 'locale' => 'en',
         'blog_category_id' => $category->id, 'author_id' => $admin->id, 'blog_author_id' => $author->id,
         'title' => 'A post', 'slug' => 'a-post', 'excerpt' => 'x', 'tldr' => '', 'body' => 'x',
@@ -94,7 +96,7 @@ it('saves the post SEO fields from the editor and restores a trashed post', func
     $admin = User::factory()->admin()->create();
     $category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'Care', 'is_active' => true]);
     $author = BlogAuthor::query()->create(['uuid' => (string) Str::uuid(), 'name' => 'Maya', 'slug' => 'maya']);
-    $other = BlogPost::query()->create([
+    $other = createBlogPost([
         'uuid' => (string) Str::uuid(), 'translation_group_id' => (string) Str::uuid(), 'locale' => 'en',
         'blog_category_id' => $category->id, 'author_id' => $admin->id, 'title' => 'Other', 'slug' => 'other',
         'excerpt' => 'x', 'tldr' => '', 'body' => 'x', 'status' => BlogPostStatus::Draft, 'robots' => 'index,follow',
@@ -104,17 +106,19 @@ it('saves the post SEO fields from the editor and restores a trashed post', func
     $created = $this->actingAs($admin)->postJson('/api/admin/blog-posts', [
         'intent' => 'draft',
         'data' => [
-            'title' => 'Knee rehab',
-            'body' => 'Load slowly.',
+            'translations' => ['en' => [
+                'title' => 'Knee rehab',
+                'body' => 'Load slowly.',
+                'tldr' => 'Start with walking.',
+                'primary_keyword' => 'knee rehab',
+                'faqs' => [['question' => 'Q?', 'answer' => 'A.']],
+            ]],
             'blog_category_id' => EncryptedId::encode((int) $category->id),
             'blog_author_id' => EncryptedId::encode((int) $author->id),
-            'tldr' => 'Start with walking.',
             'reviewer_name' => 'Karim',
             'reviewed_at' => '2026-11-01',
             'canonical_url' => 'https://medium.com/@theralink/knee',
-            'primary_keyword' => 'knee rehab',
             'related_post_ids' => [EncryptedId::encode((int) $other->id)],
-            'faqs' => [['question' => 'Q?', 'answer' => 'A.']],
         ],
     ])->assertCreated();
 

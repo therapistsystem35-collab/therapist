@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { bodyOf, invalid, type Handler } from '@/test/api';
 import { byLabel, byRole, hasText, press, typeInto, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
-import type { BlogPostFields, BlogPostOptions } from '../../lib/api/admin/blog';
+import { EMPTY_POST_TEXT, type BlogPostFields, type BlogPostOptions, type BlogPostText } from '../../lib/api/admin/blog';
 import { BlogPostFormPage } from './BlogPostForm';
 
 const POSTS = '/admin/blog-posts';
@@ -12,9 +12,10 @@ const POST = `${POSTS}/bp1`;
 
 const options: BlogPostOptions = {
   arabic_enabled: true,
+  blog_locales: ['en', 'ar'],
   categories: [{ id: 'c1', name: 'Knee', slug: 'knee' }, { id: 'c2', name: 'Back', slug: 'back' }],
   authors: [{ id: 'a1', name: 'Maya Haddad, PT' }],
-  related_posts: [{ id: 'bp2', name: 'Back pain at the desk', url: null }],
+  related_posts: [{ id: 'bp2', name: 'Back pain at the desk', url: null, urls: {} }],
   checklist: [
     { key: 'title', label: 'Title' },
     { key: 'body', label: 'Body' },
@@ -26,31 +27,22 @@ const options: BlogPostOptions = {
   media_template: '/blog-media/POST_UUID/IMAGE_UUID',
 };
 
-const post = (extra: Partial<BlogPostFields> = {}): { data: BlogPostFields; options: BlogPostOptions } => ({
+const english: BlogPostText = { ...EMPTY_POST_TEXT, title: 'Knee pain after running', slug: 'knee-pain-after-running', body: 'Rest, then load slowly.' };
+
+/** The post as the API sends it; `en` and `fr` change its English and French text. */
+const post = (extra: Partial<BlogPostFields> = {}, en: Partial<BlogPostText> = {}, fr: Partial<BlogPostText> = {}): { data: BlogPostFields; options: BlogPostOptions } => ({
   data: {
     id: 'bp1',
     uuid: 'u-1',
-    translation_group_id: 'g-1',
-    locale: 'en',
     blog_category_id: 'c1',
-    title: 'Knee pain after running',
-    slug: 'knee-pain-after-running',
-    slug_locked: false,
-    slug_redirects: false,
-    excerpt: '',
-    tldr: '',
-    body: 'Rest, then load slowly.',
-    faqs: [],
+    translations: { en: { ...english, ...en }, ar: EMPTY_POST_TEXT, fr: { ...EMPTY_POST_TEXT, ...fr } },
     blog_author_id: '',
     reviewer_name: '',
     reviewer_credentials: '',
     reviewed_at: '',
     canonical_url: '',
-    primary_keyword: '',
     related_post_ids: [],
     trashed: false,
-    meta_title: '',
-    meta_description: '',
     hide_from_search: false,
     status: 'Draft',
     published_at: null,
@@ -60,7 +52,6 @@ const post = (extra: Partial<BlogPostFields> = {}): { data: BlogPostFields; opti
     featured_caption: '',
     featured_url: '/blog-media/u-1/cover.jpg',
     inline_images: [],
-    view_url: null,
     preview_url: '/blog/preview/u-1',
     ...extra,
   },
@@ -136,7 +127,9 @@ describe('BlogPostFormPage', () => {
     await waitFor(() => page.location().pathname === '/admin-dashboard/blog-posts/bp9/edit', 'the editor');
     const body = sent(page, `POST ${POSTS}`);
     expect(body.get('intent')).toBe('draft');
-    expect(body.get('data[title]')).toBe('Knee pain');
+    expect(body.get('data[translations][en][title]')).toBe('Knee pain');
+    expect(body.get('data[translations][en][body]')).toBe('Rest first.');
+    expect(body.get('data[translations][fr][title]')).toBe('');
     expect(body.get('data[blog_category_id]')).toBe('c2');
     expect(body.get('data[featured_existing]')).toBe('0');
   });
@@ -171,10 +164,10 @@ describe('BlogPostFormPage', () => {
     const uuid = String(body.get('data[uuid]'));
     const imageUuid = String(body.get('data[inline_images][0][uuid]'));
     expect(body.get('intent')).toBe('draft');
-    expect(body.get('data[title]')).toBe('Knee pain');
+    expect(body.get('data[translations][en][title]')).toBe('Knee pain');
     expect(body.get('data[blog_category_id]')).toBe('c1');
     expect(uuid).not.toBe('');
-    expect(body.get('data[body]')).toBe(`## Start\n\n![A stretch](/blog-media/${uuid}/${imageUuid})`);
+    expect(body.get('data[translations][en][body]')).toBe(`## Start\n\n![A stretch](/blog-media/${uuid}/${imageUuid})`);
     expect(body.get(`inline_files[${imageUuid}]`)).toBeInstanceOf(File);
   });
 
@@ -198,12 +191,12 @@ describe('BlogPostFormPage', () => {
   });
 
   it('loads a saved post and shows a field error from the server', async () => {
-    const page = await edit({ [`POST ${POST}`]: invalid({ 'data.title': ['The title has already been taken.'] }) });
+    const page = await edit({ [`POST ${POST}`]: invalid({ 'data.translations.en.title': ['The title has already been taken.'] }) });
 
     expect((byLabel(page.root, /^Title/) as HTMLInputElement).value).toBe('Knee pain after running');
     expect(byRole(page.root, 'radio', 'Knee')?.getAttribute('aria-checked')).toBe('true');
     expect(byRole(page.root, 'radio', 'Back')?.getAttribute('aria-checked')).toBe('false');
-    expect(byRole(page.root, 'link', 'Preview')?.getAttribute('href')).toBe('/blog/preview/u-1');
+    expect(byRole(page.root, 'link', 'Preview (English)')?.getAttribute('href')).toBe('/blog/preview/u-1?lang=en');
     expect(byRole(page.root, 'button', 'Publish')?.hasAttribute('disabled')).toBe(false);
 
     await press(byRole(page.root, 'button', 'Save draft'));
@@ -214,7 +207,7 @@ describe('BlogPostFormPage', () => {
 
   it('updates and unpublishes a published post', async () => {
     const page = await edit({
-      [`GET ${POST}`]: post({ status: 'Published', published_at: 'Oct 1, 2026', view_url: '/en/blog/knee-pain-after-running' }),
+      [`GET ${POST}`]: post({ status: 'Published', published_at: 'Oct 1, 2026' }, { view_url: '/en/blog/knee-pain-after-running', slug_redirects: true }),
       [`POST ${POST}`]: { data: { updated: true } },
       [`POST ${POST}/unpublish`]: { data: { updated: true } },
     });
@@ -231,7 +224,7 @@ describe('BlogPostFormPage', () => {
   });
 
   it('counts the title and excerpt a blank meta title and description will use, and says so', async () => {
-    const page = await edit({ [`GET ${POST}`]: post({ excerpt: 'Rest, then load slowly.' }) });
+    const page = await edit({ [`GET ${POST}`]: post({}, { excerpt: 'Rest, then load slowly.' }) });
 
     expect(hasText(page.root, '23 characters · aim for up to 60 · taken from the post title')).toBe(true);
     expect(hasText(page.root, '23 characters · aim for up to 155 · taken from the excerpt')).toBe(true);
@@ -283,7 +276,7 @@ describe('BlogPostFormPage', () => {
 
     expect(byLabel(page.root, /^Meta title/)).not.toBeNull();
     expect(byLabel(page.root, /^Slug/)).toBeNull();
-    expect(hasText(page.root, 'More options · 2 filled')).toBe(true);
+    expect(hasText(page.root, 'More options · 1 filled')).toBe(true);
 
     await openMore(page);
     for (const label of [/^Slug/, /^Excerpt/, /^TL;DR/, /^Medical reviewer/, /^Reviewer credentials/, /^Reviewed on/]) {
@@ -318,7 +311,7 @@ describe('BlogPostFormPage', () => {
   });
 
   it('shows 422 errors of an empty FAQ row on that row and opens the folded section', async () => {
-    const page = await edit({ [`POST ${POST}`]: invalid({ 'data.faqs.0.question': ['The question field is required.'] }) });
+    const page = await edit({ [`POST ${POST}`]: invalid({ 'data.translations.en.faqs.0.question': ['The question field is required.'] }) });
 
     await openMore(page);
     await press(byRole(page.root, 'button', 'Add a question'));
@@ -381,5 +374,107 @@ describe('BlogPostFormPage', () => {
     await press(save);
     await waitFor(() => hasText(page.root, 'Choose a category.'));
     expect(sent(page, `POST ${POST}`).get('intent')).toBe('draft');
+  });
+  it('writes a French version next to the English one and sends both', async () => {
+    const page = await edit({ [`POST ${POST}`]: { data: { updated: true } } });
+    expect(hasText(page.root, 'Editing the English version.')).toBe(true);
+
+    await press(byRole(page.root, 'radio', 'French'));
+    expect((byLabel(page.root, /^Title/) as HTMLInputElement).value).toBe('');
+    expect(hasText(page.root, 'No French version yet: French readers see the English version.')).toBe(true);
+    expect(hasText(page.root, 'The French blog is not shown on the site yet')).toBe(true);
+    expect(hasText(page.root, 'https://theralink.test/fr/blog/your-slug')).toBe(true);
+
+    await typeInto(byLabel(page.root, /^Title/), 'Douleur au genou');
+    await typeInto(byLabel(page.root, /^Body/), 'Repos, puis reprise.');
+    expect(byRole(page.root, 'radio', 'French ✓')).not.toBeNull();
+    // The cover's alt text is shared and keeps its own value.
+    expect((byLabel(page.root, /^Alt text/) as HTMLInputElement).value).toBe('A runner holding a knee');
+
+    await press(byRole(page.root, 'radio', 'English ✓'));
+    expect((byLabel(page.root, /^Title/) as HTMLInputElement).value).toBe('Knee pain after running');
+
+    await press(byRole(page.root, 'button', 'Save draft'));
+    await waitFor(() => page.api.calls(`POST ${POST}`).length === 1);
+    const body = sent(page, `POST ${POST}`);
+    expect(body.get('data[translations][en][title]')).toBe('Knee pain after running');
+    expect(body.get('data[translations][fr][title]')).toBe('Douleur au genou');
+    expect(body.get('data[translations][fr][body]')).toBe('Repos, puis reprise.');
+  });
+
+  it('opens a post with no English on its first language and marks a language the server rejected', async () => {
+    const page = await edit({
+      [`GET ${POST}`]: post({}, { title: '', slug: '', body: '' }, { title: 'Douleur au genou', slug: 'douleur-genou', body: 'Repos.' }),
+      [`POST ${POST}`]: invalid({ 'data.translations.fr.slug': ['Another post already uses this slug in this language.'] }),
+    });
+
+    expect((byLabel(page.root, /^Title/) as HTMLInputElement).value).toBe('Douleur au genou');
+    expect(byRole(page.root, 'link', 'Preview (French)')?.getAttribute('href')).toBe('/blog/preview/u-1?lang=fr');
+
+    await press(byRole(page.root, 'button', 'Save draft'));
+    await waitFor(() => byRole(page.root, 'radio', 'French ⚠') !== null, 'the marked language');
+    await openMore(page);
+    expect(hasText(page.root, 'Another post already uses this slug in this language.')).toBe(true);
+  });
+
+  it('removes a language by clearing its text', async () => {
+    const page = await edit({ [`GET ${POST}`]: post({}, {}, { title: 'Douleur', body: 'Repos.' }), [`POST ${POST}`]: { data: { updated: true } } });
+
+    expect(byRole(page.root, 'button', 'Remove the English version')).not.toBeNull();
+    await press(byRole(page.root, 'radio', 'French ✓'));
+    await press(byRole(page.root, 'button', 'Remove the French version'));
+    expect(byRole(page.root, 'radio', 'French')).not.toBeNull();
+    // The last written language cannot be removed.
+    await press(byRole(page.root, 'radio', 'English ✓'));
+    expect(byRole(page.root, 'button', 'Remove the English version')).toBeNull();
+
+    await press(byRole(page.root, 'button', 'Save draft'));
+    await waitFor(() => page.api.calls(`POST ${POST}`).length === 1);
+    expect(sent(page, `POST ${POST}`).get('data[translations][fr][title]')).toBe('');
+  });
+
+  it('applies an AI answer in three languages and saves them all', async () => {
+    const page = await create({ [`POST ${POSTS}`]: { data: { id: 'bp9' } } });
+    await waitFor(() => byLabel(page.root, /^Title/) !== null, 'the form');
+
+    await press(byRole(page.root, 'tab', 'JSON (AI)'));
+    await waitFor(() => byLabel(page.root, /^Post JSON/) !== null, 'the JSON tab');
+    expect(hasText(page.root, 'Write the post in English ("en"), Arabic ("ar") and French ("fr").')).toBe(true);
+    await press(byRole(page.root, 'button', 'Arabic'));
+    expect(hasText(page.root, 'Write the post in English ("en") and French ("fr").')).toBe(true);
+
+    await typeInto(byLabel(page.root, /^Post JSON/), JSON.stringify({
+      cover: { alt: 'A runner' },
+      en: { title: 'Knee pain', body: 'Rest.' },
+      fr: { title: 'Douleur au genou', body: 'Repos.' },
+    }));
+    expect(hasText(page.root, 'Valid JSON for: English, French.')).toBe(true);
+    await press(byRole(page.root, 'radio', 'Knee'));
+    await press(byRole(page.root, 'button', 'Apply to form'));
+
+    await waitFor(() => (byLabel(page.root, /^Title/) as HTMLInputElement | null)?.value === 'Knee pain', 'the English text');
+    await press(byRole(page.root, 'radio', 'French ✓'));
+    expect((byLabel(page.root, /^Title/) as HTMLInputElement).value).toBe('Douleur au genou');
+
+    await press(byRole(page.root, 'button', 'Save draft'));
+    await waitFor(() => page.location().pathname === '/admin-dashboard/blog-posts/bp9/edit', 'the editor');
+    const body = sent(page, `POST ${POSTS}`);
+    expect(body.get('data[translations][en][body]')).toBe('Rest.');
+    expect(body.get('data[translations][fr][body]')).toBe('Repos.');
+    expect(body.get('data[translations][ar][title]')).toBe('');
+    expect(body.get('data[featured_alt]')).toBe('A runner');
+  });
+
+  it('fills the language an imported article names', async () => {
+    const page = await edit({ [`POST ${POSTS}/import`]: { data: { values: { locale: 'fr', title: 'Épaule', body: 'Doucement.' }, filled: ['locale', 'title', 'body'] } } });
+
+    await press(byRole(page.root, 'button', 'Import article'));
+    const dialog = await waitFor(() => byRole(page.root, 'dialog', /Import article/));
+    await typeInto(byLabel(dialog, /^Markdown with YAML front matter/), '---\nlanguage: fr\ntitle: Épaule\n---\nDoucement.');
+    await press(byRole(dialog, 'button', 'Fill form'));
+
+    await waitFor(() => (byLabel(page.root, /^Title/) as HTMLInputElement).value === 'Épaule', 'the French title');
+    await press(byRole(page.root, 'radio', 'English ✓'));
+    expect((byLabel(page.root, /^Title/) as HTMLInputElement).value).toBe('Knee pain after running');
   });
 });

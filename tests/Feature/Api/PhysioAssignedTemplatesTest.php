@@ -93,6 +93,18 @@ it('views, fills and deletes a case template', function (): void {
     expect(FormEntry::query()->find($f['caseEntry']->id))->toBeNull();
 });
 
+it('saves when an optional field that was never answered is sent empty', function (): void {
+    $f = assignedFixture();
+    $url = assignedEntryUrl($f['caseUrl'], $f['caseEntry']);
+    $this->actingAs($f['owner']);
+
+    $this->putJson($url, ['answers' => ['field_'.$f['required']->id => 'Sore knee', 'field_'.$f['optional']->id => '']])
+        ->assertOk()->assertJsonPath('data.updated', true);
+
+    expect(FormAnswer::query()->where('form_entry_id', $f['caseEntry']->id)->pluck('template_field_id')->all())
+        ->toBe([(int) $f['required']->id]);
+});
+
 it('views, fills and deletes a session template', function (): void {
     $f = assignedFixture();
     $url = assignedEntryUrl($f['sessionUrl'], $f['sessionEntry']);

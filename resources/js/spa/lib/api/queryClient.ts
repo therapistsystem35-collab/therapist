@@ -3,6 +3,16 @@ import { t } from '../i18n/t';
 import { toast } from '../toast/toast';
 import { axiosMessage } from './errors';
 import { isTimeout, shouldRetryQuery, shouldToastMutationError, shouldToastQueryError } from './errorPolicy';
+import { queryKeys } from './queryKeys';
+
+/**
+ * How long fetched data counts as fresh. Without it every mounted query refetched on each page visit and each time
+ * the tab regained focus. Saves still refresh at once: mutations invalidate their keys, and realtime events write or
+ * invalidate theirs. A hook that needs another value sets its own `staleTime`.
+ */
+export const DEFAULT_STALE_TIME_MS = 30_000;
+
+const ALWAYS_STALE_KEYS = [queryKeys.admin.leadsRoot, queryKeys.admin.whatsappMessagesRoot] as const;
 
 /**
  * The SPA's one QueryClient. Safety nets for pages that do not handle a failure themselves:
@@ -26,9 +36,14 @@ export function createQueryClient(): QueryClient {
       },
     }),
     defaultOptions: {
-      queries: { retry: shouldRetryQuery },
+      queries: { retry: shouldRetryQuery, staleTime: DEFAULT_STALE_TIME_MS },
     },
   });
+
+  // The frozen Admin Leads and WhatsApp Messages pages keep TanStack's own default (always stale).
+  for (const queryKey of ALWAYS_STALE_KEYS) {
+    created.setQueryDefaults(queryKey, { staleTime: 0 });
+  }
 
   return created;
 }

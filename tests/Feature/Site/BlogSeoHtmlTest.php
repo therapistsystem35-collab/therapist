@@ -6,10 +6,11 @@ use App\Core\Render\Interface\IRenderer;
 use App\Domains\Blog\Enums\BlogImageRole;
 use App\Domains\Blog\Enums\BlogPostStatus;
 use App\Domains\Blog\Models\BlogCategory;
-use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Models\BlogPostImage;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
+
+require_once dirname(__DIR__, 2).'/Support/BlogPosts.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -58,7 +59,7 @@ function blogSeoSeed(): void
     ];
 
     foreach ($posts as $locale => $post) {
-        $model = BlogPost::query()->create([
+        $model = createBlogPost([
             'uuid' => $post['uuid'],
             'translation_group_id' => '6f1c2a3e-4b5d-4c6e-8f70-1a2b3c4d5e00',
             'locale' => $locale,
@@ -76,6 +77,11 @@ function blogSeoSeed(): void
             'created_by' => $author->id,
             'updated_by' => $author->id,
         ]);
+
+        // The Arabic text is a translation of the English post, which already has the shared cover.
+        if ($model->featuredImage()->exists()) {
+            continue;
+        }
 
         BlogPostImage::query()->create([
             'uuid' => $post['image'],

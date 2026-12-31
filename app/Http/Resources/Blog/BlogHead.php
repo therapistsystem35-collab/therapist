@@ -13,6 +13,7 @@ use App\Http\Resources\Site\Marketing\MarketingSeo;
 final class BlogHead
 {
     /**
+     * @param  ?string  $contentLocale  the article text's language when it differs from the page's (a fallback post)
      * @param  array<string, string>  $alternates
      * @param  array{url: string, width: int|null, height: int|null}|null  $image
      * @return array<string, mixed>
@@ -26,12 +27,15 @@ final class BlogHead
         array $alternates,
         string $type = 'website',
         ?array $image = null,
+        ?string $contentLocale = null,
     ): array {
+        $contentLocale ??= $locale;
         $fonts = [asset('fonts/manrope/manrope-latin-wght-normal.woff2')];
-        if ($locale === 'ar') {
+        if ($locale === 'ar' || $contentLocale === 'ar') {
             $fonts[] = asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2');
         }
-        if ($type === 'article' && $locale === 'en') {
+        // The article body's Latin face (English and French text).
+        if ($type === 'article' && $contentLocale !== 'ar') {
             $fonts[] = asset('fonts/literata/literata-latin-wght-normal.woff2');
         }
 

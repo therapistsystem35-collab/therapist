@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Audit\Models\SystemError;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\Payment;
@@ -14,6 +15,7 @@ use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
 use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
@@ -147,6 +149,35 @@ it('keeps intent pending after failure callback when still payable', function ()
 
     expect($updated->status)->toBe(WhishPaymentIntentStatus::Pending)
         ->and(collect($updated->event_log)->pluck('type'))->toContain('callback.failure_received');
+});
+
+it('reports a failure callback whose status check throws to system errors and keeps it on the intent', function (): void {
+    Cache::flush();
+    $admin = User::factory()->admin()->create();
+
+    $intent = WhishPaymentIntent::query()->create([
+        'external_id' => 'tl_fail_throws',
+        'purpose' => WhishPaymentPurpose::AdminTest,
+        'amount' => 1.0,
+        'currency' => 'USD',
+        'status' => WhishPaymentIntentStatus::Pending,
+        'collect_url' => 'https://whish.money/pay/z',
+        'initiated_by_user_id' => $admin->id,
+        'context' => [],
+        'event_log' => [],
+    ]);
+
+    // Whish switched off after checkout: the status check throws instead of answering.
+    config(['services.whish.enabled' => false]);
+
+    $updated = app(WhishCheckoutService::class)->handleFailureCallback($intent->external_id);
+
+    expect($updated->status)->toBe(WhishPaymentIntentStatus::Pending)
+        ->and($updated->last_error)->toBe('Whish Pay is not configured. Set WHISH_ENABLED and credentials.')
+        ->and(collect($updated->event_log)->pluck('type'))->toContain('callback.failure_exception')
+        ->and(SystemError::query()->sole()->message_stack_trace)
+        ->toStartWith('[whish.callback.failure_status_check_failed]')
+        ->toContain('Whish Pay is not configured');
 });
 
 it('records create payment errors on the intent', function (): void {

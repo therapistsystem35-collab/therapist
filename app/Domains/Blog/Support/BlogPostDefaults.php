@@ -6,31 +6,32 @@ namespace App\Domains\Blog\Support;
 
 use Illuminate\Support\Str;
 
+/** The text a translation gets when the editor leaves a field empty: a slug from the title, an excerpt from the body… */
 final class BlogPostDefaults
 {
-    /** @param array<string,mixed> $data @return array<string,mixed> */
-    public static function apply(array $data, ?int $recordId = null, bool $slugLocked = false): array
+    /**
+     * @param  array<string,mixed>  $text  one language's fields
+     * @param  bool  $slugLocked  the language is already published under a slug, which is then never made up again
+     * @return array<string,mixed>
+     */
+    public static function apply(array $text, string $locale, ?int $recordId = null, bool $slugLocked = false): array
     {
-        $data['locale'] = filled($data['locale'] ?? null) ? (string) $data['locale'] : 'en';
-        $title = trim((string) ($data['title'] ?? ''));
+        $title = trim((string) ($text['title'] ?? ''));
 
-        if (! $slugLocked && blank($data['slug'] ?? null) && $title !== '') {
-            $data['slug'] = BlogSlug::unique(BlogSlug::fromTitle($title, $data['locale']), $recordId);
+        if (! $slugLocked && blank($text['slug'] ?? null) && $title !== '') {
+            $text['slug'] = BlogSlug::unique(BlogSlug::fromTitle($title, $locale), $locale, $recordId);
         }
-        if (blank($data['excerpt'] ?? null)) {
-            $data['excerpt'] = self::excerpt((string) ($data['body'] ?? ''));
+        if (blank($text['excerpt'] ?? null)) {
+            $text['excerpt'] = self::excerpt((string) ($text['body'] ?? ''));
         }
-        if (blank($data['meta_title'] ?? null)) {
-            $data['meta_title'] = $title;
+        if (blank($text['meta_title'] ?? null)) {
+            $text['meta_title'] = $title;
         }
-        if (blank($data['meta_description'] ?? null)) {
-            $data['meta_description'] = (string) ($data['excerpt'] ?? '');
-        }
-        if (blank($data['featured_alt'] ?? null)) {
-            $data['featured_alt'] = $title;
+        if (blank($text['meta_description'] ?? null)) {
+            $text['meta_description'] = (string) ($text['excerpt'] ?? '');
         }
 
-        return $data;
+        return $text;
     }
 
     public static function excerpt(string $markdown): string

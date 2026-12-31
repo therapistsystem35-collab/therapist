@@ -6,6 +6,7 @@ namespace App\Http\Controllers\PublicSite;
 
 use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Models\BlogPostTranslation;
+use App\Domains\Blog\Repositories\BlogPostRepository;
 use App\Domains\Blog\Services\BlogSeoCache;
 use App\Domains\Blog\Support\BlogLocale;
 use App\Support\Localization\PublicLocale;
@@ -33,8 +34,7 @@ final class BlogSeoController extends Controller
     private function buildFeed(string $locale): string
     {
         // The feed lists what the blog index lists: every post, in this language when it is written in it.
-        $posts = BlogPost::query()->public()->whereHas('translations')
-            ->with('translations')->orderByDesc('published_at')->limit(20)->get()
+        $posts = app(BlogPostRepository::class)->public()->limit(20)->get()
             ->each(fn (BlogPost $post) => $post->localize($locale));
         $document = new DOMDocument('1.0', 'UTF-8');
         $document->formatOutput = true;

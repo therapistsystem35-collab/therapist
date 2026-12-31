@@ -40,9 +40,6 @@ final class BlogArticleImporter
             'reviewer_name' => 'reviewer_name', 'reviewer_credentials' => 'reviewer_credentials',
             'reviewed_at' => 'reviewed_at', 'canonical_url' => 'canonical_url', 'primary_keyword' => 'primary_keyword',
         ];
-        if (! config('blog.arabic_enabled')) {
-            unset($map['language']);
-        }
         foreach ($map as $source => $target) {
             if (array_key_exists($source, $front) && $front[$source] !== null && ! is_scalar($front[$source])) {
                 throw new \InvalidArgumentException("{$source} must be plain text.");
@@ -57,8 +54,9 @@ final class BlogArticleImporter
             $values['reviewed_at'] = gmdate('Y-m-d', (int) $values['reviewed_at']);
         }
 
-        if (isset($values['locale']) && ! in_array($values['locale'], ['en', 'ar'], true)) {
-            throw new \InvalidArgumentException('Language must be en or ar.');
+        // The language tab the article fills (the editor's open tab when left out).
+        if (isset($values['locale']) && ! BlogLocale::isContent($values['locale'])) {
+            throw new \InvalidArgumentException('Language must be en, ar or fr.');
         }
 
         if (filled($front['category'] ?? null)) {

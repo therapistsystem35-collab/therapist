@@ -50,7 +50,9 @@ it('saves several ranges per weekday and audits the change', function (): void {
     expect($rows)->toHaveCount(3)
         ->and(substr((string) $rows[0]->start_time, 0, 5))->toBe('09:00')
         ->and(substr((string) $rows[1]->start_time, 0, 5))->toBe('14:00')
-        ->and($rows[2]->weekday)->toBe(3);
+        ->and($rows[2]->weekday)->toBe(3)
+        // Saved in one bulk insert, which writes the timestamps itself.
+        ->and($rows->every(fn (BookingWorkingHours $row): bool => $row->created_at !== null && $row->updated_at !== null))->toBeTrue();
 
     $log = AuditLog::query()->where('action', 'booking_settings.updated')->latest('id')->firstOrFail();
     expect($log->actor_type)->toBe(AuditActorType::Therapist)

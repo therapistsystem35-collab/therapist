@@ -9,6 +9,7 @@ use App\Domains\Blog\Models\BlogAuthor;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Models\BlogPostImage;
+use App\Domains\Blog\Models\BlogPostTranslation;
 use App\Domains\Blog\Services\BlogSeoCache;
 use Illuminate\Support\ServiceProvider;
 
@@ -19,13 +20,14 @@ final class BlogServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        foreach ([BlogPost::class, BlogCategory::class] as $model) {
+        // A post's text lives in its translations, so a saved translation changes the feed, sitemap and pages too.
+        foreach ([BlogPost::class, BlogPostTranslation::class, BlogCategory::class] as $model) {
             $model::saved(static fn () => BlogSeoCache::forget());
             $model::deleted(static fn () => BlogSeoCache::forget());
         }
         BlogPost::restored(static fn () => BlogSeoCache::forget());
 
-        foreach ([BlogPost::class, BlogCategory::class, BlogPostImage::class, BlogAuthor::class] as $model) {
+        foreach ([BlogPost::class, BlogPostTranslation::class, BlogCategory::class, BlogPostImage::class, BlogAuthor::class] as $model) {
             $model::saved(static fn () => self::forgetPages());
             $model::deleted(static fn () => self::forgetPages());
         }

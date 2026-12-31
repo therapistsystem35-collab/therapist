@@ -7,7 +7,7 @@ namespace Database\Seeders;
 use App\Domains\Blog\DTO\BlogPostData;
 use App\Domains\Blog\Enums\BlogImageRole;
 use App\Domains\Blog\Models\BlogCategory;
-use App\Domains\Blog\Models\BlogPost;
+use App\Domains\Blog\Models\BlogPostTranslation;
 use App\Domains\Blog\Services\BlogContentRenderer;
 use App\Domains\Blog\Services\BlogImageService;
 use App\Domains\Blog\Services\BlogPostService;
@@ -64,26 +64,24 @@ final class BlogDemoSeeder extends Seeder
 
         $created = 0;
         foreach ($this->postDefinitions() as $index => $definition) {
-            if (BlogPost::query()->where('slug', $definition['slug'])->exists()) {
+            if (BlogPostTranslation::query()->where('locale', 'en')->where('slug', $definition['slug'])->exists()) {
                 continue;
             }
 
             $category = $categories[$definition['category']];
             $post = $posts->create(BlogPostData::fromArray([
-                'translation_group_id' => (string) Str::uuid(),
-                'locale' => 'en',
                 'blog_category_id' => $category->id,
                 'author_id' => $author->id,
-                'title' => $definition['title'],
-                'slug' => $definition['slug'],
-                'excerpt' => $definition['excerpt'],
-                'tldr' => $definition['summary'] ?? '',
-                'body' => $definition['body'],
-                'faqs' => $definition['faqs'] ?? null,
+                'translations' => ['en' => [
+                    'title' => $definition['title'],
+                    'slug' => $definition['slug'],
+                    'excerpt' => $definition['excerpt'],
+                    'tldr' => $definition['summary'] ?? '',
+                    'body' => $definition['body'],
+                    'faqs' => $definition['faqs'] ?? null,
+                ]],
                 'reviewer_name' => $definition['reviewer_name'] ?? null,
                 'reviewer_credentials' => $definition['reviewer_credentials'] ?? null,
-                'meta_title' => null,
-                'meta_description' => null,
                 'robots' => ($definition['noindex'] ?? false) ? 'noindex,follow' : 'index,follow',
             ]), $author->id);
 
@@ -105,7 +103,7 @@ final class BlogDemoSeeder extends Seeder
                     }
                     $body .= "\n\n![{$stored->alt}](".$renderer->imageUrl($stored->setRelation('post', $post), 'hero').')';
                 }
-                $post->forceFill(['body' => $body])->save();
+                $post->translationIn('en')?->forceFill(['body' => $body])->save();
             }
 
             if (! ($definition['draft'] ?? false)) {

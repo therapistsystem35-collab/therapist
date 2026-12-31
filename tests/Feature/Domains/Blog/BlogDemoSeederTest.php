@@ -13,6 +13,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+require_once dirname(__DIR__, 3).'/Support/BlogPosts.php';
+
 beforeEach(function (): void {
     Storage::fake('local');
 });
@@ -60,7 +62,7 @@ it('creates an idempotent preview dataset and clears only demo records and files
 
     $this->seed(BlogDemoSeeder::class);
 
-    $demo = BlogPost::query()->where('slug', 'like', 'demo-%')->get();
+    $demo = BlogPost::query()->with('translations')->whereHas('translations', fn ($text) => $text->where('slug', 'like', 'demo-%'))->get();
     expect($demo)->toHaveCount(15)
         ->and($demo->where('status', BlogPostStatus::Draft))->toHaveCount(2)
         ->and($demo->where('status', BlogPostStatus::Published))->toHaveCount(13)
@@ -81,14 +83,14 @@ it('creates an idempotent preview dataset and clears only demo records and files
     $files = Storage::disk('local')->allFiles('blog');
     $this->seed(BlogDemoSeeder::class);
 
-    expect(BlogPost::query()->where('slug', 'like', 'demo-%')->count())->toBe(15)
+    expect(BlogPost::query()->with('translations')->whereHas('translations', fn ($text) => $text->where('slug', 'like', 'demo-%'))->count())->toBe(15)
         ->and(Storage::disk('local')->allFiles('blog'))->toBe($files)
-        ->and(BlogPost::query()->where('slug', 'like', 'demo-%')->get()->mapWithKeys(
+        ->and(BlogPost::query()->with('translations')->whereHas('translations', fn ($text) => $text->where('slug', 'like', 'demo-%'))->get()->mapWithKeys(
             fn (BlogPost $post): array => [$post->slug => $post->published_at?->toISOString()],
         )->all())->toBe($firstDates);
 
     $category = BlogCategory::query()->where('slug', 'practice-management')->firstOrFail();
-    $real = BlogPost::query()->create([
+    $real = createBlogPost([
         'uuid' => (string) Str::uuid(), 'translation_group_id' => (string) Str::uuid(), 'locale' => 'en',
         'blog_category_id' => $category->id, 'author_id' => $admin->id, 'title' => 'A real local post',
         'slug' => 'real-local-post', 'excerpt' => 'Real excerpt', 'tldr' => '', 'body' => 'Real body',
@@ -104,7 +106,7 @@ it('creates an idempotent preview dataset and clears only demo records and files
 
     $this->artisan('blog:demo-clear')->assertSuccessful()->expectsOutputToContain('Blog demo cleared: 15 post(s)');
 
-    expect(BlogPost::query()->where('slug', 'like', 'demo-%')->count())->toBe(0)
+    expect(BlogPost::query()->with('translations')->whereHas('translations', fn ($text) => $text->where('slug', 'like', 'demo-%'))->count())->toBe(0)
         ->and(BlogPost::query()->whereKey($real->id)->exists())->toBeTrue()
         ->and(BlogCategory::query()->whereKey($category->id)->exists())->toBeTrue()
         ->and(BlogCategory::query()->where('description_en', BlogDemoSeeder::CATEGORY_MARKER)->count())->toBe(1)

@@ -10,6 +10,7 @@ use App\Domains\Blog\Models\BlogAuthor;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Services\BlogImageService;
+use App\Domains\Blog\Support\BlogLocale;
 use App\Domains\Blog\Support\BlogPublishChecklist;
 use App\Http\Data\Shared\KeyLabelData;
 use App\Http\Data\Shared\NamedOptionData;
@@ -26,11 +27,13 @@ final class BlogPostFormOptionsData extends Data
      * @param  list<BlogCategoryOptionData>  $categories
      * @param  list<NamedOptionData>  $authors
      * @param  list<BlogRelatedOptionData>  $relatedPosts
+     * @param  list<string>  $blogLocales  the languages the public blog is shown in (BlogLocale::enabled())
      * @param  list<KeyLabelData>  $checklist
      * @param  array<string, array<string, int>>  $limits  {min?, max?, max_length?} per field
      */
     public function __construct(
         public bool $arabicEnabled,
+        public array $blogLocales,
         public array $categories,
         public array $authors,
         public array $relatedPosts,
@@ -50,19 +53,30 @@ final class BlogPostFormOptionsData extends Data
     {
         return new self(
             arabicEnabled: (bool) config('blog.arabic_enabled'),
+            blogLocales: BlogLocale::enabled(),
             categories: $categories->map(static fn (BlogCategory $category): BlogCategoryOptionData => new BlogCategoryOptionData(
                 id: EncryptedId::encode((int) $category->id),
                 name: (string) $category->name_en,
                 slug: (string) $category->slug,
             ))->values()->all(),
             authors: $authors->map(static fn (BlogAuthor $author): NamedOptionData => new NamedOptionData(EncryptedId::encode((int) $author->id), $author->displayName()))->values()->all(),
-            relatedPosts: $relatedPosts->map(static fn (BlogPost $post): BlogRelatedOptionData => new BlogRelatedOptionData(
-                id: EncryptedId::encode((int) $post->id),
-                name: (string) $post->title,
-                url: $post->status === BlogPostStatus::Published && $post->published_at !== null
-                    ? route('blog.show', ['locale' => $post->locale, 'slug' => $post->slug])
-                    : null,
-            ))->values()->all(),
+            relatedPosts: $relatedPosts->map(static function (BlogPost $post): BlogRelatedOptionData {
+                $public = $post->status === BlogPostStatus::Published && $post->published_at !== null;
+                $urls = [];
+                foreach (BlogLocale::CONTENT as $locale) {
+                    $slug = $post->bestTranslation($locale)?->slug;
+                    if ($public && filled($slug)) {
+                        $urls[$locale] = route('blog.show', ['locale' => $locale, 'slug' => $slug]);
+                    }
+                }
+
+                return new BlogRelatedOptionData(
+                    id: EncryptedId::encode((int) $post->id),
+                    name: (string) $post->localize('en')->title,
+                    url: $urls['en'] ?? null,
+                    urls: $urls,
+                );
+            })->values()->all(),
             checklist: collect(BlogPublishChecklist::items())->map(static fn (string $label, string $key): KeyLabelData => new KeyLabelData($key, $label))->values()->all(),
             host: (string) (parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'theralink.cloud'),
             limits: [

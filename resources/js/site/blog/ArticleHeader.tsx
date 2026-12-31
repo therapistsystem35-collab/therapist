@@ -1,5 +1,6 @@
 import { useT } from '@/lib/i18n/I18nProvider';
 import { BlogContainer } from './BlogLayout';
+import { useContentLang, withContentClass } from './contentLang';
 import type { BlogArticleProps } from './schema';
 
 /**
@@ -9,6 +10,7 @@ import type { BlogArticleProps } from './schema';
 export function ArticleHeader({ article }: { article: BlogArticleProps }) {
   const { t } = useT();
   const blogUrl = article.breadcrumbs[1]?.url ?? article.chrome.links.blog ?? '/';
+  const content = useContentLang(article.contentLocale, article.contentDir);
 
   return (
     <header className="tl-article-hero">
@@ -20,8 +22,8 @@ export function ArticleHeader({ article }: { article: BlogArticleProps }) {
         </a>
         <div className="tl-article__intro">
           {article.category ? <a className="tl-article__category" href={article.category.url}>{article.category.name}</a> : null}
-          <h1>{article.title}</h1>
-          {article.excerpt !== '' ? <p className="tl-article__lead">{article.excerpt}</p> : null}
+          <h1 lang={content.lang} dir={content.dir} className={content.className}>{article.title}</h1>
+          {article.excerpt !== '' ? <p lang={content.lang} dir={content.dir} className={withContentClass('tl-article__lead', content)}>{article.excerpt}</p> : null}
         </div>
       </BlogContainer>
     </header>

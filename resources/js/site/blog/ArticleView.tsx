@@ -7,6 +7,7 @@ import { ArticleHeader } from '@site/blog/ArticleHeader';
 import { ArticleCta, ArticleFaq, AuthorBox, QuickAnswer } from '@site/blog/ArticleSections';
 import { BlogContainer, BlogLayout } from '@site/blog/BlogLayout';
 import { PostGrid } from '@site/blog/PostGrid';
+import { useContentLang } from '@site/blog/contentLang';
 import type { BlogArticleProps } from '@site/blog/schema';
 
 /**
@@ -18,6 +19,7 @@ export function ArticleView(props: BlogArticleProps) {
   const { t } = useT();
   const { byline } = props;
   const blogUrl = props.breadcrumbs[1]?.url ?? props.chrome.links.blog ?? '/';
+  const content = useContentLang(props.contentLocale, props.contentDir);
 
   return (
     <BlogLayout chrome={props.chrome}>
@@ -48,10 +50,10 @@ export function ArticleView(props: BlogArticleProps) {
         </BlogContainer>
 
         <div className="tl-article__column">
-          {props.tldr !== null ? <QuickAnswer tldr={props.tldr} /> : null}
-          <BlogToc items={props.toc} variant="mobile" />
-          <ArticleBody html={props.bodyHtml} />
-          {props.faqs.length > 0 ? <ArticleFaq faqs={props.faqs} /> : null}
+          {props.tldr !== null ? <QuickAnswer tldr={props.tldr} content={content} /> : null}
+          <BlogToc items={props.toc} variant="mobile" content={content} />
+          <ArticleBody html={props.bodyHtml} content={content} />
+          {props.faqs.length > 0 ? <ArticleFaq faqs={props.faqs} content={content} /> : null}
           <AuthorBox name={byline.author} profile={props.author} />
           <ArticleCta categorySlug={props.category?.slug ?? null} contactUrl={props.contactUrl} />
         </div>

@@ -4,70 +4,62 @@ declare(strict_types=1);
 
 namespace App\Domains\Blog\DTO;
 
+use App\Domains\Blog\Support\BlogLocale;
+
 final readonly class BlogPostData
 {
     /**
-     * @param  null|list<array{question:string,answer:string}>  $faqs
+     * @param  array<string, BlogPostTextData>  $translations  the languages the post is written in, by locale
      * @param  list<int>  $relatedPostIds  hand-picked related posts, in order
      */
     public function __construct(
-        public string $translationGroupId,
-        public string $locale,
         public ?int $categoryId,
         public int $authorId,
         public ?int $blogAuthorId,
-        public string $title,
-        public string $slug,
-        public string $excerpt,
-        public string $tldr,
-        public string $body,
-        public ?array $faqs,
+        public array $translations,
         public ?string $reviewerName,
         public ?string $reviewerCredentials,
         public ?string $reviewedAt,
-        public ?string $metaTitle,
-        public ?string $metaDescription,
         public string $robots,
         public ?string $canonicalUrl = null,
-        public ?string $primaryKeyword = null,
         public array $relatedPostIds = [],
     ) {}
 
-    /** @param array<string,mixed> $data */
+    /**
+     * @param  array<string,mixed>  $data  shared fields, and `translations` keyed by locale
+     */
     public static function fromArray(array $data): self
     {
+        $translations = [];
+        foreach (BlogLocale::CONTENT as $locale) {
+            $text = $data['translations'][$locale] ?? null;
+            if (is_array($text)) {
+                $translations[$locale] = BlogPostTextData::fromArray($locale, $text);
+            }
+        }
+
         return new self(
-            (string) $data['translation_group_id'], (string) $data['locale'],
             filled($data['blog_category_id'] ?? null) ? (int) $data['blog_category_id'] : null,
             (int) $data['author_id'],
             filled($data['blog_author_id'] ?? null) ? (int) $data['blog_author_id'] : null,
-            trim((string) $data['title']), trim((string) $data['slug']),
-            trim((string) $data['excerpt']), trim((string) ($data['tldr'] ?? '')), (string) $data['body'],
-            self::faqs($data['faqs'] ?? null),
+            $translations,
             self::text($data['reviewer_name'] ?? null),
             self::text($data['reviewer_credentials'] ?? null),
             self::text($data['reviewed_at'] ?? null),
-            self::text($data['meta_title'] ?? null),
-            self::text($data['meta_description'] ?? null),
             (string) ($data['robots'] ?? 'index,follow'),
             self::text($data['canonical_url'] ?? null),
-            self::text($data['primary_keyword'] ?? null),
             array_values(array_unique(array_map('intval', (array) ($data['related_post_ids'] ?? [])))),
         );
     }
 
-    /** @return array<string,mixed> */
+    /** The blog_posts columns (everything but the text). @return array<string,mixed> */
     public function attributes(): array
     {
         return [
-            'translation_group_id' => $this->translationGroupId, 'locale' => $this->locale,
             'blog_category_id' => $this->categoryId, 'author_id' => $this->authorId, 'blog_author_id' => $this->blogAuthorId,
-            'title' => $this->title, 'slug' => $this->slug, 'excerpt' => $this->excerpt,
-            'tldr' => $this->tldr, 'body' => $this->body, 'faqs' => $this->faqs,
             'reviewer_name' => $this->reviewerName, 'reviewer_credentials' => $this->reviewerCredentials,
             'reviewed_at' => $this->reviewerName !== null ? $this->reviewedAt : null,
-            'meta_title' => $this->metaTitle, 'meta_description' => $this->metaDescription, 'robots' => $this->robots,
-            'canonical_url' => $this->canonicalUrl, 'primary_keyword' => $this->primaryKeyword,
+            'robots' => $this->robots, 'canonical_url' => $this->canonicalUrl,
         ];
     }
 

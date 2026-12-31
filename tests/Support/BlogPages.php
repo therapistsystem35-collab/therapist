@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Core\Render\Interface\IRenderer;
 use App\Core\Render\Testing\FakeRenderer;
 
+require_once __DIR__.'/BlogPosts.php';
+
 /*
 | Blog pages are React. Under FakeRenderer the default
 | suite checks the props the controllers hand to SitePage; the markup is checked against the real

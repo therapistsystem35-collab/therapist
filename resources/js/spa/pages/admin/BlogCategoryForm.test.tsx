@@ -72,7 +72,7 @@ describe('blog category form: create', () => {
     await actSave(page, 'Create');
 
     await waitFor(() => page.api.last('POST /admin/blog-categories'));
-    expect(page.api.last('POST /admin/blog-categories')?.data).toEqual({ name_en: 'Nutrition', name_ar: '', description_en: '', description_ar: '', meta_title: '', meta_description: '', is_active: true, sort_order: 0 });
+    expect(page.api.last('POST /admin/blog-categories')?.data).toEqual({ name_en: 'Nutrition', name_ar: '', name_fr: '', description_en: '', description_ar: '', description_fr: '', meta_title: '', meta_description: '', is_active: true, sort_order: 0 });
     await waitFor(() => page.location().pathname === LIST_URL, 'the list');
   });
 
@@ -134,7 +134,7 @@ describe('blog category form: edit', () => {
 
     await waitFor(() => page.api.last('PUT /admin/blog-categories/:id'));
     expect(page.api.last('PUT /admin/blog-categories/:id')?.url).toBe('/admin/blog-categories/c1');
-    expect(page.api.last('PUT /admin/blog-categories/:id')?.data).toEqual({ name_en: 'Rehabilitation', name_ar: 'تأهيل', description_en: 'Recovery tips', description_ar: '', meta_title: '', meta_description: '', is_active: true, sort_order: 3 });
+    expect(page.api.last('PUT /admin/blog-categories/:id')?.data).toEqual({ name_en: 'Rehabilitation', name_ar: 'تأهيل', name_fr: '', description_en: 'Recovery tips', description_ar: '', description_fr: '', meta_title: '', meta_description: '', is_active: true, sort_order: 3 });
     await waitFor(() => page.location().pathname === LIST_URL, 'the list');
   });
 

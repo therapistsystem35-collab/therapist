@@ -37,7 +37,7 @@ final class RedirectArabicBlog
                 ? route('blog.category', ['locale' => 'en', 'slug' => $slug])
                 : route('blog.index', ['locale' => 'en']),
             // /en/blog/{slug} serves any language's slug of a public post (PublicBlogService::article).
-            'blog.show' => BlogPost::query()->public()->whereHas('translations', fn ($text) => $text->where('slug', $slug))->exists()
+            'blog.show' => BlogPost::query()->public()->whereHas('translations', fn ($text) => $text->whereIn('locale', BlogLocale::enabled())->where('slug', $slug))->exists()
                 ? route('blog.show', ['locale' => 'en', 'slug' => $slug])
                 : route('blog.index', ['locale' => 'en']),
             default => route('blog.index', ['locale' => 'en']),

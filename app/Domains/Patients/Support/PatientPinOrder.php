@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Support;
 
 use App\Domains\Patients\Models\Patient;
+use App\Support\Database\IntCaseExpression;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -71,13 +72,14 @@ final class PatientPinOrder
                 ->whereIn('id', $ids)
                 ->update(['pinned_position' => null]);
 
-            $position = 1;
-            foreach ($ids as $id) {
-                Patient::query()
-                    ->where('id', (int) $id)
-                    ->update(['pinned_position' => $position]);
-                $position++;
+            $positions = [];
+            foreach (array_values($ids) as $index => $id) {
+                $positions[(int) $id] = $index + 1;
             }
+
+            Patient::query()
+                ->whereIn('id', array_keys($positions))
+                ->update(['pinned_position' => DB::raw(IntCaseExpression::sql('id', $positions))]);
         });
     }
 
@@ -93,15 +95,24 @@ final class PatientPinOrder
                 ->whereIn('id', $orderedPatientIds)
                 ->update(['pinned_position' => null]);
 
+            // A repeated id keeps its last position, as the old one-UPDATE-per-row loop did.
+            $positions = [];
             $position = 1;
             foreach ($orderedPatientIds as $patientId) {
-                Patient::query()
-                    ->where('id', $patientId)
-                    ->where('therapist_id', $therapistUserId)
-                    ->where('is_pinned', true)
-                    ->update(['pinned_position' => $position]);
+                $positions[(int) $patientId] = $position;
                 $position++;
             }
+
+            if ($positions === []) {
+                return;
+            }
+
+            // Positions were cleared above, so writing them all at once cannot hit the unique pin index.
+            Patient::query()
+                ->whereIn('id', array_keys($positions))
+                ->where('therapist_id', $therapistUserId)
+                ->where('is_pinned', true)
+                ->update(['pinned_position' => DB::raw(IntCaseExpression::sql('id', $positions))]);
         });
     }
 }

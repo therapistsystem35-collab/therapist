@@ -7,11 +7,13 @@ use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
+require_once dirname(__DIR__, 2).'/Support/BlogPosts.php';
+
 function sitemapPost(User $author, BlogCategory $category, array $attributes = []): BlogPost
 {
     $slug = $attributes['slug'] ?? 'post-'.Str::random(6);
 
-    return BlogPost::query()->create([
+    return createBlogPost([
         'uuid' => (string) Str::uuid(), 'translation_group_id' => (string) Str::uuid(), 'locale' => 'en',
         'blog_category_id' => $category->id, 'author_id' => $author->id, 'title' => "Title {$slug}", 'slug' => $slug,
         'excerpt' => 'An excerpt.', 'tldr' => 'Summary.', 'body' => 'Body.', 'status' => BlogPostStatus::Published,
@@ -22,6 +24,8 @@ function sitemapPost(User $author, BlogCategory $category, array $attributes = [
 
 beforeEach(function (): void {
     Cache::flush();
+    // English and Arabic here; French has its own cases (FrenchPublicPagesTest, BlogFrenchTest).
+    config(['locales.french_enabled' => false]);
     $this->author = User::factory()->create();
     $this->category = BlogCategory::query()->create(['slug' => 'care', 'name_en' => 'Care', 'name_ar' => 'رعاية', 'is_active' => true]);
 });
