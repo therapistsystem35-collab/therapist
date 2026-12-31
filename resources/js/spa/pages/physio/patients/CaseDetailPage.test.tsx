@@ -131,6 +131,7 @@ function render(path: string, payload: Record<string, unknown> = {}, routes: Rec
       [CASE]: { data: casePayload(payload) },
       [DOCS]: docsPayload(),
       'GET /physio/case-suggestions': { data: { titles: [], injury_types: [], causes: [] } },
+      'GET /physio/case-tabs': { data: { hidden: [] } },
       ...routes,
     } as never,
   });
@@ -384,7 +385,7 @@ describe('physio case: header and the More menu', () => {
     expect(hasText(page.root, 'This case is closed.')).toBe(false);
     expect(byRole(page.root, 'button', 'More case actions')).not.toBeNull();
     const menu = await more(page);
-    expect(menuItems(menu)).toEqual(['Upload document', 'Export case', 'Discharge summary', 'Edit case details', 'Close Case', 'Delete Case']);
+    expect(menuItems(menu)).toEqual(['Upload document', 'Export case', 'Discharge summary', 'Customize layout', 'Edit case details', 'Close Case', 'Delete Case']);
   });
 
   it('locks a closed case: the notice, the range in the meta line, no Add session, and Reopen Case (no confirm) takes over', async () => {
@@ -396,7 +397,7 @@ describe('physio case: header and the More menu', () => {
     expect(hasText(byRole(page.root, 'heading', 'Knee sprain')?.closest('header') as HTMLElement, 'Closed')).toBe(true);
     expect(byRole(page.root, 'button', 'Add session')).toBeNull();
     const menu = await more(page);
-    expect(menuItems(menu)).toEqual(['Export case', 'Reopen Case']);
+    expect(menuItems(menu)).toEqual(['Export case', 'Customize layout', 'Reopen Case']);
 
     await press(byRole(menu, 'menuitem', 'Reopen Case'));
     await waitFor(() => page.api.last('POST /physio/patients/:id/cases/:case/reopen'));
@@ -436,7 +437,7 @@ describe('physio case: header and the More menu', () => {
 
   it('keeps the case brief on a closed case, in the header and in the menu', async () => {
     const narrow = await open({ ...CLOSED, brief_enabled: true });
-    expect(menuItems(await more(narrow))).toEqual(['Case brief', 'Export case', 'Reopen Case']);
+    expect(menuItems(await more(narrow))).toEqual(['Case brief', 'Export case', 'Customize layout', 'Reopen Case']);
     narrow.unmount();
 
     restoreMedia = mockMedia(['(min-width: 1024px)']);
@@ -1777,5 +1778,79 @@ describe('physio case: upload document', () => {
     await waitFor(() => param(page, 'tab') === 'files' || null, 'the Files tab');
     expect(page.location().search).not.toContain('action');
     expect(page.location().search).not.toContain('section');
+  });
+});
+
+describe('physio case: customize layout', () => {
+  const TABS = 'GET /physio/case-tabs';
+  const SAVE = 'PUT /physio/case-tabs';
+
+  it('leaves the switched-off tabs out of the rail, and Overview stays even if the answer lists it', async () => {
+    const page = await open({}, URL, { [TABS]: { data: { hidden: ['isncsci', 'icf', 'overview'] } } });
+
+    await waitFor(() => (tabNames(page).includes('ICF') ? null : true), 'the ICF tab to go');
+    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Progress', 'Assessments', 'Background', 'Files']);
+    expect(page.api.unmatched).toEqual([]);
+  });
+
+  it('keeps a switched-off tab in the rail while a link has it open', async () => {
+    const page = await open({}, `${URL}&tab=progress`, { [TABS]: { data: { hidden: ['progress', 'files'] } } });
+
+    await waitFor(() => (tabNames(page).some((name) => name.startsWith('Files')) ? null : true), 'the Files tab to go');
+    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Progress', 'Assessments', 'Background', 'ISNCSCI', 'ICF']);
+    expect(selectedTab(page)).toBe('Progress');
+  });
+
+  it('opens from the More menu with every tab on but the saved ones, saves the switched-off tabs in rail order and redraws the rail', async () => {
+    const page = await open({}, URL, {
+      [TABS]: { data: { hidden: ['files'] } },
+      [SAVE]: { data: { hidden: ['progress', 'icf'] } },
+    });
+    await waitFor(() => page.api.last(TABS));
+
+    await press(byRole(await more(page), 'menuitem', 'Customize layout'));
+    const dialog = await dialogTitled(page, 'Customize layout');
+    const toggle = (name: string) => byRole(dialog, 'switch', name) as HTMLElement;
+
+    expect(allByRole(dialog, 'switch').map(nameOf)).toEqual(['Overview', 'Sessions', 'Progress', 'Assessments', 'Background', 'ISNCSCI', 'ICF', 'Files']);
+    expect(toggle('Overview').getAttribute('aria-checked')).toBe('true');
+    expect(toggle('Overview').hasAttribute('disabled')).toBe(true);
+    expect(toggle('Files').getAttribute('aria-checked')).toBe('false');
+    expect(toggle('ICF').getAttribute('aria-checked')).toBe('true');
+
+    await press(toggle('ICF'));
+    await press(toggle('Files'));
+    await press(toggle('Progress'));
+    await press(byRole(dialog, 'button', 'Save changes'));
+
+    await waitFor(() => page.api.last(SAVE));
+    expect(page.api.last(SAVE)?.data).toEqual({ hidden: ['progress', 'icf'] });
+    await waitForGone(() => byRole(page.root, 'dialog', 'Customize layout'), 'the dialog to close');
+    expect(tabNames(page)).toEqual(['Overview', 'Sessions 2', 'Assessments', 'Background', 'ISNCSCI', 'Files']);
+  });
+
+  it('resets to every tab on, and closes without a request when nothing changed', async () => {
+    const page = await open({}, URL, {
+      [TABS]: { data: { hidden: ['isncsci'] } },
+      [SAVE]: { data: { hidden: [] } },
+    });
+    await waitFor(() => page.api.last(TABS));
+
+    await press(byRole(await more(page), 'menuitem', 'Customize layout'));
+    let dialog = await dialogTitled(page, 'Customize layout');
+    await press(byRole(dialog, 'button', 'Save changes'));
+    await waitForGone(() => byRole(page.root, 'dialog', 'Customize layout'), 'the dialog to close');
+    expect(page.api.calls(SAVE)).toHaveLength(0);
+
+    await press(byRole(await more(page), 'menuitem', 'Customize layout'));
+    dialog = await dialogTitled(page, 'Customize layout');
+    await press(byRole(dialog, 'button', 'Reset to default'));
+    expect((byRole(dialog, 'switch', 'ISNCSCI') as HTMLElement).getAttribute('aria-checked')).toBe('true');
+    expect(byRole(dialog, 'button', 'Reset to default')?.hasAttribute('disabled')).toBe(true);
+    await press(byRole(dialog, 'button', 'Save changes'));
+
+    await waitFor(() => page.api.last(SAVE));
+    expect(page.api.last(SAVE)?.data).toEqual({ hidden: [] });
+    await waitFor(() => (tabNames(page).includes('ISNCSCI') ? true : null), 'the ISNCSCI tab back');
   });
 });

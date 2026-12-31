@@ -138,6 +138,8 @@ export const queryKeys = {
   },
   physio: {
     briefUsage: ['physio', 'brief-usage'] as const,
+    /** The case page tabs this therapist switched off (lib/api/physio/caseTabs.ts). */
+    caseTabs: ['physio', 'case-tabs'] as const,
     /** The read-only Library (lib/api/physio/library.ts): the category tree, a category's files, a search. */
     libraryCategories: ['physio', 'library', 'categories'] as const,
     libraryFiles: (params: { category: string; search: string }) => ['physio', 'library', 'files', params] as const,

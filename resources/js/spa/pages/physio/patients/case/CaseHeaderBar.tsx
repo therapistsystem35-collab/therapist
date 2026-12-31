@@ -14,6 +14,7 @@ import {
   Icon,
   PencilIcon,
   PlusIcon,
+  SlidersHorizontalIcon,
   SparklesIcon,
   Trash2Icon,
   UploadIcon,
@@ -51,7 +52,7 @@ function metaItems(data: CaseDetail, locale: ReturnType<typeof useLocale>['local
 /**
  * The case header: title, status pill, the quiet meta line, "Add session" (open case), "Case brief" (from 1024px,
  * when enabled) and the More menu. Below 1024px the brief moves into the menu. Closed cases keep today's rules:
- * no Add session, Upload, Discharge, Edit, Close or Delete; Reopen has no confirm.
+ * no Add session, Upload, Discharge, Edit, Close or Delete; Reopen has no confirm. Customize layout shows on every case.
  */
 export function CaseHeaderBar({
   data,
@@ -64,6 +65,7 @@ export function CaseHeaderBar({
   onExport,
   onDischarge,
   onEdit,
+  onCustomize,
   onClose,
   onReopen,
   onDelete,
@@ -79,6 +81,8 @@ export function CaseHeaderBar({
   onExport: () => void;
   onDischarge: () => void;
   onEdit: () => void;
+  /** Customize layout: which case tabs this therapist sees. */
+  onCustomize: () => void;
   onClose: () => void;
   onReopen: () => void;
   onDelete: () => void;
@@ -105,6 +109,7 @@ export function CaseHeaderBar({
         {exporting ? t('physio.case_export.queuing') : t('physio.case_export.export_case')}
       </DropdownMenuItem>
       {closed ? null : <DropdownMenuItem writes icon={<Icon icon={FileTextIcon} />} onSelect={onDischarge}>{text('discharge_summary')}</DropdownMenuItem>}
+      <DropdownMenuItem writes icon={<Icon icon={SlidersHorizontalIcon} />} onSelect={onCustomize}>{text('customize_layout')}</DropdownMenuItem>
       <DropdownMenuSeparator />
       {closed ? null : <DropdownMenuItem writes icon={<Icon icon={PencilIcon} />} onSelect={onEdit}>{text('edit_case_details')}</DropdownMenuItem>}
       {closed ? (

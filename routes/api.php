@@ -89,6 +89,7 @@ use App\Http\Controllers\Api\Physio\PhysioCaseIcfController;
 use App\Http\Controllers\Api\Physio\PhysioCaseIsncsciController;
 use App\Http\Controllers\Api\Physio\PhysioCaseSessionController;
 use App\Http\Controllers\Api\Physio\PhysioCaseSuggestionsController;
+use App\Http\Controllers\Api\Physio\PhysioCaseTabsController;
 use App\Http\Controllers\Api\Physio\PhysioCategorySettingsController;
 use App\Http\Controllers\Api\Physio\PhysioDashboardController;
 use App\Http\Controllers\Api\Physio\PhysioExerciseController;
@@ -329,6 +330,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () use ($she
 
             $shellRoutes('physio');
             Route::put('/panel-theme', PanelThemeController::class)->name('panel-theme');
+            Route::get('/case-tabs', [PhysioCaseTabsController::class, 'show'])->name('case-tabs.show');
+            Route::put('/case-tabs', [PhysioCaseTabsController::class, 'update'])->name('case-tabs.update');
             Route::get('/brief-usage', BriefUsageController::class)->name('brief-usage');
             Route::get('/popups', [GlobalPopupsController::class, 'show'])->name('popups');
             Route::post('/popups/referral-gift/dismiss', [GlobalPopupsController::class, 'dismissReferralGift'])

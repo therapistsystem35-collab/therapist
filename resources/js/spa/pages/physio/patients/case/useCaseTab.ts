@@ -5,6 +5,17 @@ export const CASE_TABS = ['overview', 'sessions', 'progress', 'assessments', 'ba
 
 export type CaseTab = (typeof CASE_TABS)[number];
 
+/** The tab Customize layout cannot switch off, so the rail is never empty (CaseTabLayout::HIDEABLE is the rest). */
+export const ALWAYS_SHOWN_TAB: CaseTab = 'overview';
+
+/**
+ * The tabs the rail shows: every tab but the switched-off ones. The open tab always stays, so a link or an in-page
+ * jump to a switched-off tab (a session link, "See progress") still lands on it; Overview always stays.
+ */
+export function visibleCaseTabs<T extends { id: string }>(tabs: readonly T[], hidden: readonly string[], active: CaseTab): T[] {
+  return tabs.filter((tab) => tab.id === active || tab.id === ALWAYS_SHOWN_TAB || !hidden.includes(tab.id));
+}
+
 /** Old anchors and the tab they now open. */
 const HASH_TABS: Record<string, CaseTab> = {
   '#patient-case-sessions': 'sessions',

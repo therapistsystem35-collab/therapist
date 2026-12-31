@@ -199,6 +199,16 @@ class TherapistRepository
         return $profile->fresh();
     }
 
+    /**
+     * @param  array<array-key, mixed>  $preferences
+     */
+    public function updateUiPreferences(TherapistProfile $profile, array $preferences): TherapistProfile
+    {
+        $profile->forceFill(['ui_preferences' => $preferences])->save();
+
+        return $profile;
+    }
+
     public function updateReminderDisplayName(int $therapistProfileId, ?string $name): void
     {
         TherapistProfile::query()

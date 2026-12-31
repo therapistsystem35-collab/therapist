@@ -15,6 +15,7 @@ import { Text } from '@/components/common/Text';
 import { isNotFound } from '@/lib/api/errors';
 import { useCaseDetail, useCaseDocuments, useDeleteCase, useReopenCase, type CaseAssessment } from '../../../lib/api/physio/cases';
 import { useCaseProgress } from '../../../lib/api/physio/caseProgress';
+import { useCaseTabLayout } from '../../../lib/api/physio/caseTabs';
 import { usePrefetchCaseSession, useSessionPanel } from '../../../lib/api/physio/caseSession';
 import { useQueuePanelExport } from '../../../lib/api/queuePanelExport';
 import { useMediaQuery } from '../../../lib/hooks/useMediaQuery';
@@ -30,6 +31,7 @@ import { CaseFilesTab } from './case/CaseFilesTab';
 import { CaseHeaderBar } from './case/CaseHeaderBar';
 import { CaseOverviewTab } from './case/CaseOverviewTab';
 import { CaseSessionsTab } from './case/CaseSessionsTab';
+import { CustomizeLayoutModal } from './case/CustomizeLayoutModal';
 import { AssignTemplateModal, RemoveTemplateModal } from './case/CaseTemplateModals';
 import { NewSessionModal } from './case/NewSessionModal';
 import { PainMapModal } from './case/PainMapModal';
@@ -37,7 +39,7 @@ import { UploadDocModal } from './case/UploadDocModal';
 import { SessionCompareContext } from './case/session/SessionHeading';
 import { CaseUnsavedProvider, useCaseHasUnsaved, useCaseLeaveGuard } from './case/caseUnsaved';
 import { openSessionIndex, sessionsNewestFirst } from './case/caseFormat';
-import { CASE_TABS, leavesCaseView, useCaseTab, type CaseTab } from './case/useCaseTab';
+import { CASE_TABS, leavesCaseView, useCaseTab, visibleCaseTabs, type CaseTab } from './case/useCaseTab';
 import { useCaseForms } from './case/useCaseForms';
 import { CaseSessionPanel } from '@/pages/physio/patients/case/session/CaseSessionPanel';
 
@@ -100,6 +102,10 @@ function CaseDetailContent() {
   const [deleteText, setDeleteText] = useState('');
   const [briefOpen, setBriefOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [layoutOpen, setLayoutOpen] = useState(false);
+  // The tabs this therapist switched off (Customize layout); until read, every tab shows.
+  const tabLayout = useCaseTabLayout(patientId !== '' && caseId !== '');
+  const hiddenTabs = tabLayout.data?.hidden ?? [];
   // The assessment open on the Assessments tab; null opens the default one (CaseAssessmentsTab's defaultAssessment).
   const [assessmentId, setAssessmentId] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<CaseAssessment | null>(null);
@@ -309,6 +315,7 @@ function CaseDetailContent() {
     { id: 'icf', label: t('physio.case_icf.tab') },
     { id: 'files', label: text('files'), hint: count(documents.data?.documents.length ?? 0) },
   ];
+  const shownTabs = visibleCaseTabs(tabs, hiddenTabs, tab);
 
   const panels: Record<CaseTab, () => ReactNode> = {
     overview: () => (
@@ -442,6 +449,7 @@ function CaseDetailContent() {
             onExport={() => caseExport.mutate({ patient_id: patientId, case_id: caseId, sections: ['cases'] })}
             onDischarge={open.editDischarge}
             onEdit={open.editCase}
+            onCustomize={() => setLayoutOpen(true)}
             onClose={() => closeCase.openWith()}
             onReopen={() => reopen.mutate()}
             onDelete={() => {
@@ -452,7 +460,7 @@ function CaseDetailContent() {
           <Tabs
             appearance="underline"
             sticky
-            tabs={tabs}
+            tabs={shownTabs}
             value={tab}
             onChange={(id) => {
               if (id !== tab && (CASE_TABS as readonly string[]).includes(id)) goTab(id as CaseTab);
@@ -494,6 +502,12 @@ function CaseDetailContent() {
       />
 
       <CaseBriefModal patientId={patientId} caseId={caseId} usage={data.usage} open={briefOpen} onClose={() => setBriefOpen(false)} />
+      <CustomizeLayoutModal
+        open={layoutOpen}
+        onClose={() => setLayoutOpen(false)}
+        tabs={tabs}
+        hidden={hiddenTabs}
+      />
 
       <ConfirmModal
         title={text('leave_title')}

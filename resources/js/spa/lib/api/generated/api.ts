@@ -1304,6 +1304,9 @@ titles: string[],
 causes: string[],
 injury_types: string[],
 };
+export type CaseTabLayoutData = {
+hidden: string[],
+};
 export type CaseTemplateEntryData = {
 id: string,
 name: string,

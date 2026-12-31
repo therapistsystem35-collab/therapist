@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Button } from '@/components/common/Button';
 import { press, byRole, waitFor } from '@/test/dom';
 import { renderPage } from '@/test/renderPage';
-import { leavesCaseView, resolveCaseTab, useCaseTab, type CaseTab } from './useCaseTab';
+import { CASE_TABS, leavesCaseView, resolveCaseTab, useCaseTab, visibleCaseTabs, type CaseTab } from './useCaseTab';
 
 const BASE = '/physio-dashboard/patients/case';
 
@@ -181,5 +181,18 @@ describe('useCaseTab', () => {
     expect(state(page.root)).toBe('background|');
     await page.visit(`${BASE}?patient_id=p1&case_id=c1&tab=files`);
     expect(state(page.root)).toBe('files|');
+  });
+});
+
+describe('visibleCaseTabs', () => {
+  const all = CASE_TABS.map((id) => ({ id }));
+  const ids = (tabs: Array<{ id: string }>) => tabs.map((tab) => tab.id);
+
+  it('shows every tab when nothing is switched off', () => {
+    expect(ids(visibleCaseTabs(all, [], 'overview'))).toEqual(['overview', 'sessions', 'progress', 'assessments', 'background', 'isncsci', 'icf', 'files']);
+  });
+
+  it('drops the switched-off tabs but keeps the open one and Overview', () => {
+    expect(ids(visibleCaseTabs(all, ['sessions', 'icf', 'files', 'overview'], 'icf'))).toEqual(['overview', 'progress', 'assessments', 'background', 'isncsci', 'icf']);
   });
 });
