@@ -3,11 +3,16 @@
     "json": {
         "screen": "manage-confirm",
         "locale": "ar",
+        "locales": [
+            "en",
+            "ar"
+        ],
         "dir": "rtl",
         "nav": {
             "logo_alt": "TheraLink",
             "locale_en": "English",
             "locale_ar": "العربية",
+            "locale_fr": "Français",
             "locale_menu": "اختر اللغة"
         },
         "turnstile_enabled": true,

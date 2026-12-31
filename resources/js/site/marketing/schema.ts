@@ -9,7 +9,7 @@ export const chromeSchema = z.object({
     policies: z.string(),
     contact: z.string(),
     signIn: z.string(),
-    locales: z.object({ en: z.string(), ar: z.string() }),
+    locales: z.object({ en: z.string(), ar: z.string(), fr: z.string().optional() }),
   }),
   contact: z.object({
     phoneE164: z.string(),

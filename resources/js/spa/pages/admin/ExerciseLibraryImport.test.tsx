@@ -116,7 +116,7 @@ describe('ExerciseLibraryImportPage', () => {
     const page = await open({ [`GET ${IMPORT}`]: meta({ progress: { active: true, percent: 40, processed: 4, total: 10, label: 'Importing exercises', kind: 'import' } }) });
 
     await waitFor(() => byRole(page.root, 'status', 'Importing exercises progress'));
-    expect(hasText(page.root, '40% — 4/10 jobs')).toBe(true);
+    expect(hasText(page.root, '40% · 4 of 10 jobs')).toBe(true);
     expect(byRole(page.root, 'button', 'Import all')?.hasAttribute('disabled')).toBe(true);
     expect(byRole(page.root, 'button', 'Wipe all')?.hasAttribute('disabled')).toBe(true);
     expect(byRole(page.root, 'progressbar', 'Importing exercises')?.getAttribute('aria-valuenow')).toBe('40');

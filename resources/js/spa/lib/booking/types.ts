@@ -1,3 +1,5 @@
+import type { Locale } from '@/lib/i18n/translator';
+
 /**
  * The JSON of one public booking screen (App\Domains\Booking\Presentation\BookingScreenData).
  * The recorded examples are tests/Feature/Domains/Booking/Snapshots/*.json.
@@ -110,7 +112,9 @@ export interface BookingProps {
 
 export interface BookingPayload {
   screen: BookingScreenName;
-  locale: 'en' | 'ar';
+  locale: Locale;
+  /** The languages the switcher offers (PublicLocale::supported()); English and Arabic when absent. */
+  locales?: Locale[];
   dir: 'ltr' | 'rtl';
   turnstile_enabled: boolean;
   turnstile_site_key: string;

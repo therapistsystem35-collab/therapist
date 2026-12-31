@@ -66,7 +66,7 @@ describe('physio patient profile: export record modal', () => {
     const { dialog } = await openExport();
 
     expect(hasText(dialog, 'Ali Haddad · File No P-0015')).toBe(true);
-    expect(hasText(dialog, 'Full record includes every section. Cases only exports sessions and clinical notes — uncheck anything you want omitted.')).toBe(true);
+    expect(hasText(dialog, 'Full record includes every section. Cases only exports sessions and clinical notes. Uncheck anything you want omitted.')).toBe(true);
     expect(byRole(dialog, 'radiogroup', 'Export scope')).not.toBeNull();
     const full = byRole(dialog, 'radio', 'Full record');
     const cases = byRole(dialog, 'radio', 'Cases only');

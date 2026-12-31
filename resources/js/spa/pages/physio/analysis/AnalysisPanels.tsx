@@ -92,7 +92,7 @@ export function UnbookedCard({ data, onBook, onExport, exporting }: { data: Anal
     name: patient.full_name,
     initials: patient.initials,
     to: `/physio-dashboard/patients/profile?patient_id=${encodeURIComponent(patient.patient_id)}`,
-    lastActivity: locale === 'ar' && patient.last_session_date ? formatServerDay(patient.last_session_date, locale) : patient.last_session_date,
+    lastActivity: locale !== 'en' && patient.last_session_date ? formatServerDay(patient.last_session_date, locale) : patient.last_session_date,
     days: patient.days_inactive,
     daysText: tChoice('physio.analysis_page.days_count', patient.days_inactive),
     openCases: patient.open_cases_count,

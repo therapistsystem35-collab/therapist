@@ -55,6 +55,6 @@ describe('income statement', () => {
     });
 
     it('prints the footer from the props', () => {
-        expect(entry.pdf?.(entry.fixture).footerTemplate).toContain('TheraLink — Income Statement — Generated Oct 15, 2026 — Confidential');
+        expect(entry.pdf?.(entry.fixture).footerTemplate).toContain('TheraLink · Income Statement · Generated Oct 15, 2026 · Confidential');
     });
 });

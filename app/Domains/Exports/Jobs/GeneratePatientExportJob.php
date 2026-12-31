@@ -7,6 +7,7 @@ namespace App\Domains\Exports\Jobs;
 use App\Core\Audit\Enums\AuditAction;
 use App\Domains\Exports\Actions\GeneratePatientExportAction;
 use App\Domains\Exports\Models\PatientExportRequest;
+use App\Support\Localization\PublicLocale;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\App;
 use Throwable;
@@ -25,7 +26,7 @@ final class GeneratePatientExportJob extends AbstractExportGenerationJob
         public readonly int $patientExportRequestId,
         string $locale = 'en',
     ) {
-        $this->locale = $locale === 'ar' ? 'ar' : 'en';
+        $this->locale = PublicLocale::normalize($locale);
         $this->connection = 'exports';
         $this->queue = 'exports';
     }

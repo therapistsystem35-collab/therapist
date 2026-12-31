@@ -196,7 +196,7 @@ describe('ExerciseDetailsPage (admin)', () => {
 
     await choose(byLabel(page.root, 'Therapist'), 't1');
     await waitFor(() => page.api.last('GET /admin/exercises/a1/usage')?.params?.therapist_id === 't1');
-    await waitFor(() => hasText(page.root, 'Filters active — page 1 of 1'));
+    await waitFor(() => hasText(page.root, 'Filters active · page 1 of 1'));
   });
 
   it('says a single patient account in the singular and flags a capped history', async () => {

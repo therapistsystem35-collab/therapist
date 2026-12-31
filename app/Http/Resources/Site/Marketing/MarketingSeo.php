@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Site\Marketing;
 
+use App\Support\Localization\PublicLocale;
+
 /**
  * The `seo` props of a marketing page: the URLs and config values the page head
  * needs (canonical, hreflang, Open Graph image, Organization JSON-LD, site verification,
@@ -23,8 +25,7 @@ final class MarketingSeo
             'themeColor' => $page === 'home' ? '#FAFBFD' : '#0A1F2E',
             'canonical' => url("/{$locale}/{$page}"),
             'alternates' => [
-                'en' => url("/en/{$page}"),
-                'ar' => url("/ar/{$page}"),
+                ...array_combine(PublicLocale::supported(), array_map(static fn (string $code): string => url("/{$code}/{$page}"), PublicLocale::supported())),
                 'x-default' => url("/en/{$page}"),
             ],
             'image' => ['url' => asset('Images/homepage.webp'), 'width' => 1672, 'height' => 941],

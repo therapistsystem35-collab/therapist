@@ -56,6 +56,7 @@ return [
     'locale_menu' => 'اللغة',
     'locale_en' => 'English',
     'locale_ar' => 'العربية',
+    'locale_fr' => 'Français',
     'pagination' => [
         'previous' => 'السابق',
         'next' => 'التالي',

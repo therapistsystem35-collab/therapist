@@ -12,7 +12,7 @@ export const siteChromeSchema = z.object({
     policies: z.string(),
     contact: z.string(),
     signIn: z.string(),
-    locales: z.object({ en: z.string(), ar: z.string() }),
+    locales: z.object({ en: z.string(), ar: z.string(), fr: z.string().optional() }),
   }),
   contact: z.object({ phoneE164: z.string(), phoneDisplay: z.string(), email: z.string(), instagramUrl: z.string() }),
   current: z.enum(['home', 'about', 'blog', 'policies', 'contact']).nullable(),

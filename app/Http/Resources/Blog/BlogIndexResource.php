@@ -6,6 +6,7 @@ namespace App\Http\Resources\Blog;
 
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
+use App\Domains\Blog\Support\BlogLocale;
 use App\Http\Resources\Site\SiteChromeResource;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -22,23 +23,19 @@ final class BlogIndexResource
      */
     public static function make(string $locale, array $index, string $query, ?BlogCategory $category): array
     {
-        $arabic = (bool) config('blog.arabic_enabled');
         $canonical = $category !== null
             ? route('blog.category', ['locale' => $locale, 'slug' => $category->slug])
             : route('blog.index', ['locale' => $locale]);
-        $title = $category !== null ? $category->{'name_'.$locale}.' | '.__('blog.seo_title') : (string) __('blog.seo_title');
-        $description = (string) ($category?->{'description_'.$locale} ?: __('blog.seo_description'));
+        $title = $category !== null ? $category->name($locale).' | '.__('blog.seo_title') : (string) __('blog.seo_title');
+        $description = (string) ($category?->description($locale) ?? __('blog.seo_description'));
         // A category's own meta title and description are written in English, so only the English page uses them.
         $headTitle = $locale === 'en' && filled($category?->meta_title) ? (string) $category->meta_title : $title;
         $headDescription = $locale === 'en' && filled($category?->meta_description) ? (string) $category->meta_description : $description;
-        $locales = [
-            'en' => $category !== null ? route('blog.category', ['locale' => 'en', 'slug' => $category->slug]) : route('blog.index', ['locale' => 'en']),
-            'ar' => match (true) {
-                ! $arabic => route('public.home', ['locale' => 'ar']),
-                $category !== null => route('blog.category', ['locale' => 'ar', 'slug' => $category->slug]),
-                default => route('blog.index', ['locale' => 'ar']),
-            },
-        ];
+        $blogUrl = static fn (string $code): string => $category !== null
+            ? route('blog.category', ['locale' => $code, 'slug' => $category->slug])
+            : route('blog.index', ['locale' => $code]);
+        $locales = BlogLocale::switchUrls($locale, $blogUrl($locale), $blogUrl);
+        $blogLocales = BlogLocale::enabled();
 
         /** @var LengthAwarePaginator<BlogPost> $posts */
         $posts = $index['posts'];
@@ -53,7 +50,9 @@ final class BlogIndexResource
                 description: $headDescription,
                 canonical: $canonical,
                 robots: $query !== '' ? 'noindex,follow' : 'index,follow',
-                alternates: $arabic ? ['en' => $locales['en'], 'ar' => $locales['ar'], 'x-default' => $locales['en']] : [],
+                alternates: count($blogLocales) > 1
+                    ? [...array_intersect_key($locales, array_flip($blogLocales)), 'x-default' => $locales['en']]
+                    : [],
             ),
             'jsonLd' => [[
                 '@type' => 'CollectionPage',
@@ -67,19 +66,19 @@ final class BlogIndexResource
                     'itemListElement' => $listed->values()->map(fn (BlogPost $post, int $position): array => [
                         '@type' => 'ListItem',
                         'position' => $position + 1,
-                        'url' => route('blog.show', ['locale' => $post->locale, 'slug' => $post->slug]),
+                        'url' => route('blog.show', ['locale' => $locale, 'slug' => $post->slug]),
                         'name' => $post->title,
                     ])->all(),
                 ],
             ]],
-            'heading' => $category?->{'name_'.$locale},
+            'heading' => $category?->name($locale),
             'description' => $description,
             'search' => ['action' => $canonical, 'query' => $query],
             'categories' => [
                 'all' => ['url' => route('blog.index', ['locale' => $locale]), 'current' => $category === null],
                 'items' => $index['categories']->map(fn (BlogCategory $item): array => [
                     'slug' => $item->slug,
-                    'name' => (string) $item->{'name_'.$locale},
+                    'name' => $item->name($locale),
                     'url' => route('blog.category', ['locale' => $locale, 'slug' => $item->slug]),
                     'current' => $category?->is($item) ?? false,
                 ])->values()->all(),

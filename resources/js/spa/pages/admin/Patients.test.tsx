@@ -285,8 +285,8 @@ describe('admin PatientsPage: add', () => {
     });
 
     await press(byRole(dialog, 'button', 'Search'));
-    await waitFor(() => hasText(dialog, '1 patient found — select the correct one'));
-    expect(byRole(dialog, 'radio', 'None of these — create new patient')).not.toBeNull();
+    await waitFor(() => hasText(dialog, '1 patient found. Select the correct one.'));
+    expect(byRole(dialog, 'radio', 'Not listed? Create new patient')).not.toBeNull();
     expect(byRole(dialog, 'button', 'Create patient')).toBeNull();
 
     await press(await waitFor(() => byRole(dialog, 'radio', /Nadia Fares/), 'the match'));
@@ -350,7 +350,7 @@ describe('admin PatientsPage: unlink and delete', () => {
 
     const dialog = await rowMenu(page.root, 'Rana Haddad', 'Permanently delete patient account');
     await waitFor(() => hasText(dialog, '12 sessions'), 'what will be deleted');
-    expect(hasText(dialog, "You are about to permanently delete Rana Haddad's entire account — every therapist relationship, not just this one. This cannot be undone.")).toBe(true);
+    expect(hasText(dialog, "You are about to permanently delete Rana Haddad's entire account, with every therapist relationship, not just this one. This cannot be undone.")).toBe(true);
     expect(hasText(dialog, 'This will permanently delete, across 3 therapist relationships:')).toBe(true);
     expect(hasText(dialog, 'This person is also a guardian for 2 other patients. 1 of them has no other active guardian.')).toBe(true);
     await typeInto(byLabel(dialog, 'Type DELETE to confirm'), 'DELETE');

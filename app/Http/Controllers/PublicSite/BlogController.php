@@ -8,6 +8,7 @@ use App\Core\Render\SitePage;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Services\BlogContentRenderer;
 use App\Domains\Blog\Services\PublicBlogService;
+use App\Domains\Blog\Support\BlogLocale;
 use App\Http\Resources\Blog\BlogArticleResource;
 use App\Http\Resources\Blog\BlogIndexResource;
 use Illuminate\Http\RedirectResponse;
@@ -33,35 +34,32 @@ final class BlogController extends Controller
         return $this->indexPage($locale, self::searchQuery($request), $this->blog->category($slug));
     }
 
-    /** An old slug of a post answers 301 to its current URL, so changing a slug keeps its rankings. */
+    /**
+     * The post in the reader's language, else in the first language it is written in (the fallback). Another
+     * language's slug of a post written in this one, and an old slug, answer 301 to the current URL, so changing a
+     * slug keeps its rankings.
+     */
     public function article(string $locale, string $slug): Response|RedirectResponse
     {
         $post = $this->blog->article($locale, $slug);
-        if ($post === null) {
-            $target = $this->blog->redirectFor($locale, $slug);
-            abort_if($target === null, 404);
-
-            return redirect()->to($target, 301);
+        abort_if($post === null, 404);
+        if (is_string($post)) {
+            return redirect()->to($post, 301);
         }
-        $arabic = (bool) config('blog.arabic_enabled');
-        $otherLocale = $locale === 'en' ? 'ar' : 'en';
-        $translation = $arabic ? $this->blog->translation($post, $otherLocale) : null;
 
-        $locales = [
-            $locale => route('blog.show', ['locale' => $locale, 'slug' => $post->slug]),
-            $otherLocale => match (true) {
-                ! $arabic => route('public.home', ['locale' => 'ar']),
-                $translation !== null => route('blog.show', ['locale' => $otherLocale, 'slug' => $translation->slug]),
-                default => route('blog.index', ['locale' => $otherLocale]),
-            },
-        ];
+        $locales = BlogLocale::switchUrls(
+            $locale,
+            route('blog.show', ['locale' => $locale, 'slug' => $post->slug]),
+            fn (string $other): string => route('blog.show', ['locale' => $other, 'slug' => $post->bestTranslation($other)->slug ?? $post->slug]),
+        );
 
         return SitePage::make('blog.article', BlogArticleResource::make(
             post: $post,
+            pageLocale: $locale,
             rendered: $this->renderer->renderWithToc($post),
-            related: $this->blog->related($post),
-            translation: $translation,
-            locales: ['en' => $locales['en'], 'ar' => $locales['ar']],
+            related: $this->blog->related($post, $locale),
+            alternates: $this->blog->alternates($post),
+            locales: $locales,
         ));
     }
 

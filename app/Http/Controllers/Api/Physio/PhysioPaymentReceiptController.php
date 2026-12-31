@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Physio;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Subscriptions\Services\PaymentReceiptService;
+use App\Support\Localization\PublicLocale;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -18,7 +19,7 @@ final class PhysioPaymentReceiptController
 
         abort_if($found === null, 404);
 
-        $locale = app()->getLocale() === 'ar' ? 'ar' : 'en';
+        $locale = PublicLocale::normalize(app()->getLocale());
 
         return response($receipts->pdf($found, $locale), 200, [
             'Content-Type' => 'application/pdf',

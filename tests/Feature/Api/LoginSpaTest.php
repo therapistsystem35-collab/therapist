@@ -173,7 +173,7 @@ it('serves the auth host to a guest without a panel shell', function (): void {
         ->assertOk()
         ->assertSee('<div id="root"></div>', false)
         ->assertSee('data-portal="auth"', false)
-        ->assertSee('Login — TheraLink', false)
+        ->assertSee('Login | TheraLink', false)
         ->assertSee('noindex, nofollow', false)
         ->assertSee('location.hostname==="127.0.0.1"', false);
 

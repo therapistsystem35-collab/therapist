@@ -6,6 +6,7 @@ namespace App\Core\Pdf;
 
 use App\Core\Export\ExportBinary;
 use App\Core\Render\Interface\IRenderer;
+use App\Support\Localization\PublicLocale;
 
 /**
  * PDFs from React print templates in resources/js/print, registered in renderer/registry/print.ts
@@ -43,6 +44,6 @@ final class PdfRenderer
 
     private static function locale(?string $locale): string
     {
-        return ($locale ?? app()->getLocale()) === 'ar' ? 'ar' : 'en';
+        return PublicLocale::normalize($locale ?? app()->getLocale());
     }
 }

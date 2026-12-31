@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setActiveNumerals } from '@/lib/i18n/t';
-import { formatClockLabel, formatDay, formatMonthDay, formatMonthYear, formatPercent, formatServerDateTime, formatServerDay, formatServerLabel, formatWeekdayDay, intlLocale } from './format';
+import { dateTimeJoiner, formatClockLabel, formatDay, formatDayMonthYear, formatMonthDay, formatMonthYear, formatPercent, formatServerDateTime, formatServerDay, formatServerLabel, formatWeekdayDay, intlLocale, listJoiner } from './format';
 
 describe('formatDay', () => {
   it("prints PHP's M d, Y in English, day zero-padded", () => {
@@ -176,5 +176,31 @@ describe('formatPercent', () => {
     expect(formatPercent(42, 'ar')).toBe('٤٢%');
     setActiveNumerals('latn');
     expect(formatPercent(42, 'ar')).toBe('42%');
+  });
+});
+
+describe('French', () => {
+  it('uses the fr-FR Intl tag', () => {
+    expect(intlLocale('fr')).toBe('fr-FR');
+  });
+
+  it('prints days with French month names', () => {
+    expect(formatDay('2026-11-10', 'fr')).toBe('10 nov. 2026');
+    expect(formatDayMonthYear('2026-09-05', 'fr')).toBe('05 sept. 2026');
+    expect(formatMonthYear('2026-11-10', 'fr')).toBe('novembre 2026');
+  });
+
+  it('reprints English server labels on a 24-hour clock', () => {
+    expect(formatClockLabel('9:05 AM', 'fr')).toBe('09:05');
+    expect(formatClockLabel('6:31 PM', 'fr')).toBe('18:31');
+    expect(formatServerDay('Nov 5, 2026', 'fr')).toBe('05 nov. 2026');
+    expect(formatServerDateTime('Nov 21, 2026 10:00 AM', 'fr')).toBe('21 nov. 2026 à 10:00');
+  });
+
+  it('joins a day and a time, and list items, per locale', () => {
+    expect(dateTimeJoiner('fr')).toBe(' à ');
+    expect(dateTimeJoiner('ar')).toBe('، ');
+    expect(listJoiner('fr')).toBe(', ');
+    expect(listJoiner('ar')).toBe('، ');
   });
 });

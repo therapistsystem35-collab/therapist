@@ -148,7 +148,7 @@ export function AppointmentsChainPage(): ReactNode {
     .filter((part) => part.count > 0);
 
   /** The day buttons' names keep the ISO day in English; Arabic reads the day in Arabic. */
-  const cellDay = (key: string): string => (locale === 'ar' ? (formatDay(key, locale) ?? key) : key);
+  const cellDay = (key: string): string => (locale === 'en' ? key : (formatDay(key, locale) ?? key));
 
   const shiftMonth = (step: number): void => {
     const next = new Date(year, month - 1 + step, 1);

@@ -89,7 +89,7 @@ type AddPatientFields = {
 
 const EMPTY: AdminPatientFilters = { search: '', therapist: '', caseStatus: 'all', accountStatus: 'all', page: 1 };
 
-/** The radio value of "None of these — create new patient": no person is linked. */
+/** The radio value of "Not listed? Create new patient": no person is linked. */
 const NEW_PATIENT = 'new';
 
 const blankAddPatient = (): AddPatientFields => ({

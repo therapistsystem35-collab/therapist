@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTranslator, toArabicDigits, type Catalog } from './translator';
+import { createTranslator, directionOf, isRtl, normalizeLocale, toArabicDigits, type Catalog } from './translator';
 
 const catalog: Catalog = {
   site: {
@@ -92,5 +92,44 @@ describe('numerals option', () => {
 
   it('does not change English', () => {
     expect(createTranslator('en', catalog, { numerals: 'latn' }).tChoice('site.apples', 12)).toBe('12 apples');
+  });
+});
+
+describe('French', () => {
+  const fr = createTranslator('fr', catalog);
+
+  it('treats 0 and 1 as singular, as Laravel does for fr', () => {
+    expect(fr.tChoice('site.items', 0)).toBe('One item');
+    expect(fr.tChoice('site.items', 1)).toBe('One item');
+    expect(fr.tChoice('site.items', 2)).toBe('2 items');
+  });
+
+  it('keeps Latin digits in replacements', () => {
+    expect(fr.tChoice('site.apples', 12)).toBe('12 apples');
+  });
+});
+
+describe('normalizeLocale', () => {
+  it('accepts every shipped locale and reads region tags by their language', () => {
+    expect(normalizeLocale('fr')).toBe('fr');
+    expect(normalizeLocale('fr-FR')).toBe('fr');
+    expect(normalizeLocale('ar_LB')).toBe('ar');
+    expect(normalizeLocale('en')).toBe('en');
+  });
+
+  it('falls back to English for anything else', () => {
+    expect(normalizeLocale(null)).toBe('en');
+    expect(normalizeLocale('')).toBe('en');
+    expect(normalizeLocale('de')).toBe('en');
+    expect(normalizeLocale('french')).toBe('en');
+  });
+});
+
+describe('directionOf', () => {
+  it('reads only Arabic right to left', () => {
+    expect(directionOf('ar')).toBe('rtl');
+    expect(directionOf('fr')).toBe('ltr');
+    expect(directionOf('en')).toBe('ltr');
+    expect(isRtl('fr')).toBe(false);
   });
 });

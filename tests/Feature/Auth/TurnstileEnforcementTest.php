@@ -280,7 +280,7 @@ describe('activate account', function (): void {
 
         $response
             ->assertRedirect('/login')
-            ->assertSessionHas('status', 'Your account is set up — log in to continue');
+            ->assertSessionHas('status', 'Your account is set up. Log in to continue.');
 
         expect(Hash::check('SecurePass1!', (string) $user->fresh()->password))->toBeTrue();
         expect(AccountActivationToken::query()->where('user_id', $user->id)->first()?->consumed_at)->not->toBeNull();

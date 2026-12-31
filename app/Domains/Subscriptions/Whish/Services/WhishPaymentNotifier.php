@@ -11,6 +11,7 @@ use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Services\PaymentReceiptService;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
 use App\Domains\Users\Models\User;
+use App\Support\Localization\PublicLocale;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -48,7 +49,7 @@ final class WhishPaymentNotifier
                     return;
                 }
 
-                $locale = ($user->locale ?: (string) config('app.locale')) === 'ar' ? 'ar' : 'en';
+                $locale = PublicLocale::normalize($user->locale ?: (string) config('app.locale'));
 
                 if (! isset($context['notified']['confirmed'])) {
                     $receipt = app(PaymentReceiptService::class)->props($payment, $locale);
@@ -96,7 +97,7 @@ final class WhishPaymentNotifier
                 return;
             }
 
-            $locale = ($user->locale ?: (string) config('app.locale')) === 'ar' ? 'ar' : 'en';
+            $locale = PublicLocale::normalize($user->locale ?: (string) config('app.locale'));
             Mail::to($user->email)->queue(new SubscriptionReceiptMail((int) $locked->payment_id, $locale));
 
             $context['notified']['receipt_mail'] = now()->toIso8601String();
@@ -118,7 +119,7 @@ final class WhishPaymentNotifier
                 return;
             }
 
-            $locale = $user->locale ?: (string) config('app.locale');
+            $locale = PublicLocale::normalize($user->locale ?: (string) config('app.locale'));
             $message = __("subscription.notice.{$reason}.message", ['reference' => $locked->external_id], $locale);
 
             Notification::query()->create([
@@ -156,7 +157,7 @@ final class WhishPaymentNotifier
             $therapist = User::query()->find((int) $locked->initiated_by_user_id);
 
             foreach (User::query()->where('role', 'admin')->where('is_active', true)->get() as $admin) {
-                $locale = $admin->locale ?: (string) config('app.locale');
+                $locale = PublicLocale::normalize($admin->locale ?: (string) config('app.locale'));
                 // An unknown status is not a payment, and the task must not say it is.
                 $task = $reason === self::STATUS_UNKNOWN ? 'admin_unknown' : 'admin_review';
                 $message = __("subscription.notice.{$task}.message", [

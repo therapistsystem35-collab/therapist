@@ -10,6 +10,7 @@ use App\Http\Controllers\PublicSite\SitemapController;
 use App\Http\Middleware\RedirectArabicBlog;
 use App\Http\Middleware\ResolvePublicLocale;
 use App\Http\Middleware\SetPublicLocale;
+use App\Support\Localization\PublicLocale;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -37,7 +38,7 @@ Route::middleware('web')->group(function (): void {
         ->name('blog.author-photo');
 
     Route::prefix('{locale}')
-        ->where(['locale' => 'en|ar'])
+        ->where(['locale' => PublicLocale::routePattern()])
         ->middleware([RedirectArabicBlog::class, SetPublicLocale::class])
         ->group(function (): void {
             Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');

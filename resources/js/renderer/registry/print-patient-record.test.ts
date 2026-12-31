@@ -13,7 +13,7 @@ describe('patient record', () => {
         const page = html(entry.fixture);
 
         for (const part of [
-            'Patient Record — Confidential',
+            'Patient Record · Confidential',
             'Rana علي Saleh',
             'File No: P-0042 · Age 36 · Female · +961 71 123 456 · Blood type: O+',
             'Personal information',

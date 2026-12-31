@@ -92,7 +92,7 @@ it('notifies the account owner when the second lock stage is reached', function 
     Notification::assertSentTimes(AccountLockedNotification::class, 1);
 
     expect(InAppNotification::query()
-        ->where('title', 'Account Locked — Repeated Attempts')
+        ->where('title', 'Account locked after repeated attempts')
         ->count())->toBe(1);
 });
 

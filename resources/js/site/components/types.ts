@@ -16,7 +16,8 @@ export interface SiteLinks {
   contact: string;
   signIn: string;
   /** The current page in each locale (the nav's locale switcher). */
-  locales: Record<Locale, string>;
+  /** The page in each enabled locale; a locale left out is not offered. */
+  locales: Partial<Record<Locale, string>>;
 }
 
 /** Footer "Reach us" facts (config/contact.php). */

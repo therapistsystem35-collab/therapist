@@ -3,6 +3,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ChevronDownIcon } from '@/components/common/icons';
 import { cn } from '@/lib/cn';
 import { useLocale } from '@/lib/i18n/I18nProvider';
+import { directionOf } from '@/lib/i18n/translator';
 
 /*
  * The Filament modal's choice cells (public/css/filament/form-modal.css .form-modal-choice*): a grid of equal
@@ -88,7 +89,7 @@ export function SegmentedChoice({
       type="single"
       spacing={1}
       rovingFocus
-      dir={locale === 'ar' ? 'rtl' : 'ltr'}
+      dir={directionOf(locale)}
       aria-label={label}
       aria-invalid={invalid ? 'true' : undefined}
       value={value ?? ''}

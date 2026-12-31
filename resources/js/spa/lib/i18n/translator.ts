@@ -4,7 +4,12 @@
  * keyed by group: `t('site.nav.home')` reads group `site`, path `nav.home`.
  */
 
-export type Locale = 'en' | 'ar';
+export type Locale = 'en' | 'ar' | 'fr';
+
+/** Every locale with a lang/ folder (App\Support\Localization\PublicLocale::ALL). The server decides which are enabled. */
+export const LOCALES: readonly Locale[] = ['en', 'ar', 'fr'];
+
+const RTL: readonly Locale[] = ['ar'];
 
 export type Direction = 'ltr' | 'rtl';
 
@@ -29,12 +34,26 @@ export interface Translator {
 
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
+}
+
+/** A known locale, else English. Region tags ("fr-FR", "ar_LB") read by their language. */
 export function normalizeLocale(value: string | null | undefined): Locale {
-  return value === 'ar' ? 'ar' : 'en';
+  if (isLocale(value)) {
+    return value;
+  }
+  const language = /^([a-z]{2})[-_]/i.exec(value ?? '')?.[1]?.toLowerCase();
+
+  return isLocale(language) ? language : 'en';
+}
+
+export function isRtl(locale: Locale): boolean {
+  return RTL.includes(locale);
 }
 
 export function directionOf(locale: Locale): Direction {
-  return locale === 'ar' ? 'rtl' : 'ltr';
+  return isRtl(locale) ? 'rtl' : 'ltr';
 }
 
 /** Same as App\Support\Localization\ArabicNumeralConverter. */
@@ -100,6 +119,9 @@ function pluralIndex(locale: Locale, count: number): number {
     if (count % 100 >= 3 && count % 100 <= 10) return 3;
     if (count % 100 >= 11 && count % 100 <= 99) return 4;
     return 5;
+  }
+  if (locale === 'fr') {
+    return count === 0 || count === 1 ? 0 : 1;
   }
 
   return count === 1 ? 0 : 1;

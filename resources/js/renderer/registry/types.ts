@@ -3,7 +3,7 @@ import type { ZodType } from 'zod';
 import type { HeadTag } from '../render/head';
 import type { RenderContextValue } from '../render/context';
 
-export type Locale = 'en' | 'ar';
+export type Locale = 'en' | 'ar' | 'fr';
 
 export type Direction = 'ltr' | 'rtl';
 

@@ -86,7 +86,7 @@ describe('Session assessments', () => {
     expect(hasText(dialog, 'Choose an active template for this session.')).toBe(true);
     expect(hasText(dialog, '2 active templates are available for this session.')).toBe(true);
 
-    await press(byRole(dialog, 'combobox', '— Select template —'));
+    await press(byRole(dialog, 'combobox', 'Select template…'));
     expect(allByRole(page.root, 'option')).toHaveLength(2);
     await press(await waitFor(() => byRole(page.root, 'option', 'Strength test'), 'the option'));
     await press(byRole(dialog, 'button', 'Assign'));

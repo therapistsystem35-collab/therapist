@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Services;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Appointments\Support\LevantineArabicDate;
 use App\Domains\Booking\Interface\IBookingRequestRepository;
 use App\Domains\Booking\Mail\BookingCancelledByPatientMail;
 use App\Domains\Booking\Mail\BookingChangedByPatientMail;
@@ -16,6 +15,7 @@ use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Repositories\BookingSettingsRepository;
 use App\Domains\Booking\Support\BookingKnownState;
 use App\Domains\Booking\Support\BookingMessageText;
+use App\Domains\Booking\Support\BookingPatientDate;
 use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Services\NotificationService;
@@ -216,7 +216,7 @@ final class BookingTherapistNotifier
         $expires = CarbonImmutable::instance($request->expires_at)->setTimezone((string) ($request->timezone_snapshot ?: config('app.timezone')));
 
         $this->announce($requestId, SystemNotificationType::BOOKING_REQUEST_EXPIRING, 'expiring', false, [
-            'expires' => $locale === 'ar' ? LevantineArabicDate::time($expires) : $expires->format('g:i A'),
+            'expires' => BookingPatientDate::clock($expires, $locale),
         ]);
     }
 
@@ -384,8 +384,8 @@ final class BookingTherapistNotifier
 
         return [
             $name !== '' ? $name : __('booking_mail.a_patient', [], $locale),
-            $locale === 'ar' ? LevantineArabicDate::date($date) : $date->format('D, M j'),
-            $locale === 'ar' ? LevantineArabicDate::time($clock) : $clock->format('g:i A'),
+            BookingPatientDate::messageDay($date, $locale),
+            BookingPatientDate::clock($clock, $locale),
             (string) ($location?->name ?? ''),
             $duration,
             $date->toDateString(),

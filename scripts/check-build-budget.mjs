@@ -40,7 +40,10 @@ const BUDGETS = {
   // Case ISNCSCI and ICF tabs (8,651 KB measured in CI on 2026-12-31): two lazy chunks that load only when their tab
   // opens, the isncsci calculator (~275 KB) and React Flow with the ICF tab (~220 KB). main is unchanged (327 KB).
   // Raised to the measured size plus ~40 KB; trim before the next raise.
-  viteTotalBytes: 8_900_000,
+  // French locale (docs/[3] features/french-locale-plan.md): fr lazy chunks for site, marketing, blog, portal,
+  // physio, account, booking and turnstile plus the bundled fr kit. fr admin/patient/dev are English copies and are
+  // not shipped (messages.ts reads the English chunk). 8,894 KB measured locally on 2026-12-31; raised to that plus ~40 KB.
+  viteTotalBytes: 9_150_000,
   viteSingleFileBytes: 1_750_000,
   // Every page is a lazy route (shadcn plan Phase 1: main was 635 KB). The shell's Radix overlays
   // (tooltip, menu, sheet, dialog), sonner (Phase 5) and the sidebar (Phase 8) took it to 777.5 KB.

@@ -6,6 +6,7 @@ import type {
     BookingSettingsPayload,
 } from "../../../../lib/api/physio/settings";
 import { intlLocale } from "@/lib/dates/format";
+import { normalizeLocale } from "@/lib/i18n/translator";
 
 /** What the tab edits: the form, the offered places and the weekly hours. */
 export type BookingDraft = Pick<
@@ -325,7 +326,7 @@ export function weekSummary(
 
 /** A short weekday name ('0' Sunday) in the page language, with the panel's digit style: "Mon", Arabic "الاثنين". */
 export function shortDayName(day: string, locale: string): string {
-    return new Intl.DateTimeFormat(intlLocale(locale === "ar" ? "ar" : "en"), {
+    return new Intl.DateTimeFormat(intlLocale(normalizeLocale(locale)), {
         weekday: "short",
         timeZone: "UTC",
     }).format(new Date(Date.UTC(2024, 0, 7 + Number(day))));
@@ -430,8 +431,8 @@ function localDate(iso: string): Date {
 export function blockDate(iso: string, locale: string): string {
     if (iso === "") return "";
     const date = localDate(iso);
-    if (locale === "ar")
-        return new Intl.DateTimeFormat(intlLocale("ar"), {
+    if (locale !== "en")
+        return new Intl.DateTimeFormat(intlLocale(normalizeLocale(locale)), {
             weekday: "long",
             day: "numeric",
             month: "long",

@@ -76,6 +76,44 @@ exports[`registry/mail.ts (mail) > account-locked renders its fixture (en) 1`] =
                             p[style]"
 `;
 
+exports[`registry/mail.ts (mail) > account-locked renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            p[style]
+                            p[style]
+                            p[style]
+                            p[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                              a[href style target]
+                            p[style]"
+`;
+
 exports[`registry/mail.ts (mail) > booking-notice renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head
@@ -113,6 +151,41 @@ exports[`registry/mail.ts (mail) > booking-notice renders its fixture (ar) 1`] =
 
 exports[`registry/mail.ts (mail) > booking-notice renders its fixture (en) 1`] = `
 "html[dir=ltr lang=en]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            table[align border cellPadding cellSpacing role=presentation style width]
+                              tbody
+                                tr
+                                  td
+                                    a[href style target]
+                                      span
+                                      span[style]
+                                      span"
+`;
+
+exports[`registry/mail.ts (mail) > booking-notice renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
   head
     meta[content http-equiv]
     meta[name]
@@ -262,6 +335,64 @@ exports[`registry/mail.ts (mail) > booking-therapist renders its fixture (en) 1`
                                       span"
 `;
 
+exports[`registry/mail.ts (mail) > booking-therapist renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            p[style]
+                            table[cellPadding cellSpacing role=presentation style]
+                              tbody
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                            table[align border cellPadding cellSpacing role=presentation style width]
+                              tbody
+                                tr
+                                  td
+                                    a[href style target]
+                                      span
+                                      span[style]
+                                      span"
+`;
+
 exports[`registry/mail.ts (mail) > case-report-email renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head
@@ -297,6 +428,39 @@ exports[`registry/mail.ts (mail) > case-report-email renders its fixture (ar) 1`
 
 exports[`registry/mail.ts (mail) > case-report-email renders its fixture (en) 1`] = `
 "html[dir=ltr lang=en]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            p[style]
+                            p[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td"
+`;
+
+exports[`registry/mail.ts (mail) > case-report-email renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
   head
     meta[content http-equiv]
     meta[name]
@@ -468,6 +632,76 @@ exports[`registry/mail.ts (mail) > contact-received renders its fixture (en) 1`]
                                       br"
 `;
 
+exports[`registry/mail.ts (mail) > contact-received renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            table[align border cellPadding cellSpacing role=presentation style width]
+                              tbody
+                                tr
+                                  td
+                                    p[style]
+                            table[cellPadding cellSpacing role=presentation style]
+                              tbody
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                            table[align border cellPadding cellSpacing role=presentation style width]
+                              tbody
+                                tr
+                                  td
+                                    p[style]
+                                    p[style]
+                                      br"
+`;
+
 exports[`registry/mail.ts (mail) > neglected-report renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head
@@ -500,6 +734,36 @@ exports[`registry/mail.ts (mail) > neglected-report renders its fixture (ar) 1`]
 
 exports[`registry/mail.ts (mail) > neglected-report renders its fixture (en) 1`] = `
 "html[dir=ltr lang=en]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            p[style]
+                            p[style]
+                            p[style]"
+`;
+
+exports[`registry/mail.ts (mail) > neglected-report renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
   head
     meta[content http-equiv]
     meta[name]
@@ -606,6 +870,45 @@ exports[`registry/mail.ts (mail) > reset-code renders its fixture (en) 1`] = `
                             p[style]"
 `;
 
+exports[`registry/mail.ts (mail) > reset-code renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            p[style]
+                              strong
+                            p[style]
+                            p[style]
+                            p[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                              a[href style target]
+                            p[style]"
+`;
+
 exports[`registry/mail.ts (mail) > subscription-receipt renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head
@@ -674,6 +977,72 @@ exports[`registry/mail.ts (mail) > subscription-receipt renders its fixture (ar)
 
 exports[`registry/mail.ts (mail) > subscription-receipt renders its fixture (en) 1`] = `
 "html[dir=ltr lang=en]
+  head
+    meta[content http-equiv]
+    meta[name]
+    title
+  body[style]
+    table[align border cellPadding cellSpacing role=presentation width]
+      tbody
+        tr
+          td[style]
+            table[align border cellPadding cellSpacing role=presentation style width]
+              tbody
+                tr[style]
+                  td
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            h1[style]
+                    table[align border cellPadding cellSpacing role=presentation style width]
+                      tbody
+                        tr
+                          td
+                            p[style]
+                            p[style]
+                            table[cellPadding cellSpacing role=presentation style]
+                              tbody
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                                tr
+                                  td[style]
+                                    p[style]
+                                  td[style]
+                                    p[style]
+                            p[style]"
+`;
+
+exports[`registry/mail.ts (mail) > subscription-receipt renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
   head
     meta[content http-equiv]
     meta[name]

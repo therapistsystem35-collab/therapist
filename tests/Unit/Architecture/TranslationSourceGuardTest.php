@@ -14,7 +14,7 @@ use Illuminate\Support\Arr;
 |
 | Strict since phase Z: no JSX text or literal user-facing prop in
 | resources/js/**\/*.tsx (site/, mail/ and print/ have been strict since S3.6),
-| and lang/en and lang/ar carry the same keys.
+| and lang/en, lang/ar and lang/fr carry the same keys.
 |
 */
 
@@ -108,11 +108,11 @@ test('site, mail and print have no hardcoded strings', function (): void {
     expect($hits)->toBe([]);
 });
 
-test('every t() key used in react exists in lang/en and lang/ar', function (): void {
+test('every t() key used in react exists in lang/en, lang/ar and lang/fr', function (): void {
     $missing = [];
 
     foreach (translationSourceReactKeys() as $key => $files) {
-        foreach (['en', 'ar'] as $locale) {
+        foreach (['en', 'ar', 'fr'] as $locale) {
             if (! translationSourceHasKey($locale, $key)) {
                 $missing[] = "{$locale}: {$key} (".implode(', ', array_unique($files)).')';
             }
@@ -195,25 +195,62 @@ function translationSourceLangKeys(string $file): array
 }
 
 /*
-| Z.2: Arabic mirrors English until it is translated, so both locales always carry the same
-| files and the same keys. A key added to one locale only fails here.
+| Z.2: Arabic mirrors English until it is translated, so every locale always carries the same
+| files and the same keys. A key added to one locale only fails here. French reads the English
+| file for the portals that stay English (admin, patient, dev).
 */
-test('lang/en and lang/ar have the same files and keys', function (): void {
+test('lang/en, lang/ar and lang/fr have the same files and keys', function (string $locale): void {
     $root = reactOnlyDebtRoot();
     $names = static fn (string $locale): array => array_map('basename', glob("{$root}/lang/{$locale}/*.php") ?: []);
 
-    expect($names('ar'))->toEqualCanonicalizing($names('en'));
+    expect($names($locale))->toEqualCanonicalizing($names('en'));
 
     $drift = [];
     foreach ($names('en') as $name) {
         $en = translationSourceLangKeys("{$root}/lang/en/{$name}");
-        $ar = translationSourceLangKeys("{$root}/lang/ar/{$name}");
+        $other = translationSourceLangKeys("{$root}/lang/{$locale}/{$name}");
 
-        foreach (array_diff($en, $ar) as $key) {
-            $drift[] = "ar is missing {$name}: {$key}";
+        foreach (array_diff($en, $other) as $key) {
+            $drift[] = "{$locale} is missing {$name}: {$key}";
         }
-        foreach (array_diff($ar, $en) as $key) {
+        foreach (array_diff($other, $en) as $key) {
             $drift[] = "en is missing {$name}: {$key}";
+        }
+    }
+
+    expect($drift)->toBe([]);
+})->with(['ar', 'fr']);
+
+/*
+| A French line keeps the English line's :placeholders and its plural segments, so a replacement
+| or a trans_choice() never prints a raw ":name" or picks the wrong branch.
+*/
+test('lang/fr keeps the placeholders and plural segments of lang/en', function (): void {
+    $root = reactOnlyDebtRoot();
+    $placeholders = static function (string $line): array {
+        preg_match_all('/:([a-zA-Z_]+)/', $line, $matches);
+        $names = array_values(array_unique(array_map('strtolower', $matches[1])));
+        sort($names);
+
+        return $names;
+    };
+
+    $drift = [];
+    foreach (glob("{$root}/lang/en/*.php") ?: [] as $file) {
+        $name = basename($file);
+        $en = Arr::dot(require $file);
+        $fr = Arr::dot(require "{$root}/lang/fr/{$name}");
+
+        foreach ($en as $key => $line) {
+            if (! is_string($line) || ! is_string($fr[$key] ?? null)) {
+                continue;
+            }
+            if ($placeholders($line) !== $placeholders($fr[$key])) {
+                $drift[] = "{$name}: {$key} placeholders differ";
+            }
+            if (substr_count($line, '|') !== substr_count($fr[$key], '|')) {
+                $drift[] = "{$name}: {$key} plural segments differ";
+            }
         }
     }
 

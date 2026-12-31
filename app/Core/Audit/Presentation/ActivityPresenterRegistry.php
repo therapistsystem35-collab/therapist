@@ -493,7 +493,7 @@ final class ActivityPresenterRegistry
         $name = $this->subjectName($subject, 'Patient');
         $when = $this->appointmentDate($subject, []);
 
-        return $when !== null ? "{$name} — {$when}" : "{$name}'s session";
+        return $when !== null ? "{$name} · {$when}" : "{$name}'s session";
     }
 
     /** @param array<string, mixed> $subject @param array<string, mixed> $new */

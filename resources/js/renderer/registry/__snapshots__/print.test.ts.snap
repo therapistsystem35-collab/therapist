@@ -388,6 +388,200 @@ exports[`registry/print.ts (pdf) > analytics-report renders its fixture (en) 1`]
               td[class]"
 `;
 
+exports[`registry/print.ts (pdf) > analytics-report renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+        div[class]
+          h1[class]
+          span
+      div[class]
+        span
+          strong[class]
+        span
+          strong[class]
+      section[class]
+        h2[class]
+        div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+        p[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+        p[class]
+        p[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        p[class]
+      section[class]
+        h2[class]
+        p[class]
+        p[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+      div[class]
+        section[class]
+          h2[class]
+          table[class]
+            thead
+              tr
+                th[class scope]
+                th[class scope]
+            tbody
+              tr[class]
+                td[class]
+                td[class]
+        section[class]
+          h2[class]
+          table[class]
+            thead
+              tr
+                th[class scope]
+                th[class scope]
+            tbody
+              tr[class]
+                td[class]
+                td[class]
+      section[class]
+        h2[class]
+        p[class]
+        p[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        p[class]
+        p[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        p[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]"
+`;
+
 exports[`registry/print.ts (pdf) > appointments-schedule renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head
@@ -446,6 +640,62 @@ exports[`registry/print.ts (pdf) > appointments-schedule renders its fixture (ar
 
 exports[`registry/print.ts (pdf) > appointments-schedule renders its fixture (en) 1`] = `
 "html[dir=ltr lang=en]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+        div[class]
+          h1[class]
+          span
+          span
+      div[class]
+        span
+          strong[class]
+        span
+          strong[class]
+        span
+          strong[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class dir=auto]
+              td[class]
+              td[class dir=auto]
+              td[class]
+              td[class]
+              td[class dir=auto]
+            tr[class]
+              td[class]
+              td[class]
+              td[class dir=auto]
+              td[class]
+              td[class dir=auto]
+              td[class]
+              td[class]
+              td[class dir=auto]
+      p[class]"
+`;
+
+exports[`registry/print.ts (pdf) > appointments-schedule renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
   head
     meta[charSet]
     title
@@ -818,6 +1068,165 @@ exports[`registry/print.ts (pdf) > case-report renders its fixture (en) 1`] = `
             span[dir=auto]"
 `;
 
+exports[`registry/print.ts (pdf) > case-report renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+          div[class]
+            span[class dir=auto]
+            span[class dir=auto]
+        div[class]
+          h1[class]
+          span
+          span
+      div[class]
+        h2[class]
+        p[class]
+      section[class]
+        div[class]
+          div[class]
+            span[class]
+            span[class]
+          div[class]
+      section[class]
+        h2[class]
+        div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        div[class]
+          div[class]
+            div[class]
+              div[class]
+                div[class]
+                ul[class]
+                  li[class]
+                    span[class dir=auto]
+          div[aria-hidden class]
+          div[class]
+            div[class]
+              div[class]
+              p[class]
+            div[aria-hidden class]
+            div[class]
+              div[class]
+              ul[class]
+                li[class]
+                  span[class dir=auto]
+                    span[class]
+                  span[class]
+            div[aria-hidden class]
+            div[class]
+              div[class]
+              p[class]
+          div[aria-hidden class]
+          div[class]
+          div[class]
+            div[class]
+              div[class]
+              ul[class]
+                li[class]
+                  span[class dir=auto]
+                    span[class]
+                  span[class]
+            div[class]
+              div[class]
+              p[class]
+          p[class]
+        div[class]
+          div[class dir=auto]
+            strong[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class dir=auto]
+              td[class]
+              td[class]
+              td[class]
+      footer[class]
+        span
+        span
+          span[class]
+            span[dir=auto]
+            span[dir=auto]"
+`;
+
 exports[`registry/print.ts (pdf) > exercise-program renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head
@@ -892,6 +1301,78 @@ exports[`registry/print.ts (pdf) > exercise-program renders its fixture (ar) 1`]
 
 exports[`registry/print.ts (pdf) > exercise-program renders its fixture (en) 1`] = `
 "html[dir=ltr lang=en]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        span
+        div[class]
+          span[class dir=auto]
+          span[dir=auto]
+          span
+      div[class]
+        h1[class]
+        p[class]
+          span[dir=auto]
+      div[class]
+        div[class]
+        div
+        div
+        div
+      article[class data-keep]
+        div[class]
+          div[class data-media]
+            div[class]
+              figure[class]
+                img[alt class height src width]
+                figcaption[class]
+              figure[class]
+                img[alt class height src width]
+                figcaption[class]
+              figure[class]
+                img[alt class height src width]
+                figcaption[class]
+          div[class]
+            h2[class]
+              span[class]
+              span[dir=auto]
+            div[class data-dose]
+            div[class data-dose]
+        div[class]
+          div[dir=auto]
+        div[class]
+          div[class]
+          ol[class]
+            li[class data-step]
+              span[class]
+              span[dir=auto]
+            li[class data-step]
+              span[class]
+              span[dir=auto]
+            li[class data-step]
+              span[class]
+              span[dir=auto]
+        div[class dir=auto]
+        div[class]
+          div[class]
+          div[dir=auto]
+        div[class]
+          a[class href]
+          a[class href]
+      article[class data-keep]
+        div[class]
+          div[class]
+            h2[class]
+              span[class]
+              span[dir=auto]
+            div[class]"
+`;
+
+exports[`registry/print.ts (pdf) > exercise-program renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
   head
     meta[charSet]
     title
@@ -1170,6 +1651,110 @@ exports[`registry/print.ts (pdf) > icf-chart renders its fixture (en) 1`] = `
         span"
 `;
 
+exports[`registry/print.ts (pdf) > icf-chart renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+          div[class]
+            span[class dir=auto]
+            span[class dir=auto]
+        div[class]
+          h1[class]
+          span
+          span
+      div[class]
+        h2[class dir=auto]
+        p[class]
+        p[class dir=auto]
+      section[class]
+        h2[class]
+        div[class]
+          div[class]
+            div[class]
+              div[class]
+                div[class]
+                ul[class]
+                  li[class]
+                    span[class dir=auto]
+          div[aria-hidden class]
+          div[class]
+            div[class]
+              div[class]
+              ul[class]
+                li[class]
+                  span[class dir=auto]
+                    span[class]
+                  span[class]
+            div[aria-hidden class]
+            div[class]
+              div[class]
+              ul[class]
+                li[class]
+                  span[class dir=auto]
+                    span[class]
+                  span[class]
+            div[aria-hidden class]
+            div[class]
+              div[class]
+              ul[class]
+                li[class]
+                  span[class dir=auto]
+                    span[class]
+                  span[class]
+          div[aria-hidden class]
+          div[class]
+          div[class]
+            div[class]
+              div[class]
+              ul[class]
+                li[class]
+                  span[class dir=auto]
+                    span[class]
+                  span[class]
+                li[class]
+                  span[class dir=auto]
+                    span[class]
+                  span[class]
+            div[class]
+              div[class]
+              ul[class]
+                li[class]
+                  span[class dir=auto]
+          p[class]
+      section[class]
+        h2[class]
+        div[class dir=auto]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class dir=auto]
+              td[class]
+              td[class]
+              td[class]
+            tr[class]
+              td[class dir=auto]
+              td[class]
+              td[class]
+              td[class]
+      footer[class]
+        span
+        span"
+`;
+
 exports[`registry/print.ts (pdf) > income-statement-report renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head
@@ -1240,6 +1825,74 @@ exports[`registry/print.ts (pdf) > income-statement-report renders its fixture (
 
 exports[`registry/print.ts (pdf) > income-statement-report renders its fixture (en) 1`] = `
 "html[dir=ltr lang=en]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+        div[class]
+          h1[class]
+          span
+      div[class]
+        span
+          strong[class]
+        span
+          strong[class]
+      section[class]
+        h2[class]
+        div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+                span[class]"
+`;
+
+exports[`registry/print.ts (pdf) > income-statement-report renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
   head
     meta[charSet]
     title
@@ -1380,6 +2033,77 @@ exports[`registry/print.ts (pdf) > patient-case-report renders its fixture (ar) 
 
 exports[`registry/print.ts (pdf) > patient-case-report renders its fixture (en) 1`] = `
 "html[dir=ltr lang=en]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+          div[class]
+            span[class dir=auto]
+            span[class dir=auto]
+        div[class]
+          h1[class]
+          span
+      div[class]
+        h2[class dir=auto]
+        p[class]
+      section[class]
+        h2[class]
+        div[class]
+          div[class]
+            div[class]
+            div[class dir=auto]
+          div[class]
+            div[class]
+            div[class dir=auto]
+          div[class]
+            div[class]
+            div[class dir=auto]
+          div[class]
+            div[class]
+            div[class dir=auto]
+      section[class]
+        h2[class]
+        div[class dir=auto]
+          strong[class]
+        div[class dir=auto]
+          strong[class]
+        div[class dir=auto]
+          strong[class]
+        div[class dir=auto]
+          strong[class]
+      section[class]
+        h2[class]
+        div[class dir=auto]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class dir=auto]
+      footer[class]
+        span
+        span
+          span[class]
+            span[dir=auto]
+            span[dir=auto]
+            span[dir=auto]"
+`;
+
+exports[`registry/print.ts (pdf) > patient-case-report renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
   head
     meta[charSet]
     title
@@ -1945,6 +2669,254 @@ exports[`registry/print.ts (pdf) > patient-record renders its fixture (en) 1`] =
         span"
 `;
 
+exports[`registry/print.ts (pdf) > patient-record renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+          div[class]
+            span[class dir=auto]
+            span[class dir=auto]
+        div[class]
+          h1[class]
+          span
+          span
+      div[class]
+        h2[class]
+        p[class]
+      section[class]
+        h2[class]
+        div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+      section[class]
+        h2[class]
+        div[class]
+          div[class]
+          div[class]
+        div[class]
+          div[class]
+          div[class]
+            div[class]
+              div[class]
+              div[class]
+                span
+                span
+            div[class]
+              div[class]
+              div[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        p[class]
+      section[class]
+        h2[class]
+        p[class]
+      section[class]
+        h2[class]
+        div[class]
+          div[class]
+            span[class]
+            span[class]
+          div[class]
+          div[class]
+            div[class]
+              div[class]
+              div[class]
+            div[class]
+              div[class]
+              div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+              div[class]
+                div[class]
+                div[class]
+          div[class]
+            div[class]
+            div[class]
+          h3[class]
+          table[class]
+            thead
+              tr
+                th[class scope]
+                th[class scope]
+                th[class scope]
+                th[class scope]
+                th[class scope]
+            tbody
+              tr[class]
+                td[class]
+                td[class]
+                td[class]
+                td[class]
+                td[class]
+          h3[class]
+          table[class]
+            thead
+              tr
+                th[class scope]
+                th[class scope]
+                th[class scope]
+                th[class scope]
+            tbody
+              tr[class]
+                td[class]
+                td[class]
+                td[class]
+                td[class]
+          h3[class]
+          dl[class]
+            div[class]
+              dt[class]
+              dd[class]
+            div[class]
+              dt[class]
+              dd[class]
+            div[class]
+              dt[class]
+              dd[class]
+            div[class]
+              dt[class]
+              dd[class]
+            div[class]
+              dt[class]
+              dd[class]
+            div[class]
+              dt[class]
+              dd[class]
+            div[class]
+              dt[class]
+              dd[class]
+            div[class]
+              dt[class]
+              dd[class]
+          h3[class]
+          table[class]
+            thead
+              tr
+                th[class scope]
+                th[class scope]
+                th[class scope]
+            tbody
+              tr[class]
+                td[class]
+                td[class]
+                td[class]
+      section[class]
+        h2[class]
+        div[class]
+          div[class]
+          div[class]
+        div[class]
+          div[class]
+          table[class]
+            tbody
+              tr
+                td[class]
+                td[class]
+      footer[class]
+        span
+        span"
+`;
+
 exports[`registry/print.ts (pdf) > patient-session-report renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head
@@ -2082,6 +3054,74 @@ exports[`registry/print.ts (pdf) > patient-session-report renders its fixture (e
             span[dir=auto]"
 `;
 
+exports[`registry/print.ts (pdf) > patient-session-report renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+          div[class]
+            span[class dir=auto]
+            span[class dir=auto]
+        div[class]
+          h1[class]
+          span
+      div[class]
+        h2[class dir=auto]
+        p[class]
+      section[class]
+        h2[class]
+        div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class dir=auto]
+              td[class]
+              td[class]
+              td[class]
+              td[class dir=auto]
+              td[class dir=auto]
+      section[class]
+        h2[class]
+        div[class dir=auto]
+      footer[class]
+        span
+        span
+          span[class]
+            span[dir=auto]
+            span[dir=auto]
+            span[dir=auto]"
+`;
+
 exports[`registry/print.ts (pdf) > payment-receipt renders its fixture (ar) 1`] = `
 "html[dir=rtl lang=ar]
   head
@@ -2140,6 +3180,62 @@ exports[`registry/print.ts (pdf) > payment-receipt renders its fixture (ar) 1`] 
 
 exports[`registry/print.ts (pdf) > payment-receipt renders its fixture (en) 1`] = `
 "html[dir=ltr lang=en]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+        div[class]
+          h1[class]
+          span
+            span[dir=ltr]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+                span[dir=auto]
+            tr[class]
+              td[class]
+              td[class]
+                span[dir=auto]
+            tr[class]
+              td[class]
+              td[class]
+                span[dir=auto]
+            tr[class]
+              td[class]
+              td[class]
+                span[dir=auto]
+            tr[class]
+              td[class]
+              td[class]
+                span[dir=auto]
+            tr[class]
+              td[class]
+              td[class]
+                span[dir=auto]
+            tr[class]
+              td[class]
+              td[class]
+                span[dir=auto]
+            tr[class]
+              td[class]
+              td[class]
+                span[dir=auto]"
+`;
+
+exports[`registry/print.ts (pdf) > payment-receipt renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
   head
     meta[charSet]
     title
@@ -2353,6 +3449,163 @@ exports[`registry/print.ts (pdf) > therapist-export-case-report renders its fixt
 
 exports[`registry/print.ts (pdf) > therapist-export-case-report renders its fixture (en) 1`] = `
 "html[dir=ltr lang=en]
+  head
+    meta[charSet]
+    title
+    style
+  body[class]
+    div[class]
+      header[class]
+        div[class]
+          div[class]
+            span[class dir=auto]
+            span[class dir=auto]
+        div[class]
+          h1[class]
+          span
+          span
+      div[class]
+        h2[class]
+        p[class]
+      section[class]
+        div[class]
+          div[class]
+            span[class]
+            span[class]
+          div[class]
+          div[class]
+            div[class]
+              div[class]
+              div[class]
+            div[class]
+              div[class]
+              div[class]
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+              span
+              span
+              span
+              span
+          div[class]
+            div[class]
+            div[class]
+              span
+          div[class]
+            div[class]
+            div[class]
+          div[class]
+            div[class]
+            div[class]
+        h3[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+        h3[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+        h3[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+      section[class]
+        h2[class]
+        table[class]
+          thead
+            tr
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+              th[class scope]
+          tbody
+            tr[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+              td[class]
+      footer[class]
+        span
+        span"
+`;
+
+exports[`registry/print.ts (pdf) > therapist-export-case-report renders its fixture (fr) 1`] = `
+"html[dir=ltr lang=fr]
   head
     meta[charSet]
     title

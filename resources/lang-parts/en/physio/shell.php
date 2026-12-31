@@ -95,7 +95,7 @@ return [
     ],
     'shell_global_popups' => [
         'you_got_a_free_month' => 'You got a free month!',
-        'n1_month_extended_free_from_the_theralink' => '1 month extended — free, from the TheraLink team!',
+        'n1_month_extended_free_from_the_theralink' => '1 free month added by the TheraLink team!',
         'plan_expired' => 'Plan expired',
         'your_plan_has_expired_resubscribe_within' => 'Your plan has expired. Resubscribe within ',
         'to_avoid_losing_access_to_the_physio_panel' => ' to avoid losing access to the physio panel.',

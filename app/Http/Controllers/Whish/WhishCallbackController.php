@@ -105,7 +105,7 @@ final class WhishCallbackController extends Controller
                 ->to('/admin-dashboard/whish-pay')
                 ->with('whish_flash', [
                     'type' => 'error',
-                    'message' => 'Whish payment attempt failed or was cancelled. The link may still be payable — check status below.',
+                    'message' => 'Whish payment attempt failed or was cancelled. The link may still be payable. Check the status below.',
                     'external_id' => $externalId,
                 ]);
         }

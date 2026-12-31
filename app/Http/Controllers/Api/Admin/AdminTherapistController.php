@@ -261,7 +261,7 @@ final class AdminTherapistController
             ]);
         } catch (MessageDeliveryException) {
             throw ValidationException::withMessages([
-                'activation' => 'Could not send activation link. WhatsApp delivery failed — please try again later.',
+                'activation' => 'Could not send activation link. WhatsApp delivery failed. Please try again later.',
             ]);
         }
 

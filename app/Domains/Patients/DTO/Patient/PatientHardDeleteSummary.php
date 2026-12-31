@@ -71,8 +71,8 @@ final readonly class PatientHardDeleteSummary
 
         if ($this->exerciseDocuments > 0) {
             $lines[] = $this->exerciseDocuments === 1
-                ? '1 exercise attachment used in sessions (not deleted — shared library content)'
-                : "{$this->exerciseDocuments} exercise attachments used in sessions (not deleted — shared library content)";
+                ? '1 exercise attachment used in sessions (not deleted: shared library content)'
+                : "{$this->exerciseDocuments} exercise attachments used in sessions (not deleted: shared library content)";
         }
 
         if ($this->appointmentSchedules > 0) {

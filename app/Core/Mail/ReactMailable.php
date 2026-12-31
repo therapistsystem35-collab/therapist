@@ -6,6 +6,7 @@ namespace App\Core\Mail;
 
 use App\Core\Render\DTO\RenderedMail;
 use App\Core\Render\Interface\IRenderer;
+use App\Support\Localization\PublicLocale;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Message;
@@ -44,10 +45,10 @@ abstract class ReactMailable extends Mailable
         return $this->rendered ??= app(IRenderer::class)->mail($this->template(), $this->props(), $this->mailLocale());
     }
 
-    /** `en` or `ar`; the renderer derives `dir` from it. */
+    /** A supported locale (PublicLocale); the renderer derives `dir` from it. */
     public function mailLocale(): string
     {
-        return ($this->locale ?? app()->getLocale()) === 'ar' ? 'ar' : 'en';
+        return PublicLocale::normalize($this->locale ?? app()->getLocale());
     }
 
     /**

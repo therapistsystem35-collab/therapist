@@ -13,7 +13,7 @@ describe('icf chart', () => {
         const page = html(entry.fixture);
 
         for (const part of [
-            'ICF Chart — Confidential',
+            'ICF Chart · Confidential',
             'Rana علي Saleh',
             'File No: P-0042 · Age 36 · Female',
             'Left knee rehabilitation',

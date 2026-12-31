@@ -6,7 +6,7 @@ return [
     'auth' => [
         'brand' => 'TheraLink',
         'greeting' => 'مرحباً،',
-        'sign_off' => '— فريق TheraLink',
+        'sign_off' => 'فريق TheraLink',
         'copyright' => '© :year TheraLink. جميع الحقوق محفوظة.',
     ],
     'reset_code' => [
@@ -36,7 +36,7 @@ return [
         'sign_off' => 'TheraLink',
     ],
     'neglected_report' => [
-        'subject' => 'تقرير الحالات المهملة من TheraLink — :month',
+        'subject' => 'تقرير الحالات المهملة من TheraLink لشهر :month',
         'title' => 'تقرير الحالات المهملة الشهري',
         'greeting' => 'مرحباً :name،',
         'attached' => 'مرفق تقرير الحالات المهملة من TheraLink لشهر :month.',
@@ -44,7 +44,7 @@ return [
         'confidential' => 'يرجى التعامل مع المرفق على أنه معلومات سرية خاصة بالمرضى.',
     ],
     'contact_received' => [
-        'subject' => '[تواصل TheraLink] :type — :subject',
+        'subject' => '[تواصل TheraLink] :type: :subject',
         'title' => 'استفسار تواصل TheraLink',
         'warning' => 'وصلت هذه الرسالة من نموذج التواصل العام في TheraLink. تعامل مع الروابط وبيانات التواصل على أنها معلومات من زائر لم يتم التحقق منها.',
         'submitted' => 'تاريخ الإرسال',

@@ -37,7 +37,7 @@ describe('I18nProvider', () => {
     expect(hasText(page.root, 'en ltr Preloaded admins')).toBe(true);
   });
 
-  it('reads Arabic right to left, and an unknown locale as English', async () => {
+  it('reads Arabic right to left, French left to right, and an unknown locale as English', async () => {
     const arabic = await renderPage(
       <I18nProvider locale="ar" catalog={{ admin: {} }}>
         <AdminTitle />
@@ -46,8 +46,16 @@ describe('I18nProvider', () => {
     expect(hasText(arabic.root, 'ar rtl')).toBe(true);
     arabic.unmount();
 
-    const unknown = await renderPage(
+    const french = await renderPage(
       <I18nProvider locale="fr" catalog={{ admin: {} }}>
+        <AdminTitle />
+      </I18nProvider>,
+    );
+    expect(hasText(french.root, 'fr ltr')).toBe(true);
+    french.unmount();
+
+    const unknown = await renderPage(
+      <I18nProvider locale="de" catalog={{ admin: {} }}>
         <AdminTitle />
       </I18nProvider>,
     );

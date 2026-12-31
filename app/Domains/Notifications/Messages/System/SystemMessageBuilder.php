@@ -173,13 +173,13 @@ final class SystemMessageBuilder
                     ? [
                         'title' => 'Export Ready',
                         'message' => $expiresAt !== ''
-                            ? "Your {$exportLabel} is ready — download before {$expiresAt}."
+                            ? "Your {$exportLabel} is ready. Download it before {$expiresAt}."
                             : "Your {$exportLabel} is ready.",
                     ]
                     : [
                         'title' => 'Export Ready',
                         'message' => $expiresAt !== ''
-                            ? "Export ready for {$therapistName} — download before {$expiresAt}."
+                            ? "Export ready for {$therapistName}. Download it before {$expiresAt}."
                             : "Export ready for {$therapistName}.",
                     ],
                 default => throw new InvalidArgumentException('EXPORT_READY is requesting-user-only.'),

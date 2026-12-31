@@ -20,14 +20,14 @@ describe('analytics report', () => {
             'Not enough cases',
             '12 scored sessions (a figure needs 5)',
             'Cases opened vs closed',
-            '1 cases closed out of 8 cases in period (12.5%) — up 2 from the previous period.',
+            '1 cases closed out of 8 cases in period (12.5%). Trend: up 2 from the previous period.',
             'WhatsApp reminders sent',
             '9 reminders for appointments dated in this period (+3 vs the previous period)',
             "Delivery to the patient&#x27;s phone is not tracked.",
             'Busiest days',
             'Peak hours',
             'No-show rate by weekday and hour',
-            'Not enough appointments to calculate a rate — 2 missed of 14 (a rate needs 20).',
+            'Not enough appointments to calculate a rate: 2 missed of 14 (a rate needs 20).',
             '1/3',
             '3 rated',
             'Median 3 days · 20% same day · 10 bookings.',
@@ -73,7 +73,7 @@ describe('analytics report', () => {
         });
 
         expect(page).toContain('Median 1 day · 20% same day');
-        expect(page).toContain('14.3% overall — 2 missed of 14.');
+        expect(page).toContain('14.3% overall (2 missed of 14).');
         expect(page).not.toContain('logged after the fact');
     });
 });

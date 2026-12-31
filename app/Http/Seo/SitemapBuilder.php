@@ -6,11 +6,14 @@ namespace App\Http\Seo;
 
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
+use App\Domains\Blog\Support\BlogLocale;
+use App\Support\Localization\PublicLocale;
 use DOMDocument;
 
 /**
- * Builds /sitemap.xml from the public routes: marketing pages in both locales, the blog index, and
- * published, indexable posts and categories. Arabic blog URLs follow config('blog.arabic_enabled').
+ * Builds /sitemap.xml from the public routes: marketing pages in every locale, the blog index, and
+ * published, indexable posts (one entry per language they are written in) and categories, in the blog's
+ * locales (BlogLocale::enabled()).
  */
 final class SitemapBuilder
 {
@@ -18,8 +21,8 @@ final class SitemapBuilder
 
     public function build(): string
     {
-        $arabic = (bool) config('blog.arabic_enabled');
-        $entries = [...$this->marketingEntries(), ...$this->blogIndexEntries($arabic), ...$this->postEntries($arabic), ...$this->categoryEntries($arabic)];
+        $blogLocales = BlogLocale::enabled();
+        $entries = [...$this->marketingEntries(), ...$this->blogIndexEntries($blogLocales), ...$this->postEntries($blogLocales), ...$this->categoryEntries($blogLocales)];
 
         $document = new DOMDocument('1.0', 'UTF-8');
         $document->formatOutput = true;
@@ -50,8 +53,8 @@ final class SitemapBuilder
     {
         $entries = [];
         foreach ([['public.home', 'weekly', '1.0'], ['about', 'monthly', '0.8'], ['contact.show', 'monthly', '0.7'], ['policies', 'yearly', '0.4']] as [$name, $frequency, $priority]) {
-            $alternates = $this->alternates(fn (string $locale): string => $this->route($name, $locale), ['en', 'ar']);
-            foreach (['en', 'ar'] as $locale) {
+            $alternates = $this->alternates(fn (string $locale): string => $this->route($name, $locale), PublicLocale::supported());
+            foreach (PublicLocale::supported() as $locale) {
                 $entries[] = ['loc' => $this->route($name, $locale), 'changefreq' => $frequency, 'priority' => $priority, 'alternates' => $alternates];
             }
         }
@@ -59,61 +62,73 @@ final class SitemapBuilder
         return $entries;
     }
 
-    /** @return list<array<string, mixed>> */
-    private function blogIndexEntries(bool $arabic): array
+    /**
+     * @param  list<string>  $locales
+     * @return list<array<string, mixed>>
+     */
+    private function blogIndexEntries(array $locales): array
     {
-        $locales = $arabic ? ['en', 'ar'] : ['en'];
-        $alternates = $arabic ? $this->alternates(fn (string $locale): string => $this->route('blog.index', $locale), $locales) : [];
+        $alternates = count($locales) > 1 ? $this->alternates(fn (string $locale): string => $this->route('blog.index', $locale), $locales) : [];
 
         return array_map(fn (string $locale): array => [
             'loc' => $this->route('blog.index', $locale), 'changefreq' => 'weekly', 'priority' => '0.8', 'alternates' => $alternates,
         ], $locales);
     }
 
-    /** @return list<array<string, mixed>> */
-    private function postEntries(bool $arabic): array
+    /**
+     * One entry per language a post is written in (a page showing another language's text is not listed: its
+     * canonical is that language's page), with its other languages as alternates.
+     *
+     * @param  list<string>  $locales
+     * @return list<array<string, mixed>>
+     */
+    private function postEntries(array $locales): array
     {
         $posts = BlogPost::query()->public()->where('robots', self::INDEXABLE)
-            ->when(! $arabic, fn ($query) => $query->where('locale', 'en'))
-            ->orderBy('translation_group_id')->orderBy('locale')->get();
-        $byGroup = $posts->groupBy('translation_group_id');
+            ->with(['translations' => fn ($query) => $query->whereIn('locale', $locales)->select('id', 'blog_post_id', 'locale', 'slug')])
+            ->orderByDesc('published_at')->orderBy('id')->get();
         $entries = [];
         foreach ($posts as $post) {
-            $alternates = [];
-            if ($arabic) {
-                $alternates = $byGroup->get($post->translation_group_id, collect())->mapWithKeys(fn ($translation) => [
-                    $translation->locale => $this->route('blog.show', $translation->locale, ['slug' => $translation->slug]),
-                ])->all();
-                if (isset($alternates['en'])) {
-                    $alternates['x-default'] = $alternates['en'];
-                }
+            $texts = $post->translations->sortBy(fn ($text): int => (int) array_search($text->locale, $locales, true))->values();
+            $alternates = $texts->count() > 1
+                ? $this->alternates(fn (string $locale): string => $this->route('blog.show', $locale, ['slug' => (string) $texts->firstWhere('locale', $locale)?->slug]), $texts->pluck('locale')->all())
+                : [];
+            if ($alternates !== [] && ! isset($alternates['en'])) {
+                $alternates['x-default'] = reset($alternates);
             }
-            $entries[] = [
-                'loc' => $this->route('blog.show', $post->locale, ['slug' => $post->slug]),
-                'lastmod' => ($post->content_updated_at ?: $post->published_at)->toAtomString(),
-                'alternates' => $alternates,
-            ];
+            foreach ($texts as $text) {
+                $entries[] = [
+                    'loc' => $this->route('blog.show', $text->locale, ['slug' => $text->slug]),
+                    'lastmod' => ($post->content_updated_at ?: $post->published_at)->toAtomString(),
+                    'alternates' => $alternates,
+                ];
+            }
         }
 
         return $entries;
     }
 
-    /** @return list<array<string, mixed>> */
-    private function categoryEntries(bool $arabic): array
+    /**
+     * A category page in each blog locale it has a post written in.
+     *
+     * @param  list<string>  $blogLocales
+     * @return list<array<string, mixed>>
+     */
+    private function categoryEntries(array $blogLocales): array
     {
         $postScope = fn ($query) => $query->public()->where('robots', self::INDEXABLE);
         $categories = BlogCategory::query()->where('is_active', true)
             ->whereHas('posts', $postScope)
-            ->with(['posts' => fn ($query) => $postScope($query)->select('id', 'blog_category_id', 'locale', 'published_at', 'content_updated_at')])
+            ->with(['posts' => fn ($query) => $postScope($query)->select('id', 'blog_category_id', 'published_at', 'content_updated_at')->with('translations:id,blog_post_id,locale')])
             ->get();
         $entries = [];
         foreach ($categories as $category) {
-            $locales = $category->posts->pluck('locale')->unique()->sort()
-                ->when(! $arabic, fn ($items) => $items->filter(fn (string $locale): bool => $locale === 'en'))->values()->all();
-            $alternates = $arabic ? $this->alternates(fn (string $locale): string => $this->route('blog.category', $locale, ['slug' => $category->slug]), $locales) : [];
+            $written = $category->posts->flatMap(fn (BlogPost $post) => $post->translations->pluck('locale'))->unique()->all();
+            $locales = array_values(array_filter($blogLocales, fn (string $locale): bool => in_array($locale, $written, true)));
+            $alternates = count($locales) > 1 ? $this->alternates(fn (string $locale): string => $this->route('blog.category', $locale, ['slug' => $category->slug]), $locales) : [];
             foreach ($locales as $locale) {
-                $latest = $category->posts->where('locale', $locale)
-                    ->max(fn ($post) => ($post->content_updated_at ?: $post->published_at)->getTimestamp());
+                $latest = $category->posts->filter(fn (BlogPost $post): bool => $post->translationIn($locale) !== null)
+                    ->max(fn (BlogPost $post) => ($post->content_updated_at ?: $post->published_at)->getTimestamp());
                 $entries[] = [
                     'loc' => $this->route('blog.category', $locale, ['slug' => $category->slug]),
                     'lastmod' => date(DATE_ATOM, (int) $latest),

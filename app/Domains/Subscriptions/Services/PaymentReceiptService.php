@@ -36,7 +36,7 @@ final class PaymentReceiptService
         $change = EndDateChange::query()->where('payment_id', $payment->id)->first();
         $date = static fn (?Carbon $value): string => $value === null
             ? '—'
-            : $value->copy()->locale($locale)->translatedFormat($locale === 'ar' ? 'j F Y' : 'M j, Y');
+            : $value->copy()->locale($locale)->translatedFormat($locale === 'en' ? 'M j, Y' : 'j F Y');
 
         return [
             'receiptNumber' => (string) $payment->invoice_number,

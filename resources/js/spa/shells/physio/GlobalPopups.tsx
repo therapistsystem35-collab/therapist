@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { useDailyBriefing, useDismissExpiryNotice, useDismissReferralGift, usePhysioPopups } from '../../lib/api/shared/shell';
 import { useLocale } from '@/lib/i18n/I18nProvider';
 import { intlLocale } from '@/lib/dates/format';
+import { normalizeLocale } from '@/lib/i18n/translator';
 import { Ltr, ltrText } from '@/components/common/Ltr';
 import { isMigrated } from '../../lib/shell/paths';
 import { ShellLink } from '../shared/ShellLink';
@@ -120,7 +121,7 @@ const MONTH_CODES = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'se
 
 /** The briefing's PHP `l, M j` date ("Saturday, Nov 21") in the app locale; English and unknown shapes come back as sent. */
 function briefingDate(label: string, locale: string): string {
-  const match = locale === 'ar' ? BRIEFING_DATE.exec(label.trim()) : null;
+  const match = locale === 'en' ? null : BRIEFING_DATE.exec(label.trim());
   const month = match === null ? -1 : MONTH_CODES.indexOf(match[2].toLowerCase());
   const weekday = match === null ? -1 : WEEKDAYS.indexOf(match[1].toLowerCase());
   if (match === null || month < 0 || weekday < 0) {
@@ -132,7 +133,7 @@ function briefingDate(label: string, locale: string): string {
     return label;
   }
 
-  return new Intl.DateTimeFormat(intlLocale('ar'), { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month, Number(match[3]))));
+  return new Intl.DateTimeFormat(intlLocale(normalizeLocale(locale)), { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month, Number(match[3]))));
 }
 
 type BriefingAppointment = DailyBriefingData['today_appointments'][number];

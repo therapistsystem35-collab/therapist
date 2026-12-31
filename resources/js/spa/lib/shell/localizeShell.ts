@@ -41,9 +41,9 @@ function itemKey(url: string | null): string | null {
 
 const translate = (key: string | null, fallback: string): string => (key === null ? fallback : t(`physio.shell_nav.${key}`));
 
-/** The physio shell with Arabic nav, group, search and panel labels; the same object for any other panel or locale. */
+/** The physio shell with translated nav, group, search and panel labels; the same object for any other panel or English. */
 export function localizeShell(shell: ShellData, locale: Locale): ShellData {
-  if (shell.panel !== 'physio' || locale !== 'ar') {
+  if (shell.panel !== 'physio' || locale === 'en') {
     return shell;
   }
 

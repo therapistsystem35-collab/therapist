@@ -4,7 +4,7 @@ import { toArabicDigits, type Locale } from '@/lib/i18n/translator';
 /*
  * Display dates for a `Y-m-d` value from the API, in the app locale. English matches PHP's `M d, Y` / `M d`
  * ("Nov 01, 2026", "Nov 01"), as the Filament pages printed them; Arabic uses Arabic month names and digits
- * ("٠١ نوفمبر ٢٠٢٦"). The value is a calendar day, so it is read and printed in UTC (no time-zone shift).
+ * ("٠١ نوفمبر ٢٠٢٦"); French prints "01 nov. 2026" and a 24-hour clock. The value is a calendar day, so it is read and printed in UTC (no time-zone shift).
  */
 
 const YMD = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -22,13 +22,27 @@ function parse(value: string | null | undefined): Date | null {
 /**
  * The Intl tag of the app locale. Arabic prints Arabic-Indic digits ('ar-u-nu-arab') unless the panel asked for Latin
  * digits (I18nProvider `numerals="latn"`, the physio panel): then 'ar-u-nu-latn' ("21 نوفمبر 2026", "6:31 م").
+ * French is 'fr-FR' ("21 nov. 2026", "18:31").
  */
 export function intlLocale(locale: Locale): string {
+  if (locale === 'fr') {
+    return 'fr-FR';
+  }
   if (locale !== 'ar') {
     return 'en-US';
   }
 
   return getActiveNumerals() === 'latn' ? 'ar-u-nu-latn' : 'ar-u-nu-arab';
+}
+
+/** How a day and a time join in one label: "21 نوفمبر 2026، 10:00 ص", "21 nov. 2026 à 10:00", "Nov 21, 2026 10:00 AM". */
+export function dateTimeJoiner(locale: Locale): string {
+  return locale === 'ar' ? '، ' : locale === 'fr' ? ' à ' : ' ';
+}
+
+/** How two parts of a list join: "، " in Arabic, ", " otherwise. */
+export function listJoiner(locale: Locale): string {
+  return locale === 'ar' ? '، ' : ', ';
 }
 
 function format(value: string | null | undefined, locale: Locale, options: Intl.DateTimeFormatOptions): string | null {
@@ -53,7 +67,7 @@ export function formatDayMonthYear(value: string | null | undefined, locale: Loc
   }
 
   const options: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' };
-  if (locale === 'ar') {
+  if (locale !== 'en') {
     return new Intl.DateTimeFormat(intlLocale(locale), options).format(date);
   }
   // en-US month names ("Sep", not en-GB's "Sept"), in PHP's day-month-year order.
@@ -82,11 +96,12 @@ const CLOCK = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i;
 
 /**
  * A wall-clock label the API prints with PHP `g:i A` ("9:05 AM"), in the app locale: English keeps it as sent,
- * Arabic prints it with Arabic digits and day period ("٩:٠٥ ص"). A label in any other shape comes back unchanged.
+ * Arabic prints it with Arabic digits and day period ("٩:٠٥ ص"), French on a 24-hour clock ("09:05").
+ * A label in any other shape comes back unchanged.
  */
 export function formatClockLabel(label: string, locale: Locale): string {
   const match = CLOCK.exec(label.trim());
-  if (match === null || locale !== 'ar') {
+  if (match === null || locale === 'en') {
     return label;
   }
   const hour12 = Number(match[1]);
@@ -96,7 +111,7 @@ export function formatClockLabel(label: string, locale: Locale): string {
   }
   const hour = (hour12 % 12) + (match[3].toUpperCase() === 'PM' ? 12 : 0);
 
-  return new Intl.DateTimeFormat(intlLocale(locale), { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'UTC' })
+  return new Intl.DateTimeFormat(intlLocale(locale), { hour: locale === 'fr' ? '2-digit' : 'numeric', minute: '2-digit', hour12: locale !== 'fr', timeZone: 'UTC' })
     .format(new Date(Date.UTC(2000, 0, 1, hour, minute)));
 }
 
@@ -105,12 +120,12 @@ const SERVER_DAY = /^([A-Za-z]{3})\s+(\d{1,2}),\s*(\d{4})$/;
 
 /**
  * A day label the API already printed in English with PHP `M j, Y` / `M d, Y` ("Nov 5, 2026"), in the app locale:
- * English keeps it as sent; Arabic reprints the day (from `iso` when the API sends the `Y-m-d` too, else parsed from
- * the label). A label in any other shape comes back unchanged.
+ * English keeps it as sent; Arabic and French reprint the day (from `iso` when the API sends the `Y-m-d` too, else parsed
+ * from the label). A label in any other shape comes back unchanged.
  */
 export function formatServerDay(label: string | null | undefined, locale: Locale, iso?: string | null): string {
   const text = label ?? '';
-  if (locale !== 'ar') {
+  if (locale === 'en') {
     return text;
   }
   if (iso) {
@@ -132,11 +147,12 @@ const isoOf = (year: string, month: number, day: string): string => `${year}-${S
 
 /**
  * A date and time the API printed in English with PHP `M d, Y g:i A` / `M j, Y g:i A` ("Nov 21, 2026 10:00 AM"), in the app
- * locale: English keeps it as sent; Arabic prints "21 نوفمبر 2026، 10:00 ص". Any other shape comes back unchanged.
+ * locale: English keeps it as sent; Arabic prints "21 نوفمبر 2026، 10:00 ص", French "21 nov. 2026 à 10:00". Any other shape
+ * comes back unchanged.
  */
 export function formatServerDateTime(label: string | null | undefined, locale: Locale): string {
   const text = label ?? '';
-  const match = locale === 'ar' ? SERVER_DATE_TIME.exec(text.trim()) : null;
+  const match = locale === 'en' ? null : SERVER_DATE_TIME.exec(text.trim());
   const month = match === null ? -1 : MONTHS.indexOf(match[1].toLowerCase());
   if (match === null || month < 0) {
     return text;
@@ -144,7 +160,7 @@ export function formatServerDateTime(label: string | null | undefined, locale: L
   const day = formatDay(isoOf(match[3], month, match[2]), locale);
   const time = formatClockLabel(match[4], locale);
 
-  return day === null || time === match[4] ? text : `${day}، ${time}`;
+  return day === null || time === match[4] ? text : `${day}${dateTimeJoiner(locale)}${time}`;
 }
 
 /**
@@ -153,7 +169,7 @@ export function formatServerDateTime(label: string | null | undefined, locale: L
  */
 export function formatServerLabel(label: string | null | undefined, locale: Locale): string {
   const text = label ?? '';
-  if (locale !== 'ar') {
+  if (locale === 'en') {
     return text;
   }
   const trimmed = text.trim();

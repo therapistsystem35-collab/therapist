@@ -171,7 +171,7 @@ describe('admin patient detail: account', () => {
     );
     expect(hasText(page.root, 'Activate guardian portal access')).toBe(true);
     expect(hasText(page.root, 'Guardian phone')).toBe(true);
-    expect(hasText(page.root, 'This patient has no phone on file — the activation link is sent to their guardian.')).toBe(true);
+    expect(hasText(page.root, 'This patient has no phone on file, so the activation link is sent to their guardian.')).toBe(true);
 
     await press(byRole(page.root, 'button', 'Send activation link'));
 

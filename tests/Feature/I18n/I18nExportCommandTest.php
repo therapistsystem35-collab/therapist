@@ -47,7 +47,7 @@ test('it writes one json file per locale and group', function (): void {
     $this->artisan('i18n:export', ['--path' => $this->exportPath])->assertSuccessful();
 
     $expected = [];
-    foreach (['en', 'ar'] as $locale) {
+    foreach (['en', 'ar', 'fr'] as $locale) {
         foreach (glob(lang_path($locale.'/*.php')) ?: [] as $file) {
             $expected[] = $locale.'/'.basename($file, '.php').'.json';
         }
@@ -100,7 +100,7 @@ test('it writes only inside the output folder and removes stale files', function
 
     expect(is_file($this->exportPath.'/en/removed-group.json'))->toBeFalse()
         ->and(collect(File::directories($this->exportPath))->map(fn (string $path): string => basename($path))->sort()->values()->all())
-        ->toBe(['ar', 'en']);
+        ->toBe(['ar', 'en', 'fr']);
 });
 
 test('it never touches the database', function (): void {

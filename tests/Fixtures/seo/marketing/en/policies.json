@@ -2,7 +2,7 @@
     "url": "/en/policies",
     "status": 200,
     "title": "Policies & Legal | TheraLink",
-    "description": "TheraLink privacy and platform policies — what we collect, how data is protected, and how to reach us with questions.",
+    "description": "TheraLink privacy and platform policies: what we collect, how data is protected, and how to reach us with questions.",
     "robots": null,
     "canonical": "https://theralink.test/en/policies",
     "hreflang": {
@@ -11,7 +11,7 @@
         "x-default": "https://theralink.test/en/policies"
     },
     "og": {
-        "og:description": "TheraLink privacy and platform policies — what we collect, how data is protected, and how to reach us with questions.",
+        "og:description": "TheraLink privacy and platform policies: what we collect, how data is protected, and how to reach us with questions.",
         "og:image": "https://theralink.test/Images/homepage.webp",
         "og:image:height": "941",
         "og:image:width": "1672",
@@ -24,7 +24,7 @@
     },
     "twitter": {
         "twitter:card": "summary_large_image",
-        "twitter:description": "TheraLink privacy and platform policies — what we collect, how data is protected, and how to reach us with questions.",
+        "twitter:description": "TheraLink privacy and platform policies: what we collect, how data is protected, and how to reach us with questions.",
         "twitter:image": "https://theralink.test/Images/homepage.webp",
         "twitter:title": "Policies & Legal | TheraLink"
     },

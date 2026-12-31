@@ -1,16 +1,14 @@
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
-import type { Locale } from '@/lib/i18n/translator';
+import { LOCALES, type Locale } from '@/lib/i18n/translator';
 import { SiteButton } from '@site/ui/controls';
 import { CheckIcon, ChevronDownIcon, GlobeAltIcon } from '@site/ui/icons';
-
-const LOCALES: Locale[] = ['en', 'ar'];
 
 /**
  * The nav's language list (partials/public-locale-switcher): a trigger and a listbox of plain links, so a switch works
  * without JS. The cookie is set by the target page, not by the switch; enhance/nav.ts toggles the list and appends the
  * hash to the links.
  */
-export function LocaleSwitcher({ urls, menuId, variant }: { urls: Record<Locale, string>; menuId: string; variant: 'bar' | 'drawer' }) {
+export function LocaleSwitcher({ urls, menuId, variant }: { urls: Partial<Record<Locale, string>>; menuId: string; variant: 'bar' | 'drawer' }) {
   const { t } = useT();
   const { locale } = useLocale();
   const triggerId = `${menuId}-trigger`;
@@ -32,7 +30,7 @@ export function LocaleSwitcher({ urls, menuId, variant }: { urls: Record<Locale,
       </SiteButton>
 
       <div id={menuId} className="tl-nav__locale-menu" role="listbox" aria-labelledby={triggerId} data-locale-menu>
-        {LOCALES.map((code) => {
+        {LOCALES.filter((code) => urls[code] !== undefined).map((code) => {
           const active = code === locale;
 
           return (

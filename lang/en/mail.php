@@ -6,7 +6,7 @@ return [
     'auth' => [
         'brand' => 'TheraLink',
         'greeting' => 'Hello,',
-        'sign_off' => '— The TheraLink Team',
+        'sign_off' => 'The TheraLink Team',
         'copyright' => '© :year TheraLink. All rights reserved.',
     ],
     'reset_code' => [
@@ -36,7 +36,7 @@ return [
         'sign_off' => 'TheraLink',
     ],
     'neglected_report' => [
-        'subject' => 'TheraLink neglected cases report — :month',
+        'subject' => 'TheraLink neglected cases report for :month',
         'title' => 'Monthly neglected cases report',
         'greeting' => 'Hello :name,',
         'attached' => 'Attached is your TheraLink neglected cases report for :month.',
@@ -44,7 +44,7 @@ return [
         'confidential' => 'Please handle the attachment as confidential patient information.',
     ],
     'contact_received' => [
-        'subject' => '[TheraLink Contact] :type — :subject',
+        'subject' => '[TheraLink Contact] :type: :subject',
         'title' => 'TheraLink contact enquiry',
         'warning' => 'This email originated from the public TheraLink contact form. Treat links and contact details as unverified visitor-provided information.',
         'submitted' => 'Submitted',

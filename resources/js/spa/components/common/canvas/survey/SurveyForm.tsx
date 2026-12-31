@@ -178,16 +178,17 @@ export function SurveyForm({ schema, data, errors, readOnly = false, readAnswers
   }, [model]);
 
   // SurveyJS's own strings (required notice, "Select…", rating hints) follow the app language. English keeps the built-in
-  // locale; the Arabic strings load on demand so no other page pays for them.
+  // locale; the Arabic and French strings load on demand so no other page pays for them.
   useEffect(() => {
-    if (locale !== 'ar') {
+    if (locale === 'en') {
       return;
     }
     let current = true;
     // @ts-expect-error survey-core ships the locale files without typings.
-    void import('survey-core/i18n/arabic').then(() => {
+    const strings: Promise<unknown> = locale === 'ar' ? import('survey-core/i18n/arabic') : import('survey-core/i18n/french');
+    void strings.then(() => {
       if (current) {
-        model.locale = 'ar';
+        model.locale = locale;
       }
     });
     return () => {

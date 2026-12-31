@@ -103,7 +103,7 @@ export function DatePicker({
             className={cn('w-full justify-start gap-2 font-normal data-[empty=true]:text-muted-foreground', admin && ADMIN_FIELD_TRIGGER)}
           >
             {iconPosition === 'start' ? <CalendarIcon aria-hidden="true" /> : null}
-            {selected ? (locale === 'ar' ? (formatDay(format(selected, ISO), 'ar') ?? format(selected, 'PP')) : format(selected, 'PP')) : placeholder}
+            {selected ? (locale === 'en' ? format(selected, 'PP') : (formatDay(format(selected, ISO), locale) ?? format(selected, 'PP'))) : placeholder}
             {iconPosition === 'end' ? <CalendarIcon aria-hidden="true" className="ms-auto text-muted-foreground" /> : null}
           </Button>
         </PopoverTrigger>

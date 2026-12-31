@@ -4,6 +4,7 @@ import type { RenderContextValue } from '../render/context';
 import { splitHoisted } from '../render/document';
 import { PAGE_FILES } from '../registry/pages';
 import { renderMail, renderPage, renderPageParts, renderPrintDocument } from '../render/templates';
+import { directionOf, LOCALES } from '@/lib/i18n/translator';
 
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
@@ -47,7 +48,7 @@ export function structure(html: string): string {
 }
 
 function contextFor(locale: Locale): RenderContextValue {
-    return { locale, dir: locale === 'ar' ? 'rtl' : 'ltr' };
+    return { locale, dir: directionOf(locale) };
 }
 
 /**
@@ -73,7 +74,7 @@ export function describeRegistry(file: string, registry: Registry, kind: RenderK
         }
 
         for (const [name, entry] of Object.entries(registry)) {
-            for (const locale of ['en', 'ar'] as const) {
+            for (const locale of LOCALES) {
                 it(`${name} renders its fixture (${locale})`, async () => {
                     const ctx = contextFor(locale);
                     const props = entry.schema.parse(entry.fixture);

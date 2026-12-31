@@ -68,7 +68,7 @@ final class PhysioCategorySettingsController
             $this->categories->deleteCustomCategory((int) $row->id, (int) $user->id);
         } catch (CategoryHasTransactionsException) {
             throw ValidationException::withMessages([
-                'category' => 'Cannot be deleted — this category has transactions.',
+                'category' => __('physio.settings_categories_tab.cannot_delete'),
             ]);
         }
 

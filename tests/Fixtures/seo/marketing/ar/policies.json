@@ -2,7 +2,7 @@
     "url": "/ar/policies",
     "status": 200,
     "title": "السياسات والأحكام القانونية | TheraLink",
-    "description": "سياسات الخصوصية واستخدام منصّة TheraLink — ما الذي نجمعه، وكيف تُحمى البيانات، وكيفية التواصل معنا لأي استفسار.",
+    "description": "سياسات الخصوصية واستخدام منصّة TheraLink: ما الذي نجمعه، وكيف تُحمى البيانات، وكيفية التواصل معنا لأي استفسار.",
     "robots": null,
     "canonical": "https://theralink.test/ar/policies",
     "hreflang": {
@@ -11,7 +11,7 @@
         "x-default": "https://theralink.test/en/policies"
     },
     "og": {
-        "og:description": "سياسات الخصوصية واستخدام منصّة TheraLink — ما الذي نجمعه، وكيف تُحمى البيانات، وكيفية التواصل معنا لأي استفسار.",
+        "og:description": "سياسات الخصوصية واستخدام منصّة TheraLink: ما الذي نجمعه، وكيف تُحمى البيانات، وكيفية التواصل معنا لأي استفسار.",
         "og:image": "https://theralink.test/Images/homepage.webp",
         "og:image:height": "941",
         "og:image:width": "1672",
@@ -24,7 +24,7 @@
     },
     "twitter": {
         "twitter:card": "summary_large_image",
-        "twitter:description": "سياسات الخصوصية واستخدام منصّة TheraLink — ما الذي نجمعه، وكيف تُحمى البيانات، وكيفية التواصل معنا لأي استفسار.",
+        "twitter:description": "سياسات الخصوصية واستخدام منصّة TheraLink: ما الذي نجمعه، وكيف تُحمى البيانات، وكيفية التواصل معنا لأي استفسار.",
         "twitter:image": "https://theralink.test/Images/homepage.webp",
         "twitter:title": "السياسات والأحكام القانونية | TheraLink"
     },

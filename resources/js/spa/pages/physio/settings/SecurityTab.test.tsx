@@ -109,7 +109,7 @@ describe('DevicesPanel', () => {
 
   it('marks this device and logs another out after confirming', async () => {
     const page = await renderPage(<DevicesPanel devices={devices} />, { routes: { 'POST /physio/settings/devices/:id/revoke': { data: { devices: [devices[0]] } } } });
-    expect(hasText(page.root, '2 active devices — sign out devices you no longer use.')).toBe(true);
+    expect(hasText(page.root, '2 active devices. Sign out devices you no longer use.')).toBe(true);
     expect(hasText(page.root, 'Chrome on WindowsThis device')).toBe(true);
     expect(allByRole(page.root, 'button', 'Log out')).toHaveLength(1);
 

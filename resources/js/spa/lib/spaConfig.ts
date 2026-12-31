@@ -3,6 +3,8 @@
  * the inline boot script (resources/js/documents/boot.ts) sets it as window.__theralinkSpa.
  * Read at runtime, so nothing environment-specific is baked into the Vite build.
  */
+import type { Locale } from '@/lib/i18n/translator';
+
 export type Panel = 'admin' | 'physio' | 'patient';
 
 export type EchoServerConfig = {
@@ -56,6 +58,8 @@ export type SpaConfig = {
     activate?: 'valid' | 'expired' | 'consumed';
   };
   locale?: string;
+  /** The languages a user may pick (PublicLocale::supported()). English and Arabic when absent. */
+  locales?: Locale[];
   dir?: 'ltr' | 'rtl';
   appName?: string;
 };

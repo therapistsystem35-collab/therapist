@@ -98,7 +98,7 @@ final readonly class NotFoundPageContext
     {
         $segment = $request?->segment(1);
 
-        if (is_string($segment) && in_array($segment, PublicLocale::SUPPORTED, true)) {
+        if (is_string($segment) && PublicLocale::isSupported($segment)) {
             return route('public.home', ['locale' => $segment]);
         }
 

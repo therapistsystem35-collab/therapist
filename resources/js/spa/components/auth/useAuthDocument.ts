@@ -18,7 +18,7 @@ export function useAuthDocument(locale: Locale, dir: Direction): void {
     body.classList.add(...addedBody);
     html.classList.add(...addedHtml);
 
-    if (locale === 'ar') {
+    if (locale !== 'en') {
       html.setAttribute('lang', locale);
       html.setAttribute('dir', dir);
     }
@@ -31,7 +31,7 @@ export function useAuthDocument(locale: Locale, dir: Direction): void {
         body.removeAttribute('class');
       }
 
-      if (locale === 'ar') {
+      if (locale !== 'en') {
         for (const [name, value] of [['lang', previousLang], ['dir', previousDir]] as const) {
           if (value === null) {
             html.removeAttribute(name);

@@ -215,7 +215,7 @@ final class SpaController
     public function booking(array $payload = []): Response
     {
         $locale = app()->getLocale();
-        $direction = $locale === 'ar' ? 'rtl' : 'ltr';
+        $direction = PublicLocale::direction($locale);
 
         return SpaDocument::make(SpaHost::Booking, new SpaDocumentData(
             lang: $locale,
@@ -300,7 +300,7 @@ final class SpaController
             dir: $dir,
             portal: 'auth',
             theme: null,
-            title: 'Login — TheraLink',
+            title: 'Login | TheraLink',
             bodyClass: null,
             viteEntries: ['resources/js/spa/styles/auth.css', self::MAIN_ENTRY],
             favicon: 'site',
@@ -320,6 +320,8 @@ final class SpaController
             'basename' => $basename,
             'echo' => $this->echoConfig(),
             'rum' => $this->rumConfig(),
+            // The languages a user may pick (PublicLocale::supported()): the physio language menu lists them.
+            'locales' => PublicLocale::supported(),
         ], $extra);
     }
 

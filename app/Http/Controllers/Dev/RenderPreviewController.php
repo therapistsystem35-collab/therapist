@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Dev;
 use App\Core\Render\Exceptions\RendererException;
 use App\Core\Render\Exceptions\RendererUnavailableException;
 use App\Core\Render\Interface\IRenderer;
+use App\Support\Localization\PublicLocale;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -64,6 +65,8 @@ final class RenderPreviewController
 
     private static function locale(Request $request): string
     {
-        return $request->query('locale') === 'ar' ? 'ar' : 'en';
+        $locale = $request->query('locale');
+
+        return PublicLocale::normalize(is_string($locale) ? $locale : null);
     }
 }

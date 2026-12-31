@@ -162,7 +162,7 @@ describe('TemplatesPage (admin)', () => {
     const dialog = await waitFor(() => byRole(page.root, 'dialog', /Create template/));
     await press(byRole(dialog, 'radio', 'Therapist'));
     expect((byLabel(dialog, 'Platform default') as HTMLInputElement).value).toMatch(/^No \(therapist.owned\)$/);
-    expect(hasText(dialog, 'Optional — leave empty to create a metadata-only template. Drag questions from the toolbox.')).toBe(true);
+    expect(hasText(dialog, 'Optional. Leave empty to create a metadata-only template. Drag questions from the toolbox.')).toBe(true);
     await choose(byLabel(dialog, /^Therapist/), 'th1');
     await typeInto(byLabel(dialog, /^Name/), 'Shoulder check');
     await typeInto(byLabel(dialog, /^Description/), 'Quick shoulder screen');

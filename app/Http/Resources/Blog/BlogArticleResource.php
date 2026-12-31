@@ -6,51 +6,49 @@ namespace App\Http\Resources\Blog;
 
 use App\Domains\Blog\Models\BlogPost;
 use App\Http\Resources\Site\SiteChromeResource;
+use App\Support\Localization\PublicLocale;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 
 /**
  * Props of the `blog.article` page: /{locale}/blog/{slug} and the admin preview, with the same head,
- * JSON-LD (BlogPosting, BreadcrumbList, FAQPage) and content for the blog article page.
+ * JSON-LD (BlogPosting, BreadcrumbList, FAQPage) and content for the blog article page. The text may be in another
+ * language than the page (`contentLocale`, `contentDir`) when the post is not written in the reader's language.
  * `bodyHtml` is BlogContentRenderer::renderWithToc() output (markdown with raw HTML stripped).
  */
 final class BlogArticleResource
 {
     /**
+     * @param  string  $pageLocale  the reader's locale (the chrome, dates and labels); the text is in $post->locale,
+     *                              which differs when the post is not written in the reader's language (the fallback)
      * @param  array{html: HtmlString|string, toc: list<array{id: string, title: string}>}  $rendered
-     * @param  Collection<int, BlogPost>  $related
-     * @param  array{en: string, ar: string}  $locales
+     * @param  Collection<int, BlogPost>  $related  localized in $pageLocale
+     * @param  array<string, string>  $alternates  the post's own URL per blog locale (PublicBlogService::alternates)
+     * @param  array<string, string>  $locales  The page in every supported locale (BlogLocale::switchUrls)
      * @return array<string, mixed>
      */
     public static function make(
         BlogPost $post,
+        string $pageLocale,
         array $rendered,
         Collection $related,
-        ?BlogPost $translation,
+        array $alternates,
         array $locales,
         bool $preview = false,
     ): array {
-        $locale = $post->locale;
-        $arabic = (bool) config('blog.arabic_enabled');
-        $selfUrl = route('blog.show', ['locale' => $locale, 'slug' => $post->slug]);
-        // A post republished elsewhere (or a near-duplicate) can point its canonical at the original.
-        $canonical = filled($post->canonical_url) ? (string) $post->canonical_url : $selfUrl;
+        $locale = $pageLocale;
+        $contentLocale = $post->locale;
+        $ownUrl = route('blog.show', ['locale' => $contentLocale, 'slug' => $post->slug]);
+        // A post republished elsewhere (or a near-duplicate) can point its canonical at the original; a post shown in
+        // another language than the page's points at its own language's URL.
+        $canonical = filled($post->canonical_url) ? (string) $post->canonical_url : $ownUrl;
         $author = $post->blogAuthor;
         $image = $post->featuredImage;
         $imageData = BlogImageResource::make($image);
         $publishedAt = $post->published_at ?? $post->created_at;
         $category = $post->category;
-        $categoryName = $category?->{'name_'.$locale};
+        $categoryName = $category?->name($locale);
         $categoryUrl = $category !== null ? route('blog.category', ['locale' => $locale, 'slug' => $category->slug]) : null;
-
-        $alternates = [$locale => $selfUrl];
-        if ($translation !== null && $arabic) {
-            $alternates[$translation->locale] = route('blog.show', ['locale' => $translation->locale, 'slug' => $translation->slug]);
-            $alternates['x-default'] = $post->locale === 'en' ? $selfUrl : $alternates['en'];
-        }
-        if (! $arabic) {
-            $alternates = [];
-        }
 
         $breadcrumbs = [
             ['name' => (string) __('blog.home'), 'url' => route('public.home', ['locale' => $locale])],
@@ -60,25 +58,27 @@ final class BlogArticleResource
             $breadcrumbs[] = ['name' => (string) $categoryName, 'url' => (string) $categoryUrl];
         }
 
-        $faqs = collect($post->faqs ?? [])->map(fn (array $faq): array => [
-            'question' => (string) ($faq['question'] ?? ''),
-            'answer' => (string) ($faq['answer'] ?? ''),
-        ])->values()->all();
+        // Saved through BlogPostData::faqs(): a list of filled {question, answer}.
+        $faqs = $post->faqs ?? [];
 
         return [
             'chrome' => SiteChromeResource::for($locale, 'blog', $locales),
             'head' => BlogHead::make(
                 locale: $locale,
+                contentLocale: $contentLocale,
                 title: (string) ($post->meta_title ?: $post->title),
                 description: (string) ($post->meta_description ?: $post->excerpt),
                 canonical: $canonical,
                 robots: $preview ? 'noindex,nofollow' : (string) $post->robots,
-                alternates: $alternates,
+                // A fallback page is not a translation: only the post's own pages list each other.
+                alternates: $contentLocale === $locale ? $alternates : [],
                 type: 'article',
                 image: $imageData !== null ? ['url' => $imageData['hero'], 'width' => $imageData['width'], 'height' => $imageData['height']] : null,
             ),
-            'jsonLd' => self::jsonLd($post, $selfUrl, $imageData, $breadcrumbs, $faqs),
+            'jsonLd' => self::jsonLd($post, $canonical, $imageData, $breadcrumbs, $faqs),
             'preview' => $preview,
+            'contentLocale' => $contentLocale,
+            'contentDir' => PublicLocale::direction($contentLocale),
             'breadcrumbs' => $breadcrumbs,
             'category' => $category !== null ? ['slug' => $category->slug, 'name' => (string) $categoryName, 'url' => (string) $categoryUrl] : null,
             'title' => (string) $post->title,
@@ -177,7 +177,7 @@ final class BlogArticleResource
                 ],
                 'inLanguage' => $post->locale,
                 'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $canonical],
-                'articleSection' => $post->category?->{'name_'.$post->locale},
+                'articleSection' => $post->category?->name($post->locale),
             ],
             [
                 '@type' => 'BreadcrumbList',

@@ -6,6 +6,7 @@ import { Fieldset } from '@/components/common/Fieldset';
 import { LockedValue } from '@/components/common/LockedValue';
 import { Button } from '@/components/common/Button';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import type { Locale } from '@/lib/i18n/translator';
 import { FileTextIcon, Icon, SendIcon } from '@/components/common/icons';
 import { useBlocker, useSearchParams } from 'react-router-dom';
 import { PhoneCountryInput } from '@/components/common/PhoneCountryInput';
@@ -93,12 +94,12 @@ function todayIso(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-function lockedDob(value: string, age: string | null, locale: 'en' | 'ar'): string {
+function lockedDob(value: string, age: string | null, locale: Locale): string {
   if (value === '') return '';
   const [year, month, day] = value.split('-').map(Number);
   if (!year || !month || !day) return value;
-  if (locale === 'ar') {
-    // The header's age comes as English "34 yrs"; Arabic prints the day and the years itself.
+  if (locale !== 'en') {
+    // The header's age comes as English "34 yrs"; Arabic and French print the day and the years themselves.
     const years = /^(\d+)/.exec(age ?? '');
     const label = formatDay(value, locale) ?? value;
     return years ? `${label} · ${tChoice('physio.patients_patient_profile_page.age_years', Number(years[1]), { count: Number(years[1]) })}` : label;

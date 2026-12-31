@@ -6,12 +6,15 @@ namespace App\Http\Middleware;
 
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
+use App\Domains\Blog\Support\BlogLocale;
+use App\Support\Localization\PublicLocale;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * While config('blog.arabic_enabled') is false, Arabic blog URLs 302 to their English equivalent.
+ * A blog URL in a locale without a blog (BlogLocale: Arabic while config('blog.arabic_enabled') is
+ * false, French while French is off) 302s to its English equivalent.
  */
 final class RedirectArabicBlog
 {
@@ -20,7 +23,9 @@ final class RedirectArabicBlog
         $route = $request->route();
         $name = $route?->getName();
 
-        if (config('blog.arabic_enabled') || $route === null || $route->parameter('locale') !== 'ar'
+        $locale = $route?->parameter('locale');
+        // A locale that is switched off is left to SetPublicLocale, which answers 404.
+        if ($route === null || ! is_string($locale) || ! PublicLocale::isSupported($locale) || BlogLocale::isEnabled($locale)
             || ! is_string($name) || ! str_starts_with($name, 'blog.')) {
             return $next($request);
         }
@@ -31,7 +36,8 @@ final class RedirectArabicBlog
             'blog.category' => BlogCategory::query()->where('slug', $slug)->where('is_active', true)->exists()
                 ? route('blog.category', ['locale' => 'en', 'slug' => $slug])
                 : route('blog.index', ['locale' => 'en']),
-            'blog.show' => BlogPost::query()->public()->where('locale', 'en')->where('slug', $slug)->exists()
+            // /en/blog/{slug} serves any language's slug of a public post (PublicBlogService::article).
+            'blog.show' => BlogPost::query()->public()->whereHas('translations', fn ($text) => $text->where('slug', $slug))->exists()
                 ? route('blog.show', ['locale' => 'en', 'slug' => $slug])
                 : route('blog.index', ['locale' => 'en']),
             default => route('blog.index', ['locale' => 'en']),

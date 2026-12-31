@@ -115,7 +115,7 @@ describe('CategoriesPanel', () => {
     await waitFor(() => hasText(page.root, 'Home visits'));
     const [free, used] = allByRole(page.root, 'button', /^Delete category /);
     expect((used as HTMLButtonElement).disabled).toBe(true);
-    expect(used.getAttribute('title')).toBe('Cannot delete — this category has transactions.');
+    expect(used.getAttribute('title')).toBe('Cannot delete: this category has transactions.');
     expect((free as HTMLButtonElement).disabled).toBe(false);
 
     await press(free);

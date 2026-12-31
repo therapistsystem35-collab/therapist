@@ -7,6 +7,7 @@ use App\Http\Middleware\ProtectContactForm;
 use App\Http\Middleware\RedirectArabicBlog;
 use App\Http\Middleware\ResolvePublicLocale;
 use App\Http\Middleware\SetPublicLocale;
+use App\Support\Localization\PublicLocale;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -24,7 +25,7 @@ Route::middleware(['web', ResolvePublicLocale::class])->group(function (): void 
 
 Route::middleware('web')->group(function (): void {
     Route::prefix('{locale}')
-        ->where(['locale' => 'en|ar'])
+        ->where(['locale' => PublicLocale::routePattern()])
         ->middleware([RedirectArabicBlog::class, SetPublicLocale::class])
         ->group(function (): void {
             Route::get('/home', HomeController::class)->name('public.home');

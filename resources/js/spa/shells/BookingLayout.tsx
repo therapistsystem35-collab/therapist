@@ -3,13 +3,14 @@ import { useT } from '@/lib/i18n/I18nProvider';
 import { cn } from '@/lib/cn';
 import { bookingTapLinkClass } from '@/lib/booking/classes';
 import type { BookingPayload } from '@/lib/booking/types';
+import type { Locale } from '@/lib/i18n/translator';
 import { BookingHeaderCard } from './booking/BookingHeaderCard';
 import { BookingLocaleSwitcher } from './booking/BookingLocaleSwitcher';
 
 export { BookingLink } from './booking/BookingLink';
 export { LOCALE_SWITCH_EVENT } from './booking/BookingLocaleSwitcher';
 
-function localeUrl(payload: BookingPayload, locale: 'en' | 'ar'): string {
+function localeUrl(payload: BookingPayload, locale: Locale): string {
   const switchUrl = payload.props.switchUrl;
   if (typeof switchUrl === 'string' && switchUrl !== '') {
     return `${switchUrl}?lang=${locale}`;

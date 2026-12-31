@@ -5,6 +5,7 @@ import type { RenderContextValue } from '@renderer/render/context';
 import type { MarketingPageProps } from '@site/marketing/schema';
 import { HOME_INLINE_SCRIPT } from './homeInlineScript';
 import { organizationJsonLd } from './jsonld';
+import { ogLocaleOf } from './ogLocale';
 import { alternates, ASSETS, favicons, fontPreloads, link, meta, verification } from './tags';
 
 interface Copy {
@@ -50,9 +51,7 @@ export function marketingHead({ chrome, seo }: MarketingPageProps, ctx: RenderCo
   const { t } = translator;
   const page = chrome.current;
   const copy = copyOf(page, translator);
-  const ogLocale = ctx.locale === 'ar' ? 'ar_SA' : 'en_US';
-  const ogAlternate = ctx.locale === 'ar' ? 'en_US' : 'ar_SA';
-  const other = ctx.locale === 'ar' ? 'en' : 'ar';
+  const others = Object.keys(seo.alternates).filter((code) => code !== 'x-default' && code !== ctx.locale);
 
   const verify = verification(seo.verification);
   const themeColor = meta({ name: 'theme-color', content: seo.themeColor });
@@ -65,8 +64,8 @@ export function marketingHead({ chrome, seo }: MarketingPageProps, ctx: RenderCo
     meta({ property: 'og:title', content: copy.ogTitle }),
     meta({ property: 'og:description', content: copy.ogDescription }),
     meta({ property: 'og:url', content: seo.canonical }),
-    meta({ property: 'og:locale', content: ogLocale }),
-    meta({ property: 'og:locale:alternate', content: ogAlternate }),
+    meta({ property: 'og:locale', content: ogLocaleOf(ctx.locale) }),
+    ...others.map((code) => meta({ property: 'og:locale:alternate', content: ogLocaleOf(code) })),
     meta({ property: 'og:site_name', content: seo.siteName }),
     meta({ property: 'og:image', content: seo.image.url }),
     meta({ property: 'og:image:width', content: String(seo.image.width) }),
@@ -118,7 +117,7 @@ export function marketingHead({ chrome, seo }: MarketingPageProps, ctx: RenderCo
             '@type': 'WebSite',
             name: t('site.entity.name'),
             url: seo.siteUrl,
-            inLanguage: [ctx.locale, other],
+            inLanguage: [ctx.locale, ...others],
             description: t('site.entity.one_line'),
             publisher: { '@type': 'Organization', name: t('site.seo.organization_name'), url: seo.siteUrl },
           },

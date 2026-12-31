@@ -10,7 +10,16 @@ type JsonModule = { default: Messages };
  */
 const kitModules = import.meta.glob<JsonModule>('../../../generated/i18n/*/kit.json', { eager: true });
 
-const lazyModules = import.meta.glob<JsonModule>('../../../generated/i18n/*/{site,marketing,blog,portal,admin,physio,patient,account,dev,booking,turnstile}.json');
+/**
+ * lang/fr/{admin,patient,dev}.php return the English file (those portals stay English), so their French chunks
+ * would be byte-for-byte copies of the English ones: they are left out and French reads the English chunk.
+ */
+const ENGLISH_ONLY_GROUPS: Partial<Record<Locale, readonly string[]>> = { fr: ['admin', 'patient', 'dev'] };
+
+const lazyModules = import.meta.glob<JsonModule>([
+  '../../../generated/i18n/*/{site,marketing,blog,portal,admin,physio,patient,account,dev,booking,turnstile}.json',
+  '!../../../generated/i18n/fr/{admin,patient,dev}.json',
+]);
 
 /** The groups a document's pages read, loaded before the SPA first renders (main.tsx). */
 export function documentGroups(panel: string | null, pathname: string): string[] {
@@ -35,7 +44,8 @@ export function kitCatalog(locale: Locale): Catalog {
 export async function loadGroups(locale: Locale, groups: readonly string[]): Promise<Catalog> {
   const entries = await Promise.all(
     groups.map(async (group): Promise<[string, Messages]> => {
-      const load = lazyModules[modulePath(locale, group)];
+      const source = ENGLISH_ONLY_GROUPS[locale]?.includes(group) ? 'en' : locale;
+      const load = lazyModules[modulePath(source, group)];
       if (load === undefined) {
         throw new Error(`Unknown translation group "${group}" for "${locale}". Is it in lang/${locale}/${group}.php, and did npm run i18n:build run?`);
       }

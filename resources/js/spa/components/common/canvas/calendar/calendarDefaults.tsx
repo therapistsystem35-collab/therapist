@@ -4,12 +4,13 @@ import dayGridPlugin from '@fullcalendar/react/daygrid';
 import interactionPlugin from '@fullcalendar/react/interaction';
 import timeGridPlugin from '@fullcalendar/react/timegrid';
 import arLocale from '@fullcalendar/react/locales/ar';
+import frLocale from '@fullcalendar/react/locales/fr';
 import { chainText, TYPE_KEYS } from '@/components/common/appointments/appointmentText';
 import { HELD_STRIPES } from '@/components/common/appointments/agendaModel';
 import { Tooltip } from '@/components/common/Tooltip';
 import { intlLocale } from '@/lib/dates/format';
 import { getActiveNumerals } from '@/lib/i18n/t';
-import { normalizeLocale } from '@/lib/i18n/translator';
+import { directionOf, normalizeLocale, type Locale } from '@/lib/i18n/translator';
 
 const phone = (): boolean => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
 
@@ -34,7 +35,7 @@ export const scrollTime = (now?: string): string => {
   return hour >= 7 && hour <= 17 ? `${String(hour).padStart(2, '0')}:00:00` : '08:00:00';
 };
 
-const pageLocale = (): 'en' | 'ar' => normalizeLocale(typeof document !== 'undefined' ? document.documentElement.lang : null);
+const pageLocale = (): Locale => normalizeLocale(typeof document !== 'undefined' ? document.documentElement.lang : null);
 const localeTag = (): string => intlLocale(pageLocale());
 
 /** FullCalendar Arabic locale with Latin digits in physio (`ar-u-nu-latn`). */
@@ -107,14 +108,14 @@ export function eventCard(arg: EventDisplayInfo, onlineLabel?: string) {
  * Pass a theme plugin (`classic` / `monarch`) — FC7 requires one.
  */
 export function calendarDefaults(onlineLabel?: string, themePlugin?: PluginInput): CalendarOptions {
-  const arabic = pageLocale() === 'ar';
+  const locale = pageLocale();
   return {
     plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin, ...(themePlugin === undefined ? [] : [themePlugin])],
     initialView: 'timeGridWeek',
     timeZone: 'UTC',
     headerToolbar: false,
-    locale: arabic ? fullCalendarArabic() : 'en',
-    direction: arabic ? 'rtl' : 'ltr',
+    locale: locale === 'ar' ? fullCalendarArabic() : locale === 'fr' ? frLocale : 'en',
+    direction: directionOf(locale),
     firstDay: 0,
     showNonCurrentDates: !phone(),
     fixedWeekCount: !phone(),

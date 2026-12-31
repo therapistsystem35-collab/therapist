@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\PublicSite;
 
 use App\Domains\Blog\Models\BlogPost;
+use App\Domains\Blog\Models\BlogPostTranslation;
 use App\Domains\Blog\Services\BlogSeoCache;
+use App\Domains\Blog\Support\BlogLocale;
+use App\Support\Localization\PublicLocale;
 use DOMDocument;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
@@ -29,8 +32,10 @@ final class BlogSeoController extends Controller
 
     private function buildFeed(string $locale): string
     {
-        $posts = BlogPost::query()->public()->where('locale', $locale)
-            ->with('author')->orderByDesc('published_at')->limit(20)->get();
+        // The feed lists what the blog index lists: every post, in this language when it is written in it.
+        $posts = BlogPost::query()->public()->whereHas('translations')
+            ->with('translations')->orderByDesc('published_at')->limit(20)->get()
+            ->each(fn (BlogPost $post) => $post->localize($locale));
         $document = new DOMDocument('1.0', 'UTF-8');
         $document->formatOutput = true;
         $rss = $document->appendChild($document->createElement('rss'));
@@ -60,11 +65,10 @@ final class BlogSeoController extends Controller
             'TheraLink is a physiotherapy practice management platform built in Lebanon.', '',
             '## Main pages',
         ];
-        $arabic = (bool) config('blog.arabic_enabled');
-        $locales = $arabic ? ['en', 'ar'] : ['en'];
-        foreach (['en', 'ar'] as $locale) {
+        $locales = BlogLocale::enabled();
+        foreach (PublicLocale::supported() as $locale) {
             foreach (['home', 'about', 'contact', 'policies', 'blog'] as $path) {
-                if ($path === 'blog' && $locale === 'ar' && ! $arabic) {
+                if ($path === 'blog' && ! BlogLocale::isEnabled($locale)) {
                     continue;
                 }
                 $lines[] = "- {$base}/{$locale}/{$path}";
@@ -73,8 +77,13 @@ final class BlogSeoController extends Controller
         foreach ($locales as $locale) {
             $lines[] = '';
             $lines[] = '## Latest published posts ('.$locale.')';
-            foreach (BlogPost::query()->public()->where('locale', $locale)->orderByDesc('published_at')->limit(20)->get(['title', 'slug']) as $post) {
-                $lines[] = "- {$post->title}: {$base}/{$locale}/blog/{$post->slug}";
+            $texts = BlogPostTranslation::query()->where('blog_post_translations.locale', $locale)
+                ->whereIn('blog_post_id', BlogPost::query()->public()->select('id'))
+                ->join('blog_posts', 'blog_posts.id', '=', 'blog_post_translations.blog_post_id')
+                ->orderByDesc('blog_posts.published_at')->limit(20)
+                ->get(['blog_post_translations.title', 'blog_post_translations.slug']);
+            foreach ($texts as $text) {
+                $lines[] = "- {$text->title}: {$base}/{$locale}/blog/{$text->slug}";
             }
         }
 

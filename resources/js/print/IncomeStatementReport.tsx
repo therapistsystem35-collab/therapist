@@ -28,7 +28,7 @@ export const incomeStatementFixture: IncomeStatementProps = {
   therapistName: 'Maya Haddad',
   period: 'Jul 01, 2026 – Jul 31, 2026',
   generatedAt: 'Oct 15, 2026',
-  footer: 'TheraLink — Income Statement — Generated Oct 15, 2026 — Confidential',
+  footer: 'TheraLink · Income Statement · Generated Oct 15, 2026 · Confidential',
   summary: {
     revenue: '$4,200.00',
     expenses: '$1,500.00',

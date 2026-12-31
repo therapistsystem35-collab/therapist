@@ -62,7 +62,7 @@ function sessionRemove(key: string): void {
 
 /** Cloudflare's widget language for the page language (it lists Arabic as ar-eg). */
 function turnstileLanguage(locale: Locale): string {
-  return locale === 'ar' ? 'ar-eg' : 'en';
+  return locale === 'ar' ? 'ar-eg' : locale;
 }
 
 /** Login follows the document locale the server set from the tl_locale cookie (see AuthLocale). */

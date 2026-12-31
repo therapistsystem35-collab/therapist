@@ -17,7 +17,7 @@ const KINDS: readonly RenderKind[] = ['page', 'mail', 'pdf'];
 const envelope = z.object({
     template: z.string().min(1),
     props: z.record(z.string(), z.unknown()).default({}),
-    locale: z.enum(['en', 'ar']),
+    locale: z.enum(['en', 'ar', 'fr']),
     dir: z.enum(['ltr', 'rtl']),
 });
 

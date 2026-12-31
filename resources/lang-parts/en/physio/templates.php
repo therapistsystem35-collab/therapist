@@ -130,7 +130,7 @@ return [
                 'name' => 'Pain Assessment',
                 'description' => 'Pain level, medications, functional limitations, and neuro/gait observations for this case.',
                 'fields' => [
-                    'pain_level' => 'Worst pain level — past couple of days',
+                    'pain_level' => 'Worst pain level in the past couple of days',
                     'medications_for_problem' => 'Medications for this problem?',
                     'functional_limitations' => 'Unable to perform any function?',
                     'sensory_motor_reflexes' => 'Sensory & motor reflexes',

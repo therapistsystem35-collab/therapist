@@ -12,7 +12,7 @@ final class CustomDateRange
 {
     public const string INCOMPLETE_TITLE = 'Incomplete date range';
 
-    public const string INCOMPLETE = 'Set both From and To dates, then click Apply — or use a period pill.';
+    public const string INCOMPLETE = 'Set both From and To dates, then click Apply, or use a period pill.';
 
     public const string INVERTED_TITLE = 'Invalid date range';
 

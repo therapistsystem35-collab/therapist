@@ -151,7 +151,7 @@ describe('SubjectiveInfoPage', () => {
       [`GET ${SUBJECTIVE}`]: { data: info({ editable: ['first_name', 'last_name', 'middle_name', 'date_of_birth', 'gender', 'nationality', 'phone', 'email', 'blood_type', 'address'], lock_reason: 'none' }) },
     });
     expect(hasText(unlocked.root, 'Identity is locked. Ask admin to change it.')).toBe(false);
-    expect(hasText(unlocked.root, 'Edit fields directly — save when something changes')).toBe(true);
+    expect(hasText(unlocked.root, 'Edit fields directly and save when something changes')).toBe(true);
   });
 
   it('shows the shared-patient identity notice when lock_reason is shared', async () => {

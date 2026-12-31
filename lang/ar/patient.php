@@ -255,7 +255,7 @@ return [
         'middle_name' => 'اسم الأب',
         'date_of_birth' => 'تاريخ الميلاد',
         'gender' => 'الجنس',
-        'select' => '— اختر —',
+        'select' => 'اختر…',
         'male' => 'ذكر',
         'female' => 'أنثى',
         'email' => 'البريد الإلكتروني',

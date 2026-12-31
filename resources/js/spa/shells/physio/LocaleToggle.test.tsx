@@ -55,4 +55,22 @@ describe('LocaleMenuOptions', () => {
     expect(toast).toHaveBeenCalledWith({ title: 'Could not change the language.', body: 'Server error', status: 'danger' });
     expect(reload).not.toHaveBeenCalled();
   });
+
+  it('offers French when the server lists it, and saves it', async () => {
+    const page = await renderPage(<PreferenceMenu />, { config: { locales: ['en', 'ar', 'fr'] }, routes: { 'PUT /locale': { data: { locale: 'fr' } } } });
+    const menu = await open(page);
+
+    expect(byRole(menu, 'menuitemradio', 'Français')?.getAttribute('aria-checked')).toBe('false');
+    await press(byRole(menu, 'menuitemradio', 'Français'));
+
+    await waitFor(() => reload.mock.calls.length === 1, 'the reload after language save');
+    expect(bodyOf(page.api.last('PUT /locale'))).toEqual({ locale: 'fr' });
+  });
+
+  it('lists only English and Arabic while the server leaves French out', async () => {
+    const page = await renderPage(<PreferenceMenu />);
+    const menu = await open(page);
+
+    expect(byRole(menu, 'menuitemradio', 'Français')).toBeNull();
+  });
 });

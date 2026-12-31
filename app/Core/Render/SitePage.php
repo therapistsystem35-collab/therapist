@@ -11,6 +11,7 @@ use App\Core\Render\Exceptions\RendererValidationException;
 use App\Core\Render\Interface\IRenderer;
 use App\Core\Render\Support\LocaleDirection;
 use App\Domains\PublicIntake\Submissions\Support\ContactFormProtection;
+use App\Support\Localization\PublicLocale;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -217,7 +218,7 @@ final class SitePage
 
     public static function locale(): string
     {
-        return app()->getLocale() === 'ar' ? 'ar' : 'en';
+        return PublicLocale::normalize(app()->getLocale());
     }
 
     /** The page prerendered at build (renderer/prerender.ts): a plain 503 that crawlers retry. */

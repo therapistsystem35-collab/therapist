@@ -72,9 +72,9 @@ final class SubscriptionRenewalGate
         $local = $opensAt->copy()->locale(app()->getLocale());
 
         return __('subscription.renewal_locked_until', [
-            // Day first in Arabic, as the plan page writes it.
-            'date' => $local->translatedFormat(app()->getLocale() === 'ar' ? 'j F Y' : 'M j, Y'),
-            'time' => $local->translatedFormat('g:i A'),
+            // Day first in Arabic and French, as the plan page writes it; French reads a 24-hour clock.
+            'date' => $local->translatedFormat(app()->getLocale() === 'en' ? 'M j, Y' : 'j F Y'),
+            'time' => $local->translatedFormat(app()->getLocale() === 'fr' ? 'H:i' : 'g:i A'),
         ]);
     }
 }

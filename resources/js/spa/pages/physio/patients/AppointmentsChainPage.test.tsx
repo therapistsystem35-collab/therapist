@@ -343,7 +343,7 @@ describe('AppointmentsChainPage', () => {
 
     await press(byRole(page.root, 'button', 'Manage'));
     const detail = await waitFor(() => byRole(page.root, 'dialog', /Rana Haddad/));
-    expect(hasText(detail, 'Mon, Nov 9 — 10:00 AM · 45 min')).toBe(true);
+    expect(hasText(detail, 'Mon, Nov 9 · 10:00 AM · 45 min')).toBe(true);
     expect(byRole(detail, 'link', '+961 70 123 456')?.getAttribute('href')).toBe('tel:+96170123456');
     expect(hasText(detail, 'Bring the MRI')).toBe(true);
 

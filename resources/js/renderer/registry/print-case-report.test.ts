@@ -13,7 +13,7 @@ describe('case report', () => {
         const page = html(entry.fixture);
 
         for (const part of [
-            'Case Report — Confidential',
+            'Case Report · Confidential',
             'Generated: Oct 15, 2026',
             'By: Maya Haddad',
             'Rana علي Saleh',

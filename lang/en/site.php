@@ -18,6 +18,7 @@ return [
         'locale_menu_aria_label' => 'Select language',
         'locale_en' => 'English',
         'locale_ar' => 'Arabic',
+        'locale_fr' => 'French',
         'back_to_home' => 'Back to Home',
     ],
 

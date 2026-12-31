@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Site;
 
+use App\Domains\Blog\Support\BlogLocale;
 use App\Support\Localization\PublicLocale;
 use Illuminate\Http\Request;
 
@@ -44,7 +45,7 @@ final class SiteChromeResource
         $query = $request->getQueryString();
         $urls = [];
 
-        foreach (PublicLocale::SUPPORTED as $code) {
+        foreach (PublicLocale::supported() as $code) {
             $url = $name !== null && in_array($name, self::LOCALIZED_ROUTES, true)
                 ? route($name, [...$route->parameters(), 'locale' => $code])
                 : route('public.home', ['locale' => $code]);
@@ -54,14 +55,14 @@ final class SiteChromeResource
             $urls[$code] = $query ? $url.'?'.$query : $url;
         }
 
-        return self::for($locale, $current, ['en' => $urls['en'], 'ar' => $urls['ar']]);
+        return self::for($locale, $current, $urls);
     }
 
     /**
      * @param  'home'|'about'|'blog'|'policies'|'contact'|null  $current
-     * @param  array{en: string, ar: string}  $locales  The current page's URL in each locale
+     * @param  array<string, string>  $locales  The current page's URL in each supported locale
      * @return array{
-     *     links: array{home: string, about: string, blog: string|null, policies: string, contact: string, signIn: string, locales: array{en: string, ar: string}},
+     *     links: array{home: string, about: string, blog: string|null, policies: string, contact: string, signIn: string, locales: array<string, string>},
      *     contact: array{phoneE164: string, phoneDisplay: string, email: string, instagramUrl: string},
      *     current: string|null,
      *     assetVersion: string,
@@ -82,7 +83,7 @@ final class SiteChromeResource
                 'policies' => route('policies', ['locale' => $locale]),
                 'contact' => route('contact.show', ['locale' => $locale]),
                 'signIn' => url('/login'),
-                'locales' => ['en' => $locales['en'], 'ar' => $locales['ar']],
+                'locales' => $locales,
             ],
             'contact' => [
                 'phoneE164' => (string) config('contact.phone_e164'),
@@ -102,9 +103,9 @@ final class SiteChromeResource
         ];
     }
 
-    /** The blog link is hidden in Arabic while the Arabic blog is off (blog.arabic_enabled). */
+    /** The blog link is hidden in a locale without a blog (BlogLocale). */
     public static function blogVisible(string $locale): bool
     {
-        return $locale !== 'ar' || (bool) config('blog.arabic_enabled');
+        return BlogLocale::isEnabled($locale);
     }
 }

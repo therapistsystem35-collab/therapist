@@ -30,6 +30,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Support\Localization\PublicLocale;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -129,7 +130,7 @@ final class SubscriptionExpiryService
                 $therapistName,
                 $expiryDate,
                 $profile->subscription_ends_at,
-                $user->locale ?: (string) config('app.locale'),
+                PublicLocale::normalize($user->locale ?: (string) config('app.locale')),
             );
 
             if ($this->createExpiryNotificationIfNotDuplicate(
@@ -429,7 +430,7 @@ final class SubscriptionExpiryService
                 ],
                 'admin' => [
                     'title' => 'Therapist Should Renew Plan',
-                    'message' => "{$therapistName} should renew their subscription plan — it expires in {$daysUntilExpiry} days on {$expiryDate}.",
+                    'message' => "{$therapistName} should renew their subscription plan. It expires in {$daysUntilExpiry} days on {$expiryDate}.",
                 ],
             ];
         }
@@ -442,7 +443,7 @@ final class SubscriptionExpiryService
                 ],
                 'admin' => [
                     'title' => 'Therapist Should Renew Plan',
-                    'message' => "{$therapistName} should renew their subscription plan — it expires tomorrow ({$expiryDate}).",
+                    'message' => "{$therapistName} should renew their subscription plan. It expires tomorrow ({$expiryDate}).",
                 ],
             ],
             'subscription_expired' => [

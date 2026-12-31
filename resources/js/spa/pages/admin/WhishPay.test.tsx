@@ -95,7 +95,7 @@ describe('WhishPayPage', () => {
 
     await press(byRole(view.root, 'button', 'Check status'));
     await waitFor(() => view.api.calls('POST /admin/whish-pay/intents/wx1/refresh').length === 1);
-    await waitFor(() => hasText(view.root, 'Status refresh OK — collect status processed. See event log below.'), 'the refresh message');
+    await waitFor(() => hasText(view.root, 'Status refresh OK. Collect status processed. See event log below.'), 'the refresh message');
   });
 
   it('shows a busy skeleton, not dashes, while the page loads', async () => {

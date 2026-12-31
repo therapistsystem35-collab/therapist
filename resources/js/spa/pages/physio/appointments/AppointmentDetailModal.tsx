@@ -166,7 +166,7 @@ export function AppointmentDetailModal({ detail, variant, onClose, onDelete, onE
       title={detail?.patientName || t('physio.appointment_detail.appointment')}
       subtitle={detail
         ? t('physio.appointment_detail.subtitle', {
-          date_label: locale === 'ar' ? (formatWeekdayDay(detail.date, locale) ?? detail.dateLabel) : detail.dateLabel,
+          date_label: locale === 'en' ? detail.dateLabel : (formatWeekdayDay(detail.date, locale) ?? detail.dateLabel),
           time_label: formatClockLabel(detail.timeLabel, locale),
           duration_minutes: detail.durationMinutes,
         })

@@ -1,4 +1,4 @@
-import { formatServerLabel } from '@/lib/dates/format';
+import { formatServerLabel, listJoiner } from '@/lib/dates/format';
 import type { Locale } from '@/lib/i18n/translator';
 import type { ReminderFilter, ReminderLabel, ReminderStep, ReminderTab } from '@/lib/api/physio/reminders';
 
@@ -32,16 +32,16 @@ const STAMP = /^([A-Za-z]{3}\s+\d{1,2}),\s*(\d{1,2}:\d{2}\s*(?:AM|PM))$/i;
 
 /**
  * A server-printed time ("Nov 11, 2:18 PM", "6:31 PM", "Nov 20") in the app locale; English comes back as sent.
- * The API prints these in English (backend frozen), so Arabic reprints the month, digits and day period.
+ * The API prints these in English (backend frozen), so Arabic and French reprint the month, digits and day period.
  */
 export function localStamp(text: string | null | undefined, locale: Locale): string {
   const value = text ?? '';
-  if (locale !== 'ar') {
+  if (locale === 'en') {
     return value;
   }
   const match = STAMP.exec(value.trim());
 
-  return match === null ? formatServerLabel(value, locale) : `${formatServerLabel(match[1], locale)}، ${formatServerLabel(match[2], locale)}`;
+  return match === null ? formatServerLabel(value, locale) : `${formatServerLabel(match[1], locale)}${listJoiner(locale)}${formatServerLabel(match[2], locale)}`;
 }
 
 const EVENT_LABELS: Record<string, ReminderLabel> = {
@@ -55,7 +55,7 @@ const EVENT_LABELS: Record<string, ReminderLabel> = {
 
 /** "Delivered · Nov 11, 2:18 PM" (TherapistReminderTracker::latestEvent) with its label and time in the app locale. */
 export function localEvent(text: string | null, locale: Locale, labelText: (label: ReminderLabel) => string): string | null {
-  if (text === null || locale !== 'ar') {
+  if (text === null || locale === 'en') {
     return text;
   }
   const [head, ...rest] = text.split(' · ');

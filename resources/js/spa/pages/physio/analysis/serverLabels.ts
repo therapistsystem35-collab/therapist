@@ -14,7 +14,7 @@ const MONTH_YEAR = /^([A-Za-z]{3})\s+(\d{4})$/;
 /** "Mon" as the locale's short weekday; 2024-01-01 is a Monday, so the index is the day offset. */
 export function weekdayLabel(label: string, locale: Locale): string {
   const index = WEEKDAYS.indexOf(label.trim().toLowerCase());
-  if (locale !== 'ar' || index < 0) {
+  if (locale === 'en' || index < 0) {
     return label;
   }
 
@@ -24,7 +24,7 @@ export function weekdayLabel(label: string, locale: Locale): string {
 /** "7am" / "12pm" as the locale's hour ("7 ص"). */
 export function hourLabel(label: string, locale: Locale): string {
   const match = HOUR.exec(label.trim());
-  if (locale !== 'ar' || match === null) {
+  if (locale === 'en' || match === null) {
     return label;
   }
   const hour = (Number(match[1]) % 12) + (match[2].toLowerCase() === 'pm' ? 12 : 0);
@@ -34,7 +34,7 @@ export function hourLabel(label: string, locale: Locale): string {
 
 /** Any chart axis label of the analytics API: hour, weekday, "Nov 2026", or a day label. Unknown shapes come back unchanged. */
 export function axisLabel(label: string, locale: Locale): string {
-  if (locale !== 'ar') {
+  if (locale === 'en') {
     return label;
   }
   const text = label.trim();
@@ -55,7 +55,7 @@ export function axisLabel(label: string, locale: Locale): string {
 
 /** A series with its `labels` reprinted for the locale (the same object in English). */
 export function withAxisLabels<Series extends { labels?: string[] }>(series: Series, locale: Locale): Series {
-  if (locale !== 'ar' || series.labels === undefined) {
+  if (locale === 'en' || series.labels === undefined) {
     return series;
   }
 

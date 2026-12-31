@@ -255,7 +255,7 @@ return [
         'middle_name' => 'Middle name',
         'date_of_birth' => 'Date of birth',
         'gender' => 'Gender',
-        'select' => '— Select —',
+        'select' => 'Select…',
         'male' => 'Male',
         'female' => 'Female',
         'email' => 'Email',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Presentation;
 
 use App\Domains\Booking\Enums\BookingScreen;
+use App\Support\Localization\PublicLocale;
 use Illuminate\Support\ViewErrorBag;
 
 /**
@@ -29,11 +30,14 @@ final class BookingScreenData
         return [
             'screen' => $screen->value,
             'locale' => $locale,
-            'dir' => $locale === 'ar' ? 'rtl' : 'ltr',
+            // The languages the switcher offers (PublicLocale::supported()).
+            'locales' => PublicLocale::supported(),
+            'dir' => PublicLocale::direction($locale),
             'nav' => [
                 'logo_alt' => __('site.nav.logo_alt'),
                 'locale_en' => __('site.nav.locale_en'),
                 'locale_ar' => __('site.nav.locale_ar'),
+                'locale_fr' => __('site.nav.locale_fr'),
                 'locale_menu' => __('site.nav.locale_menu_aria_label'),
             ],
             'turnstile_enabled' => $turnstile,

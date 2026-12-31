@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Booking\Services;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Appointments\Support\LevantineArabicDate;
 use App\Domains\Booking\Enums\BookingPatientType;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Support\BookingContactLinks;
@@ -94,18 +93,17 @@ final class BookingUntoldPatients
         $text = __('booking.share.'.($cancelled ? 'cancelled' : 'changed'), [
             'name' => $name,
             'therapist' => $therapist !== null ? BookingTherapistName::forLocale($therapist, $locale) : '',
-            'date' => $locale === 'ar' ? LevantineArabicDate::date($date) : $date->format('D, M j'),
+            'date' => BookingPatientDate::messageDay($date, $locale),
             'time' => BookingPatientDate::time($slot['time'], $locale),
             'location' => $location,
         ], $locale);
-        $shown = app()->getLocale() === 'ar';
 
         return [
             'id' => (int) $request->id,
             'name' => $name !== '' ? $name : __('booking.physio_calendar.request_patient'),
             'kind' => $cancelled ? 'cancelled' : 'changed',
-            'dateLabel' => $shown ? BookingPatientDate::day($date, 'ar') : $date->format('D, M j'),
-            'timeLabel' => $shown ? LevantineArabicDate::time($clock) : $clock->format('g:i A'),
+            'dateLabel' => BookingPatientDate::sheetDay($date),
+            'timeLabel' => BookingPatientDate::clock($clock),
             'locationName' => $location,
             'whatsAppUrl' => BookingContactLinks::whatsApp($this->phone($request, $patient), (string) $text),
         ];

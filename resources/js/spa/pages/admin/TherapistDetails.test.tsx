@@ -244,7 +244,7 @@ describe('admin therapist details: export', () => {
 
   it('says queued while pending, and estimating while the ETA is unknown', async () => {
     const pending = await open({ export: { status: 'pending', progress_percent: 0, current_step: null, patients_processed: null, total_patients: null, eta_seconds: null } });
-    expect(hasText(pending.root, 'Queued — waiting to start…')).toBe(true);
+    expect(hasText(pending.root, 'Queued, waiting to start…')).toBe(true);
     pending.unmount();
 
     const generating = await open({ export: { status: 'generating', progress_percent: 10, current_step: null, patients_processed: 1, total_patients: 12, eta_seconds: null } });
@@ -343,7 +343,7 @@ describe('admin therapist details: tabs', () => {
     const dialog = await modal(page, 'Assign subscription plan');
     expect(hasText(dialog, 'Choose a plan, duration, and optional discount for this therapist.')).toBe(true);
 
-    await waitFor(() => allByRole(dialog, 'option', 'Pro — $10 / mo')[0] ?? null, 'the plan options');
+    await waitFor(() => allByRole(dialog, 'option', 'Pro · $10 / mo')[0] ?? null, 'the plan options');
     expect(allByRole(dialog, 'option', '12 months')).toHaveLength(0);
     await choose(byLabel(dialog, /^Plan/), 'pl1');
     await choose(byLabel(dialog, /^Duration/), '12');
@@ -403,7 +403,7 @@ describe('admin therapist details: tabs', () => {
 
     await press(byRole(page.root, 'button', 'Assign plan'));
     let plan = await modal(page, 'Assign subscription plan');
-    await waitFor(() => allByRole(plan, 'option', 'Pro — $10 / mo')[0] ?? null, 'the plan options');
+    await waitFor(() => allByRole(plan, 'option', 'Pro · $10 / mo')[0] ?? null, 'the plan options');
     await choose(byLabel(plan, /^Plan/), 'pl1');
     await choose(byLabel(plan, /^Duration/), '12');
     await typeInto(byLabel(plan, /^Extra days/), '7');

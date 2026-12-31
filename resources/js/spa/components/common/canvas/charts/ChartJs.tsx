@@ -24,11 +24,11 @@ function applyThemeDefaults(ChartClass: typeof Chart): void {
 }
 
 /**
- * Arabic: number and date formatting through the app's Intl tag, and RTL tooltips. English (and any `options.locale` the
- * page set itself) is passed through unchanged.
+ * Arabic and French: number and date formatting through the app's Intl tag, and RTL tooltips in Arabic. English (and any
+ * `options.locale` the page set itself) is passed through unchanged.
  */
 function localized<TConfig extends { options?: unknown }>(config: TConfig, locale: Locale, dir: Direction): TConfig {
-  if (locale !== 'ar') {
+  if (locale === 'en') {
     return config;
   }
   const options = (config.options ?? {}) as { locale?: string; plugins?: { tooltip?: object } };

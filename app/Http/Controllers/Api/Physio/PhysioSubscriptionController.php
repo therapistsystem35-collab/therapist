@@ -30,6 +30,7 @@ use App\Http\Data\Physio\Subscription\SubscriptionCheckoutData;
 use App\Http\Data\Physio\Subscription\SubscriptionHistoryData;
 use App\Http\Data\Physio\Subscription\SubscriptionThankYouData;
 use App\Http\Resources\MutationResultResource;
+use App\Support\Localization\PublicLocale;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -79,7 +80,7 @@ final class PhysioSubscriptionController
             plans: $plans,
             maximumYearlySaving: $choices->maximumYearlySaving($plans),
             contactUrl: route('contact.show', [
-                'locale' => in_array(app()->getLocale(), ['en', 'ar'], true) ? app()->getLocale() : 'en',
+                'locale' => PublicLocale::normalize(app()->getLocale()),
             ]),
             whishFlash: $returnMessage->present($flash, (int) $user->id),
             checkoutMode: $selfService->checkoutMode(),

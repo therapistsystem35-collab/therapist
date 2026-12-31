@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nProvider } from '@/lib/i18n/I18nProvider';
-import type { Catalog, Messages } from '@/lib/i18n/translator';
+import type { Catalog, Locale, Messages } from '@/lib/i18n/translator';
 import { BOOKING_GROUPS, BookingScreen } from '@/pages/booking/BookingFlow';
 import { BookingShell } from '@/shells/BookingLayout';
 import { BookingActionsProvider, noBookingActions, type BookingActions } from './BookingActions';
@@ -17,7 +17,7 @@ const snapshots = import.meta.glob<{ default: { status: number; json: BookingPay
   { eager: true },
 );
 
-function catalog(locale: 'en' | 'ar'): Catalog {
+function catalog(locale: Locale): Catalog {
   const groups: Catalog = {};
   for (const group of [...BOOKING_GROUPS, 'kit']) {
     const module = copy[`../../../generated/i18n/${locale}/${group}.json`];

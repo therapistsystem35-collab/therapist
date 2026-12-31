@@ -108,7 +108,7 @@ const aliasList = (key: string): string[] => {
   return value === `physio.patients_case_detail_page.${key}` ? [] : splitAliasList(value);
 };
 
-/** The words that open a labelled notes block, per kind (both languages live in both lang files). */
+/** The words that open a labelled notes block, per kind (every language lives in every lang file). */
 export const noteLabelSets = (): NoteLabelSets => ({
   precautions: aliasList('notes_labels_precautions'),
   red_flags: aliasList('notes_labels_red_flags'),

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Services;
 
-use App\Domains\Appointments\Support\LevantineArabicDate;
 use App\Domains\Booking\DTO\SlotData;
 use App\Domains\Booking\DTO\SlotQueryData;
 use App\Domains\Booking\Enums\BookingRequestStatus;
@@ -41,7 +40,6 @@ final class BookingProposalTimes
         }
 
         $locationId = (int) $request->therapist_location_id;
-        $arabic = app()->getLocale() === 'ar';
         $asked = $request->date->toDateString();
         // The time the request holds now: the one asked for, or the one proposed.
         $held = $request->heldDate();
@@ -71,16 +69,16 @@ final class BookingProposalTimes
             && ($request->patient_id === null || ! $this->overlap->has($therapistId, (int) $request->patient_id, $day, $slot->startTime, (int) $request->duration_min)));
 
         return [
-            'days' => array_map(static function (string $value) use ($arabic): array {
+            'days' => array_map(static function (string $value): array {
                 $day = CarbonImmutable::parse($value);
 
-                return ['value' => $value, 'label' => $arabic ? BookingPatientDate::day($day, 'ar') : $day->format('D, M j')];
+                return ['value' => $value, 'label' => BookingPatientDate::sheetDay($day)];
             }, $days),
             'date' => $day,
-            'slots' => array_values(array_map(static function (SlotData $slot) use ($arabic): array {
+            'slots' => array_values(array_map(static function (SlotData $slot): array {
                 $clock = CarbonImmutable::createFromFormat('H:i', $slot->startTime);
 
-                return ['value' => $slot->startTime, 'label' => $arabic ? LevantineArabicDate::time($clock) : $clock->format('g:i A')];
+                return ['value' => $slot->startTime, 'label' => BookingPatientDate::clock($clock)];
             }, $slots)),
         ];
     }

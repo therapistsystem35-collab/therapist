@@ -85,7 +85,7 @@ describe('TherapistCreateModal', () => {
     for (const heading of ['Personal information', 'Professional details', 'Account access', 'Subscription']) {
       expect(byRole(dialog, 'heading', heading)).not.toBeNull();
     }
-    expect(Array.from((byLabel(dialog, /^Plan/) as HTMLSelectElement).options, (option) => option.textContent)).toEqual(['Select plan…', 'Pro — $30 / mo']);
+    expect(Array.from((byLabel(dialog, /^Plan/) as HTMLSelectElement).options, (option) => option.textContent)).toEqual(['Select plan…', 'Pro · $30 / mo']);
     expect((byLabel(dialog, /^Therapist type/) as HTMLSelectElement).value).toBe('');
     expect(byLabel(dialog, /^Email address/)?.getAttribute('placeholder')).toBe('name@clinic.com');
     expect(byRole(dialog, 'button', 'Create therapist')).not.toBeNull();

@@ -161,7 +161,7 @@ class LoginAttemptService
                     Notification::query()->create([
                         'from_user_id' => $adminUser->id,
                         'to_user_id' => $adminUser->id,
-                        'title' => 'Account Locked — Repeated Attempts',
+                        'title' => 'Account locked after repeated attempts',
                         'message' => 'User '.self::auditIdentity($user).' has been locked for '.self::LOCKOUT_STAGE2_MINUTES.' minutes after '.self::MAX_ATTEMPTS_STAGE2.' failed login attempts.',
                         'type' => 'security',
                         'severity' => 'danger',

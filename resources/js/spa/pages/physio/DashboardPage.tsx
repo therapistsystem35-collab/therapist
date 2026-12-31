@@ -214,7 +214,7 @@ function today(locale: Locale): { label: string; iso: string } {
 
 /** The API's greeting is English for compatibility; translate its stable prefix while preserving the therapist's name. */
 function localizedGreeting(greeting: string, locale: Locale): string {
-  if (locale !== 'ar') return greeting;
+  if (locale === 'en') return greeting;
   const doctor = greeting.match(/^Welcome back, Dr\.\s+(.+)$/i);
   if (doctor) return t('physio.dashboard_page.welcome_back_dr', { name: doctor[1] });
   const named = greeting.match(/^Welcome back,\s+(.+)$/i);

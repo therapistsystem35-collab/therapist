@@ -1,5 +1,6 @@
 import type { RenderContextValue } from '@renderer/render/context';
 import type { HeadTag } from '@renderer/render/head';
+import { ogLocaleOf } from './ogLocale';
 import type { BlogArticleProps, BlogIndexProps } from '@site/blog/schema';
 import { organizationJsonLd } from './jsonld';
 import { alternates, ASSETS, favicons, fontPreloads, link, meta, verification } from './tags';
@@ -25,7 +26,7 @@ export function blogHead({ chrome, head, jsonLd }: Pick<BlogIndexProps | BlogArt
     meta({ property: 'og:title', content: head.title }),
     meta({ property: 'og:description', content: head.description }),
     meta({ property: 'og:url', content: head.canonical }),
-    meta({ property: 'og:locale', content: ctx.locale === 'ar' ? 'ar_LB' : 'en_US' }),
+    meta({ property: 'og:locale', content: ogLocaleOf(ctx.locale, 'blog') }),
     meta({ property: 'og:site_name', content: chrome.siteName }),
     ...(image ? [meta({ property: 'og:image', content: image.url })] : []),
     ...(image?.width ? [meta({ property: 'og:image:width', content: String(image.width) })] : []),

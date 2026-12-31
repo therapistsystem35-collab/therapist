@@ -369,7 +369,7 @@ describe('PhysioAnalysisPage', () => {
     expect(hasText(page.root, '23% overall · 21 missed of 91')).toBe(true);
     expect(table?.querySelectorAll('td[aria-label="Mon 9am: 4 missed of 10, 40% no-show"]')).toHaveLength(1);
     expect(table?.querySelector('td[title="4 missed of 10"]')?.textContent).toBe('40%');
-    const sparse = table?.querySelector('td[title="1 missed of 3 — too few for a rate"]');
+    const sparse = table?.querySelector('td[title="1 missed of 3, too few for a rate"]');
     expect(sparse?.textContent).toBe('');
     expect(sparse?.getAttribute('aria-label')).toBe('Mon 10am: 1 missed of 3, too few for a rate');
     expect(byRole(page.root, 'group', 'No-show rate color scale')).not.toBeNull();
@@ -445,7 +445,7 @@ describe('PhysioAnalysisPage', () => {
       };
     });
 
-    expect(hasText(page.root, 'Showing the 1 longest-waiting of 12 — export for the full list.')).toBe(true);
+    expect(hasText(page.root, 'Showing the 1 longest-waiting of 12. Export for the full list.')).toBe(true);
     expect(hasText(page.root, '12 patients')).toBe(true);
     expect(hasText(page.root, 'No visits yet')).toBe(true);
     expect(hasText(page.root, '20 days')).toBe(true);

@@ -3,6 +3,7 @@ import { cn } from "@/lib/cn"
 import { intlLocale } from "@/lib/dates/format"
 import { useLocale } from "@/lib/i18n/I18nProvider"
 import { ar } from "date-fns/locale/ar"
+import { fr } from "date-fns/locale/fr"
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -31,11 +32,11 @@ function Calendar({
   const defaultClassNames = getDefaultClassNames()
   const { locale, dir } = useLocale()
   const tag = intlLocale(locale)
-  // Arabic: date-fns' Arabic names for the weekdays and caption, numbers through the app's Intl tag (Latin in physio, Arabic-Indic elsewhere), the week starting Sunday as in English.
-  const arabic =
-    locale === "ar"
+  // Arabic and French: date-fns names for the weekdays and caption, numbers through the app's Intl tag (Latin in physio, Arabic-Indic elsewhere), the week starting Sunday as in English.
+  const localized =
+    locale !== "en"
       ? {
-          locale: ar,
+          locale: locale === "ar" ? ar : fr,
           weekStartsOn: 0 as const,
           formatters: {
             formatCaption: (date: Date) => date.toLocaleString(tag, { month: "long", year: "numeric" }),
@@ -48,8 +49,8 @@ function Calendar({
   return (
     <DayPicker
       dir={dir}
-      locale={arabic.locale}
-      weekStartsOn={arabic.weekStartsOn}
+      locale={localized.locale}
+      weekStartsOn={localized.weekStartsOn}
       showOutsideDays={showOutsideDays}
       className={cn(
         "group/calendar bg-background p-3 [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
@@ -61,7 +62,7 @@ function Calendar({
       formatters={{
         formatMonthDropdown: (date) =>
           date.toLocaleString(tag, { month: "short" }),
-        ...arabic.formatters,
+        ...localized.formatters,
         ...formatters,
       }}
       classNames={{

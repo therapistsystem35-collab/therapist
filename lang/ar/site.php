@@ -18,6 +18,7 @@ return [
         'locale_menu_aria_label' => 'اختر اللغة',
         'locale_en' => 'English',
         'locale_ar' => 'العربية',
+        'locale_fr' => 'Français',
         'back_to_home' => 'العودة إلى الرئيسية',
     ],
 

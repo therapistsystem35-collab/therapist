@@ -6,7 +6,6 @@ namespace App\Domains\Booking\Services;
 
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Services\AppointmentClock;
-use App\Domains\Appointments\Support\LevantineArabicDate;
 use App\Domains\Automation\Support\WhatsAppVariableSanitizer;
 use App\Domains\Booking\DTO\BookingAcceptOptions;
 use App\Domains\Booking\DTO\SlotQueryData;
@@ -123,8 +122,6 @@ final class BookingRequestSheetService
      */
     public function recentlyBooked(int $therapistId): array
     {
-        $arabic = app()->getLocale() === 'ar';
-
         return BookingRequest::query()
             ->where('therapist_id', $therapistId)
             ->where('status', BookingRequestStatus::Accepted)
@@ -135,7 +132,7 @@ final class BookingRequestSheetService
             ->orderByDesc('id')
             ->limit(max(1, (int) config('booking.recently_booked_limit', 10)))
             ->get()
-            ->map(function (BookingRequest $request) use ($arabic): array {
+            ->map(function (BookingRequest $request): array {
                 $appointment = $request->appointmentSchedule;
                 $start = CarbonImmutable::parse($appointment->date->toDateString().' '.$appointment->time);
                 $name = trim((string) $appointment->patient?->fullName());
@@ -145,8 +142,8 @@ final class BookingRequestSheetService
                     'name' => $name !== '' ? $name : __('booking.physio_calendar.request_patient'),
                     'returning' => $returning,
                     'typeLabel' => $returning ? __('booking.sheet.type_returning') : __('booking.sheet.type_new'),
-                    'dateLabel' => $arabic ? BookingPatientDate::day($start, 'ar') : $start->format('D, M j'),
-                    'timeLabel' => $arabic ? LevantineArabicDate::time($start) : $start->format('g:i A'),
+                    'dateLabel' => BookingPatientDate::sheetDay($start),
+                    'timeLabel' => BookingPatientDate::clock($start),
                     'locationName' => (string) ($appointment->therapistLocation?->name ?? ''),
                 ];
             })
@@ -231,8 +228,7 @@ final class BookingRequestSheetService
         $patient = $request->patient;
         $name = $patient !== null ? trim((string) $patient->user?->fullName()) : trim((string) $request->full_name);
         $returning = $request->patient_type === BookingPatientType::Returning;
-        // The therapist reads the sheet in the panel language. Arabic dates follow the WhatsApp messages.
-        $arabic = BookingMessageText::normalizeLocale(app()->getLocale()) === 'ar';
+        // The therapist reads the sheet in the panel language (BookingPatientDate::sheetDay); Arabic dates follow the WhatsApp messages.
         $strikes = $this->strikes->countFor((int) $request->therapist_id, (string) $request->phone_hash);
 
         // From the phone's owner as it is now, never the one stored at submit: an account made since then
@@ -259,8 +255,8 @@ final class BookingRequestSheetService
             'name' => $name !== '' ? $name : __('booking.physio_calendar.request_patient'),
             'returning' => $returning,
             'typeLabel' => $returning ? __('booking.sheet.type_returning') : __('booking.sheet.type_new'),
-            'dateLabel' => $arabic ? BookingPatientDate::day($start, 'ar') : $start->format('D, M j'),
-            'timeLabel' => $arabic ? LevantineArabicDate::time($start) : $start->format('g:i A'),
+            'dateLabel' => BookingPatientDate::sheetDay($start),
+            'timeLabel' => BookingPatientDate::clock($start),
             'duration' => (int) $request->duration_min,
             'durationLabel' => __('booking.sheet.length_value', ['count' => (int) $request->duration_min]),
             'locationName' => (string) ($request->therapistLocation?->name ?? ''),
@@ -295,7 +291,7 @@ final class BookingRequestSheetService
             'proposalsMax' => $proposalsMax,
             'proposalLimitReached' => $limitReached,
             'proposalLimitText' => $limitReached && ! $returning ? __('booking.proposal.limit_reached') : null,
-            'proposal' => $waiting ? $this->proposal($request, $name, $arabic) : null,
+            'proposal' => $waiting ? $this->proposal($request, $name) : null,
             // Only ever this therapist's own patients' names: the owner's own file, or a dependent's the
             // phone reaches. Null when the phone reaches no file here.
             'ownerPatientName' => $fileNames !== [] ? implode(', ', $fileNames) : null,
@@ -361,13 +357,11 @@ final class BookingRequestSheetService
      *
      * @return array<string, mixed>
      */
-    private function proposal(BookingRequest $request, string $name, bool $arabic): array
+    private function proposal(BookingRequest $request, string $name): array
     {
         $start = CarbonImmutable::parse($request->heldDate().' '.$request->heldTime());
         $expires = CarbonImmutable::instance($request->expires_at)->setTimezone($this->clock->practiceZone((int) $request->therapist_id));
-        $label = static fn (CarbonImmutable $at): string => $arabic
-            ? BookingPatientDate::day($at, 'ar').' · '.LevantineArabicDate::time($at)
-            : $at->format('D, M j').' · '.$at->format('g:i A');
+        $label = static fn (CarbonImmutable $at): string => BookingPatientDate::sheetDay($at).' · '.BookingPatientDate::clock($at);
         $url = route('booking.manage.show', ['token' => $this->tokens->forRequest((string) $request->uuid)]);
 
         return [

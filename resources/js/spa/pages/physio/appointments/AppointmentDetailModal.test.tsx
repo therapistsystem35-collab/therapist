@@ -77,7 +77,7 @@ describe('AppointmentDetailModal', () => {
 
     await waitFor(() => hasText(dialog, 'Sep 21, 2026') || null, 'the context rows');
     expect(labels(dialog)).toEqual(['Time zone', 'Type', 'Location', 'Status', 'Phone', 'Notes', 'Sessions this day', 'Last session']);
-    expect(hasText(dialog, 'Wed, Sep 23 — 9:00 AM · 45 min')).toBe(true);
+    expect(hasText(dialog, 'Wed, Sep 23 · 9:00 AM · 45 min')).toBe(true);
     expect(byRole(dialog, 'link', '+961 70 123 456')?.getAttribute('href')).toBe('tel:+96170123456');
   });
 

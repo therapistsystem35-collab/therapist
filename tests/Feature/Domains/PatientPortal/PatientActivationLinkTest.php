@@ -184,7 +184,7 @@ describe('Activation link — set password flow', function (): void {
 
         submitActivationPassword($token)
             ->assertRedirect('/login')
-            ->assertSessionHas('status', 'Your account is set up — log in to continue');
+            ->assertSessionHas('status', 'Your account is set up. Log in to continue.');
 
         $user->refresh();
         expect(Hash::check('SecurePass1!', (string) $user->password))->toBeTrue();

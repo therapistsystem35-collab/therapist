@@ -311,7 +311,7 @@ describe('Session exercises', () => {
     expect(hasText(dialog, 'Assign an exercise to this session.')).toBe(true);
     expect(hasText(dialog, 'Exercise details')).toBe(true);
 
-    await press(byRole(dialog, 'combobox', '— Select exercise —'));
+    await press(byRole(dialog, 'combobox', 'Select exercise…'));
     await press(await waitFor(() => byRole(page.root, 'option', /Step up/), 'the option'));
     await typeInto(byLabel(dialog, 'Sets'), '3');
     await typeInto(byLabel(dialog, 'Weight (kg)'), '7.5');
@@ -331,7 +331,7 @@ describe('Session exercises', () => {
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     expect(hasText(dialog, 'Your patient sees homework in their portal.')).toBe(true);
 
-    await press(byRole(dialog, 'combobox', '— Select exercise —'));
+    await press(byRole(dialog, 'combobox', 'Select exercise…'));
     await press(await waitFor(() => byRole(page.root, 'option', /Step up/), 'the option'));
     await press(toggle);
     await press(byRole(dialog, 'button', 'Add exercise'));

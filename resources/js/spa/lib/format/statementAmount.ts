@@ -37,7 +37,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 /** A `yyyy-MM-dd` date as the transactions table prints it: "Nov 02, 2026" (PHP's `M d, Y`). Anything else comes back as given. Arabic: the Arabic month name (formatDay). */
 export function formatStatementDate(iso: string, locale: Locale = 'en'): string {
-  if (locale === 'ar') {
+  if (locale !== 'en') {
     return formatDay(iso.slice(0, 10), locale) ?? iso;
   }
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

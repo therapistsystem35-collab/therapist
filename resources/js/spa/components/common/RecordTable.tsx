@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import { opensRow } from './rowClick';
 import { useLocale, useT } from '@/lib/i18n/I18nProvider';
 import { intlLocale } from '@/lib/dates/format';
+import { normalizeLocale } from '@/lib/i18n/translator';
 import { EmptyState } from './EmptyState';
 import type { IconComponent } from './icons';
 
@@ -398,7 +399,7 @@ export function RecordTableQuickAdd({ label, onClick }: { label: string; onClick
 }
 
 function formatCount(value: number, locale: string): string {
-  return new Intl.NumberFormat(intlLocale(locale === 'ar' ? 'ar' : 'en')).format(value);
+  return new Intl.NumberFormat(intlLocale(normalizeLocale(locale))).format(value);
 }
 
 /*

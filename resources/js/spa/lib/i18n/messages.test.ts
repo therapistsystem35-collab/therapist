@@ -26,9 +26,18 @@ describe('loadGroups', () => {
     await expect(loadGroups('en', ['mail'])).rejects.toThrow('Unknown translation group "mail" for "en"');
   });
 
-  it('bundles the kit labels for both locales', () => {
+  it('bundles the kit labels for every locale', () => {
     expect(kitCatalog('en').kit).toBeTypeOf('object');
     expect(kitCatalog('ar').kit).toBeTypeOf('object');
+    expect(kitCatalog('fr').kit).toMatchObject({ cancel: 'Annuler' });
+  });
+
+  it('loads French copy, and the English chunk for the portals that stay English', async () => {
+    const catalog = await loadGroups('fr', ['physio', 'admin', 'patient']);
+
+    expect(catalog.physio).toMatchObject({ shell_nav: { dashboard: 'Tableau de bord' } });
+    expect(catalog.admin).toMatchObject({ admins: { admins: 'Admins' } });
+    expect(catalog.patient).toEqual((await loadGroups('en', ['patient'])).patient);
   });
 });
 

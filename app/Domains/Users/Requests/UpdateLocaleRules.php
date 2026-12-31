@@ -18,7 +18,7 @@ final class UpdateLocaleRules
     public static function rules(): array
     {
         return [
-            'locale' => ['required', 'string', Rule::in(PublicLocale::SUPPORTED)],
+            'locale' => ['required', 'string', Rule::in(PublicLocale::supported())],
         ];
     }
 }

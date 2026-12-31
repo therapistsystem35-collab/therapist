@@ -37,7 +37,7 @@ return [
         ],
         'page_expired' => [
             'heading' => 'Page Expired',
-            'message' => 'This page’s security token expired. Refresh to continue — you are usually still signed in.',
+            'message' => 'This page’s security token expired. Refresh to continue. You are usually still signed in.',
         ],
         'too_many_requests' => [
             'heading' => 'Too Many Requests',

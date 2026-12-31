@@ -50,7 +50,8 @@ it('rejects an unsupported, missing or wrongly cased locale without a cookie', f
         ->assertJsonValidationErrors('locale')
         ->assertCookieMissing('tl_locale');
 })->with([
-    'fr' => [['locale' => 'fr']],
+    'de' => [['locale' => 'de']],
+    'fr while French is off' => [['locale' => 'fr']],
     'missing' => [[]],
     'AR' => [['locale' => 'AR']],
 ]);

@@ -1725,9 +1725,9 @@ describe('physio case: upload document', () => {
     await press(byRole(await more(page), 'menuitem', 'Upload document'));
     const dialog = await dialogTitled(page, 'Upload document');
     expect(hasText(dialog, 'Attach a file to this case.')).toBe(true);
-    expect(hasText(dialog, 'PDF, JPG, PNG, WebP — max 20MB')).toBe(true);
+    expect(hasText(dialog, 'PDF, JPG, PNG or WebP, up to 20 MB')).toBe(true);
     expect(dialog.querySelector('input[type="file"]')?.getAttribute('accept')).toBe('.pdf,.jpg,.jpeg,.png,.webp');
-    expect(allByRole(dialog, 'option').map((option) => option.textContent)).toEqual(['— Select —', 'X-ray', 'MRI / CT scan', 'Lab result', 'Referral letter', 'Insurance document', 'Consent form', 'Progress report', 'Other']);
+    expect(allByRole(dialog, 'option').map((option) => option.textContent)).toEqual(['Select…', 'X-ray', 'MRI / CT scan', 'Lab result', 'Referral letter', 'Insurance document', 'Consent form', 'Progress report', 'Other']);
 
     const file = await pickFile(dialog);
     await choose(byLabel(dialog, /^Category/), 'Referral letter');
