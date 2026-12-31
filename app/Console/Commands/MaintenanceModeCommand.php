@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Settings\Actions\SetMaintenanceModeAction;
 use App\Domains\Settings\Services\AdminSettingService;
 use App\Domains\Settings\Services\MaintenanceModeService;
 use Illuminate\Console\Command;
@@ -20,7 +19,7 @@ final class MaintenanceModeCommand extends Command
 
     protected $description = 'Turns TheraLink maintenance mode on or off, or shows its status.';
 
-    public function handle(SetMaintenanceModeAction $setMaintenanceMode, MaintenanceModeService $maintenance): int
+    public function handle(AdminSettingService $adminSettings, MaintenanceModeService $maintenance): int
     {
         $state = strtolower(trim((string) $this->argument('state')));
 
@@ -37,7 +36,7 @@ final class MaintenanceModeCommand extends Command
         }
 
         $enabled = $state === 'on';
-        $changed = $setMaintenanceMode->execute($enabled, AdminSettingService::MAINTENANCE_SOURCE_ARTISAN);
+        $changed = $adminSettings->setMaintenanceMode($enabled, AdminSettingService::MAINTENANCE_SOURCE_ARTISAN);
 
         $this->info($changed
             ? 'Maintenance mode is now '.strtoupper($state).'.'

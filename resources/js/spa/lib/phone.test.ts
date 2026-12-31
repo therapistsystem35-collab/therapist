@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { e164For, formatLocalGrouped, formatTelInputDisplay, splitPhone, type PhoneCountryOption } from './phone';
+import { e164For, formatLocalGrouped, formatTelInputDisplay, initialLocalDisplay, localOnBlur, splitPhone, type PhoneCountryOption } from './phone';
 
 const options: PhoneCountryOption[] = [
   { iso: 'LB', name: 'Lebanon', dial: '961', flag: '' },
@@ -35,5 +35,23 @@ describe('phone', () => {
     expect(splitPhone('+12025550123', options)).toEqual({ iso: 'US', local: '2025550123' });
     expect(splitPhone('71123456', options)).toEqual({ iso: 'LB', local: '71123456' });
     expect(splitPhone(null, options)).toEqual({ iso: 'LB', local: '' });
+  });
+});
+
+describe('phone field display', () => {
+  const lebanon = options[0] ?? null;
+  const emirates = options[3] ?? null;
+
+  it('shows a split value padded and grouped', () => {
+    expect(initialLocalDisplay({ iso: 'LB', local: '1844622' }, options)).toBe('01 844 622');
+    expect(initialLocalDisplay({ iso: 'LB', local: '03123456' }, options)).toBe('03 123 456');
+    expect(initialLocalDisplay({ iso: 'AE', local: '501234567' }, options)).toBe('501 234 567');
+  });
+
+  it('pads a Lebanese local on blur and flags one that is too short', () => {
+    expect(localOnBlur('18 446 22', 'LB', lebanon)).toEqual({ formatted: '01 844 622', lebaneseIncomplete: false });
+    expect(localOnBlur('7112', 'LB', lebanon)).toEqual({ formatted: '71 12', lebaneseIncomplete: true });
+    expect(localOnBlur('', 'LB', lebanon)).toEqual({ formatted: '', lebaneseIncomplete: false });
+    expect(localOnBlur('501234567', 'AE', emirates)).toEqual({ formatted: '501 234 567', lebaneseIncomplete: false });
   });
 });

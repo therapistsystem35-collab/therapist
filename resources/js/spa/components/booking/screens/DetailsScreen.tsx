@@ -6,7 +6,8 @@ import { cn } from '@/lib/cn';
 import { bookingAlertClass, bookingButtonClass, bookingChoiceClass, bookingChoiceInputClass, bookingFormClass, bookingInputClass, bookingLabelClass } from '@/lib/booking/classes';
 import { useT } from '@/lib/i18n/I18nProvider';
 import { useTurnstile } from '@/lib/auth/useTurnstile';
-import { clampLocalDigits, e164For, formatLocalGrouped, lebanonLocalIsComplete, padLebanonLocalDisplay, splitPhone, type PhoneCountryOption, internationalE164, looksInternational, splitInternational } from '@/lib/phone';
+import { clampLocalDigits, e164For, formatLocalGrouped, localOnBlur, type PhoneCountryOption, internationalE164, looksInternational, splitInternational } from '@/lib/phone';
+import { usePhoneLocalState } from '@/lib/hooks/usePhoneLocalState';
 import { useBookingActions } from '@/lib/booking/BookingActions';
 import type { BookingPayload, BookingProps, ChosenSlot, Progress } from '@/lib/booking/types';
 import { LOCALE_SWITCH_EVENT } from '@/shells/BookingLayout';
@@ -123,40 +124,11 @@ function BookingPhoneField({
   lebaneseDigitsError: string;
 }): ReactNode {
   const { t } = useT();
-  const [initial] = useState(() => splitPhone(value, options));
-  const [iso, setIso] = useState(initial.iso);
+  const { iso, setIso, selected, local, setLocal, localError, setLocalError, toE164, markEmitted } = usePhoneLocalState(value, options);
   const [picking, setPicking] = useState(false);
-  const selected = useMemo(() => options.find((option) => option.iso === iso) ?? options[0] ?? null, [options, iso]);
-  const [local, setLocal] = useState(() => {
-    const initialOption = options.find((option) => option.iso === initial.iso) ?? null;
-    let digits = clampLocalDigits(initial.local.replace(/\D/g, ''), initial.iso, initialOption);
-    if (initial.iso === 'LB') {
-      digits = clampLocalDigits(padLebanonLocalDisplay(digits), initial.iso, initialOption);
-    }
-
-    return formatLocalGrouped(initial.iso, digits);
-  });
-  const [localError, setLocalError] = useState('');
-  const lastEmitted = useRef<string>(e164For(selected, local, iso));
-
-  // External changes (the typed answers come back after a language switch): split again when the value is not ours.
-  useEffect(() => {
-    const incoming = String(value ?? '');
-    if (incoming === lastEmitted.current) {
-      return;
-    }
-    const split = splitPhone(incoming, options);
-    setIso(split.iso);
-    setLocal(formatLocalGrouped(split.iso, split.local.replace(/\D/g, '')));
-    setLocalError('');
-    lastEmitted.current = incoming;
-  }, [value, options]);
 
   const emit = (nextIso: string, nextLocal: string) => {
-    const option = options.find((item) => item.iso === nextIso) ?? options[0] ?? null;
-    const e164 = e164For(option, nextLocal, nextIso);
-    lastEmitted.current = e164;
-    onChange(e164);
+    onChange(toE164(nextIso, nextLocal));
   };
 
   const e164 = looksInternational(local) ? internationalE164(local) : e164For(selected, local, iso);
@@ -221,7 +193,7 @@ function BookingPhoneField({
               const raw = internationalE164(typed);
               setLocal(typed);
               setLocalError('');
-              lastEmitted.current = raw;
+              markEmitted(raw);
               onChange(raw);
 
               return;
@@ -236,13 +208,9 @@ function BookingPhoneField({
             if (looksInternational(local)) {
               return;
             }
-            let digits = local.replace(/\D/g, '');
-            if (iso === 'LB') {
-              digits = clampLocalDigits(padLebanonLocalDisplay(digits), iso, selected);
-            }
-            const formatted = formatLocalGrouped(iso, digits);
+            const { formatted, lebaneseIncomplete } = localOnBlur(local, iso, selected);
             setLocal(formatted);
-            setLocalError(iso === 'LB' && digits.length > 0 && !lebanonLocalIsComplete(digits) ? lebaneseDigitsError : '');
+            setLocalError(lebaneseIncomplete ? lebaneseDigitsError : '');
             emit(iso, formatted);
           }}
         />

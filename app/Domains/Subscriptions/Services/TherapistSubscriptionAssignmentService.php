@@ -8,7 +8,6 @@ use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
-use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Events\TherapistPlanChanged;
 use App\Domains\Subscriptions\Exceptions\FreeTrialAlreadyUsedException;
@@ -23,6 +22,7 @@ use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Subscriptions\Support\SubscriptionPlanUsageGuard;
+use App\Domains\Subscriptions\Support\SubscriptionSnapshots;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Users\Models\User;
@@ -141,14 +141,14 @@ class TherapistSubscriptionAssignmentService
 
         $profileLimits = $this->planUsageGuard->profileLimitsFromPlan($plan, $data->therapistUserId);
 
-        $planSnapshot = $this->buildPlanSnapshot($plan);
+        $planSnapshot = SubscriptionSnapshots::plan($plan);
 
         if ($customDuration !== null) {
             $planSnapshot['billing_mode'] = 'custom_admin';
         }
 
         $discountSnapshot = match (true) {
-            $discount !== null => $this->buildDiscountSnapshot($discount),
+            $discount !== null => SubscriptionSnapshots::discount($discount),
             $customPercent !== null && $customPercent > 0 => SubscriptionPlanPricing::customDiscountSnapshot($customPercent),
             default => null,
         };
@@ -299,41 +299,5 @@ class TherapistSubscriptionAssignmentService
         }
 
         return $eligible;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function buildPlanSnapshot(SubscriptionPlan $plan): array
-    {
-        return [
-            'id' => (int) $plan->id,
-            'name' => $plan->name,
-            'price' => (float) $plan->price,
-            'max_patients' => (int) $plan->max_patients,
-            'max_storage_mb' => (int) $plan->max_storage_mb,
-            'has_1_month' => (bool) $plan->has_1_month,
-            'has_12_month' => (bool) $plan->has_12_month,
-            'duration_days' => $plan->duration_days !== null ? (int) $plan->duration_days : null,
-            'is_free_trial' => (bool) $plan->is_free_trial,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function buildDiscountSnapshot(DiscountSubscriptionPlan $discount): array
-    {
-        return [
-            'id' => (int) $discount->id,
-            'discount_type' => $discount->discount_type instanceof DiscountType
-                ? $discount->discount_type->value
-                : (string) $discount->discount_type,
-            'discount_value' => (float) $discount->discount_value,
-            'is_active' => (bool) $discount->is_active,
-            'expiry_date' => $discount->expiry_date?->format('Y-m-d'),
-            'has_1_month' => (bool) $discount->has_1_month,
-            'has_12_month' => (bool) $discount->has_12_month,
-        ];
     }
 }

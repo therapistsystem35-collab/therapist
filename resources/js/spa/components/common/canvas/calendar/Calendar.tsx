@@ -4,5 +4,4 @@
  */
 export { AppointmentsCalendar as Calendar, type AppointmentsCalendarRef } from './AppointmentsCalendar';
 export { CalendarClassic } from './CalendarClassic';
-export { CalendarShadcn } from './CalendarShadcn';
 export { calendarDefaults } from './calendarDefaults';

@@ -21,10 +21,7 @@ final class RequestTherapistExportAction
     {
         $alreadyInProgress = TherapistExportRequest::query()
             ->where('therapist_id', $therapistId)
-            ->whereIn('status', [
-                TherapistExportStatus::Pending->value,
-                TherapistExportStatus::Generating->value,
-            ])
+            ->whereIn('status', TherapistExportStatus::activeValues())
             ->exists();
 
         if ($alreadyInProgress) {

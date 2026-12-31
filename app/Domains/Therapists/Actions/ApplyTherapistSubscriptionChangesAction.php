@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Actions;
 
-use App\Core\Audit\Enums\AuditAction;
-use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Exceptions\FreeTrialAlreadyUsedException;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
@@ -13,12 +11,13 @@ use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Subscriptions\Support\SubscriptionSnapshots;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\DTO\ApplyTherapistSubscriptionChangesResult;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\TherapistService;
-use App\Domains\Therapists\Support\TherapistSubscriptionSnapshots;
+use App\Domains\Therapists\Support\TherapistPlanChangeAudit;
 
 /**
  * Allowed Therapists↔Subscriptions orchestrator for Admin therapist plan/duration updates.
@@ -29,7 +28,7 @@ final class ApplyTherapistSubscriptionChangesAction
     public function __construct(
         private readonly SubscriptionRepository $subscriptionRepository,
         private readonly ISubscriptionPaymentGateway $paymentGateway,
-        private readonly AuditLogService $auditLogService,
+        private readonly TherapistPlanChangeAudit $planChangeAudit,
     ) {}
 
     /**
@@ -91,7 +90,7 @@ final class ApplyTherapistSubscriptionChangesAction
 
                 $newPlan = SubscriptionPlan::query()->find($dto->planId);
                 if ($newPlan !== null) {
-                    $subscriptionUpdates['plan_json'] = TherapistSubscriptionSnapshots::plan($newPlan);
+                    $subscriptionUpdates['plan_json'] = SubscriptionSnapshots::plan($newPlan);
                     $subscriptionUpdates['total_price'] = (float) $newPlan->price;
                 }
             }
@@ -101,7 +100,7 @@ final class ApplyTherapistSubscriptionChangesAction
             }
 
             if ($dto->planId !== null) {
-                $this->logPlanChange($profile, $previousPlanId, $dto->planId);
+                $this->planChangeAudit->record($profile, $previousPlanId, $dto->planId);
                 $planChanged = $previousPlanId !== $dto->planId;
             }
         } elseif ($dto->planId !== null) {
@@ -115,7 +114,7 @@ final class ApplyTherapistSubscriptionChangesAction
             $subscription = Subscription::create([
                 'therapist_id' => $profile->user->id,
                 'plan_id' => $dto->planId,
-                'plan_json' => $plan !== null ? TherapistSubscriptionSnapshots::plan($plan) : null,
+                'plan_json' => $plan !== null ? SubscriptionSnapshots::plan($plan) : null,
                 'discount_json' => null,
                 'discount_id' => null,
                 'total_price' => $totalPrice,
@@ -125,7 +124,7 @@ final class ApplyTherapistSubscriptionChangesAction
             // An admin grant is free: the row records the plan, no money.
             $this->paymentGateway->charge($subscription, 0.0);
 
-            $this->logPlanChange($profile, null, $dto->planId);
+            $this->planChangeAudit->record($profile, null, $dto->planId);
             $planChanged = true;
 
             if ($dto->durationMonths === null) {
@@ -147,34 +146,5 @@ final class ApplyTherapistSubscriptionChangesAction
         $liftsLockout = $wasLockedOut && $newEndsAt !== null && $newEndsAt->isFuture();
 
         return new ApplyTherapistSubscriptionChangesResult($profileExtraUpdates, $planChanged || $liftsLockout);
-    }
-
-    private function logPlanChange(TherapistProfile $profile, ?int $oldPlanId, int $newPlanId): void
-    {
-        if ($oldPlanId !== null && $oldPlanId === $newPlanId) {
-            return;
-        }
-
-        $oldValues = [];
-        if ($oldPlanId !== null) {
-            $oldPlan = SubscriptionPlan::query()->find($oldPlanId);
-            $oldValues = [
-                'plan_id' => $oldPlanId,
-                'plan_name' => $oldPlan?->name,
-            ];
-        }
-
-        $newPlan = SubscriptionPlan::query()->find($newPlanId);
-
-        $this->auditLogService->log(
-            AuditAction::TherapistPlanChanged,
-            $profile,
-            null,
-            $oldValues,
-            [
-                'plan_id' => $newPlanId,
-                'plan_name' => $newPlan?->name,
-            ],
-        );
     }
 }

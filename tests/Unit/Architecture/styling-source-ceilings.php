@@ -41,11 +41,6 @@ return [
             'hex' => 17,
             'apply' => 0,
         ],
-        'resources/js/spa/components/common/canvas/calendar/fullcalendar.shadcn.css' => [
-            'styling_rules' => 6,
-            'hex' => 1,
-            'apply' => 0,
-        ],
         'resources/js/spa/components/common/canvas/survey/survey-font.css' => [
             'styling_rules' => 0,
             'hex' => 0,
@@ -186,7 +181,6 @@ return [
         'resources/js/documents/boot.ts' => 3,
         'resources/js/print/PrintLayout.tsx' => 1,
         'resources/js/spa/components/common/canvas/calendar/CalendarClassic.tsx' => 5,
-        'resources/js/spa/components/common/canvas/calendar/CalendarShadcn.tsx' => 5,
         // React Flow's base stylesheet (positioning, handles, edges): a third-party canvas, like FullCalendar and SurveyJS.
         'resources/js/spa/components/common/canvas/icf/IcfFlow.tsx' => 1,
         'resources/js/spa/components/common/canvas/survey/SurveyForm.tsx' => 3,

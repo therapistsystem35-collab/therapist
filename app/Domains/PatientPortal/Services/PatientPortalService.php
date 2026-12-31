@@ -24,9 +24,9 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Services\UserAccountStatusService;
+use App\Domains\Users\Support\SystemActor;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\Response;
@@ -487,7 +487,7 @@ final class PatientPortalService
 
     private function notifyReportsAccessRequested(Patient $patient): void
     {
-        $fromUserId = $this->systemUserId();
+        $fromUserId = SystemActor::userId();
 
         if ($fromUserId === null) {
             return;
@@ -502,14 +502,5 @@ final class PatientPortalService
             fromUserId: $fromUserId,
             patientName: $patient?->fullName() ?? '',
         ));
-    }
-
-    private function systemUserId(): ?int
-    {
-        $id = User::query()
-            ->where('role', UserRole::Admin->value)
-            ->value('id');
-
-        return $id !== null ? (int) $id : null;
     }
 }

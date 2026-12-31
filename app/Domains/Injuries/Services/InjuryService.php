@@ -24,8 +24,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
-use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\SystemActor;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -410,7 +409,7 @@ class InjuryService
 
     private function notifyCaseOpened(Injury $injury): void
     {
-        $fromUserId = $this->systemUserId();
+        $fromUserId = SystemActor::userId();
 
         if ($fromUserId === null) {
             return;
@@ -432,7 +431,7 @@ class InjuryService
 
     private function notifyCaseClosed(Injury $injury): void
     {
-        $fromUserId = $this->systemUserId();
+        $fromUserId = SystemActor::userId();
 
         if ($fromUserId === null) {
             return;
@@ -459,14 +458,5 @@ class InjuryService
             ->where('therapist_id', (int) $injury->therapist_id)
             ->with('user')
             ->first();
-    }
-
-    private function systemUserId(): ?int
-    {
-        $id = User::query()
-            ->where('role', UserRole::Admin->value)
-            ->value('id');
-
-        return $id !== null ? (int) $id : null;
     }
 }

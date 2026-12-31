@@ -4,11 +4,18 @@ declare(strict_types=1);
 
 namespace App\Domains\Booking\Jobs\Concerns;
 
+use App\Domains\Automation\DTO\MessageContext;
+use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Booking\DTO\BookingSendDecision;
 use App\Domains\Booking\Models\BookingRequest;
 use App\Domains\Booking\Services\BookingSendGuard;
 use App\Domains\Booking\Services\BookingTherapistNotifier;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use LogicException;
@@ -40,6 +47,69 @@ trait GuardsBookingSends
     protected function forgetBookingClaim(string $key): void
     {
         Cache::forget($key);
+    }
+
+    /**
+     * Sends one claimed booking message. Asks bookingSendAllowed() first; a WhatsApp hold defers the job,
+     * and a permanent refusal (a bad number, no WhatsApp, a policy or template refusal) blocks the number
+     * and fails the job at once, since the next try would fail the same way. The claim is kept for
+     * $keepClaimSeconds only when the message went out. True when sent; false when the caller stops.
+     *
+     * @param  Closure(): CarbonImmutable  $deadline  evaluated just before the send check
+     * @param  Closure(): WhatsAppTemplateMessage  $template  built only once the send is allowed
+     */
+    protected function sendClaimedBookingMessage(
+        IMessageChannel $channel,
+        BookingSendGuard $guard,
+        BookingRequest $request,
+        string $templateKey,
+        string $phone,
+        string $claim,
+        int $keepClaimSeconds,
+        Closure $deadline,
+        Closure $template,
+    ): bool {
+        $sent = false;
+
+        try {
+            if (! $this->bookingSendAllowed($request, $templateKey, $phone, $deadline())) {
+                return false;
+            }
+
+            $channel->send(new MessageData(
+                to: $phone,
+                body: '',
+                template: $template(),
+                context: new MessageContext(MessageContext::BOOKING_REQUEST, (int) $request->id),
+            ));
+            $sent = true;
+        } catch (WhatsAppSendDeferred $deferred) {
+            if ($this->deferWhatsAppSend($deferred)) {
+                return false;
+            }
+
+            $this->fail($deferred->getPrevious() ?? $deferred);
+
+            return false;
+        } catch (MessageDeliveryException $e) {
+            if ($e->isPermanent()) {
+                $guard->blockPhone($request, $e->metaError()?->graphCode !== null ? (string) $e->metaError()->graphCode : null);
+                $this->fail($e);
+
+                return false;
+            }
+
+            throw $e;
+        } finally {
+            if ($sent) {
+                $this->keepBookingClaim($claim, $keepClaimSeconds);
+                $guard->recordSent($request, $phone);
+            } else {
+                $this->forgetBookingClaim($claim);
+            }
+        }
+
+        return true;
     }
 
     /**

@@ -2,25 +2,12 @@ import type { ReactNode } from 'react';
 import { CssGate } from '@/components/common/loading/CssGate';
 import { Button } from '@/components/common/Button';
 import { useTurnstile as useTurnstileHook } from '../../lib/auth/useTurnstile';
-import { AuthFrame } from '../../shells/AuthLayout';
+import { AuthFrame, type AuthFrameProps } from '../../shells/AuthLayout';
 
 export { useTurnstileHook as useTurnstile };
 
-export function AuthScreen({
-  title,
-  context,
-  status,
-  error,
-  footer,
-  children,
-}: {
-  title: string;
-  context?: string;
-  status?: string | null;
-  error?: string | null;
-  footer?: ReactNode;
-  children?: ReactNode;
-}): ReactNode {
+/** An auth page: the shared auth card, shown once its stylesheet is ready. */
+export function AuthScreen({ title, context, status, error, footer, children }: AuthFrameProps): ReactNode {
   return (
     <>
       <CssGate state="hidden" />

@@ -2,10 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domains\Exercises\Actions\SetDefaultLibraryModeAction;
-use App\Domains\Exercises\Actions\SetExerciseVisibilityAction;
-use App\Domains\Exercises\Actions\SetExerciseVisibilityForFilterAction;
-use App\Domains\Exercises\Actions\SetExerciseVisibilityForManyAction;
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
 use App\Domains\Exercises\DTO\SetDefaultLibraryModeData;
 use App\Domains\Exercises\DTO\SetExerciseVisibilityData;
@@ -52,12 +48,12 @@ function visibilityActiveNames(int $therapistUserId): array
 
 function visibilitySetMode(int $therapistUserId, bool $enabled): bool
 {
-    return app(SetDefaultLibraryModeAction::class)->execute(new SetDefaultLibraryModeData($therapistUserId, $enabled));
+    return app(ExerciseVisibilityService::class)->setDefaultLibraryMode(new SetDefaultLibraryModeData($therapistUserId, $enabled));
 }
 
 function visibilitySet(int $therapistUserId, Exercise $exercise, bool $isActive): void
 {
-    app(SetExerciseVisibilityAction::class)->execute(new SetExerciseVisibilityData($therapistUserId, (int) $exercise->id, $isActive));
+    app(ExerciseVisibilityService::class)->setVisibility(new SetExerciseVisibilityData($therapistUserId, (int) $exercise->id, $isActive));
 }
 
 it('resolves custom is_active, then the override, then the library mode', function (): void {
@@ -168,16 +164,16 @@ it('turns the whole default library off with one mode flip, not a row per exerci
     visibilitySet($tid, $explicitHide, false);
     TherapistExerciseVisibility::query()->create(['therapist_user_id' => $tid, 'exercise_id' => $explicitShowUnderOff->id, 'is_visible' => true]);
 
-    $action = app(SetExerciseVisibilityForFilterAction::class);
+    $visibility = app(ExerciseVisibilityService::class);
     $query = new ExerciseLibraryQueryData(activeStatus: 'active');
 
-    $preview = $action->preview($tid, $query, false);
+    $preview = $visibility->previewForFilter($tid, $query, false);
     expect($preview->defaultCount)->toBe(31)
         ->and($preview->customCount)->toBe(0)
         ->and($preview->libraryModeChanged)->toBeTrue();
 
     DB::enableQueryLog();
-    $result = $action->execute(new SetExerciseVisibilityForFilterData($tid, $query, false));
+    $result = $visibility->setVisibilityForFilter(new SetExerciseVisibilityForFilterData($tid, $query, false));
     $inserts = collect(DB::getQueryLog())->filter(fn (array $q): bool => str_contains(strtolower($q['query']), 'insert'))->count();
     DB::disableQueryLog();
 
@@ -201,13 +197,13 @@ it('deactivates every exercise matching a filter, defaults and own customs, with
     visibilityExercise('Knee Custom', isDefault: false, ownerUserId: $tid, bodyArea: 'knee');
     $foreign = visibilityExercise('Knee Foreign', isDefault: false, ownerUserId: $other, bodyArea: 'knee');
 
-    $action = app(SetExerciseVisibilityForFilterAction::class);
+    $visibility = app(ExerciseVisibilityService::class);
     $query = new ExerciseLibraryQueryData(bodyArea: 'knee', activeStatus: 'active');
 
-    $preview = $action->preview($tid, $query, false);
+    $preview = $visibility->previewForFilter($tid, $query, false);
     expect([$preview->defaultCount, $preview->customCount, $preview->libraryModeChanged])->toBe([2, 1, false]);
 
-    $result = $action->execute(new SetExerciseVisibilityForFilterData($tid, $query, false));
+    $result = $visibility->setVisibilityForFilter(new SetExerciseVisibilityForFilterData($tid, $query, false));
 
     expect([$result->defaultCount, $result->customCount])->toBe([2, 1])
         ->and(visibilityActiveNames($tid))->toBe(['Hip Default'])
@@ -217,7 +213,7 @@ it('deactivates every exercise matching a filter, defaults and own customs, with
         ->and(visibilityActiveNames($other))->toContain('Knee Default 1', 'Knee Foreign');
 
     // Reactivating the same filter removes the two overrides again.
-    $action->execute(new SetExerciseVisibilityForFilterData($tid, new ExerciseLibraryQueryData(bodyArea: 'knee', activeStatus: 'inactive'), true));
+    $visibility->setVisibilityForFilter(new SetExerciseVisibilityForFilterData($tid, new ExerciseLibraryQueryData(bodyArea: 'knee', activeStatus: 'inactive'), true));
     expect(TherapistExerciseVisibility::query()->where('therapist_user_id', $tid)->count())->toBe(0)
         ->and(visibilityActiveNames($tid))->toBe(['Hip Default', 'Knee Custom', 'Knee Default 1', 'Knee Default 2']);
 });
@@ -231,8 +227,7 @@ it('bulk-sets selected exercises without sweeping agreeing overrides', function 
     // Redundant under mode off, but it is not selected, so it must survive.
     TherapistExerciseVisibility::query()->create(['therapist_user_id' => $tid, 'exercise_id' => $untouched->id, 'is_visible' => false]);
 
-    $many = app(SetExerciseVisibilityForManyAction::class);
-    $result = $many->execute(new SetExerciseVisibilityForManyData($tid, [(int) $a->id, (int) $b->id], true));
+    $result = app(ExerciseVisibilityService::class)->setVisibilityForMany(new SetExerciseVisibilityForManyData($tid, [(int) $a->id, (int) $b->id], true));
 
     expect($result->defaultCount)->toBe(2)
         ->and(visibilityActiveNames($tid))->toBe(['Sel A', 'Sel B'])

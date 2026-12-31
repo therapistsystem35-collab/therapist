@@ -2,17 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Therapists\Support;
+namespace App\Domains\Subscriptions\Support;
 
-use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 
 /**
- * Shared plan/discount JSON snapshots for Admin therapist create/update provisioning.
- * Allowed Therapists↔Subscriptions orchestrator helper (Phase 6 cross-domain plan).
+ * The plan and discount JSON stored on a subscription row (plan_json, discount_json).
+ * plan() is the admin provisioning shape; checkoutPlan() is the self-service and Whish checkout shape.
  */
-final class TherapistSubscriptionSnapshots
+final class SubscriptionSnapshots
 {
     /**
      * @return array<string, mixed>
@@ -33,15 +32,23 @@ final class TherapistSubscriptionSnapshots
     }
 
     /**
+     * The plan snapshot without the admin-only duration_days and is_free_trial keys.
+     *
+     * @return array<string, mixed>
+     */
+    public static function checkoutPlan(SubscriptionPlan $plan): array
+    {
+        return array_diff_key(self::plan($plan), array_flip(['duration_days', 'is_free_trial']));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function discount(DiscountSubscriptionPlan $discount): array
     {
         return [
             'id' => (int) $discount->id,
-            'discount_type' => $discount->discount_type instanceof DiscountType
-                ? $discount->discount_type->value
-                : (string) $discount->discount_type,
+            'discount_type' => $discount->discount_type->value,
             'discount_value' => (float) $discount->discount_value,
             'is_active' => (bool) $discount->is_active,
             'expiry_date' => $discount->expiry_date?->format('Y-m-d'),

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { submitLogin, type LoginLockoutBody } from '../../lib/auth/login';
 import { turnstileRenderOptions } from '../../lib/auth/turnstileOptions';
+import { whenTurnstileReady } from '../../lib/auth/turnstileScript';
 import { spaConfig } from '../../lib/spaConfig';
 import { clearSessionUiPrefs } from '@/lib/uiPrefs/sessionStore';
 import { useT } from '@/lib/i18n/I18nProvider';
@@ -19,17 +20,6 @@ type TurnstileState = 'checking' | 'interactive' | 'ready' | 'failed';
 
 type TurnstileStatus = '' | 'checking' | 'interactive' | 'expired' | 'failed';
 
-type TurnstileApi = {
-  render: (element: HTMLElement, options: Record<string, unknown>) => string;
-  remove: (widgetId: string) => void;
-};
-
-declare global {
-  interface Window {
-    turnstile?: TurnstileApi;
-  }
-}
-
 function formatCountdown(totalSeconds: number): string {
   const seconds = Math.max(0, totalSeconds);
   const minutesPart = Math.floor(seconds / 60);
@@ -44,10 +34,6 @@ function deviceTimezone(): string {
   } catch {
     return '';
   }
-}
-
-function cspNonce(): string | undefined {
-  return document.querySelector<HTMLMetaElement>('#theralink-csp-nonce')?.content || undefined;
 }
 
 function sessionGet(key: string): string | null {
@@ -203,28 +189,7 @@ function LoginScreen({ locale }: { locale: Locale }): ReactNode {
       });
     };
 
-    if (window.turnstile) {
-      render();
-    } else {
-      const existing = document.getElementById('tl-turnstile-api');
-
-      if (existing instanceof HTMLScriptElement) {
-        existing.addEventListener('load', render);
-      } else {
-        const script = document.createElement('script');
-        script.id = 'tl-turnstile-api';
-        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-        script.async = true;
-        const nonce = cspNonce();
-
-        if (nonce) {
-          script.nonce = nonce;
-        }
-
-        script.addEventListener('load', render);
-        document.head.appendChild(script);
-      }
-    }
+    whenTurnstileReady(render);
 
     return () => {
       cancelled = true;

@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Blog\Actions\CreateBlogAuthorAction;
-use App\Domains\Blog\Actions\DeleteBlogAuthorAction;
-use App\Domains\Blog\Actions\UpdateBlogAuthorAction;
 use App\Domains\Blog\Models\BlogAuthor;
 use App\Domains\Blog\Repositories\BlogAuthorRepository;
 use App\Domains\Blog\Requests\AdminBlogAuthorRules;
+use App\Domains\Blog\Services\BlogAuthorService;
 use App\Http\Data\Admin\Blog\BlogAuthorData;
 use App\Http\Data\Admin\Blog\BlogMetaData;
 use App\Http\Resources\MutationResultResource;
@@ -50,44 +48,44 @@ final class AdminBlogAuthorController
         ]);
     }
 
-    public function store(Request $request, CreateBlogAuthorAction $action): JsonResponse
+    public function store(Request $request, BlogAuthorService $service): JsonResponse
     {
         Gate::authorize('create', BlogAuthor::class);
 
         $data = $this->validated($request);
-        $record = $action->execute($data, self::photo($request));
+        $record = $service->create($data, self::photo($request));
 
         return MutationResultResource::created((int) $record->id);
     }
 
-    public function update(Request $request, string $author, UpdateBlogAuthorAction $action): JsonResponse
+    public function update(Request $request, string $author, BlogAuthorService $service): JsonResponse
     {
         $record = $this->find($author);
         Gate::authorize('update', $record);
 
         $data = $this->validated($request);
-        $action->execute($record, $data, self::photo($request), (bool) ($data['remove_photo'] ?? false));
+        $service->update($record, $data, self::photo($request), (bool) ($data['remove_photo'] ?? false));
 
         return MutationResultResource::updated();
     }
 
-    public function updateActive(Request $request, string $author, UpdateBlogAuthorAction $action): JsonResponse
+    public function updateActive(Request $request, string $author, BlogAuthorService $service): JsonResponse
     {
         $record = $this->find($author);
         Gate::authorize('update', $record);
 
         $validated = $request->validate(AdminBlogAuthorRules::active());
-        $saved = $action->setActive($record, (bool) $validated['is_active']);
+        $saved = $service->setActive($record, (bool) $validated['is_active']);
 
         return MutationResultResource::of(['is_active' => (bool) $saved->is_active]);
     }
 
-    public function destroy(string $author, DeleteBlogAuthorAction $action): JsonResponse
+    public function destroy(string $author, BlogAuthorService $service): JsonResponse
     {
         $record = $this->find($author);
         Gate::authorize('delete', $record);
 
-        $action->execute($record);
+        $service->delete($record);
 
         return MutationResultResource::deleted();
     }

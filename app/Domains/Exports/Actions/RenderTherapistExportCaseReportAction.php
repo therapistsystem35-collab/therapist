@@ -11,11 +11,11 @@ use App\Domains\Injuries\Enums\CaseSeverity;
 use App\Domains\Injuries\Enums\CaseStatus;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseMutationGuard;
+use App\Domains\Injuries\Support\CasePrintSections;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use App\Domains\Users\Enums\Gender;
 use Carbon\Carbon;
-use Illuminate\Support\Str;
 
 /**
  * Renders a single case report PDF (case details + all of that case's sessions and per-session
@@ -81,18 +81,7 @@ final class RenderTherapistExportCaseReportAction
                 'notes' => $text($case->notes),
                 'discharge' => CaseMutationGuard::isClosed($case) ? $text($case->discharge_summary) : null,
             ],
-            'sessions' => $case->workoutSessions->sortBy('session_date')->values()->map(static fn ($session): array => [
-                'date' => PrintText::date($session->session_date),
-                'durationMinutes' => $session->duration_minutes ? (int) $session->duration_minutes : null,
-                'progression' => $text($session->progression_evaluation),
-                'notes' => $text($session->notes !== null ? Str::limit($session->notes, 120) : null),
-                'exercises' => $session->sessionExercises->map(static fn ($row): array => [
-                    'name' => $text($row->exercise?->name),
-                    'sets' => $row->sets !== null ? (string) $row->sets : null,
-                    'reps' => $row->reps !== null ? (string) $row->reps : null,
-                    'notes' => $text($row->notes),
-                ])->values()->all(),
-            ])->all(),
+            'sessions' => CasePrintSections::sessions($case),
             'painPoints' => $case->painPoints->map(static fn ($point): array => [
                 'x' => number_format((float) $point->x * 100, 1).'%',
                 'y' => number_format((float) $point->y * 100, 1).'%',
@@ -105,22 +94,8 @@ final class RenderTherapistExportCaseReportAction
                 'medications' => $text($physical['medications_for_problem'] ?? null),
                 'functionalLimits' => $text($physical['functional_limitations'] ?? null),
             ] : null,
-            'lifestyle' => $case->lifestyles->map(static fn ($row): array => [
-                'activity' => $text($row->physical_activities_level),
-                'work' => $text($row->work_type),
-                'sleep' => $text($row->sleep_quality),
-                'diet' => $text($row->diet_quality),
-                'smoking' => $text($row->smoking),
-                'alcohol' => $text($row->alcohol),
-                'notes' => $text($row->notes),
-            ])->values()->all(),
-            'psychological' => $case->psychologicalRecords->map(static fn ($row): array => [
-                'stress' => $row->stress_level !== null ? (string) $row->stress_level : null,
-                'motivation' => $row->motivation_level !== null ? (string) $row->motivation_level : null,
-                'barriers' => $text($row->mental_barriers),
-                'compliance' => $text($row->compliance_level),
-                'notes' => $text($row->notes),
-            ])->values()->all(),
+            'lifestyle' => CasePrintSections::lifestyle($case),
+            'psychological' => CasePrintSections::psychological($case),
         ], 'en');
     }
 }

@@ -31,6 +31,44 @@ final class R2ObjectCleanupService
     ) {}
 
     /**
+     * deleteIfUnreferenced() for every object the given rows point at, each path once. The rows are
+     * keyed by table: session_documents keep the path in file_url, the other tables in file_path. All
+     * the given row ids count as deletes in progress.
+     *
+     * @param  array<string, iterable<object>>  $rowsByTable
+     */
+    public function deleteRowObjectsIfUnreferenced(array $rowsByTable, string $sourceType, ?int $sourceId, ?int $actorId): void
+    {
+        $pendingDeleteIds = [];
+        $paths = [];
+
+        foreach ($rowsByTable as $table => $rows) {
+            $pathColumn = $table === 'session_documents' ? 'file_url' : 'file_path';
+            $pendingDeleteIds[$table] = [];
+
+            foreach ($rows as $row) {
+                $pendingDeleteIds[$table][] = (int) $row->id;
+                $storedPath = (string) $row->{$pathColumn};
+                $normalizedPath = PatientDocumentStorage::normalizePath($storedPath);
+
+                if ($normalizedPath !== '') {
+                    $paths[$normalizedPath] ??= $storedPath;
+                }
+            }
+        }
+
+        foreach ($paths as $storedPath) {
+            $this->deleteIfUnreferenced(
+                storedPath: $storedPath,
+                pendingDeleteIds: $pendingDeleteIds,
+                sourceType: $sourceType,
+                sourceId: $sourceId,
+                actorId: $actorId,
+            );
+        }
+    }
+
+    /**
      * Deletes an object only when no metadata row outside the pending-delete set
      * still references its path.
      *

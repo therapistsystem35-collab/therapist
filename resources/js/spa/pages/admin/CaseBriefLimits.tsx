@@ -1,3 +1,4 @@
+import { formatCount } from '@/lib/admin/format';
 import { useListState } from '@/lib/admin/listState';
 import { useState } from 'react';
 import { Text } from '@/components/common/Text';
@@ -107,7 +108,7 @@ export function CaseBriefLimitsPage() {
 
       <div aria-live="polite">
         <Text tone="muted">
-          {query.isPending ? '' : `${t(total === 1 ? 'admin.case_brief_limits.count_therapist' : 'admin.case_brief_limits.count_therapists', { count: total.toLocaleString('en-US') })}${filtered ? t('admin.case_brief_limits.with_active_filters') : ''}`}
+          {query.isPending ? '' : `${t(total === 1 ? 'admin.case_brief_limits.count_therapist' : 'admin.case_brief_limits.count_therapists', { count: formatCount(total) })}${filtered ? t('admin.case_brief_limits.with_active_filters') : ''}`}
         </Text>
       </div>
 

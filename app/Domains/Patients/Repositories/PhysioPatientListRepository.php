@@ -401,6 +401,41 @@ class PhysioPatientListRepository
         });
     }
 
+    /**
+     * Directory accounts whose phone contains the comparable fragment, for a phone-only search.
+     * Falls back to rows not yet backfilled with phone_normalized.
+     *
+     * @return SupportCollection<int, User>
+     */
+    public function phoneOnlyDirectoryMatches(string $searchPhone, int $limit): SupportCollection
+    {
+        $baseQuery = $this->directoryCandidateQuery();
+        $query = (clone $baseQuery)->select([
+            'id',
+            'first_name',
+            'middle_name',
+            'last_name',
+            'phone',
+            'phone_normalized',
+            'email',
+            'date_of_birth',
+            'gender',
+            'role',
+        ]);
+        UserPhoneComparableQuery::applyPartialComparableMatch($query, $searchPhone);
+
+        $matches = $query->limit($limit)->get();
+
+        if ($matches->isEmpty()) {
+            // Temporary migration-to-backfill fallback; remove after production is fully backfilled.
+            $matches = UserPhoneComparableQuery::nullPartialComparableMatches($baseQuery, $searchPhone)
+                ->take($limit)
+                ->values();
+        }
+
+        return $matches;
+    }
+
     public function listOwnedForPicker(int $therapistUserId, int $limit = 150): SupportCollection
     {
         $limit = max(1, min($limit, 300));

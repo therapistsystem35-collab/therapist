@@ -5,12 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Core\Support\EncryptedId;
-use App\Domains\Blog\Actions\CreateBlogPostAction;
-use App\Domains\Blog\Actions\DeleteBlogPostAction;
-use App\Domains\Blog\Actions\PublishBlogPostAction;
-use App\Domains\Blog\Actions\RestoreBlogPostAction;
-use App\Domains\Blog\Actions\UnpublishBlogPostAction;
-use App\Domains\Blog\Actions\UpdateBlogPostAction;
 use App\Domains\Blog\DTO\BlogPostData;
 use App\Domains\Blog\Models\BlogPost;
 use App\Domains\Blog\Repositories\BlogAuthorRepository;
@@ -18,6 +12,7 @@ use App\Domains\Blog\Repositories\BlogCategoryRepository;
 use App\Domains\Blog\Repositories\BlogPostRepository;
 use App\Domains\Blog\Requests\AdminBlogPostRules;
 use App\Domains\Blog\Services\BlogPostImageSyncService;
+use App\Domains\Blog\Services\BlogPostService;
 use App\Domains\Blog\Support\BlogArticleImporter;
 use App\Domains\Blog\Support\BlogPostFormInput;
 use App\Http\Data\Admin\Blog\BlogPostFormData;
@@ -91,8 +86,7 @@ final class AdminBlogPostController
 
     public function store(
         Request $request,
-        CreateBlogPostAction $create,
-        PublishBlogPostAction $publish,
+        BlogPostService $service,
         BlogPostImageSyncService $images,
     ): JsonResponse {
         Gate::authorize('create', BlogPost::class);
@@ -101,12 +95,12 @@ final class AdminBlogPostController
         $intent = (string) $request->input('intent', 'draft');
 
         try {
-            $record = DB::transaction(function () use ($request, $payload, $intent, $create, $publish, $images): BlogPost {
-                $post = $create->execute(BlogPostData::fromArray($payload), (int) Auth::id(), (string) $payload['uuid']);
+            $record = DB::transaction(function () use ($request, $payload, $intent, $service, $images): BlogPost {
+                $post = $service->create(BlogPostData::fromArray($payload), (int) Auth::id(), (string) $payload['uuid']);
                 $images->sync($post, $this->featured($request, $payload), $this->inline($request, $payload));
 
                 return $intent === 'publish'
-                    ? $publish->execute($post->refresh(), (int) Auth::id())
+                    ? $service->publish($post->refresh(), (int) Auth::id())
                     : $post;
             });
         } catch (ValidationException $exception) {
@@ -119,8 +113,7 @@ final class AdminBlogPostController
     public function update(
         Request $request,
         string $post,
-        UpdateBlogPostAction $update,
-        PublishBlogPostAction $publish,
+        BlogPostService $service,
         BlogPostImageSyncService $images,
     ): JsonResponse {
         $record = $this->find($post);
@@ -130,12 +123,12 @@ final class AdminBlogPostController
         $intent = (string) $request->input('intent', 'save');
 
         try {
-            DB::transaction(function () use ($request, $record, $payload, $intent, $update, $publish, $images): BlogPost {
-                $post = $update->execute($record, BlogPostData::fromArray($payload), (int) Auth::id());
+            DB::transaction(function () use ($request, $record, $payload, $intent, $service, $images): BlogPost {
+                $post = $service->update($record, BlogPostData::fromArray($payload), (int) Auth::id());
                 $images->sync($post, $this->featured($request, $payload), $this->inline($request, $payload));
 
                 return $intent === 'publish'
-                    ? $publish->execute($post->refresh(), (int) Auth::id())
+                    ? $service->publish($post->refresh(), (int) Auth::id())
                     : $post;
             });
         } catch (ValidationException $exception) {
@@ -145,32 +138,32 @@ final class AdminBlogPostController
         return MutationResultResource::updated();
     }
 
-    public function unpublish(string $post, UnpublishBlogPostAction $action): JsonResponse
+    public function unpublish(string $post, BlogPostService $service): JsonResponse
     {
         $record = $this->find($post);
         Gate::authorize('update', $record);
 
-        $action->execute($record, (int) Auth::id());
+        $service->unpublish($record, (int) Auth::id());
 
         return MutationResultResource::updated();
     }
 
     /** Moves the post to the trash; POST …/restore brings it back as a draft. */
-    public function destroy(string $post, DeleteBlogPostAction $action): JsonResponse
+    public function destroy(string $post, BlogPostService $service): JsonResponse
     {
         $record = $this->find($post);
         Gate::authorize('delete', $record);
-        $action->execute($record);
+        $service->delete($record);
 
         return MutationResultResource::deleted();
     }
 
-    public function restore(string $post, RestoreBlogPostAction $action): JsonResponse
+    public function restore(string $post, BlogPostService $service): JsonResponse
     {
         $record = $this->find($post);
         Gate::authorize('restore', $record);
         abort_unless($record->trashed(), 404);
-        $action->execute($record, (int) Auth::id());
+        $service->restore($record, (int) Auth::id());
 
         return MutationResultResource::updated();
     }

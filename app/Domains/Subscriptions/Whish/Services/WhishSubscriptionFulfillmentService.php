@@ -6,13 +6,11 @@ namespace App\Domains\Subscriptions\Whish\Services;
 
 use App\Core\Audit\Enums\AuditAction;
 use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Events\TherapistPlanChanged;
 use App\Domains\Subscriptions\History\EndDateChange;
 use App\Domains\Subscriptions\History\EndDateChangeReason;
-use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
@@ -21,6 +19,7 @@ use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Subscriptions\Support\SubscriptionPlanUsageGuard;
+use App\Domains\Subscriptions\Support\SubscriptionSnapshots;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
@@ -91,7 +90,7 @@ final class WhishSubscriptionFulfillmentService
             SubscriptionPlanUsageGuard::AUDIENCE_THERAPIST,
         );
 
-        $discount = $this->resolveDiscountForPeriod($planId, $durationMonths);
+        $discount = SubscriptionPlanPricing::applicableDiscount($this->discountRepository->findActiveForPlan($planId), $durationMonths);
         $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($durationMonths);
         $newEndsAt = $profile->subscription_ends_at;
         $totalPrice = round((float) $intent->amount, 2);
@@ -164,8 +163,8 @@ final class WhishSubscriptionFulfillmentService
                 'therapist_id' => $therapistUserId,
                 'plan_id' => $planId,
                 'duration' => $durationMonths,
-                'plan_json' => $this->buildPlanSnapshot($plan),
-                'discount_json' => $discount !== null ? $this->buildDiscountSnapshot($discount) : null,
+                'plan_json' => SubscriptionSnapshots::checkoutPlan($plan),
+                'discount_json' => $discount !== null ? SubscriptionSnapshots::discount($discount) : null,
                 'discount_id' => $discount?->id,
                 'total_price' => $totalPrice,
                 'status' => SubscriptionStatus::Active,
@@ -257,58 +256,5 @@ final class WhishSubscriptionFulfillmentService
         $this->notifier->confirm($intent);
 
         return $intent->fresh() ?? $intent;
-    }
-
-    private function resolveDiscountForPeriod(int $planId, int $durationMonths): ?DiscountSubscriptionPlan
-    {
-        $discount = $this->discountRepository->findActiveForPlan($planId);
-
-        if ($discount === null) {
-            return null;
-        }
-
-        if (! SubscriptionPlanPricing::isDiscountCurrentlyValid($discount)) {
-            return null;
-        }
-
-        if (! SubscriptionPlanPricing::discountAppliesToPeriod($discount, $durationMonths)) {
-            return null;
-        }
-
-        return $discount;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function buildPlanSnapshot(SubscriptionPlan $plan): array
-    {
-        return [
-            'id' => (int) $plan->id,
-            'name' => $plan->name,
-            'price' => (float) $plan->price,
-            'max_patients' => (int) $plan->max_patients,
-            'max_storage_mb' => (int) $plan->max_storage_mb,
-            'has_1_month' => (bool) $plan->has_1_month,
-            'has_12_month' => (bool) $plan->has_12_month,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function buildDiscountSnapshot(DiscountSubscriptionPlan $discount): array
-    {
-        return [
-            'id' => (int) $discount->id,
-            'discount_type' => $discount->discount_type instanceof DiscountType
-                ? $discount->discount_type->value
-                : (string) $discount->discount_type,
-            'discount_value' => (float) $discount->discount_value,
-            'is_active' => (bool) $discount->is_active,
-            'expiry_date' => $discount->expiry_date?->format('Y-m-d'),
-            'has_1_month' => (bool) $discount->has_1_month,
-            'has_12_month' => (bool) $discount->has_12_month,
-        ];
     }
 }

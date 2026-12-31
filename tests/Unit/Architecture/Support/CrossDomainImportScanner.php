@@ -22,9 +22,11 @@ final class CrossDomainImportScanner
     private const string USE_PATTERN = '/^use\s+App\\\\Domains\\\\([A-Za-z0-9_]+)\\\\([^;]+);/m';
 
     /**
+     * @param  string  $ownerPrefix  prefixed to the first folder under the root to name the owner
+     *                               ("Core\\" when scanning app/Core, so no owner equals a domain)
      * @return list<array{owner: string, target: string, import: string, file: string}>
      */
-    public function trackedCategoryEImports(string $domainsRoot): array
+    public function trackedCategoryEImports(string $domainsRoot, string $ownerPrefix = ''): array
     {
         $domainsRoot = rtrim($domainsRoot, DIRECTORY_SEPARATOR);
         $tracked = [];
@@ -33,7 +35,7 @@ final class CrossDomainImportScanner
         foreach ($this->phpFiles($domainsRoot) as $file) {
             $absolute = $file->getPathname();
             $relative = substr($absolute, strlen($domainsRoot) + 1);
-            $owner = explode(DIRECTORY_SEPARATOR, $relative)[0];
+            $owner = $ownerPrefix.explode(DIRECTORY_SEPARATOR, $relative)[0];
             $content = file_get_contents($absolute);
 
             if ($content === false) {

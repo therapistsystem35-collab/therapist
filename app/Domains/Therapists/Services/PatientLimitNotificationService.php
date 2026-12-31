@@ -10,8 +10,7 @@ use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
-use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\SystemActor;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -65,7 +64,7 @@ final class PatientLimitNotificationService
     private function dispatch(TherapistProfile $profile, int $currentCount, int $maxPatients): bool
     {
         $therapistUserId = (int) $profile->user_id;
-        $fromUserId = $this->systemUserId();
+        $fromUserId = SystemActor::userId();
 
         if ($fromUserId === null) {
             return false;
@@ -97,14 +96,5 @@ final class PatientLimitNotificationService
         }
 
         return true;
-    }
-
-    private function systemUserId(): ?int
-    {
-        $id = User::query()
-            ->where('role', UserRole::Admin->value)
-            ->value('id');
-
-        return $id !== null ? (int) $id : null;
     }
 }

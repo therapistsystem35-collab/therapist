@@ -24,7 +24,7 @@ import { FilterBar } from '@/components/common/FilterBar';
 import { FormSection } from '@/components/common/FormSection';
 import { IdentityCell } from '@/components/common/IdentityCell';
 import { RowActions } from '@/components/common/RowActions';
-import { formatDate, formatMoney } from '@/lib/admin/format';
+import { formatCount, formatDate, formatMoney } from '@/lib/admin/format';
 import {
   useCompanyExpenses,
   useCreateExpense,
@@ -166,7 +166,7 @@ export function CompanyExpensesPage() {
       />
 
       <div aria-live="polite">
-        <Text tone="muted">{query.isPending ? '' : t((meta?.total ?? 0) === 1 ? 'admin.company_expenses.count_expense' : 'admin.company_expenses.count_expenses', { count: (meta?.total ?? 0).toLocaleString('en-US') })}</Text>
+        <Text tone="muted">{query.isPending ? '' : t((meta?.total ?? 0) === 1 ? 'admin.company_expenses.count_expense' : 'admin.company_expenses.count_expenses', { count: formatCount(meta?.total ?? 0) })}</Text>
       </div>
 
       <FilterBar

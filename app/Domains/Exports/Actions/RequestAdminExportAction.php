@@ -22,10 +22,7 @@ final class RequestAdminExportAction
     {
         $alreadyInProgress = AdminExportRequest::query()
             ->where('admin_id', $data->adminId)
-            ->whereIn('status', [
-                TherapistExportStatus::Pending->value,
-                TherapistExportStatus::Generating->value,
-            ])
+            ->whereIn('status', TherapistExportStatus::activeValues())
             ->exists();
 
         if ($alreadyInProgress) {

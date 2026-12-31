@@ -22,10 +22,7 @@ final class RequestPatientExportAction
     {
         $alreadyInProgress = PatientExportRequest::query()
             ->where('patient_user_id', $data->patientUserId)
-            ->whereIn('status', [
-                TherapistExportStatus::Pending->value,
-                TherapistExportStatus::Generating->value,
-            ])
+            ->whereIn('status', TherapistExportStatus::activeValues())
             ->exists();
 
         if ($alreadyInProgress) {

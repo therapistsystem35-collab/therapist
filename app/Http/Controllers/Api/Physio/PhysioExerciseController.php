@@ -11,9 +11,6 @@ use App\Domains\Exercises\Actions\DeleteExerciseDocumentFileAction;
 use App\Domains\Exercises\Actions\ListExerciseLibraryAction;
 use App\Domains\Exercises\Actions\ListExerciseSessionUsageAction;
 use App\Domains\Exercises\Actions\PinExerciseAction;
-use App\Domains\Exercises\Actions\SetExerciseVisibilityAction;
-use App\Domains\Exercises\Actions\SetExerciseVisibilityForFilterAction;
-use App\Domains\Exercises\Actions\SetExerciseVisibilityForManyAction;
 use App\Domains\Exercises\Actions\UnpinExerciseAction;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
@@ -36,6 +33,7 @@ use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Requests\ExerciseFormRules;
 use App\Domains\Exercises\Requests\ExerciseLibraryRules;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
+use App\Domains\Exercises\Services\ExerciseVisibilityService;
 use App\Domains\Exercises\Support\ExerciseApiRequest;
 use App\Domains\Exercises\Support\ExerciseAttachmentUploads;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
@@ -188,49 +186,49 @@ final class PhysioExerciseController
         ]);
     }
 
-    public function active(Request $request, string $exercise, SetExerciseVisibilityAction $action): JsonResponse
+    public function active(Request $request, string $exercise, ExerciseVisibilityService $visibility): JsonResponse
     {
         $user = PhysioRecords::therapist();
         $this->guardRate('setExerciseActive', 60);
         $validated = $request->validate(ExerciseLibraryRules::visibility());
 
-        return $this->visibility(fn (): ExerciseVisibilityChangeData => $action->execute(
+        return $this->visibility(fn (): ExerciseVisibilityChangeData => $visibility->setVisibility(
             new SetExerciseVisibilityData((int) $user->id, EncryptedId::decode($exercise), (bool) $validated['is_active']),
         ));
     }
 
-    public function activeMany(Request $request, SetExerciseVisibilityForManyAction $action): JsonResponse
+    public function activeMany(Request $request, ExerciseVisibilityService $visibility): JsonResponse
     {
         $user = PhysioRecords::therapist();
         $this->guardRate('setSelectedExercisesActive', 20);
         $validated = $request->validate(ExerciseLibraryRules::visibilityMany());
         $ids = array_map(static fn (string $id): int => EncryptedId::decode($id), $validated['ids']);
 
-        return $this->visibility(fn (): ExerciseVisibilityChangeData => $action->execute(
+        return $this->visibility(fn (): ExerciseVisibilityChangeData => $visibility->setVisibilityForMany(
             new SetExerciseVisibilityForManyData((int) $user->id, $ids, (bool) $validated['is_active']),
         ));
     }
 
-    public function previewActive(Request $request, SetExerciseVisibilityForFilterAction $action): JsonResponse
+    public function previewActive(Request $request, ExerciseVisibilityService $visibility): JsonResponse
     {
         $user = PhysioRecords::therapist();
         $this->guardRate('previewFilteredExercisesActive', 60);
         $validated = $request->validate(ExerciseLibraryRules::visibility());
 
-        return MutationResultResource::of($action->preview(
+        return MutationResultResource::of($visibility->previewForFilter(
             (int) $user->id,
             ExerciseLibraryQueryData::fromPhysioInput($request->all()),
             (bool) $validated['is_active'],
         )->toArray());
     }
 
-    public function activeForFilter(Request $request, SetExerciseVisibilityForFilterAction $action): JsonResponse
+    public function activeForFilter(Request $request, ExerciseVisibilityService $visibility): JsonResponse
     {
         $user = PhysioRecords::therapist();
         $this->guardRate('setFilteredExercisesActive', 10);
         $validated = $request->validate(ExerciseLibraryRules::visibility());
 
-        return $this->visibility(fn (): ExerciseVisibilityChangeData => $action->execute(
+        return $this->visibility(fn (): ExerciseVisibilityChangeData => $visibility->setVisibilityForFilter(
             new SetExerciseVisibilityForFilterData(
                 (int) $user->id,
                 ExerciseLibraryQueryData::fromPhysioInput($request->all()),

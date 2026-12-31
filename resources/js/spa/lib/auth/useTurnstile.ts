@@ -1,21 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { spaConfig } from '../spaConfig';
 import { turnstileRenderOptions, type TurnstileLook } from './turnstileOptions';
-
-function cspNonce(): string | undefined {
-  return document.querySelector('meta[name="csp-nonce"]')?.getAttribute('content') ?? undefined;
-}
-
-type TurnstileApi = {
-  render: (element: HTMLElement, options: Record<string, unknown>) => string;
-  remove: (widgetId: string) => void;
-};
-
-declare global {
-  interface Window {
-    turnstile?: TurnstileApi;
-  }
-}
+import { whenTurnstileReady } from './turnstileScript';
 
 export function useTurnstile(elementId: string, look?: TurnstileLook): { token: string; failed: boolean } {
   const [token, setToken] = useState('');
@@ -60,28 +46,7 @@ export function useTurnstile(elementId: string, look?: TurnstileLook): { token: 
       );
     };
 
-    if (window.turnstile) {
-      render();
-    } else {
-      const existing = document.getElementById('tl-turnstile-api');
-
-      if (existing instanceof HTMLScriptElement) {
-        existing.addEventListener('load', render);
-      } else {
-        const script = document.createElement('script');
-        script.id = 'tl-turnstile-api';
-        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-        script.async = true;
-        const nonce = cspNonce();
-
-        if (nonce) {
-          script.nonce = nonce;
-        }
-
-        script.addEventListener('load', render);
-        document.head.appendChild(script);
-      }
-    }
+    whenTurnstileReady(render);
 
     return () => {
       cancelled = true;

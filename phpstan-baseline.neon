@@ -1941,18 +1941,6 @@ parameters:
 		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.expr
-			count: 2
-			path: app/Domains/Patients/Actions/Admin/AdminCreatePatientAction.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Patients\\Models\\Patient\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Domains/Patients/Actions/Admin/AdminCreatePatientAction.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
 			count: 1
 			path: app/Domains/Patients/Actions/ExportCaseReportAction.php
 
@@ -1967,18 +1955,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Domains/Patients/Actions/ExportCaseReportAction.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 1
-			path: app/Domains/Patients/Actions/Patient/CreatePatientAction.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Patients\\Models\\Patient\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Domains/Patients/Actions/Patient/CreatePatientAction.php
 
 		-
 			message: '#^Method App\\Domains\\Patients\\Audit\\PatientActivityEntityResolver\:\:url\(\) never returns null so it can be removed from the return type\.$#'
@@ -2107,20 +2083,8 @@ parameters:
 			path: app/Domains/Patients/Services/PatientIdentityService.php
 
 		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 1
-			path: app/Domains/Patients/Services/PatientService.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between App\\Domains\\Users\\Models\\User and null will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Domains/Patients/Services/PatientService.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type App\\Domains\\Patients\\Models\\Patient\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Domains/Patients/Services/PatientService.php
 
@@ -2359,12 +2323,6 @@ parameters:
 			path: app/Domains/Subscriptions/Services/SubscriptionRenewalGate.php
 
 		-
-			message: '#^Instanceof between App\\Domains\\Subscriptions\\Enums\\DiscountType and App\\Domains\\Subscriptions\\Enums\\DiscountType will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Domains/Subscriptions/Services/TherapistSelfSubscriptionService.php
-
-		-
 			message: '#^Parameter \#1 \$currentEndsAt of static method App\\Domains\\Subscriptions\\Support\\SubscriptionDurationCalculator\:\:renewal\(\) expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon\|null given\.$#'
 			identifier: argument.type
 			count: 1
@@ -2399,12 +2357,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Domains/Subscriptions/Services/TherapistSubscriptionAccountService.php
-
-		-
-			message: '#^Instanceof between App\\Domains\\Subscriptions\\Enums\\DiscountType and App\\Domains\\Subscriptions\\Enums\\DiscountType will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Domains/Subscriptions/Services/TherapistSubscriptionAssignmentService.php
 
 		-
 			message: '#^Parameter \#1 \$currentEndsAt of static method App\\Domains\\Subscriptions\\Support\\SubscriptionDurationCalculator\:\:extendFromCurrent\(\) expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon\|null given\.$#'
@@ -2501,12 +2453,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Domains/Subscriptions/Whish/Services/WhishPaymentNotifier.php
-
-		-
-			message: '#^Instanceof between App\\Domains\\Subscriptions\\Enums\\DiscountType and App\\Domains\\Subscriptions\\Enums\\DiscountType will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Domains/Subscriptions/Whish/Services/WhishSubscriptionFulfillmentService.php
 
 		-
 			message: '#^Parameter \#1 \$currentEndsAt of static method App\\Domains\\Subscriptions\\Support\\SubscriptionDurationCalculator\:\:renewal\(\) expects Illuminate\\Support\\Carbon\|null, Carbon\\Carbon\|null given\.$#'
@@ -2891,12 +2837,6 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: app/Domains/Therapists/Support/TherapistSubscriptionGuard.php
-
-		-
-			message: '#^Instanceof between App\\Domains\\Subscriptions\\Enums\\DiscountType and App\\Domains\\Subscriptions\\Enums\\DiscountType will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Domains/Therapists/Support/TherapistSubscriptionSnapshots.php
 
 		-
 			message: '#^Offset ''value'' on array\{date\: string, label\: string, value\: float\} on left side of \?\? always exists and is not nullable\.$#'

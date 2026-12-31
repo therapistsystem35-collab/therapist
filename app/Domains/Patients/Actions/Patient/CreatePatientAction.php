@@ -4,23 +4,17 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Actions\Patient;
 
-use App\Domains\Notifications\Events\Clinical\PatientCreated;
-use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Services\PatientCreationSteps;
 use App\Domains\Patients\Services\PatientService;
-use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\NameCasing;
-use App\Domains\Users\Support\PhoneNumberRules;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 
 class CreatePatientAction
 {
     public function __construct(
         private readonly PatientService $patientService,
-        private readonly NotificationService $notificationService,
+        private readonly PatientCreationSteps $steps,
     ) {}
 
     public function execute(
@@ -28,7 +22,7 @@ class CreatePatientAction
         ?int $therapistId = null,
         ?int $existingUserId = null,
     ): Patient {
-        $this->validatePhones($data);
+        $this->steps->validatePhones($data);
         $data = new CreatePatientData(
             therapistUserId: $data->therapistUserId,
             firstName: NameCasing::format($data->firstName) ?? $data->firstName,
@@ -50,25 +44,10 @@ class CreatePatientAction
         $patient = $this->patientService->createForTherapist($data, $therapistId, $existingUserId);
 
         if ($this->wasPatientRecordJustCreated($patient)) {
-            $this->notifyPatientCreated($patient);
+            $this->steps->notifyPatientCreated($patient, (int) $patient->therapist_id);
         }
 
         return $patient;
-    }
-
-    private function validatePhones(CreatePatientData $data): void
-    {
-        $validator = Validator::make([
-            'phone' => $data->phone,
-            'guardianPhone' => $data->guardianPhone,
-        ], [
-            'phone' => PhoneNumberRules::optional(),
-            'guardianPhone' => PhoneNumberRules::optional(),
-        ]);
-
-        if ($validator->fails()) {
-            throw new ValidationException($validator);
-        }
     }
 
     private function wasPatientRecordJustCreated(Patient $patient): bool
@@ -77,33 +56,5 @@ class CreatePatientAction
             ->whereKey($patient->id)
             ->where('created_at', '>=', now()->subSeconds(5))
             ->exists();
-    }
-
-    private function notifyPatientCreated(Patient $patient): void
-    {
-        $patient->loadMissing('user');
-
-        $fromUserId = $this->systemUserId();
-
-        if ($fromUserId === null) {
-            return;
-        }
-
-        $therapistUserId = (int) $patient->therapist_id;
-
-        $this->notificationService->notify(new PatientCreated(
-            therapistUserId: $therapistUserId,
-            fromUserId: $fromUserId,
-            patientName: $patient?->fullName() ?? '',
-        ));
-    }
-
-    private function systemUserId(): ?int
-    {
-        $id = User::query()
-            ->where('role', UserRole::Admin->value)
-            ->value('id');
-
-        return $id !== null ? (int) $id : null;
     }
 }

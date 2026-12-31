@@ -120,6 +120,26 @@ final class SubscriptionPlanPricing
         return true;
     }
 
+    /**
+     * The discount when it is valid today and covers the billing period, else null.
+     */
+    public static function applicableDiscount(?DiscountSubscriptionPlan $discount, int $months): ?DiscountSubscriptionPlan
+    {
+        if ($discount === null) {
+            return null;
+        }
+
+        if (! self::isDiscountCurrentlyValid($discount)) {
+            return null;
+        }
+
+        if (! self::discountAppliesToPeriod($discount, $months)) {
+            return null;
+        }
+
+        return $discount;
+    }
+
     public static function computeTotal(float $monthlyPrice, int $months, ?DiscountSubscriptionPlan $discount): float
     {
         $total = $monthlyPrice * $months;

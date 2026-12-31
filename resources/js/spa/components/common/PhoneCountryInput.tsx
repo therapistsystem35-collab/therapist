@@ -1,17 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlagSearchableSelect } from './FlagSearchableSelect';
 import { fieldA11y } from './FormFieldError';
 import { Input } from './Input';
-import {
-  clampLocalDigits,
-  e164For,
-  formatLocalGrouped,
-  lebanonLocalIsComplete,
-  localDisplayMaxLength,
-  padLebanonLocalDisplay,
-  splitPhone,
-  type PhoneCountryOption,
-} from '@/lib/phone';
+import { clampLocalDigits, e164For, formatLocalGrouped, localDisplayMaxLength, localOnBlur, type PhoneCountryOption } from '@/lib/phone';
+import { usePhoneLocalState } from '@/lib/hooks/usePhoneLocalState';
 import { useT } from '@/lib/i18n/I18nProvider';
 
 /**
@@ -73,39 +64,10 @@ export function PhoneCountryInput({
 }: PhoneCountryInputProps) {
   const { t } = useT();
   lebaneseDigitsError ??= t('kit.phone_lebanese_digits');
-  // Initial split only (later external changes are handled by the effect below).
-  const [initial] = useState(() => splitPhone(value, options));
-  const [iso, setIso] = useState(initial.iso);
-  const selected = useMemo(() => options.find((option) => option.iso === iso) ?? options[0] ?? null, [options, iso]);
-  const [local, setLocal] = useState(() => {
-    // phoneCountryInput.init(): clamp, pad a 7-digit Lebanese local with 0, then group.
-    const initialOption = options.find((option) => option.iso === initial.iso) ?? null;
-    let digits = clampLocalDigits(initial.local.replace(/\D/g, ''), initial.iso, initialOption);
-    if (initial.iso === 'LB') {
-      digits = clampLocalDigits(padLebanonLocalDisplay(digits), initial.iso, initialOption);
-    }
-    return formatLocalGrouped(initial.iso, digits);
-  });
-  const [localError, setLocalError] = useState('');
-  const lastEmitted = useRef<string>(e164For(selected, local, iso));
-
-  // External resets (e.g. form.reset()) — re-split when the parent value differs from ours.
-  useEffect(() => {
-    const incoming = String(value ?? '');
-    if (incoming === lastEmitted.current) {
-      return;
-    }
-    const split = splitPhone(incoming, options);
-    setIso(split.iso);
-    setLocal(formatLocalGrouped(split.iso, split.local.replace(/\D/g, '')));
-    setLocalError('');
-    lastEmitted.current = incoming;
-  }, [value, options]);
+  const { iso, setIso, selected, local, setLocal, localError, setLocalError, toE164 } = usePhoneLocalState(value, options);
 
   const emit = (nextIso: string, nextLocal: string, force: boolean) => {
-    const option = options.find((item) => item.iso === nextIso) ?? options[0] ?? null;
-    const e164 = e164For(option, nextLocal, nextIso);
-    lastEmitted.current = e164;
+    const e164 = toE164(nextIso, nextLocal);
     if (force || !blurSync) {
       onChange(e164);
     }
@@ -155,13 +117,9 @@ export function PhoneCountryInput({
             emit(iso, formatted, false);
           }}
           onBlur={() => {
-            let digits = local.replace(/\D/g, '');
-            if (iso === 'LB') {
-              digits = clampLocalDigits(padLebanonLocalDisplay(digits), iso, selected);
-            }
-            const formatted = formatLocalGrouped(iso, digits);
+            const { formatted, lebaneseIncomplete } = localOnBlur(local, iso, selected);
             setLocal(formatted);
-            setLocalError(iso === 'LB' && digits.length > 0 && !lebanonLocalIsComplete(digits) ? lebaneseDigitsError : '');
+            setLocalError(lebaneseIncomplete ? lebaneseDigitsError : '');
             emit(iso, formatted, true);
             onBlur?.();
           }}

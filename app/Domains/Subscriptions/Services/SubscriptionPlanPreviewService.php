@@ -166,7 +166,7 @@ class SubscriptionPlanPreviewService
     ): array {
         $available = SubscriptionPlanPricing::planSupportsPeriod($plan, $months);
         $baseTotal = round((float) $plan->price * $months, 2);
-        $applicableDiscount = $this->resolveDiscountForPeriod($activeDiscount, $months);
+        $applicableDiscount = SubscriptionPlanPricing::applicableDiscount($activeDiscount, $months);
         $discountedTotal = SubscriptionPlanPricing::computeTotal((float) $plan->price, $months, $applicableDiscount);
         $hasDiscount = $applicableDiscount !== null && $discountedTotal < $baseTotal;
         $baseDisplayTotal = $months === 12
@@ -205,22 +205,5 @@ class SubscriptionPlanPreviewService
             'has_discount' => $hasDiscount,
             'discount' => $discountPayload,
         ];
-    }
-
-    private function resolveDiscountForPeriod(?DiscountSubscriptionPlan $discount, int $months): ?DiscountSubscriptionPlan
-    {
-        if ($discount === null) {
-            return null;
-        }
-
-        if (! SubscriptionPlanPricing::isDiscountCurrentlyValid($discount)) {
-            return null;
-        }
-
-        if (! SubscriptionPlanPricing::discountAppliesToPeriod($discount, $months)) {
-            return null;
-        }
-
-        return $discount;
     }
 }

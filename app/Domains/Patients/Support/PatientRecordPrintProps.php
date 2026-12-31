@@ -8,6 +8,7 @@ use App\Core\Export\ExportLogoHelper;
 use App\Core\Export\PrintText;
 use App\Domains\Injuries\Enums\CaseSeverity;
 use App\Domains\Injuries\Enums\CaseStatus;
+use App\Domains\Injuries\Support\CasePrintSections;
 use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Templates\Services\FormEntryService;
@@ -15,7 +16,6 @@ use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use App\Domains\Users\Enums\Gender;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 /**
  * The patient record export data (ExportPatientRecordAction::buildViewData) as props for
@@ -136,7 +136,6 @@ final class PatientRecordPrintProps
     {
         $text = static fn (mixed $value): ?string => PrintText::text($value);
         $physical = PhysicalExamSystemTemplates::summarize($case->formEntries);
-        $sessions = $case->workoutSessions->sortBy('session_date')->values();
 
         return [
             'title' => $text($case->title),
@@ -155,18 +154,7 @@ final class PatientRecordPrintProps
                 'devices' => $text($case->activities_devices),
             ],
             'notes' => $text($case->notes),
-            'sessions' => $sessions->map(static fn ($session): array => [
-                'date' => PrintText::date($session->session_date),
-                'durationMinutes' => $session->duration_minutes ? (int) $session->duration_minutes : null,
-                'progression' => $text($session->progression_evaluation),
-                'notes' => $text($session->notes !== null ? Str::limit($session->notes, 120) : null),
-                'exercises' => $session->sessionExercises->map(static fn ($row): array => [
-                    'name' => $text($row->exercise?->name),
-                    'sets' => $row->sets !== null ? (string) $row->sets : null,
-                    'reps' => $row->reps !== null ? (string) $row->reps : null,
-                    'notes' => $text($row->notes),
-                ])->values()->all(),
-            ])->all(),
+            'sessions' => CasePrintSections::sessions($case),
             'physical' => $physical['has_any_data'] ? [
                 'painLevel' => isset($physical['pain_level']) ? $text($physical['pain_level']) : null,
                 'inspection' => $text($physical['inspection'] ?? null),
@@ -177,22 +165,8 @@ final class PatientRecordPrintProps
                 'sensory' => $text($physical['sensory_motor_reflexes'] ?? null),
                 'ergoGait' => $text($physical['ergo_gait'] ?? null),
             ] : null,
-            'lifestyle' => $case->lifestyles->map(static fn ($row): array => [
-                'activity' => $text($row->physical_activities_level),
-                'work' => $text($row->work_type),
-                'sleep' => $text($row->sleep_quality),
-                'diet' => $text($row->diet_quality),
-                'smoking' => $text($row->smoking),
-                'alcohol' => $text($row->alcohol),
-                'notes' => $text($row->notes),
-            ])->values()->all(),
-            'psychological' => $case->psychologicalRecords->map(static fn ($row): array => [
-                'stress' => $row->stress_level !== null ? (string) $row->stress_level : null,
-                'motivation' => $row->motivation_level !== null ? (string) $row->motivation_level : null,
-                'barriers' => $text($row->mental_barriers),
-                'compliance' => $text($row->compliance_level),
-                'notes' => $text($row->notes),
-            ])->values()->all(),
+            'lifestyle' => CasePrintSections::lifestyle($case),
+            'psychological' => CasePrintSections::psychological($case),
             'documents' => $case->documents->map(static fn ($doc): array => [
                 'fileName' => $text($doc->file_name),
                 'category' => $text($doc->category),

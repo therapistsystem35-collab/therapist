@@ -1,16 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { invalid, type RecordedRequest } from '@/test/api';
 import { allByRole, byLabel, byRole, choose, flush, hasText, key, nameOf, press, typeInto, waitFor } from '@/test/dom';
 import { mockMedia } from '@/test/media';
 import { renderPage } from '@/test/renderPage';
 import { CALENDAR_EVENT_SELECTOR } from '@/components/common/canvas/calendar/calendarDefaults';
 import { AppointmentsPage } from './AppointmentsPage';
-
-beforeEach(() => {
-  // Characterisation tests target the classic FC7 skin (stable event chip DOM in jsdom).
-  window.localStorage.setItem('physio_calendar_skin', 'classic');
-});
 
 const calendarEvent = (root: ParentNode): Element | null => root.querySelector(CALENDAR_EVENT_SELECTOR);
 

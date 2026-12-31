@@ -12,23 +12,20 @@ use App\Domains\Notifications\Events\System\AccountReactivated;
 use App\Domains\Notifications\Events\System\AccountSuspended;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
-use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Subscriptions\Events\TherapistPlanChanged;
 use App\Domains\Subscriptions\History\EndDateChangeReason;
 use App\Domains\Therapists\Actions\ApplyTherapistSubscriptionChangesAction;
 use App\Domains\Therapists\Actions\CreateTherapistWithSubscriptionAction;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
-use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Repositories\TherapistDeletionGuardRepository;
 use App\Domains\Therapists\Repositories\TherapistIdentityPermissionRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Support\TherapistFieldGuard;
-use App\Domains\Users\Enums\UserRole;
+use App\Domains\Therapists\Support\TherapistPhoneInput;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Support\PhoneE164Normalizer;
-use App\Domains\Users\Support\PhoneNumberRules;
+use App\Domains\Users\Support\SystemActor;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -45,7 +42,7 @@ class TherapistService
         private readonly TherapistRepository $therapistRepository,
         private readonly AuditLogService $auditLogService,
         private readonly NotificationService $notificationService,
-        private readonly PhoneE164Normalizer $phoneNormalizer,
+        private readonly TherapistPhoneInput $phoneInput,
         private readonly TherapistFieldGuard $fieldGuard,
         private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
         private readonly TherapistDeletionGuardRepository $deletionGuardRepository,
@@ -88,7 +85,7 @@ class TherapistService
         $profile = $this->therapistRepository->findById($therapistId);
 
         $normalizedPhone = $dto->phone !== null && $dto->phone !== ''
-            ? $this->normalizePhoneOrFail($dto->phone)
+            ? $this->phoneInput->normalizeOrFail($dto->phone)
             : null;
 
         $this->fieldGuard->assertValidForUpdate((int) $profile->user_id, $dto, $normalizedPhone);
@@ -166,7 +163,7 @@ class TherapistService
         );
 
         $profile->load('user');
-        $fromUserId = $this->systemUserId();
+        $fromUserId = SystemActor::userId();
 
         if ($fromUserId !== null) {
             $therapistName = $profile->user->first_name.' '.$profile->user->last_name;
@@ -274,33 +271,7 @@ class TherapistService
                 ->get(['id', 'file_path']),
         ];
 
-        $pendingDeleteIds = [];
-        $paths = [];
-
-        foreach ($rowsByTable as $table => $rows) {
-            $pathColumn = $table === 'session_documents' ? 'file_url' : 'file_path';
-            $pendingDeleteIds[$table] = [];
-
-            foreach ($rows as $row) {
-                $pendingDeleteIds[$table][] = (int) $row->id;
-                $storedPath = (string) $row->{$pathColumn};
-                $normalizedPath = PatientDocumentStorage::normalizePath($storedPath);
-
-                if ($normalizedPath !== '') {
-                    $paths[$normalizedPath] ??= $storedPath;
-                }
-            }
-        }
-
-        foreach ($paths as $storedPath) {
-            $this->objectCleanupService->deleteIfUnreferenced(
-                storedPath: $storedPath,
-                pendingDeleteIds: $pendingDeleteIds,
-                sourceType: $profile->getMorphClass(),
-                sourceId: (int) $profile->id,
-                actorId: $actorId,
-            );
-        }
+        $this->objectCleanupService->deleteRowObjectsIfUnreferenced($rowsByTable, $profile->getMorphClass(), (int) $profile->id, $actorId);
     }
 
     public function getAll(): Collection
@@ -340,29 +311,5 @@ class TherapistService
         cache()->forget(self::STATS_CACHE_KEY);
         cache()->forget(self::SUBSCRIPTION_DASHBOARD_STATS_CACHE_KEY);
         AdminDashboardService::forgetCaches();
-    }
-
-    private function systemUserId(): ?int
-    {
-        $id = User::query()
-            ->where('role', UserRole::Admin->value)
-            ->value('id');
-
-        return $id !== null ? (int) $id : null;
-    }
-
-    private function normalizePhoneOrFail(string $phone): string
-    {
-        $formatted = $this->phoneNormalizer->format($phone);
-
-        if ($formatted === null || ! PhoneNumberRules::isValid($formatted)) {
-            throw new InvalidTherapistDataException(
-                is_string($formatted) && PhoneNumberRules::isLebanonE164($formatted)
-                    ? PhoneNumberRules::lebanonMessage()
-                    : 'Phone number must be in E.164 format.',
-            );
-        }
-
-        return $formatted;
     }
 }

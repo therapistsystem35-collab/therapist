@@ -142,3 +142,27 @@ it('builds a custom discount snapshot that reads as a percentage', function () {
         ->and($snapshot['discount_value'])->toBe(25.0)
         ->and($snapshot['expiry_date'])->toBeNull();
 });
+
+it('applies a discount only when it is valid today and covers the period', function () {
+    Carbon::setTestNow('2026-12-31 10:00:00');
+
+    $discount = fn (array $attributes): DiscountSubscriptionPlan => new DiscountSubscriptionPlan([
+        'discount_type' => DiscountType::Percentage,
+        'discount_value' => 10,
+        'is_active' => true,
+        'has_1_month' => false,
+        'has_12_month' => true,
+        ...$attributes,
+    ]);
+
+    $valid = $discount([]);
+
+    expect(SubscriptionPlanPricing::applicableDiscount($valid, 12))->toBe($valid)
+        ->and(SubscriptionPlanPricing::applicableDiscount(null, 12))->toBeNull()
+        ->and(SubscriptionPlanPricing::applicableDiscount($valid, 1))->toBeNull()
+        ->and(SubscriptionPlanPricing::applicableDiscount($discount(['is_active' => false]), 12))->toBeNull()
+        ->and(SubscriptionPlanPricing::applicableDiscount($discount(['expiry_date' => '2026-12-30']), 12))->toBeNull()
+        ->and(SubscriptionPlanPricing::applicableDiscount($discount(['expiry_date' => '2026-12-31']), 12))->not->toBeNull();
+
+    Carbon::setTestNow();
+});

@@ -4,29 +4,22 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Exports\Actions\ExpireTherapistExportsAction;
-use Illuminate\Console\Command;
+use App\Console\Commands\Concerns\ExpireExportsCommand;
+use App\Domains\Exports\Support\ExportTenantStrategy;
 
-class CleanTherapistExports extends Command
+class CleanTherapistExports extends ExpireExportsCommand
 {
     protected $signature = 'theralink:clean-therapist-exports';
 
     protected $description = 'Delete R2 objects and expire therapist export requests past their expires_at';
 
-    public function handle(ExpireTherapistExportsAction $action): int
+    protected function strategy(): ExportTenantStrategy
     {
-        $result = $action->execute();
+        return ExportTenantStrategy::therapist();
+    }
 
-        foreach ($result->messages as $message) {
-            $this->line($message);
-        }
-
-        $this->info("Expired {$result->processed} therapist export(s).");
-
-        if ($result->failed > 0) {
-            $this->line("{$result->failed} R2 object(s) could not be deleted (rows were expired anyway).");
-        }
-
-        return self::SUCCESS;
+    protected function kind(): string
+    {
+        return 'therapist';
     }
 }

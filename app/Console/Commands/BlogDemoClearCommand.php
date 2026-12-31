@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Blog\Actions\DeleteBlogPostAction;
 use App\Domains\Blog\Models\BlogCategory;
 use App\Domains\Blog\Models\BlogPost;
+use App\Domains\Blog\Services\BlogPostService;
 use Database\Seeders\BlogDemoSeeder;
 use Illuminate\Console\Command;
 
@@ -16,7 +16,7 @@ final class BlogDemoClearCommand extends Command
 
     protected $description = 'Delete local blog demo posts, their images, and unused demo categories';
 
-    public function handle(DeleteBlogPostAction $deletePost): int
+    public function handle(BlogPostService $blogPosts): int
     {
         if (! app()->environment('local')) {
             $this->error('blog:demo-clear is local-only. APP_ENV must be local; nothing was deleted.');
@@ -35,7 +35,7 @@ final class BlogDemoClearCommand extends Command
         $posts = BlogPost::query()->withTrashed()->where('slug', 'like', 'demo-%')->orderBy('id')->get();
         foreach ($posts as $post) {
             $slug = $post->slug;
-            $deletePost->execute($post, permanently: true);
+            $blogPosts->forceDelete($post);
             $this->line("Deleted post: {$slug}");
         }
 

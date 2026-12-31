@@ -16,14 +16,14 @@ import { Page } from '@/components/common/layout/Page';
 import { PageHeader } from '@/components/common/layout/PageHeader';
 import { StatGrid } from '@/components/common/StatCard';
 import { AdminStatCard } from '@/components/common/admin/AdminStatCard';
-import { formatDate, formatDateTime } from '@/lib/admin/format';
+import { formatCount, formatDate, formatDateTime } from '@/lib/admin/format';
 import { useAiUsage, type AiUsageRequestRow } from '../../lib/api/admin/aiUsage';
 import { usePageMeta } from '../../lib/shell/pageMeta';
 import { cssVar, withHexAlpha } from '../../lib/theme/cssVar';
 import { t } from '@/lib/i18n/t';
 import { AdminGrid } from '@/components/common/admin/AdminLayout';
 
-const count = (value: number) => Number(value).toLocaleString('en-US');
+const count = (value: number): string => formatCount(Number(value));
 
 function trendTone(up: boolean, label: string): 'success' | 'danger' | 'neutral' {
   if (up) return 'success';

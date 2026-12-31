@@ -22,10 +22,7 @@ final class RequestPhysioExportAction
     {
         $alreadyInProgress = PhysioExportRequest::query()
             ->where('therapist_id', $data->therapistId)
-            ->whereIn('status', [
-                TherapistExportStatus::Pending->value,
-                TherapistExportStatus::Generating->value,
-            ])
+            ->whereIn('status', TherapistExportStatus::activeValues())
             ->exists();
 
         if ($alreadyInProgress) {

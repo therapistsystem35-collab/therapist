@@ -14,8 +14,8 @@ use App\Domains\Notifications\Events\System\TherapistActivationMessageFailed;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Therapists\Actions\SendTherapistActivationMessageAction;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
-use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\SystemActor;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
@@ -107,7 +107,7 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
 
     private function notifyAdminOfFailure(User $user, \Throwable $exception): void
     {
-        $fromUserId = $this->systemUserId();
+        $fromUserId = SystemActor::userId();
 
         if ($fromUserId === null) {
             return;
@@ -121,14 +121,5 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
             therapistName: $therapistName !== '' ? $therapistName : 'Therapist',
             errorMessage: $exception->getMessage(),
         ));
-    }
-
-    private function systemUserId(): ?int
-    {
-        $id = User::query()
-            ->where('role', UserRole::Admin->value)
-            ->value('id');
-
-        return $id !== null ? (int) $id : null;
     }
 }

@@ -11,7 +11,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
-use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use DomainException;
@@ -153,32 +152,6 @@ class HardDeletePatientAction
                 ->get(['id', 'file_url']),
         ];
 
-        $pendingDeleteIds = [];
-        $paths = [];
-
-        foreach ($rowsByTable as $table => $rows) {
-            $pathColumn = $table === 'session_documents' ? 'file_url' : 'file_path';
-            $pendingDeleteIds[$table] = [];
-
-            foreach ($rows as $row) {
-                $pendingDeleteIds[$table][] = (int) $row->id;
-                $storedPath = (string) $row->{$pathColumn};
-                $normalizedPath = PatientDocumentStorage::normalizePath($storedPath);
-
-                if ($normalizedPath !== '') {
-                    $paths[$normalizedPath] ??= $storedPath;
-                }
-            }
-        }
-
-        foreach ($paths as $storedPath) {
-            $this->objectCleanupService->deleteIfUnreferenced(
-                storedPath: $storedPath,
-                pendingDeleteIds: $pendingDeleteIds,
-                sourceType: $user->getMorphClass(),
-                sourceId: $userId,
-                actorId: $actorId,
-            );
-        }
+        $this->objectCleanupService->deleteRowObjectsIfUnreferenced($rowsByTable, $user->getMorphClass(), $userId, $actorId);
     }
 }

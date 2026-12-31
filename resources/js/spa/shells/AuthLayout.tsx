@@ -45,24 +45,19 @@ function AuthLogo(): ReactNode {
   );
 }
 
-/**
- * Shared auth card: logo, title, optional context, status/error alerts, body.
- */
-export function AuthFrame({
-  title,
-  context,
-  status,
-  error,
-  footer,
-  children,
-}: {
+export interface AuthFrameProps {
   title: string;
   context?: string;
   status?: string | null;
   error?: string | null;
   footer?: ReactNode;
   children?: ReactNode;
-}): ReactNode {
+}
+
+/**
+ * Shared auth card: logo, title, optional context, status/error alerts, body.
+ */
+export function AuthFrame({ title, context, status, error, footer, children }: AuthFrameProps): ReactNode {
   return (
     <main className="auth-account flex w-full max-w-md flex-col gap-4">
       <Card

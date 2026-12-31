@@ -9,7 +9,6 @@ use App\Core\Audit\Services\AuditLogService;
 use App\Core\Support\PaymentMutationDedupGuard;
 use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
 use App\Domains\Subscriptions\DTO\TherapistSubscribeResult;
-use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Events\TherapistPlanChanged;
 use App\Domains\Subscriptions\History\EndDateChangeReason;
@@ -22,6 +21,7 @@ use App\Domains\Subscriptions\Repositories\SubscriptionRepository;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Subscriptions\Support\SubscriptionPlanUsageGuard;
+use App\Domains\Subscriptions\Support\SubscriptionSnapshots;
 use App\Domains\Subscriptions\Whish\DTO\StartWhishCheckoutData;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
@@ -77,7 +77,7 @@ final class TherapistSelfSubscriptionService
             SubscriptionPlanUsageGuard::AUDIENCE_THERAPIST,
         );
 
-        $discount = $this->resolveDiscountForPeriod($data->planId, $data->durationMonths);
+        $discount = SubscriptionPlanPricing::applicableDiscount($this->discountRepository->findActiveForPlan($data->planId), $data->durationMonths);
 
         $totalPrice = SubscriptionPlanPricing::computeTotal(
             (float) $plan->price,
@@ -208,8 +208,8 @@ final class TherapistSelfSubscriptionService
                 'therapist_id' => $data->therapistUserId,
                 'plan_id' => $data->planId,
                 'duration' => $data->durationMonths,
-                'plan_json' => $this->buildPlanSnapshot($plan),
-                'discount_json' => $discount !== null ? $this->buildDiscountSnapshot($discount) : null,
+                'plan_json' => SubscriptionSnapshots::checkoutPlan($plan),
+                'discount_json' => $discount !== null ? SubscriptionSnapshots::discount($discount) : null,
                 'discount_id' => $discount?->id,
                 'total_price' => $totalPrice,
                 'status' => SubscriptionStatus::Active,
@@ -259,58 +259,5 @@ final class TherapistSelfSubscriptionService
         if ((float) $plan->price <= 0 || (bool) $plan->is_free_trial) {
             throw new DomainException('Selected plan is not available for self-service checkout.');
         }
-    }
-
-    private function resolveDiscountForPeriod(int $planId, int $durationMonths): ?DiscountSubscriptionPlan
-    {
-        $discount = $this->discountRepository->findActiveForPlan($planId);
-
-        if ($discount === null) {
-            return null;
-        }
-
-        if (! SubscriptionPlanPricing::isDiscountCurrentlyValid($discount)) {
-            return null;
-        }
-
-        if (! SubscriptionPlanPricing::discountAppliesToPeriod($discount, $durationMonths)) {
-            return null;
-        }
-
-        return $discount;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function buildPlanSnapshot(SubscriptionPlan $plan): array
-    {
-        return [
-            'id' => (int) $plan->id,
-            'name' => $plan->name,
-            'price' => (float) $plan->price,
-            'max_patients' => (int) $plan->max_patients,
-            'max_storage_mb' => (int) $plan->max_storage_mb,
-            'has_1_month' => (bool) $plan->has_1_month,
-            'has_12_month' => (bool) $plan->has_12_month,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function buildDiscountSnapshot(DiscountSubscriptionPlan $discount): array
-    {
-        return [
-            'id' => (int) $discount->id,
-            'discount_type' => $discount->discount_type instanceof DiscountType
-                ? $discount->discount_type->value
-                : (string) $discount->discount_type,
-            'discount_value' => (float) $discount->discount_value,
-            'is_active' => (bool) $discount->is_active,
-            'expiry_date' => $discount->expiry_date?->format('Y-m-d'),
-            'has_1_month' => (bool) $discount->has_1_month,
-            'has_12_month' => (bool) $discount->has_12_month,
-        ];
     }
 }

@@ -9,11 +9,8 @@ use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentClock;
-use App\Domains\Automation\DTO\MessageContext;
-use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Enums\WhatsAppSendClass;
-use App\Domains\Automation\Exceptions\MessageDeliveryException;
-use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Jobs\Concerns\DefersWhatsAppSends;
 use App\Domains\Booking\DTO\BookingSendDecision;
@@ -131,46 +128,17 @@ final class SendBookingPatientMessageJob implements ShouldQueue
             return;
         }
 
-        $sent = false;
-
-        try {
-            if (! $this->bookingSendAllowed($request, $kind->template()->metaName(), $phone, $this->deadline($kind, $request, $clock))) {
-                return;
-            }
-
-            $channel->send(new MessageData(
-                to: $phone,
-                body: '',
-                template: $builder->build($kind, $request, $appointment, $location, $this->name, $this->date, $this->time),
-                context: new MessageContext(MessageContext::BOOKING_REQUEST, (int) $request->id),
-            ));
-            $sent = true;
-        } catch (WhatsAppSendDeferred $deferred) {
-            if ($this->deferWhatsAppSend($deferred)) {
-                return;
-            }
-
-            $this->fail($deferred->getPrevious() ?? $deferred);
-
-            return;
-        } catch (MessageDeliveryException $e) {
-            if ($e->isPermanent()) {
-                // This number cannot be reached: nothing more is tried for this request.
-                $guard->blockPhone($request, $e->metaError()?->graphCode !== null ? (string) $e->metaError()->graphCode : null);
-                $this->fail($e);
-
-                return;
-            }
-
-            throw $e;
-        } finally {
-            if ($sent) {
-                $this->keepBookingClaim($claim, $once ? self::REMEMBER_SECONDS : 86400);
-                $guard->recordSent($request, $phone);
-            } else {
-                $this->forgetBookingClaim($claim);
-            }
-        }
+        $this->sendClaimedBookingMessage(
+            $channel,
+            $guard,
+            $request,
+            $kind->template()->metaName(),
+            $phone,
+            $claim,
+            $once ? self::REMEMBER_SECONDS : 86400,
+            fn (): CarbonImmutable => $this->deadline($kind, $request, $clock),
+            fn (): WhatsAppTemplateMessage => $builder->build($kind, $request, $appointment, $location, $this->name, $this->date, $this->time),
+        );
     }
 
     /** The proposal's own expiry, the appointment start, or a day for a message with no time to meet. */

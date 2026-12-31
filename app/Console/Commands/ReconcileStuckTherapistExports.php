@@ -4,25 +4,22 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Exports\Actions\ReconcileStuckTherapistExportsAction;
-use Illuminate\Console\Command;
+use App\Console\Commands\Concerns\ReconcileStuckExportsCommand;
+use App\Domains\Exports\Support\ExportTenantStrategy;
 
-class ReconcileStuckTherapistExports extends Command
+class ReconcileStuckTherapistExports extends ReconcileStuckExportsCommand
 {
     protected $signature = 'theralink:reconcile-stuck-therapist-exports';
 
     protected $description = 'Fail therapist export requests stuck in pending/generating past the job timeout (e.g. a queue-worker timeout kill).';
 
-    public function handle(ReconcileStuckTherapistExportsAction $action): int
+    protected function strategy(): ExportTenantStrategy
     {
-        $result = $action->execute();
+        return ExportTenantStrategy::therapist();
+    }
 
-        foreach ($result->messages as $message) {
-            $this->line($message);
-        }
-
-        $this->info("Reconciled {$result->processed} stuck therapist export(s).");
-
-        return self::SUCCESS;
+    protected function kind(): string
+    {
+        return 'therapist';
     }
 }

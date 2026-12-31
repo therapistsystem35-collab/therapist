@@ -240,3 +240,27 @@ export function onFlagError(event: { currentTarget: HTMLImageElement }): void {
   el.alt = '';
   el.src = FLAG_FALLBACK_SRC;
 }
+
+/** The local number shown for a freshly split value: clamped, a 7-digit Lebanese local padded with its 0, then grouped. */
+export function initialLocalDisplay(split: PhoneSplit, options: PhoneCountryOption[]): string {
+  const option = options.find((item) => item.iso === split.iso) ?? null;
+  let digits = clampLocalDigits(split.local.replace(/\D/g, ''), split.iso, option);
+  if (split.iso === 'LB') {
+    digits = clampLocalDigits(padLebanonLocalDisplay(digits), split.iso, option);
+  }
+
+  return formatLocalGrouped(split.iso, digits);
+}
+
+/** The local number once the field loses focus (a Lebanese local gets its 0), and whether it is a too-short Lebanese number. */
+export function localOnBlur(local: string, iso: string, option: PhoneCountryOption | null): { formatted: string; lebaneseIncomplete: boolean } {
+  let digits = local.replace(/\D/g, '');
+  if (iso === 'LB') {
+    digits = clampLocalDigits(padLebanonLocalDisplay(digits), iso, option);
+  }
+
+  return {
+    formatted: formatLocalGrouped(iso, digits),
+    lebaneseIncomplete: iso === 'LB' && digits.length > 0 && !lebanonLocalIsComplete(digits),
+  };
+}

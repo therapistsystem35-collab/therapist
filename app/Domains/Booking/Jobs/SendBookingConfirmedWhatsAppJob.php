@@ -13,13 +13,11 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentClock;
 use App\Domains\Appointments\Support\AppointmentWhatsAppMessageBuilder;
-use App\Domains\Automation\DTO\MessageContext;
-use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\DTO\WhatsAppTemplateMessage;
 use App\Domains\Automation\Enums\WhatsAppSendClass;
 use App\Domains\Automation\Enums\WhatsAppTemplate;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Exceptions\MetaWhatsAppApiException;
-use App\Domains\Automation\Exceptions\WhatsAppSendDeferred;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Jobs\Concerns\DefersWhatsAppSends;
 use App\Domains\Booking\DTO\BookingSendDecision;
@@ -125,47 +123,22 @@ final class SendBookingConfirmedWhatsAppJob implements ShouldQueue
             return;
         }
 
-        $sent = false;
         $start = $clock->localToInstant($appointment->date->toDateString(), substr((string) $appointment->time, 0, 5), $clock->practiceZone((int) $request->therapist_id));
 
-        try {
-            if (! $this->bookingSendAllowed($request, $templateKey, $phone, CarbonImmutable::instance($start))) {
-                return;
-            }
+        $sent = $this->sendClaimedBookingMessage(
+            $channel,
+            $guard,
+            $request,
+            $templateKey,
+            $phone,
+            $claim,
+            2592000,
+            static fn (): CarbonImmutable => CarbonImmutable::instance($start),
+            static fn (): WhatsAppTemplateMessage => $message->meta,
+        );
 
-            $channel->send(new MessageData(
-                to: $phone,
-                body: '',
-                template: $message->meta,
-                context: new MessageContext(MessageContext::BOOKING_REQUEST, (int) $request->id),
-            ));
-            $sent = true;
-        } catch (WhatsAppSendDeferred $deferred) {
-            if ($this->deferWhatsAppSend($deferred)) {
-                return;
-            }
-
-            $this->fail($deferred->getPrevious() ?? $deferred);
-
+        if (! $sent) {
             return;
-        } catch (MessageDeliveryException $e) {
-            // A bad number, a number without WhatsApp, a policy or template refusal: the next try would fail
-            // the same way. Fail now, so the therapist hears about it at once instead of after the backoff.
-            if ($e->isPermanent()) {
-                $guard->blockPhone($request, $e->metaError()?->graphCode !== null ? (string) $e->metaError()->graphCode : null);
-                $this->fail($e);
-
-                return;
-            }
-
-            throw $e;
-        } finally {
-            if ($sent) {
-                $this->keepBookingClaim($claim, 2592000);
-                $guard->recordSent($request, $phone);
-            } else {
-                $this->forgetBookingClaim($claim);
-            }
         }
 
         // The message is out: an audit failure must not throw, or the retry would send it twice.

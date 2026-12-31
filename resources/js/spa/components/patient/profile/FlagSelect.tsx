@@ -3,15 +3,14 @@ import {
   clampLocalDigits,
   e164For,
   formatLocalGrouped,
-  lebanonLocalIsComplete,
   localDisplayMaxLength,
+  localOnBlur,
   onFlagError,
   optionMatchesQuery,
-  padLebanonLocalDisplay,
-  splitPhone,
   type FlagOption,
   type PhoneCountryOption,
 } from '@/lib/phone';
+import { usePhoneLocalState } from '@/lib/hooks/usePhoneLocalState';
 import { t } from '@/lib/i18n/t';
 import { cn } from '@/lib/cn';
 import { profileInputClass, profileInputErrorClass } from './profileClasses';
@@ -194,39 +193,11 @@ export function PhoneField({
   describedBy?: string;
   onChange: (e164: string) => void;
 }) {
-  const [initial] = useState(() => splitPhone(value, options));
-  const [iso, setIso] = useState(initial.iso);
-  const selected = options.find((option) => option.iso === iso) ?? options[0] ?? null;
-  const [local, setLocal] = useState(() => {
-    const option = options.find((item) => item.iso === initial.iso) ?? null;
-    let digits = clampLocalDigits(initial.local.replace(/\D/g, ''), initial.iso, option);
-    if (initial.iso === 'LB') {
-      digits = clampLocalDigits(padLebanonLocalDisplay(digits), initial.iso, option);
-    }
-    return formatLocalGrouped(initial.iso, digits);
-  });
-  const [localError, setLocalError] = useState('');
-  const lastEmitted = useRef<string>(e164For(selected, local, iso));
+  const { iso, setIso, selected, local, setLocal, localError, setLocalError, toE164 } = usePhoneLocalState(value, options);
   const errorId = useId();
 
-  // The parent replaces the value (a saved form, another identity): split it again.
-  useEffect(() => {
-    const incoming = String(value ?? '');
-    if (incoming === lastEmitted.current) {
-      return;
-    }
-    const split = splitPhone(incoming, options);
-    setIso(split.iso);
-    setLocal(formatLocalGrouped(split.iso, split.local.replace(/\D/g, '')));
-    setLocalError('');
-    lastEmitted.current = incoming;
-  }, [value, options]);
-
   const emit = (nextIso: string, nextLocal: string) => {
-    const option = options.find((item) => item.iso === nextIso) ?? options[0] ?? null;
-    const e164 = e164For(option, nextLocal, nextIso);
-    lastEmitted.current = e164;
-    onChange(e164);
+    onChange(toE164(nextIso, nextLocal));
   };
 
   return (
@@ -266,13 +237,9 @@ export function PhoneField({
             setLocalError('');
           }}
           onBlur={() => {
-            let digits = local.replace(/\D/g, '');
-            if (iso === 'LB') {
-              digits = clampLocalDigits(padLebanonLocalDisplay(digits), iso, selected);
-            }
-            const formatted = formatLocalGrouped(iso, digits);
+            const { formatted, lebaneseIncomplete } = localOnBlur(local, iso, selected);
             setLocal(formatted);
-            setLocalError(iso === 'LB' && digits.length > 0 && !lebanonLocalIsComplete(digits) ? t('kit.phone_lebanese_digits') : '');
+            setLocalError(lebaneseIncomplete ? t('kit.phone_lebanese_digits') : '');
             emit(iso, formatted);
           }}
         />

@@ -20,18 +20,19 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
+use App\Domains\Subscriptions\Support\SubscriptionSnapshots;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Support\TherapistFieldGuard;
-use App\Domains\Therapists\Support\TherapistSubscriptionSnapshots;
+use App\Domains\Therapists\Support\TherapistPhoneInput;
+use App\Domains\Therapists\Support\TherapistPlanChangeAudit;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Services\UserService;
-use App\Domains\Users\Support\PhoneE164Normalizer;
-use App\Domains\Users\Support\PhoneNumberRules;
+use App\Domains\Users\Support\SystemActor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -45,10 +46,11 @@ final class CreateTherapistWithSubscriptionAction
     public function __construct(
         private readonly TherapistRepository $therapistRepository,
         private readonly AuditLogService $auditLogService,
+        private readonly TherapistPlanChangeAudit $planChangeAudit,
         private readonly DiscountSubscriptionPlanRepository $discountRepository,
         private readonly ISubscriptionPaymentGateway $paymentGateway,
         private readonly NotificationService $notificationService,
-        private readonly PhoneE164Normalizer $phoneNormalizer,
+        private readonly TherapistPhoneInput $phoneInput,
         private readonly TherapistFieldGuard $fieldGuard,
         private readonly UncaughtExceptionReporter $exceptionReporter,
         private readonly UserService $userService,
@@ -56,7 +58,7 @@ final class CreateTherapistWithSubscriptionAction
 
     public function execute(CreateTherapistDTO $dto): TherapistProfile
     {
-        $normalizedPhone = $this->normalizePhoneOrFail($dto->phone);
+        $normalizedPhone = $this->phoneInput->normalizeOrFail($dto->phone);
         $this->fieldGuard->assertValidForCreate($dto, $normalizedPhone);
 
         $profile = DB::transaction(function () use ($dto, $normalizedPhone) {
@@ -149,14 +151,14 @@ final class CreateTherapistWithSubscriptionAction
                     : 0.0,
             };
 
-            $planSnapshot = $plan !== null ? TherapistSubscriptionSnapshots::plan($plan) : null;
+            $planSnapshot = $plan !== null ? SubscriptionSnapshots::plan($plan) : null;
 
             if ($planSnapshot !== null && $customDuration !== null) {
                 $planSnapshot['billing_mode'] = 'custom_admin';
             }
 
             $discountSnapshot = match (true) {
-                $discount !== null => TherapistSubscriptionSnapshots::discount($discount),
+                $discount !== null => SubscriptionSnapshots::discount($discount),
                 $customPercent !== null && $customPercent > 0 => SubscriptionPlanPricing::customDiscountSnapshot($customPercent),
                 default => null,
             };
@@ -199,7 +201,7 @@ final class CreateTherapistWithSubscriptionAction
             );
 
             $postCommitStep = 'plan-change audit';
-            $this->logPlanChange($profile, null, $dto->planId);
+            $this->planChangeAudit->record($profile, null, $dto->planId);
 
             $postCommitStep = 'statistics cache invalidation';
             cache()->forget('admin:therapists:stats');
@@ -267,7 +269,7 @@ final class CreateTherapistWithSubscriptionAction
         try {
             $fromUserId = auth()->id();
             if ($fromUserId === null) {
-                $fromUserId = $this->systemUserId();
+                $fromUserId = SystemActor::userId();
             }
 
             if ($fromUserId === null) {
@@ -295,58 +297,5 @@ final class CreateTherapistWithSubscriptionAction
         } catch (\Throwable) {
             // Observability must never turn a committed create into a failed request.
         }
-    }
-
-    private function logPlanChange(TherapistProfile $profile, ?int $oldPlanId, int $newPlanId): void
-    {
-        if ($oldPlanId !== null && $oldPlanId === $newPlanId) {
-            return;
-        }
-
-        $oldValues = [];
-        if ($oldPlanId !== null) {
-            $oldPlan = SubscriptionPlan::query()->find($oldPlanId);
-            $oldValues = [
-                'plan_id' => $oldPlanId,
-                'plan_name' => $oldPlan?->name,
-            ];
-        }
-
-        $newPlan = SubscriptionPlan::query()->find($newPlanId);
-
-        $this->auditLogService->log(
-            AuditAction::TherapistPlanChanged,
-            $profile,
-            null,
-            $oldValues,
-            [
-                'plan_id' => $newPlanId,
-                'plan_name' => $newPlan?->name,
-            ],
-        );
-    }
-
-    private function systemUserId(): ?int
-    {
-        $id = User::query()
-            ->where('role', UserRole::Admin->value)
-            ->value('id');
-
-        return $id !== null ? (int) $id : null;
-    }
-
-    private function normalizePhoneOrFail(string $phone): string
-    {
-        $formatted = $this->phoneNormalizer->format($phone);
-
-        if ($formatted === null || ! PhoneNumberRules::isValid($formatted)) {
-            throw new InvalidTherapistDataException(
-                is_string($formatted) && PhoneNumberRules::isLebanonE164($formatted)
-                    ? PhoneNumberRules::lebanonMessage()
-                    : 'Phone number must be in E.164 format.',
-            );
-        }
-
-        return $formatted;
     }
 }
